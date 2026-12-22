@@ -3,7 +3,7 @@ import { FilterTabs } from '@/components/filter-tabs';
 import { Pagination } from '@/components/pagination';
 import { SearchForm } from '@/components/search-form';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDateTime, formatDay, formatPesos, formatTime } from '@/lib/format';
+import { formatDateTime, formatDay, formatPesos, formatTime, formatWeekdays } from '@/lib/format';
 import type { Paginated, SharedProps } from '@/types';
 
 type Area = 'access' | 'staff' | 'package' | 'departure' | 'company';
@@ -71,6 +71,11 @@ const actionNames: Record<string, string> = {
     departure_completed: 'completed',
     departure_cancelled: 'cancelled',
     departure_deleted: 'deleted the draft',
+    schedule_created: 'created the schedule for',
+    schedule_updated: 'edited the schedule for',
+    schedule_deleted: 'deleted the schedule for',
+    blackout_added: 'added blackout dates for',
+    blackout_removed: 'removed blackout dates for',
     company_created: 'added',
     company_updated: 'changed the settings of',
     company_suspended: 'suspended',
@@ -84,6 +89,8 @@ const fieldNames: Record<string, string> = {
     max_pax: 'Maximum guests',
     departs_on: 'Date',
     decision_on: 'Decision date',
+    starts_on: 'First day',
+    ends_on: 'Last day',
 };
 
 const isAboutActor = (entry: Entry) =>
@@ -220,6 +227,10 @@ function displayValue(field: string, value: unknown): string {
 
     if (field.endsWith('_on') && typeof value === 'string') {
         return formatDay(value);
+    }
+
+    if (field === 'weekdays' && Array.isArray(value)) {
+        return formatWeekdays(value);
     }
 
     if (field === 'departure_time' && typeof value === 'string') {
