@@ -2,7 +2,8 @@ use app::actions::audit;
 use app::jobs::DeleteOldGuestDetails;
 use app::models::{
     AuditAction, AuditLog, BirthDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
-    Departure, DepartureStatus, DiscountRequest, Guest, GuestEmail, GuestEmailStatus, MessageKind, MoveRequest, User,
+    Departure, DepartureStatus, DiscountRequest, Guest, GuestEmail, GuestEmailStatus, MessageKind, MoveRequest, Review,
+    User,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{isla_verde, red_carabao};
@@ -10,8 +11,8 @@ use laravel::db;
 use laravel::model::{create, update};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
-use laravel::time::Timestamp;
 use laravel::time::civil::{Date, date};
+use laravel::time::{Timestamp, ToSpan};
 use serde_json::json;
 
 const PAGE: &str = "/settings/guest-details";
@@ -107,6 +108,7 @@ async fn everything() -> laravel::Result<String> {
                 (SELECT json_agg(t) FROM guest_emails t), (SELECT json_agg(t) FROM conversations t),
                 (SELECT json_agg(t) FROM conversation_messages t), (SELECT json_agg(t) FROM cancellation_requests t),
                 (SELECT json_agg(t) FROM move_requests t), (SELECT json_agg(t) FROM discount_requests t),
+                (SELECT json_agg(t) FROM reviews t),
                 (SELECT json_agg(t) FROM audit_logs t)
              ) AS text",
         )
@@ -145,6 +147,7 @@ async fn an_admin_finds_and_downloads_what_is_kept_about_a_guest(app: Applicatio
     let office = office(&app).await?;
     let Trip { booking, .. } = trip(date(2027, 5, 1)).await?;
     create!(GuestEmail::factory() { booking: &booking, subject: "See you soon" }).await?;
+    create!(Review::factory() { booking: &booking, body: "Green hills" }).await?;
     let theirs = conversation(&booking.reference, "hannah@example.com").await?;
     let stranger = conversation(&booking.reference, "someone@example.com").await?;
     let page = async |search: &str| app.get(format!("{PAGE}?search={search}")).acting_as(&office.ana).await;
@@ -192,6 +195,7 @@ async fn an_admin_finds_and_downloads_what_is_kept_about_a_guest(app: Applicatio
         "Rosa Weiss",
         "PHP 1500.00",
         "See you soon",
+        "Green hills",
         "She is small.",
         "Leo Braun",
     ] {
@@ -206,7 +210,7 @@ async fn an_admin_finds_and_downloads_what_is_kept_about_a_guest(app: Applicatio
         .await
         .text();
     assert!(friend.contains("Leo Braun"));
-    for private in ["Hannah", "Rosa", "See you soon"] {
+    for private in ["Hannah", "Rosa", "See you soon", "Green hills"] {
         assert!(!friend.contains(private), "{private}");
     }
 
@@ -226,6 +230,7 @@ async fn deleting_leaves_the_booking_but_nothing_about_the_guests(app: Applicati
     let agent = User::factory().agent().create().await?;
     create!(GuestEmail::factory() { booking: &booking, message: "Dear Hannah" }).await?;
     create!(CancellationRequest::factory() { booking: &booking, reason: "Hannah is ill" }).await?;
+    create!(Review::factory() { booking: &booking, author: "Hannah", body: "Leo loved it" }).await?;
     create!(MoveRequest::factory() { booking: &booking, note: "Hannah works then" }).await?;
     create!(DiscountRequest::factory() { booking: &booking, agent: &agent, reason: "Hannah is a friend" }).await?;
     conversation(&booking.reference, "hannah@example.com").await?;
@@ -500,6 +505,43 @@ async fn deleting_reaches_what_the_customer_and_the_office_typed_elsewhere(app: 
         .await?;
     assert_eq!(created.actor_id, Some(office.ana.id));
     assert!(created.ip_address.is_some());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_review_stays_until_the_guest_asks(app: Application) -> laravel::Result<()> {
+    let mut office = office(&app).await?;
+    update!(office.company { guest_details_months: 12 }).await?;
+    let Trip { booking, .. } = trip(date(2027, 5, 1)).await?;
+    create!(Review::factory() { booking: &booking, author: "Hannah" }).await?;
+
+    // A friend asks only about their own details...
+    delete(&app, &office.ana, "leo@example.com").await.assert_valid(&[]);
+    assert_eq!(Review::query().count().await?, 1);
+
+    // The guest wrote it for everyone to read, so it outlives the details of the booking...
+    app.travel(400.days());
+    app.job(DeleteOldGuestDetails).await.assert_succeeded();
+    assert!(
+        Booking::find_or_fail(booking.id)
+            .await?
+            .guest_details_deleted_at
+            .is_some()
+    );
+    assert_eq!(Review::query().count().await?, 1);
+
+    // ...and by then only the reference still finds it.
+    app.get(format!("{PAGE}?search={}", booking.reference))
+        .acting_as(&office.ana)
+        .await
+        .assert_inertia()
+        .equals("bookings.0.has_review", true);
+    delete(&app, &office.ana, &booking.reference).await.assert_valid(&[]);
+    assert_eq!(Review::query().count().await?, 0);
+    delete(&app, &office.ana, &booking.reference)
+        .await
+        .assert_invalid(&["search"]);
 
     Ok(())
 }

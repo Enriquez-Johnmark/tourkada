@@ -37,7 +37,7 @@ async fn a_draft_is_for_staff_until_someone_publishes_it(app: Application) -> la
         .await
         .assert_inertia()
         .has_count("posts.data", 0)
-        .equals("site.has_posts", false);
+        .equals("site.has.posts", false);
     app.get("/blog/what-to-pack").await.assert_not_found();
 
     app.post(format!("/posts/{}/publication", post.id))
@@ -49,7 +49,7 @@ async fn a_draft_is_for_staff_until_someone_publishes_it(app: Application) -> la
         .await
         .assert_inertia()
         .has_count("posts.data", 1)
-        .equals("site.has_posts", true);
+        .equals("site.has.posts", true);
     app.get("/blog/what-to-pack")
         .await
         .assert_inertia()
@@ -218,7 +218,7 @@ async fn the_blog_shows_only_its_own_company(app: Application) -> laravel::Resul
         .await
         .assert_inertia()
         .has_count("posts.data", 0)
-        .equals("site.has_posts", false);
+        .equals("site.has.posts", false);
     app.get("/blog/isla-verde-stories").await.assert_not_found();
     app.get("http://isla-verde.tourkada.test/blog/isla-verde-stories")
         .await

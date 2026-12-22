@@ -183,7 +183,7 @@ test('a customer looks through the photos of a trip', async ({ page, browser }) 
     }
 
     await page.goto(COMPANY);
-    await press(page.getByRole('link', { name: 'Bohol Countryside Day Tour', exact: true }));
+    await press(page.getByRole('heading', { name: 'Bohol Countryside Day Tour' }).getByRole('link'));
     await check(page);
     const viewer = page.getByRole('dialog', { name: /^Photos of/ });
     await press(page.getByRole('button', { name: 'Hills at sunrise' }));
@@ -287,6 +287,57 @@ test('an Admin deletes what a customer wrote', async ({ page, browser }) => {
     // The customer's own page has nothing to show either...
     await page.goto(`${COMPANY}/conversation`);
     await expect(page.getByText('I am not travelling after all.')).toHaveCount(0);
+});
+
+test('a guest reviews a trip and the office answers', async ({ page, browser }) => {
+    const office = await browser.newContext({ storageState: session('manager') });
+    const desk = await office.newPage();
+    await desk.goto(`${COMPANY}/emails?show=failed`);
+    await press(desk.getByRole('button', { name: /^Send again: How was/ }).first());
+    await expect(desk.getByText('Sent').or(desk.getByRole('status')).first()).toBeVisible();
+
+    const words = `Worth every peso, said the ${suffix()}.`;
+    await page.goto(emailedLink('/reviews/'));
+    await expect(page.getByRole('heading', { level: 1, name: /^How was/ })).toBeVisible();
+    await check(page);
+    await tabTo(page.getByRole('radio', { name: /^1 of 5/ }));
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('radio', { name: /^4 of 5/ })).toBeChecked();
+    await type(page.getByLabel(/^What should other travellers know/), words);
+    await type(page.getByLabel('Name to show'), 'Camille');
+    await press(page.getByRole('button', { name: 'Publish my review' }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Your review' })).toBeVisible();
+    await check(page);
+
+    await desk.goto(`${COMPANY}/guest-reviews`);
+    const review = desk.getByRole('listitem').filter({ hasText: words });
+    await press(review.getByRole('button', { name: /^Reply/ }));
+    await type(review.getByLabel('Your reply'), 'Come back soon!');
+    await press(review.getByRole('button', { name: 'Save reply' }));
+    await expect(review.getByText('Come back soon!')).toBeVisible();
+    await check(desk);
+
+    const link = page.url();
+    await page.goto(`${COMPANY}/reviews`);
+    await expect(page.getByRole('listitem').filter({ hasText: words })).toContainText('Come back soon!');
+
+    await press(review.getByRole('button', { name: /^Take off the site/ }));
+    const dialog = desk.getByRole('alertdialog');
+    await tabTo(dialog.getByRole('radio').first());
+    await desk.keyboard.press('Space');
+    await check(desk);
+    await press(dialog.getByRole('button', { name: 'Take off the site' }));
+    await expect(review.getByText('Off the site: offensive words')).toBeVisible();
+    await office.close();
+    await page.reload();
+    await expect(page.getByText(words)).toHaveCount(0);
+
+    await page.goto(link);
+    await expect(page.getByText('We took this review off the site.')).toBeVisible();
+    await confirm(page.getByRole('button', { name: 'Delete it' }), 'Delete review');
+    await expect(page.getByRole('heading', { level: 1, name: /^How was/ })).toBeVisible();
 });
 
 test('signs in with a code', async ({ page }) => {

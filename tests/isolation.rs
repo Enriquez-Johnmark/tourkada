@@ -7,7 +7,7 @@ use app::actions::audit;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
     ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest,
-    Guest, GuestEmail, MoveRequest, PackagePhoto, Post, Role, TourPackage, User,
+    Guest, GuestEmail, HiddenBecause, MoveRequest, PackagePhoto, Post, Review, Role, TourPackage, User,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -142,6 +142,36 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "PUT",
         "/conversation/code",
         Public("needs a code from its email: a_conversation_needs_its_link_or_a_code"),
+    ),
+    (
+        "GET",
+        "/about",
+        Public("what the company wrote: the_pages_of_another_company_stay_there"),
+    ),
+    (
+        "GET",
+        "/questions",
+        Public("what the company wrote: the_pages_of_another_company_stay_there"),
+    ),
+    (
+        "GET",
+        "/reviews",
+        Public("reviews on the site: reviews_stay_with_their_own_company"),
+    ),
+    (
+        "GET",
+        "{company}.tourkada.test/reviews/{id}",
+        Public("signed link: a_review_needs_the_link_of_a_guest_who_travelled"),
+    ),
+    (
+        "POST",
+        "{company}.tourkada.test/reviews/{id}",
+        Public("signed link: a_review_needs_the_link_of_a_guest_who_travelled"),
+    ),
+    (
+        "DELETE",
+        "{company}.tourkada.test/reviews/{id}",
+        Public("signed link: a_review_needs_the_link_of_a_guest_who_travelled"),
     ),
     (
         "GET",
@@ -369,6 +399,10 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/messages/{conversation}/resolution", Manager),
     ("DELETE", "/messages/{conversation}/resolution", Manager),
     ("POST", "/answers/{conversation_message}/retry", Manager),
+    ("GET", "/guest-reviews", Manager),
+    ("PUT", "/guest-reviews/{review}", Manager),
+    ("POST", "/guest-reviews/{review}/hiding", Manager),
+    ("DELETE", "/guest-reviews/{review}/hiding", Manager),
     ("GET", "/posts", Manager),
     ("GET", "/posts/create", Manager),
     ("POST", "/posts", Manager),
@@ -399,6 +433,10 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/settings/support", Admin),
     ("POST", "/settings/support", Admin),
     ("DELETE", "/settings/support", Admin),
+    ("GET", "/settings/site", Admin),
+    ("PUT", "/settings/site", Admin),
+    ("POST", "/settings/site/photo", Admin),
+    ("DELETE", "/settings/site/photo", Admin),
     ("GET", "/settings/guest-details", Admin),
     ("DELETE", "/settings/guest-details", Admin),
     ("GET", "/settings/guest-details/download", Admin),
@@ -482,6 +520,7 @@ struct Records<'a> {
     conversation: &'a Conversation,
     answer: &'a ConversationMessage,
     date_change_answer: &'a DateChangeAnswer,
+    review: &'a Review,
 }
 
 /// Put the IDs into a route's address.
@@ -491,6 +530,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{user}", &records.user.id.to_string())
         .replace("{tour_package}", &records.package.id.to_string())
         .replace("{package_photo}", &records.photo.id.to_string())
+        .replace("{review}", &records.review.id.to_string())
         .replace("{post}", &records.post.id.to_string())
         .replace("{departure}", &records.departure.id.to_string())
         .replace("{departure_schedule}", &records.schedule.id.to_string())
@@ -576,6 +616,13 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
             date_change_answer: &create!(DateChangeAnswer::factory() {
                 booking: &booking,
                 date_change: DateChange::factory().for_(DateChange::departure, &departure).cancelled_trip(),
+            })
+            .await?,
+            // Only a hidden review can be shown again...
+            review: &create!(Review::factory() {
+                booking: &booking,
+                tour_package: &package,
+                hidden_because: (method == "DELETE").then_some(HiddenBecause::Offensive),
             })
             .await?,
             booking: &booking,
@@ -690,7 +737,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 22);
+    assert_eq!(before.len(), 23);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -718,6 +765,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 conversation: &other.conversation,
                 answer: &other.answer,
                 date_change_answer: &other.date_change_answer,
+                review: &other.review,
             },
         );
         let person = if access == Agent { &pia } else { &ana };

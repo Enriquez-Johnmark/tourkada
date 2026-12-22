@@ -8,6 +8,7 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
         [
             '/messages',
             ['/messages', 'main table a'],
+            '/guest-reviews',
             '/posts',
             '/posts/create',
             ['/posts', 'main table a'],
@@ -50,6 +51,7 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
             '/staff/create',
             ['/staff', 'main a[href*="/edit"]'],
             '/settings',
+            '/settings/site',
             '/settings/support',
             '/settings/export',
             '/settings/guest-details?search=hannah@example.com',
@@ -142,6 +144,27 @@ test('the blog', async ({ page }) => {
 
     await page.getByRole('link', { name: 'Travel tips' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Travel tips' })).toBeVisible();
+    await check(page);
+});
+
+test('what the company and its guests say', async ({ page }) => {
+    await page.goto(COMPANY);
+    await page.getByRole('link', { name: /^Read all \d+ reviews$/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'What our guests say' })).toBeVisible();
+    await check(page);
+
+    await page.goto(`${COMPANY}/reviews?trip=bohol-countryside-day-tour`);
+    await expect(page.getByRole('heading', { level: 1, name: /^Reviews of/ })).toBeVisible();
+    await check(page);
+
+    await page.goto(`${COMPANY}/about`);
+    await expect(page.getByRole('heading', { level: 2, name: 'How we travel' })).toBeVisible();
+    await check(page);
+
+    await page.getByRole('main').getByRole('link', { name: 'Common questions' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Common questions' })).toBeVisible();
+    await page.getByText('Can we bring small children?').click();
+    await expect(page.getByText('car seats')).toBeVisible();
     await check(page);
 });
 
