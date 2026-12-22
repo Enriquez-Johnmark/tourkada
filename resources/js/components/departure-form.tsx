@@ -2,21 +2,11 @@ import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { Field } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
+import { type PackageChoice, PackageSelect } from '@/components/package-select';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { daysBefore } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Departure, PackageStatus } from '@/types';
-
-export interface PackageChoice {
-    id: number;
-    title: string;
-    status: PackageStatus;
-    departure_time: string | null;
-    min_pax: number;
-    max_pax: number;
-    decision_days: number;
-}
+import type { Departure } from '@/types';
 
 interface FormData {
     tour_package_id: string;
@@ -87,38 +77,21 @@ export function DepartureForm({ packages, today, departure }: Props) {
                 </p>
             ) : (
                 <Section title="Trip">
-                    <Field id="tour_package_id" label="Package" error={errors.tour_package_id}>
-                        <Select
-                            value={data.tour_package_id}
-                            onValueChange={(id) => {
-                                const tour = packages.find((choice) => String(choice.id) === id);
-                                setData({
-                                    ...data,
-                                    tour_package_id: id,
-                                    departure_time: tour?.departure_time ?? data.departure_time,
-                                    min_pax: String(tour?.min_pax ?? data.min_pax),
-                                    capacity: String(tour?.max_pax ?? data.capacity),
-                                    decision_on: decisionDate(tour, data.departs_on),
-                                });
-                            }}
-                        >
-                            <SelectTrigger
-                                id="tour_package_id"
-                                className="w-full"
-                                aria-invalid={errors.tour_package_id ? true : undefined}
-                            >
-                                <SelectValue placeholder="Choose a package" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {packages.map((tour) => (
-                                    <SelectItem key={tour.id} value={String(tour.id)}>
-                                        {tour.title}
-                                        {tour.status !== 'published' && ` (${tour.status})`}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
+                    <PackageSelect
+                        packages={packages}
+                        value={data.tour_package_id}
+                        error={errors.tour_package_id}
+                        onChange={(tour) =>
+                            setData({
+                                ...data,
+                                tour_package_id: String(tour.id),
+                                departure_time: tour.departure_time ?? data.departure_time,
+                                min_pax: String(tour.min_pax),
+                                capacity: String(tour.max_pax),
+                                decision_on: decisionDate(tour, data.departs_on),
+                            })
+                        }
+                    />
                     <Pair>
                         <Field id="departs_on" label="Date" error={errors.departs_on}>
                             <Input

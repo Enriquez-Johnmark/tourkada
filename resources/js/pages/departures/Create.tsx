@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
-import { DepartureForm, type PackageChoice } from '@/components/departure-form';
+import { DepartureForm } from '@/components/departure-form';
 import { Button } from '@/components/ui/button';
+import type { PackageChoice } from '@/components/package-select';
 import { PortalLayout } from '@/layouts/portal-layout';
 
 export default function Create({ packages, today }: { packages: PackageChoice[]; today: string }) {
