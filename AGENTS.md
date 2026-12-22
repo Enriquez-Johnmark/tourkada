@@ -22,10 +22,12 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `database/migrations/` and `database/seeders/`: tables, and sample data for local use.
 - `resources/js/`: pages, layouts, components (shadcn/ui in `components/ui/`) and `lib/`.
 - `tests/`: feature and database tests (`#[laravel::test]`).
+- `scripts/`: the checks that GitHub runs.
 - `docs/`: the plan and decision records. Not part of the framework's layout.
 
 ## Commands
 
+- Everything before a push: `scripts/check.sh`. `TESTING.md` lists each check.
 - Tests: `cargo test` (one file: `cargo test --test tenancy`). They need PostgreSQL. See `TESTING.md`.
 - Rust: `cargo fmt` and `cargo clippy --all-targets -- -D warnings`.
 - Front end: `npm run types:check`, `npm run check` (`npm run check:fix` to fix) and `npm run build`.
@@ -52,6 +54,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Tests cover app behavior through HTTP where possible. Show that a new test fails when the code it guards is broken.
 - Never edit a migration that is already on `main`. Write a new one.
 - Never weaken a check to make it pass: no ignored test, disabled lint or loosened assertion. Fix the cause.
+- Upgrades follow `UPGRADING.md`, one at a time and never with a feature.
 - **Brainstorming goes through the grilling skills** (`/grill-me`, `/grill-with-docs`). Look facts up yourself. Put decisions to the owner one at a time, each with a recommended answer, and build nothing until the owner confirms. The glossary is `docs/planning/GLOSSARY.md`, and decisions are D-numbered rows in `docs/planning/DECISION-LOG.md`.
 - **UI and UX work goes through `impeccable`.** Read `PRODUCT.md` and `DESIGN.md`, then the skill's `reference/craft-floor.md`, before any UI edit. Its launcher programs are not in this repository, so follow its "Launcher unavailable" path.
 

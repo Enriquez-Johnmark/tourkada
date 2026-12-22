@@ -39,13 +39,20 @@ A test is worth having only if it fails when the behavior breaks.
 ## Before each push
 
 ```bash
-cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+scripts/check.sh
 ```
 
-```bash
-npm run types:check && npm run check && npm run build
-```
+GitHub runs these on every push to `main`, and once a week. If one fails, the next commit is the fix.
 
-GitHub runs the same checks on every push to `main`. If they fail, the next commit is the fix.
+| Check | Fails when |
+| --- | --- |
+| `scripts/check-ignored-tests.sh` | A test is switched off |
+| `scripts/check-instructions.py` | A document or skill names a file, link, script or test that doesn't exist |
+| `scripts/check-migrations.sh` | A migration or the sample data needs a database superuser, or a company table shows its rows |
+| `scripts/check-coverage.py` | Tests cover less of the code than before. GitHub only |
+| `cargo deny check` | A Rust package has a known problem, or a licence that `deny.toml` doesn't allow. GitHub only |
+| `npm audit` | A front-end package has a serious known problem. GitHub only |
+| Gitleaks | A secret is anywhere in the history. GitHub only |
+| CodeQL | Never. Its findings are in the repository's Security tab |
 
-For a change to migrations, also migrate and seed an empty database as an ordinary database user, not a superuser. Tests can't catch a missing permission there.
+`scripts/check-the-checks.sh` proves that these checks can fail: it plants a mistake for each and expects it to be caught. GitHub runs it weekly and when a check changes.

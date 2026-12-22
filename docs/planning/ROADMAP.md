@@ -1177,7 +1177,9 @@ This work runs beside every stage, so that problems are found before a client fi
 
 - [x] The checks run on every push to `main`.
 - [ ] The owner is told when they fail, and the next commit is the fix.
-- [ ] Known problems in dependencies are checked for.
+- [x] Known problems in dependencies are checked for, on every push and once a week.
+- [x] Secrets in the history, switched-off tests, falling coverage and instructions that name missing things fail the checks.
+- [x] Each check was shown to fail on a planted mistake (`scripts/check-the-checks.sh`).
 
 #### Q2 Tests that can fail
 
@@ -1209,11 +1211,11 @@ This work runs beside every stage, so that problems are found before a client fi
 
 #### Q5 Migrations on a realistic database
 
-**Status:** Pending
+**Status:** Done
 
-**Scope:** Migrate and seed as an ordinary database user on every push. Checked by hand so far.
+**Scope:** Migrate and seed as an ordinary database user on every push. `scripts/check-migrations.sh` does this.
 
-- [ ] A migration that needs a superuser fails the checks.
+- [x] A migration that needs a superuser fails the checks.
 
 ## 8. Definition of done
 
