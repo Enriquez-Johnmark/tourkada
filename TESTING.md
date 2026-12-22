@@ -33,6 +33,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/access.rs` | Sign-in, blocked guesses, password links and which role opens which page |
 | `tests/staff.rs` | Invitations, suspension, removal and limits on Admins |
 | `tests/packages.rs` | Prices, downpayment rules, required details and package states |
+| `tests/departures.rs` | Dates in Philippine time, seats, and the only status changes that are possible |
 | `tests/audit_log.rs` | History, its filters, and the database refusing to change it |
 
 ## Before each push

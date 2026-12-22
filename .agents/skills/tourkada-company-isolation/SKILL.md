@@ -22,6 +22,7 @@ In the same migration:
 - Add a `company_id` column: `table.big_integer("company_id")`.
 - Run `SELECT isolate_by_company('table_name')`. It adds the column's default, its foreign key and the row policy.
 - Make unique columns unique together with `company_id`.
+- Give a foreign key to another company table both columns: `(company_id, tour_package_id)` references `(company_id, id)`. PostgreSQL checks foreign keys without the row policies, so a plain key accepts another company's record. The table it points to needs a unique key on `(company_id, id)`.
 - For history that must not change, revoke `UPDATE` and `DELETE` from `tourkada_app`, as the audit log's migration does.
 
 `every_company_table_is_isolated` in `tests/tenancy.rs` fails if the second step is missing.

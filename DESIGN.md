@@ -121,7 +121,7 @@ Controls have a 0.375rem radius, and panels 0.5rem. Status badges are pills.
 - **Save bar** (`SaveBar`): stays at the bottom of long forms. If saving fails, it says so there and focus moves to the first field with an error.
 - **Confirm dialog** (`components/confirm-button.tsx`): for actions that affect someone's access, a company or what customers can see. The title asks the question, the text says what will happen, and the button repeats the action. It never says "OK" or "Yes".
 - **Tables:** in a white panel with a border. The row's name is the link. Filters sit above at the left, and search at the right.
-- **Status badges:** the state in one word. Active and draft are neutral, published is primary, suspended is destructive, and archived, closed and invited are outlined.
+- **Status badges:** the state in one word. Active and draft are neutral, published is primary, suspended is destructive, and archived, closed and invited are outlined. For a departure, draft and completed are neutral, confirmed is primary, cancelled is destructive, and scheduled and moved are outlined.
 - **Messages:** the result of an action appears once under the page title, in a bordered box with a check icon.
 - **Empty states:** say what is missing and how to add the first one. A search with no results says "No packages match."
 - **Setup checklist:** a list of links with a circle or a check. It leaves the navigation when everything is done.
@@ -129,7 +129,7 @@ Controls have a 0.375rem radius, and panels 0.5rem. Status badges are pills.
 ## Do's and Don'ts
 
 - Do use the glossary's words in every label and message.
-- Do format prices with `formatPesos`, and dates with `formatDate` or `formatDateTime`.
+- Do format prices with `formatPesos`, calendar days with `formatDay`, times of day with `formatTime`, and moments with `formatDate` or `formatDateTime`.
 - Do check each screen at 390px wide, with the keyboard, and with a brand color other than teal.
 - Don't show a control for a feature that isn't built or a role that can't use it.
 - Don't add a colored bar down one side of a box, small capitals above headings, gradient text, glass effects or emoji as icons. Icons come from lucide.

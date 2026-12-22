@@ -8,10 +8,11 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 
 - `src/app.rs`: application setup (migrations, auth, routing and middleware).
 - `src/tenancy.rs`: **the company guard**. Works out which company a request is for, and limits the database to that company's rows.
+- `src/philippine_time.rs`: today's date and the moment of a date and time in the Philippines. The server's clock is UTC, so never take "today" from it.
 - `src/routes/web.rs`: routes, grouped by who may open them.
 - `src/http/handlers/`: request handlers, one file per resource.
 - `src/http/middleware/`: `site.rs` enters the company, `staff_access.rs` checks roles, `handle_inertia_requests.rs` shares props with every page.
-- `src/actions/`: rules that span several steps, such as staff changes, package states, company changes and the audit log.
+- `src/actions/`: rules that span several steps, such as staff changes, package states, departure states, company changes and the audit log.
 - `src/models/`: models, with their factories and policies in the same file.
 - `src/listeners/`: records sign-in events in the audit log.
 - `src/mail.rs`: emails. Their templates are in `resources/views/mail/`.
@@ -33,11 +34,11 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 ## Business rules
 
 - Requests run inside `tenancy::within`, where PostgreSQL row policies hide every other company's rows. Jobs and commands must call it themselves.
-- A new table that holds a company's records needs a `company_id` column, and its migration must run `SELECT isolate_by_company('table_name')`. Make unique columns unique per company.
+- A new table that holds a company's records needs a `company_id` column, and its migration must run `SELECT isolate_by_company('table_name')`. Make unique columns unique per company. Refer to another company table with a foreign key that includes `company_id`, as `departures` does, because foreign keys ignore row policies.
 - Database listeners must use `#[listener(at_dispatch)]`, because work that waits for the commit runs outside `tenancy::within`.
 - Role `platform_admin` belongs to no company and must never see a company's business records.
 - Store money as whole centavos in `i64` columns named `*_centavos`. Prices are in Philippine pesos only.
-- Show dates and times in Philippine time (`Asia/Manila`).
+- Show dates and times in Philippine time (`Asia/Manila`), with `formatDay` for calendar days and `formatDateTime` for moments.
 - Write an audit entry with `actions::audit` in the same transaction as every change to staff or business data.
 - New portal routes go inside the `require_manager`, `require_admin` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check. Add each new route to `ROUTES` in `tests/isolation.rs`.
 - Booking, seat, cancellation and agent rules are in `docs/planning/BUSINESS-RULES.md`. Never invent one: if it isn't there, ask the owner.
