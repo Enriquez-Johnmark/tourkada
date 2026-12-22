@@ -214,6 +214,36 @@ test('a customer and the office chat', async ({ page, browser }) => {
     await expect(page.getByText('Great, thank you!')).toBeVisible();
 });
 
+test('an Admin deletes what a customer wrote', async ({ page, browser }) => {
+    const email = `goodbye-${suffix()}@example.com`;
+    await page.goto(`${COMPANY}/contact`);
+    await type(page.getByLabel('Your name'), 'Greta Lind');
+    await type(page.getByLabel('Email address'), email);
+    await type(page.getByLabel('What is it about?'), 'Please forget me');
+    await type(page.getByLabel('Your message'), 'I am not travelling after all.');
+    await press(page.getByRole('button', { name: 'Send message' }));
+    await expect(page.getByText('We got your message.')).toBeVisible();
+
+    const office = await browser.newContext({ storageState: session('admin') });
+    const desk = await office.newPage();
+    await desk.goto(`${COMPANY}/settings`);
+    await press(desk.getByRole('link', { name: "A guest's details" }));
+    await type(desk.getByRole('searchbox'), email);
+    await desk.keyboard.press('Enter');
+    await expect(desk.getByRole('link', { name: 'Please forget me' })).toBeVisible();
+    await check(desk);
+    await confirm(desk.getByRole('button', { name: 'Delete details' }), 'Delete details');
+    await expect(desk.getByText('Deleted the details in 0 bookings and 1 conversation.')).toBeVisible();
+    await desk.goto(`${COMPANY}/settings/guest-details?search=${email}`);
+    await expect(desk.getByText(/^Nothing is kept under/)).toBeVisible();
+    await check(desk);
+    await office.close();
+
+    // The customer's own page has nothing to show either...
+    await page.goto(`${COMPANY}/conversation`);
+    await expect(page.getByText('I am not travelling after all.')).toHaveCount(0);
+});
+
 test('signs in with a code', async ({ page }) => {
     await page.goto(`${COMPANY}/login`);
     await type(page.getByLabel('Email'), 'admin@example.com');

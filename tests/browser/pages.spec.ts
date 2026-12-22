@@ -52,6 +52,7 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
             '/settings',
             '/settings/support',
             '/settings/export',
+            '/settings/guest-details?search=hannah@example.com',
             '/audit-log',
             '/account/two-step',
         ],

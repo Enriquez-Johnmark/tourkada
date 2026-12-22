@@ -6,8 +6,10 @@ import { Pair, SaveBar, Section } from '@/components/form-section';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
+import { plural } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import { pictureTypes } from '@/lib/pictures';
 import type { Company } from '@/types';
@@ -27,9 +29,12 @@ export default function Edit({ company, url }: { company: Company; url: string }
         cancellation_policy: company.cancellation_policy ?? '',
         cancellation_fees: company.cancellation_fees,
         takes_online_bookings: company.takes_online_bookings,
+        guest_details_months: company.guest_details_months,
     });
 
-    const bind = (name: Exclude<keyof typeof data, 'cancellation_fees' | 'takes_online_bookings'>) => ({
+    const bind = (
+        name: Exclude<keyof typeof data, 'cancellation_fees' | 'takes_online_bookings' | 'guest_details_months'>,
+    ) => ({
         id: name,
         value: data[name],
         'aria-invalid': errors[name] ? true : undefined,
@@ -43,6 +48,9 @@ export default function Edit({ company, url }: { company: Company; url: string }
                 <>
                     <Button variant="outline" asChild>
                         <Link href="/settings/support">Support access</Link>
+                    </Button>
+                    <Button variant="outline" asChild>
+                        <Link href="/settings/guest-details">A guest's details</Link>
                     </Button>
                     <Button variant="outline" asChild>
                         <Link href="/settings/export">Download your data</Link>
@@ -161,6 +169,37 @@ export default function Edit({ company, url }: { company: Company; url: string }
                         />
                         Let customers book on the site
                     </label>
+                </Section>
+                <Section title="Guests' details">
+                    <Field
+                        id="guest_details_months"
+                        label="Delete details after"
+                        hint="Names, birthdays, contact details and messages are deleted this long after the trip, and can't be brought back. Prices, dates and nationalities stay for your reports."
+                        error={errors.guest_details_months}
+                    >
+                        <Select
+                            value={String(data.guest_details_months ?? 'never')}
+                            onValueChange={(value) =>
+                                setData('guest_details_months', value === 'never' ? null : Number(value))
+                            }
+                        >
+                            <SelectTrigger
+                                id="guest_details_months"
+                                className="w-full sm:max-w-xs"
+                                aria-invalid={errors.guest_details_months ? true : undefined}
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="never">Keep until someone deletes them</SelectItem>
+                                {[1, 2, 3, 5, 10].map((years) => (
+                                    <SelectItem key={years} value={String(years * 12)}>
+                                        {plural(years, 'year')}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </Field>
                 </Section>
                 <SaveBar
                     label="Save settings"

@@ -147,6 +147,9 @@ export default function Show({
             {booking.over_capacity_reason && (
                 <Notice>Went over capacity. Reason: {booking.over_capacity_reason}</Notice>
             )}
+            {booking.guest_details_deleted_at && (
+                <Notice>The guests' details were deleted on {formatDateTime(booking.guest_details_deleted_at)}.</Notice>
+            )}
             {agent && <Notice>Brought by {agent}, an agent.</Notice>}
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border bg-card px-4 py-3">
                 <p>

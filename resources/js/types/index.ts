@@ -71,6 +71,7 @@ export interface Company {
     cancellation_policy: string | null;
     cancellation_fees: FeeStep[];
     takes_online_bookings: boolean;
+    guest_details_months: number | null;
     created_at: string;
 }
 
@@ -245,6 +246,7 @@ export interface Booking {
     cancellation_fees: FeeStep[];
     non_refundable_centavos: number;
     over_capacity_reason: string | null;
+    guest_details_deleted_at: string | null;
     code_discount: Discount | null;
     approved_discount: Discount | null;
     created_at: string;

@@ -70,7 +70,8 @@ export default function Index({ entries, area, search }: Props) {
                 />
             </div>
             <p className="text-sm text-muted-foreground">
-                Times are Philippine time. Entries can't be edited or deleted.
+                Times are Philippine time. Entries can't be edited or deleted. When you delete a guest's details, their
+                name leaves this list too.
             </p>
             {entries.data.length === 0 ? (
                 <p className="text-muted-foreground">No activity matches.</p>
