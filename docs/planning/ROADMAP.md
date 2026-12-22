@@ -716,7 +716,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [ ] The owner approves the design before the other pages are built.
 - [x] It passes the accessibility checks with several brand colors (six, in `tests/browser/pages.spec.ts`).
 
-**Note:** Built ahead of the approval, because the owner accepted recommendations in advance. The design is a woven mat in the company's color; `DESIGN.md` describes it. The approval is still open.
+**Note:** Built ahead of the approval, because the owner accepted recommendations in advance. The owner asked for a more modern site after seeing the first design, so it was drawn again (D-077). `DESIGN.md` describes it. The approval is still open.
 
 #### W6.2 Find a tour
 

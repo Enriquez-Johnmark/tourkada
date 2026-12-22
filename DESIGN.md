@@ -138,13 +138,16 @@ Controls have a 0.375rem radius, and panels 0.5rem. Status badges are pills.
 
 ## The Booking Site
 
-The site is a woven mat, a *banig*. The company's color fills the top of every page, a half-woven mat lies beside the trip finder, and a finished pattern stands in wherever a tour has no photo. Everything is under `.site` in `resources/css/app.css` and `layouts/site-layout.tsx`.
+The site looks like the best travel sites people already know: a white page, one very large photo, one search bar, and trips shown by their photos (D-077). The company's photos do the selling and its color marks what to press. Everything is under `.site` in `resources/css/app.css` and `layouts/site-layout.tsx`.
 
-- **Color.** Every shade comes from the company's one color with `oklch(from …)`: `--brand-deep` for the footer, `--brand-tint` and `--brand-line` for date tiles and the booking summary, and `--strand-*` for the mat. White text on the company's color is safe because of the Readable Brand Rule. `tests/browser/pages.spec.ts` checks six colors.
-- **Ground.** White, so photos keep their colors. The logo sits on a white label, because it may have any color.
-- **Type.** Gabarito, bold and tight, for headings, numbers in date tiles, totals and the reference. Instrument Sans for the rest, at 1rem or more.
-- **Motion.** The strands slide into place once when the first page opens, and stay still for people who ask for less motion. Nothing else moves.
+- **Ground.** White, with the logo and a short menu in a bar that stays at the top. The large color is kept for the end of every page, where a rounded panel says how to talk to the company.
+- **Color.** Every shade comes from the company's one color with `oklch(from …)`: `--brand-tint` for quiet panels and `--brand-line` for lines. White text on the company's color is safe because of the Readable Brand Rule. `tests/browser/pages.spec.ts` checks six colors.
+- **Photos.** Large, with rounded corners, and never decorated. Text lies on a photo only at the top of the first page, over a dark fade that keeps it readable on any photo. A trip page shows up to five photos side by side and opens all of them on the whole screen. On a phone they are a row to swipe.
+- **No photo yet.** `components/island-chart.tsx` draws islands on a sea chart in the company's color. Each trip has islands of its own, always the same.
+- **Type.** Mona Sans for everything, wider and bold in headings. Text is 1rem or more, except for small notes.
+- **Shape.** Buttons are pills. Photos and panels have corners of 1.5rem, and 2rem when they fill the width. Only what floats above the page has a shadow (`shadow-float`): the search bar, the booking card, the phone's menu and its price bar.
+- **Motion.** The first photo settles into place once. A trip's photo grows from the list into its page in browsers that can do it. Photos move closer under the pointer. All of it stays still for people who ask for less motion.
 - **Controls** are at least 44px high. Forms use the phone's own date and country pickers.
-- **Date tiles** always say the weekday, the day and the seats left. A date that can't be booked says why instead of disappearing.
-- **Task pages** (`components/site-page.tsx`) have a short title on the company's color, and one column of work on white. What a customer can do next sits in one tinted panel beside it.
-- **Words.** Say trip, guest and seats. Say plainly that nothing is paid on the site and that the company confirms.
+- **Dates** always say the weekday, the day and the seats left. On a trip's page, a date that can't be booked says why instead of disappearing. On a phone, the price and a way to the dates stay at the bottom of the screen until the dates are in view.
+- **Task pages** (`components/site-page.tsx`) have a large title on white and one column of work. What a customer can do next sits in one tinted panel beside it.
+- **Words.** Say trip, guest and seats. Say plainly that nothing is paid on the site and that the company confirms. Never add reviews, figures or claims that the company didn't give.
