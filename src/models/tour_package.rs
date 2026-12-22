@@ -130,4 +130,8 @@ impl TourPackageFactory {
             decision_days: 7,
         })
     }
+
+    pub fn published(self) -> Self {
+        self.state(|package, _| package.status(PackageStatus::Published).published_at(laravel::now()))
+    }
 }
