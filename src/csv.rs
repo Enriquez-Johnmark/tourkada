@@ -1,13 +1,16 @@
 use laravel::http::Download;
 
-/// A spreadsheet file of these rows.
 pub fn download(name: String, rows: &str) -> Download {
-    // Excel reads the file as UTF-8 only when it starts with this mark, and names here use many alphabets...
-    Download::new(name, format!("\u{feff}{rows}"))
+    Download::new(name, file(rows))
 }
 
-pub fn row<const N: usize>(values: [&str; N]) -> String {
-    let cells = values.map(cell);
+/// Excel reads a file as UTF-8 only when it starts with this mark, and names here use many alphabets.
+pub fn file(rows: &str) -> String {
+    format!("\u{feff}{rows}")
+}
+
+pub fn row(values: impl IntoIterator<Item = impl AsRef<str>>) -> String {
+    let cells: Vec<String> = values.into_iter().map(|value| cell(value.as_ref())).collect();
 
     format!("{}\r\n", cells.join(","))
 }
