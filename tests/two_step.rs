@@ -174,7 +174,7 @@ async fn an_admin_cannot_skip_setting_it_up(app: Application) -> laravel::Result
     let signed_in = enter_password(&app, &ana).await;
     signed_in.assert_authenticated_as(&ana);
 
-    for path in ["/", "/staff", "/packages", "/account"] {
+    for path in ["/portal", "/staff", "/packages", "/account"] {
         app.get(path)
             .with_cookies_from(&signed_in)
             .await

@@ -76,7 +76,7 @@ async fn field_staff_see_only_the_trips_they_run(app: Application) -> laravel::R
     let trip = trip(&app).await?;
     let stranger = User::factory().field_staff().create().await?;
     let page = format!("/departures/{}/check-in", trip.departure.id);
-    let home = async |user: &User| app.get("/").acting_as(user).await;
+    let home = async |user: &User| app.get("/portal").acting_as(user).await;
 
     home(&trip.guide)
         .await

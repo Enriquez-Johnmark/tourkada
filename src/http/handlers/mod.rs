@@ -51,6 +51,7 @@ pub mod package_publications;
 pub mod packages;
 pub mod passwords;
 pub mod pictures;
+pub mod public;
 pub mod recovery_codes;
 pub mod reports;
 pub mod schedules;

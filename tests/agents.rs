@@ -96,7 +96,7 @@ async fn send(app: &Application, user: &User, method: &str, path: &str, form: Va
 #[laravel::test]
 async fn an_agent_holds_seats_and_only_a_manager_confirms_them(app: Application) -> laravel::Result<()> {
     let office = office(&app).await?;
-    app.get("/")
+    app.get("/portal")
         .acting_as(&office.pilar)
         .await
         .assert_redirect_to("/agent/bookings");

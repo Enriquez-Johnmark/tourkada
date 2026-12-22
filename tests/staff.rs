@@ -41,7 +41,7 @@ async fn an_invited_person_chooses_a_password_and_can_use_the_link_once(app: App
     app.post(&url)
         .form(NEW_PASSWORD)
         .await
-        .assert_redirect_to("/")
+        .assert_redirect_to("/portal")
         .assert_authenticated_as(&liza);
     app.get(&url).await.assert_forbidden();
     app.post(&url).form(NEW_PASSWORD).await.assert_forbidden();

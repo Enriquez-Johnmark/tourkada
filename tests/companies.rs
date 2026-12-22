@@ -29,7 +29,7 @@ async fn the_first_platform_admin_is_created_from_the_server(app: Application) -
         .await;
     signed_in.assert_authenticated();
 
-    app.get(format!("{PLATFORM}/"))
+    app.get(format!("{PLATFORM}/portal"))
         .with_cookies_from(&signed_in)
         .await
         .assert_redirect_to(format!("{PLATFORM}/account/two-step"));
@@ -66,7 +66,7 @@ async fn a_new_company_starts_with_an_invited_admin_who_can_set_it_up(app: Appli
     accepted.assert_authenticated();
 
     // The first Admin sets up two-step sign-in before anything else...
-    app.get("http://isla-verde.tourkada.test/")
+    app.get("http://isla-verde.tourkada.test/portal")
         .with_cookies_from(&accepted)
         .await
         .assert_redirect_to("http://isla-verde.tourkada.test/account/two-step");
@@ -77,7 +77,7 @@ async fn a_new_company_starts_with_an_invited_admin_who_can_set_it_up(app: Appli
     })
     .await?;
 
-    app.get("http://isla-verde.tourkada.test/")
+    app.get("http://isla-verde.tourkada.test/portal")
         .with_cookies_from(&accepted)
         .await
         .assert_redirect_to("http://isla-verde.tourkada.test/setup");

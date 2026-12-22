@@ -2,6 +2,7 @@ use laravel::http::{Next, middleware};
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
 
+use crate::http::handlers::home;
 use crate::models::CompanyStatus;
 use crate::tenancy::{self, Site};
 
@@ -15,7 +16,17 @@ pub async fn enter_site(mut request: Request, next: Next) -> laravel::Result<Res
     tenancy::within(tenant, async || Ok(next.run(request).await)).await
 }
 
-/// Allow only addresses that lead to a working portal.
+/// The pages for customers, which the Tourkada team's own site doesn't have.
+#[middleware]
+pub async fn require_company_site(request: Request, next: Next) -> laravel::Result<Response> {
+    match request.extension::<Site>() {
+        Some(Site::Company(_)) => Ok(next.run(request).await),
+        _ if request.path() == "/" => Ok(redirect!(home::show).into_response()),
+        _ => Err(laravel::abort(404)),
+    }
+}
+
+/// Allow only addresses that lead to a working site.
 #[middleware]
 pub async fn require_open_site(request: Request, next: Next) -> laravel::Result<Response> {
     match request.extension::<Site>() {

@@ -92,7 +92,32 @@ const ROUTES: &[(&str, &str, Access)] = &[
         Public("the framework's own, signed. We have no workflows"),
     ),
     ("GET", "/{fallback}", Public("answers 404")),
-    ("GET", "/", SignedIn),
+    (
+        "GET",
+        "/",
+        Public("the company's published trips: the_site_shows_only_its_own_company"),
+    ),
+    (
+        "GET",
+        "/tours/{slug}",
+        Public("one published trip: the_site_shows_only_its_own_company"),
+    ),
+    (
+        "GET",
+        "/book/{departure}",
+        Public("a date on sale: the_site_shows_only_its_own_company"),
+    ),
+    (
+        "POST",
+        "/book/{departure}",
+        Public("holds seats at this company: the_site_shows_only_its_own_company"),
+    ),
+    (
+        "GET",
+        "/booked",
+        Public("the booking this browser just made: a_booking_can_be_seen_again_but_never_by_someone_else"),
+    ),
+    ("GET", "/portal", SignedIn),
     ("POST", "/logout", SignedIn),
     ("GET", "/account", OwnAccount),
     ("PUT", "/account", OwnAccount),

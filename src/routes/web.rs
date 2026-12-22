@@ -13,13 +13,14 @@ use crate::http::handlers::{
     departure_staff, departures, discount_approvals, discount_refusals, front_door, guest_cancellations,
     guest_email_retries, guest_emails, guest_lists, home, invitations, lead_guests, no_show_overrides,
     package_archives, package_photo_positions, package_photos, package_publications, packages, passwords, pictures,
-    recovery_codes, reports, schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets,
-    staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits, two_step, two_step_challenges,
+    public, recovery_codes, reports, schedules, sessions, settings, setup, staff, staff_invitations,
+    staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits, two_step,
+    two_step_challenges,
 };
 use crate::http::middleware::{
-    end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_staff, require_manager,
-    require_open_site, require_own_account, require_own_booking, require_platform_admin, require_staff_manager,
-    require_two_step,
+    end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
+    require_manager, require_open_site, require_own_account, require_own_booking, require_platform_admin,
+    require_staff_manager, require_two_step,
 };
 
 pub fn routes(route: &mut Router, domain: &str) {
@@ -29,6 +30,10 @@ pub fn routes(route: &mut Router, domain: &str) {
             .with_head(Head::new().title("Find your company"));
         route.post("/", front_door::store);
     });
+
+    route
+        .middleware((require_open_site, require_company_site))
+        .group(public_site);
 
     route
         .with_head(Head::new().robots(Robots::None))
@@ -59,6 +64,23 @@ pub fn routes(route: &mut Router, domain: &str) {
         });
 
     route.fallback(async || laravel::abort(404));
+}
+
+/// What customers open without an account. Tours can be found by search engines, and bookings can't.
+fn public_site(route: &mut Router) {
+    route.get("/", public::tours::index);
+    route.get("/tours/{slug}", public::tours::show);
+
+    route.with_head(Head::new().robots(Robots::None)).group(|route| {
+        route
+            .get("/book/{departure}", public::bookings::create)
+            .middleware(Throttle::per_minute(60).bucket("checkout"))
+            .with_head(Head::new().title("Book your trip"));
+        route.post("/book/{departure}", public::bookings::store);
+        route
+            .get("/booked", public::bookings::show)
+            .with_head(Head::new().title("Your booking"));
+    });
 }
 
 fn portal(route: &mut Router, domain: &str) {
@@ -99,7 +121,7 @@ fn portal(route: &mut Router, domain: &str) {
 fn company_and_team(route: &mut Router, domain: &str) {
     route.group(|route| {
         route
-            .get("/", home::show)
+            .get("/portal", home::show)
             .with_head(Head::new().title("Your departures"));
         route.middleware(require_own_account).group(|route| {
             route

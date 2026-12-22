@@ -51,7 +51,7 @@ export default function CheckIn({ trip, bookings, is_open, is_manager }: Props) 
             title="Check in"
             actions={
                 <Button variant="outline" asChild>
-                    <Link href={is_manager ? `/departures/${trip.id}/edit` : '/'}>
+                    <Link href={is_manager ? `/departures/${trip.id}/edit` : '/portal'}>
                         {is_manager ? 'Back to departure' : 'All departures'}
                     </Link>
                 </Button>

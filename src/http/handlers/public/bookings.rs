@@ -1,0 +1,190 @@
+use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::time::ToSpan;
+use laravel::validation::{ValidRequest, invalid};
+use serde_json::json;
+
+use crate::actions::online_bookings::{self, GuestDetails, MAX_GUESTS, OnlineBooking};
+use crate::actions::{discounts, seats};
+use crate::http::handlers::public::tours;
+use crate::models::{Booking, Departure, DepartureStatus, PackageStatus, rates_of};
+use crate::rules::{COUNTRIES, PhoneNumber};
+use crate::{philippine_time, tenancy};
+
+/// Where the session keeps the booking that was just made.
+pub const BOOKED: &str = "booked";
+
+#[laravel::query]
+pub struct CodeQuery {
+    /// An affiliate code to check. A link can carry one too.
+    code: Option<String>,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct CheckoutForm {
+    #[validate(required)]
+    guests: Vec<GuestDetails>,
+    #[validate(required, max_length(150), label = "name")]
+    emergency_contact_name: String,
+    #[validate(required, max_length(40), PhoneNumber, label = "contact number")]
+    emergency_contact_number: String,
+    #[validate(max_length(20), label = "affiliate code")]
+    affiliate_code: Option<String>,
+    #[validate(accepted.message("Read the terms and tick the box to book."))]
+    accepts_terms: bool,
+    #[validate(required)]
+    offer: String,
+    #[validate(required)]
+    total_centavos: i64,
+    /// Hidden from people, so only a program fills it in.
+    website: Option<String>,
+}
+
+pub async fn create(mut departure: Departure, Query(query): Query<CodeQuery>) -> laravel::Result<Page> {
+    departure.load(Departure::tour_package).await?;
+    let package = &departure.tour_package;
+    let company = tenancy::company().await?;
+
+    if departure.status == DepartureStatus::Draft || package.status != PackageStatus::Published {
+        return Err(laravel::abort(404));
+    }
+
+    let left = i64::from(departure.capacity) - seats::taken_on(&departure).await?.total();
+    let code = match query.code.as_deref().map(str::trim).filter(|code| !code.is_empty()) {
+        Some(text) => {
+            let today = philippine_time::today()?;
+            let found = discounts::active_code(text).await?;
+
+            Some(json!({
+                "text": text,
+                "is_known": found.is_some(),
+                "discount": found.and_then(|code| code.discount_on(today)),
+            }))
+        }
+        None => None,
+    };
+    let countries: Vec<&str> = COUNTRIES.split_whitespace().collect();
+
+    Ok(inertia::render(
+        "public/Checkout",
+        props! {
+            "tour" => json!({ "slug": package.slug, "title": package.title, "meeting_point": package.meeting_point }),
+            "date" => tours::date(&departure, left)?,
+            "can_book" => company.takes_online_bookings,
+            "held_until" => (laravel::now().timestamp() + 24.hours()).min(departure.booking_cutoff()?),
+            "max_guests" => MAX_GUESTS,
+            "rates" => rates_of(package),
+            "code" => code,
+            "offer" => online_bookings::offer(&company, package),
+            "terms" => json!({
+                "booking_terms": company.booking_terms,
+                "cancellation_policy": company.cancellation_policy,
+                "cancellation_fees": package.cancellation_fees.as_ref().unwrap_or(&company.cancellation_fees),
+                "non_refundable_centavos": package.non_refundable_centavos,
+            }),
+            "countries" => countries,
+        },
+    ))
+}
+
+pub async fn store(
+    departure: Departure,
+    session: Session,
+    input: ValidRequest<CheckoutForm>,
+) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
+    let from = request.ip();
+
+    // An error page would lose everything they typed, so it is an error on the form...
+    if rate_limit::attempt(&format!("online-bookings:{from}"), Limit::per(10, 1.hour()))
+        .await?
+        .is_err()
+    {
+        invalid!(status => "There were too many bookings from your connection. Wait a few minutes, or contact us.");
+    }
+
+    if form.website.is_some() {
+        invalid!(status => "We couldn't take this booking. Contact us and we'll help.");
+    }
+
+    let Some(lead) = form.guests.first().filter(|_| form.guests.len() <= MAX_GUESTS) else {
+        invalid!(guests => format!("Book for 1 to {MAX_GUESTS} guests. Contact us for a larger group."));
+    };
+
+    for (field, value, problem) in [
+        (
+            "email",
+            &lead.email,
+            "Enter an email address. We send your booking there.",
+        ),
+        ("contact_number", &lead.contact_number, "Enter a number we can call."),
+        ("address", &lead.address, "Enter the lead guest's address."),
+    ] {
+        if value.is_none() {
+            invalid!(format!("guests.0.{field}") => problem);
+        }
+    }
+
+    let booking = online_bookings::create(
+        departure.id,
+        OnlineBooking {
+            guests: form.guests,
+            emergency_contact_name: form.emergency_contact_name,
+            emergency_contact_number: form.emergency_contact_number,
+            affiliate_code: form.affiliate_code,
+            offer: form.offer,
+            total_centavos: form.total_centavos,
+        },
+    )
+    .await?;
+    session.put(BOOKED, booking.id);
+    // On a shared computer, the back button must not bring the filled-in form back...
+    inertia::clear_history()?;
+
+    Ok(redirect!(show))
+}
+
+/// What the customer sees after booking. It reads the booking from the session, so it can be opened again but never
+/// by someone who guesses an address.
+pub async fn show(session: Session) -> laravel::Result<Response> {
+    let booking = match session.get::<u64>(BOOKED) {
+        Some(id) => {
+            Booking::query()
+                .with((Booking::guests, Booking::departure.with(Departure::tour_package)))
+                .filter(Booking::id.eq(id))
+                .first()
+                .await?
+        }
+        None => None,
+    };
+    let Some(booking) = booking else {
+        return Ok(redirect!(tours::index).into_response());
+    };
+    let departure = &booking.departure;
+    let lead = booking.guests.iter().find(|guest| guest.is_lead);
+
+    Ok(inertia::render(
+        "public/Booked",
+        props! {
+            "reference" => &booking.reference,
+            "state" => booking.state(),
+            "held_until" => booking.guests.iter().filter_map(|guest| guest.held_until).min(),
+            "email" => lead.and_then(|lead| lead.email.as_ref()),
+            "guests" => booking.guests.len(),
+            "total_centavos" => booking.total(),
+            "tour" => json!({
+                "title": departure.tour_package.title,
+                "meeting_point": departure.tour_package.meeting_point,
+                "check_in_info": departure.tour_package.check_in_info,
+            }),
+            "date" => json!({
+                "departs_on": departure.departs_on,
+                "last_day": departure.last_day(),
+                "departure_time": departure.departure_time,
+            }),
+        },
+    )
+    .into_response())
+}

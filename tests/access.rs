@@ -14,7 +14,7 @@ const PACKAGE_PAGES: [&str; 2] = ["/packages", "/packages/create"];
 #[laravel::test]
 async fn guests_are_sent_to_sign_in(app: Application) -> laravel::Result<()> {
     app::testing::red_carabao().await?;
-    for path in ["/"].iter().chain(&ADMIN_PAGES).chain(&PACKAGE_PAGES) {
+    for path in ["/portal"].iter().chain(&ADMIN_PAGES).chain(&PACKAGE_PAGES) {
         app.get(path).await.assert_redirect_to("/login");
     }
 
@@ -40,8 +40,11 @@ async fn each_role_opens_only_its_own_pages(app: Application) -> laravel::Result
         app.get(path).acting_as(&field_staff).await.assert_forbidden();
     }
 
-    app.get("/").acting_as(&manager).await.assert_redirect_to("/packages");
-    app.get("/")
+    app.get("/portal")
+        .acting_as(&manager)
+        .await
+        .assert_redirect_to("/packages");
+    app.get("/portal")
         .acting_as(&field_staff)
         .await
         .assert_inertia()
@@ -59,7 +62,7 @@ async fn staff_sign_in_and_out_and_both_are_recorded(app: Application) -> larave
         .post("/login")
         .form([("email", user.email.to_uppercase().as_str()), ("password", "password")])
         .await;
-    signed_in.assert_redirect_to("/").assert_authenticated_as(&user);
+    signed_in.assert_redirect_to("/portal").assert_authenticated_as(&user);
 
     app.post("/logout")
         .with_cookies_from(&signed_in)

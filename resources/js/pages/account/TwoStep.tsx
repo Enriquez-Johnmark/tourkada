@@ -148,7 +148,7 @@ function NewCodes({ codes }: { codes: string[] }) {
                     Copy codes
                 </Button>
                 <Button asChild>
-                    <Link href="/">I saved them</Link>
+                    <Link href="/portal">I saved them</Link>
                 </Button>
                 <span role="status" className="text-sm">
                     {copied && 'Copied.'}

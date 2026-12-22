@@ -57,7 +57,7 @@ export function PortalLayout({ title, actions, children }: Props) {
         <div className="min-h-svh md:grid print:block md:grid-cols-[14rem_minmax(0,1fr)]">
             <Brand />
             <aside className="flex min-w-0 print:hidden flex-wrap items-center gap-x-4 gap-y-2 border-b bg-card px-4 py-3 md:sticky md:top-0 md:h-svh md:flex-col md:items-stretch md:gap-6 md:border-r md:border-b-0 md:p-4">
-                <Link href="/" className="min-w-0 font-semibold text-primary md:px-2">
+                <Link href="/portal" className="min-w-0 font-semibold text-primary md:px-2">
                     <SiteName />
                 </Link>
                 {links.length > 0 && (
@@ -85,7 +85,7 @@ export function PortalLayout({ title, actions, children }: Props) {
                     <div className="ml-auto flex items-center gap-2 md:mt-auto md:ml-0">
                         <Link
                             // A visiting team member has no account to edit here...
-                            href={auth.user.role === 'support' ? '/' : '/account'}
+                            href={auth.user.role === 'support' ? '/portal' : '/account'}
                             aria-current={url.startsWith('/account') ? 'page' : undefined}
                             className="flex size-11 min-w-0 items-center justify-center rounded-md hover:bg-accent aria-[current]:bg-secondary md:block md:size-auto md:flex-1 md:px-2 md:py-1.5"
                         >

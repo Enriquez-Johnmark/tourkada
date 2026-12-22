@@ -46,7 +46,7 @@ async fn changing_your_password_needs_the_current_one_and_signs_out_other_device
         .assert_redirect_to("/login");
 
     sign_in(&app, &user, "password").await.assert_invalid(&["email"]);
-    sign_in(&app, &user, NEW_PASSWORD).await.assert_redirect_to("/");
+    sign_in(&app, &user, NEW_PASSWORD).await.assert_redirect_to("/portal");
     assert!(
         AuditLog::query()
             .filter(AuditLog::action.eq(AuditAction::PasswordChanged) & AuditLog::actor_id.eq(user.id))
