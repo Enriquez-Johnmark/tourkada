@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod bookings;
+pub mod check_ins;
 pub mod companies;
 pub mod departures;
 pub mod packages;
