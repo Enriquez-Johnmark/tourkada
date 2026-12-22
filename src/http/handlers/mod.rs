@@ -12,6 +12,7 @@ pub mod companies;
 pub mod company_admins;
 pub mod company_closures;
 pub mod company_suspensions;
+pub mod data_exports;
 pub mod departure_bookings;
 pub mod departure_calendars;
 pub mod departure_cancellations;

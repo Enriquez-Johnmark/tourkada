@@ -49,6 +49,7 @@ export const actionNames: Record<string, string> = {
     blackout_added: 'added blackout dates for',
     blackout_removed: 'removed blackout dates for',
     company_created: 'added',
+    company_data_exported: 'downloaded everything of',
     company_updated: 'changed the settings of',
     company_suspended: 'suspended',
     company_reinstated: 'reinstated',

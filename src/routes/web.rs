@@ -6,11 +6,12 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     account_passwords, accounts, audit_logs, blackout_dates, booking_cancellations, booking_confirmations,
     booking_guests, booking_holds, bookings, check_ins, companies, company_admins, company_closures,
-    company_suspensions, departure_bookings, departure_calendars, departure_cancellations, departure_completions,
-    departure_confirmations, departure_publications, departure_staff, departures, front_door, guest_cancellations,
-    guest_lists, home, invitations, lead_guests, no_show_overrides, package_archives, package_publications, packages,
-    passwords, recovery_codes, reports, schedules, sessions, settings, setup, staff, staff_invitations,
-    staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, two_step, two_step_challenges,
+    company_suspensions, data_exports, departure_bookings, departure_calendars, departure_cancellations,
+    departure_completions, departure_confirmations, departure_publications, departure_staff, departures, front_door,
+    guest_cancellations, guest_lists, home, invitations, lead_guests, no_show_overrides, package_archives,
+    package_publications, packages, passwords, recovery_codes, reports, schedules, sessions, settings, setup, staff,
+    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, two_step,
+    two_step_challenges,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_auditor, require_company_staff, require_manager, require_open_site,
@@ -40,13 +41,13 @@ pub fn routes(route: &mut Router, domain: &str) {
                     route.post("/invitations/{id}/{version}", invitations::update);
                 });
 
-            portal(route);
+            portal(route, domain);
         });
 
     route.fallback(async || laravel::abort(404));
 }
 
-fn portal(route: &mut Router) {
+fn portal(route: &mut Router, domain: &str) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route
             .get("/login", sessions::create)
@@ -73,11 +74,13 @@ fn portal(route: &mut Router) {
             .with_head(Head::new().title("Two-step sign-in"));
         route.post("/account/two-step", two_step::store);
 
-        route.middleware(require_two_step).group(company_and_team);
+        route
+            .middleware(require_two_step)
+            .group(|route| company_and_team(route, domain));
     });
 }
 
-fn company_and_team(route: &mut Router) {
+fn company_and_team(route: &mut Router, domain: &str) {
     route.group(|route| {
         route
             .get("/", home::show)
@@ -231,6 +234,18 @@ fn company_and_team(route: &mut Router) {
                 .get("/settings", settings::edit)
                 .with_head(Head::new().title("Settings"));
             route.put("/settings", settings::update);
+            route
+                .get("/settings/export", data_exports::show)
+                .with_head(Head::new().title("Download your data"));
+            route
+                .post("/settings/export", data_exports::store)
+                .middleware(Throttle::per_minute(10).bucket("account-password"));
+            route
+                .domain(&format!("{{company}}.{domain}"))
+                .middleware(ValidateSignature)
+                .group(|route| {
+                    route.get("/settings/export/download", data_exports::download);
+                });
         });
 
         route.middleware(require_auditor).group(|route| {

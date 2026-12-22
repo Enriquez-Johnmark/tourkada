@@ -1,7 +1,8 @@
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { FeeTable, feeError } from '@/components/fee-table';
 import { Field } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
@@ -32,7 +33,14 @@ export default function Edit({ company, url }: { company: Company; url: string }
     });
 
     return (
-        <PortalLayout title="Settings">
+        <PortalLayout
+            title="Settings"
+            actions={
+                <Button variant="outline" asChild>
+                    <Link href="/settings/export">Download your data</Link>
+                </Button>
+            }
+        >
             <form
                 className="grid gap-10"
                 onSubmit={(event) => {

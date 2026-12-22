@@ -76,6 +76,7 @@ pub enum AuditAction {
     BlackoutRemoved,
     CompanyCreated,
     CompanyUpdated,
+    CompanyDataExported,
     CompanySuspended,
     CompanyReinstated,
     CompanyClosed,
