@@ -1,0 +1,256 @@
+use laravel::db;
+use laravel::inertia::{self, Page, props};
+use laravel::model::update;
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+use laravel::time::civil::Date;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::actions::bookings::Seats;
+use crate::actions::{self, audit, seats};
+use crate::models::{
+    AuditAction, AuditArea, AuditLog, Booking, BookingSource, Departure, DepartureStatus, Guest, PortalPolicy,
+    SeatState, User,
+};
+use crate::philippine_time;
+use crate::rules::PhoneNumber;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Show {
+    #[default]
+    All,
+    Held,
+    Confirmed,
+    Expired,
+    Cancelled,
+}
+
+/// What a Manager chooses for the seats of a new booking or guest.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum SeatStatus {
+    Held,
+    Confirmed,
+}
+
+impl SeatStatus {
+    pub fn seats(self, hold_until: Option<&str>) -> laravel::Result<Seats> {
+        Ok(match self {
+            Self::Held => Seats::Hold(hold_until.map(philippine_moment).transpose()?),
+            Self::Confirmed => Seats::Confirm,
+        })
+    }
+}
+
+/// The moment a date and time field such as "2027-01-05T08:00" means in the Philippines.
+pub fn philippine_moment(text: &str) -> laravel::Result<Timestamp> {
+    let (day, time) = text.split_once('T').unwrap_or((text, ""));
+
+    philippine_time::moment(day.parse()?, time)
+}
+
+#[laravel::query]
+pub struct BookingFilters {
+    #[default]
+    show: Show,
+    #[default]
+    search: String,
+}
+
+#[laravel::query]
+pub struct DepartureFilters {
+    from: Option<Date>,
+}
+
+#[laravel::input(fills = Booking)]
+#[validate(authorize(PortalPolicy::manage_packages))]
+pub struct BookingForm {
+    #[validate(required)]
+    source: BookingSource,
+    #[validate(max_length(150))]
+    emergency_contact_name: Option<String>,
+    #[validate(max_length(40), PhoneNumber)]
+    emergency_contact_number: Option<String>,
+}
+
+pub async fn index(Query(filters): Query<BookingFilters>) -> laravel::Result<Page> {
+    let search = filters.search.trim();
+    let mut query = Booking::query().with((Booking::guests, Booking::departure.with(Departure::tour_package)));
+
+    query = match filters.show {
+        Show::All => query,
+        Show::Held => query.filter(Booking::in_state(SeatState::Held)),
+        Show::Confirmed => query.filter(Booking::in_state(SeatState::Confirmed)),
+        Show::Expired => query.filter(Booking::in_state(SeatState::Expired)),
+        Show::Cancelled => query.filter(Booking::in_state(SeatState::Cancelled)),
+    };
+
+    if !search.is_empty() {
+        query = query.filter(matches(search));
+    }
+
+    let bookings = query
+        .order_by(Booking::id.desc())
+        .paginate(25)
+        .await?
+        .with_query_string()
+        .map(|booking| summary(&booking));
+
+    Ok(inertia::render(
+        "bookings/Index",
+        props! { "bookings" => bookings, "show" => filters.show, "search" => search },
+    ))
+}
+
+/// Choose the departure to book.
+pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<Page> {
+    let today = philippine_time::today()?;
+    let from = filters.from.unwrap_or(today).max(today);
+    let departures = Departure::query()
+        .with(Departure::tour_package)
+        .filter(
+            Departure::departs_on.ge(from)
+                & Departure::status.is_in([DepartureStatus::Scheduled, DepartureStatus::Confirmed]),
+        )
+        .order_by(Departure::departs_on.asc())
+        .order_by(Departure::departure_time.asc())
+        .order_by(Departure::id.asc())
+        .paginate(25)
+        .await?
+        .with_query_string();
+    let ids: Vec<u64> = departures.items().iter().map(|departure| departure.id).collect();
+
+    Ok(inertia::render(
+        "bookings/Create",
+        props! {
+            "seats" => seats::taken(&ids).await?,
+            "departures" => departures,
+            "from" => from,
+            "today" => today,
+        },
+    ))
+}
+
+pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
+    booking
+        .load((Booking::guests, Booking::departure.with(Departure::tour_package)))
+        .await?;
+
+    let now = laravel::now().timestamp();
+    let mut guests: Vec<&Guest> = booking.guests.iter().collect();
+    guests.sort_by_key(|guest| (guest.cancelled_at.is_some(), !guest.is_lead, guest.id));
+
+    let guests = guests
+        .into_iter()
+        .map(|guest| {
+            let mut fields = serde_json::to_value(guest)?;
+            fields["state"] = serde_json::to_value(guest.state_at(now))?;
+
+            Ok(fields)
+        })
+        .collect::<laravel::Result<Vec<Value>>>()?;
+    let history = AuditLog::query()
+        .filter(AuditLog::area.eq(AuditArea::Booking) & AuditLog::subject_id.eq(booking.id))
+        .order_by(AuditLog::id.desc())
+        .get()
+        .await?;
+    let cutoff = booking.departure.booking_cutoff()?;
+
+    Ok(inertia::render(
+        "bookings/Show",
+        props! {
+            "guests" => guests,
+            "state" => booking.state(),
+            "seats" => seats::taken_on(&booking.departure).await?,
+            "is_open" => booking.departure.takes_bookings()?,
+            "can_hold" => cutoff > now,
+            "cutoff" => cutoff,
+            "history" => history,
+            "booking" => booking.without_relations(),
+            "departure" => &*booking.departure,
+        },
+    ))
+}
+
+pub async fn update(
+    Authenticated(actor): Authenticated<User>,
+    booking: Booking,
+    Valid(form): Valid<BookingForm>,
+) -> laravel::Result<Redirect> {
+    db::transaction(async |_| {
+        let (_, before) = actions::bookings::lock(booking.id).await?;
+        let mut after = before.clone();
+        update!(after { ..&form }).await?;
+
+        let (mut old, mut new) = (json!({}), json!({}));
+
+        if before.source != after.source {
+            old["source"] = json!(before.source);
+            new["source"] = json!(after.source);
+        }
+
+        if before.emergency_contact_name != after.emergency_contact_name
+            || before.emergency_contact_number != after.emergency_contact_number
+        {
+            new["details_changed"] = json!(["emergency_contact"]);
+        }
+
+        if new == json!({}) {
+            return Ok(());
+        }
+
+        audit::changed(Some(&actor), AuditAction::BookingUpdated, &after, Some(old), new).await
+    })
+    .await?;
+
+    inertia::flash("toast", "Changes saved.")?;
+
+    Ok(redirect!(show, &booking))
+}
+
+/// What a list shows about a booking.
+pub fn summary(booking: &Booking) -> Value {
+    let lead = booking.guests.iter().find(|guest| guest.is_lead);
+    let staying = booking.guests.iter().filter(|guest| guest.cancelled_at.is_none());
+
+    json!({
+        "id": booking.id,
+        "reference": booking.reference,
+        "state": booking.state(),
+        "lead_guest": lead.and_then(Guest::name),
+        "guests": staying.count(),
+        "package": booking.departure.tour_package.title,
+        "departs_on": booking.departure.departs_on,
+        "departure_time": booking.departure.departure_time,
+    })
+}
+
+/// Bookings whose reference, or one of whose guests' name, email or phone number, contains the text.
+fn matches(search: &str) -> db::Condition {
+    let reference: String = search.chars().filter(char::is_ascii_alphanumeric).collect();
+    // People write one number as 0917, 917 or +63 917, so compare the digits after the zero...
+    let digits: String = search.chars().filter(char::is_ascii_digit).collect();
+    let digits = digits.trim_start_matches('0');
+    let mut guest = db::Condition::from(db::raw!(
+        "(strpos(lower(concat_ws(' ', guests.first_name, guests.last_name)), lower({search})) > 0
+          OR strpos(lower(coalesce(guests.email, '')), lower({search})) > 0)"
+    ));
+
+    if digits.len() >= 5 {
+        guest |= db::Condition::from(db::raw!(
+            "(strpos(regexp_replace(coalesce(guests.contact_number, ''), '[^0-9]', '', 'g'), {digits}) > 0
+              OR strpos(regexp_replace(coalesce(guests.whatsapp_number, ''), '[^0-9]', '', 'g'), {digits}) > 0)"
+        ));
+    }
+
+    let found = Booking::guests.exists_where(guest);
+
+    // A shorter word is more likely to be a name...
+    if reference.len() >= 4 {
+        found | Booking::reference.contains(&reference)
+    } else {
+        found
+    }
+}

@@ -1,0 +1,105 @@
+use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
+use laravel::validation::invalid;
+
+use crate::actions::{self, bookings::NewBooking, seats};
+use crate::http::handlers::bookings::{self, SeatStatus};
+use crate::models::{BookingSource, Departure, PortalPolicy, User, rates_of};
+use crate::rules::PhoneNumber;
+
+#[laravel::input]
+#[validate(authorize(PortalPolicy::manage_packages))]
+pub struct NewBookingForm {
+    #[validate(required)]
+    source: BookingSource,
+    #[validate(max_items(50))]
+    seats: Vec<SeatCount>,
+    #[validate(max_length(100))]
+    first_name: Option<String>,
+    #[validate(required, max_length(100))]
+    last_name: String,
+    #[transform(lowercase)]
+    #[validate(
+        required_without(contact_number).message("Enter an email address or a contact number."),
+        email,
+        max_length(255)
+    )]
+    email: Option<String>,
+    #[validate(max_length(40), PhoneNumber)]
+    contact_number: Option<String>,
+    #[validate(required)]
+    status: SeatStatus,
+    #[validate(date_format("%Y-%m-%dT%H:%M"), label = "deadline")]
+    hold_until: Option<String>,
+    #[validate(max_length(500), label = "reason")]
+    over_capacity_reason: Option<String>,
+}
+
+/// How many guests pay one of the package's prices.
+#[laravel::input]
+pub struct SeatCount {
+    rate_name: Option<String>,
+    #[validate(required, min_value(0), max_value(1000), label = "number of guests")]
+    count: usize,
+}
+
+pub async fn create(mut departure: Departure) -> laravel::Result<Page> {
+    departure.load(Departure::tour_package).await?;
+
+    Ok(inertia::render(
+        "bookings/New",
+        props! {
+            "rates" => rates_of(&departure.tour_package),
+            "seats" => seats::taken_on(&departure).await?,
+            "is_open" => departure.takes_bookings()?,
+            "can_hold" => departure.booking_cutoff()? > laravel::now().timestamp(),
+            "departure" => departure,
+        },
+    ))
+}
+
+pub async fn store(
+    Authenticated(actor): Authenticated<User>,
+    departure: Departure,
+    Valid(form): Valid<NewBookingForm>,
+) -> laravel::Result<Redirect> {
+    let rate_names: Vec<Option<String>> = form
+        .seats
+        .iter()
+        .flat_map(|seats| std::iter::repeat_n(seats.rate_name.clone(), seats.count))
+        .collect();
+
+    if rate_names.is_empty() {
+        invalid!(seats => "Add at least one guest.");
+    }
+
+    if rate_names.len() > 1000 {
+        invalid!(seats => "One booking can have at most 1,000 guests.");
+    }
+
+    let booking = actions::bookings::create(
+        &actor,
+        departure.id,
+        NewBooking {
+            source: form.source,
+            rate_names,
+            first_name: form.first_name,
+            last_name: form.last_name,
+            email: form.email,
+            contact_number: form.contact_number,
+            seats: form.status.seats(form.hold_until.as_deref())?,
+            over_capacity_reason: form.over_capacity_reason,
+        },
+    )
+    .await?;
+
+    inertia::flash(
+        "toast",
+        format!(
+            "Booking {} created. Add the other guests' details when you have them.",
+            booking.reference
+        ),
+    )?;
+
+    Ok(redirect!(bookings::show, &booking))
+}
