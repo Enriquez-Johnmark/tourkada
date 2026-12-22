@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 44 done, 37 pending and 13 on hold.
+**Now:** 94 work items: 46 done, 35 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -55,9 +55,9 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | Stage | Theme | Ends with | Status |
 | --- | --- | --- | --- |
 | 0 | Foundation | The project runs, is checked and is written down | Done |
-| 1 | Companies | Many companies use one app without seeing each other | 10 of 15 done, 1 on hold |
+| 1 | Companies | Many companies use one app without seeing each other | 11 of 15 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
-| 3 | Packages | A company describes what it sells | 4 of 5 done |
+| 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | 4 of 5 done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
 | 6 | Public booking site | Guests find a tour and book it | Pending |
@@ -134,7 +134,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W1.3](#w13-add-suspend-and-close-companies) | Add, suspend and close companies | W1.2 | Done |
 | [W1.4](#w14-invite-a-companys-first-admin) | Invite a company's first Admin | W1.3, W2.3 | Done |
 | [W1.5](#w15-company-settings-and-brand-color) | Company settings and brand color | W1.2 | Done |
-| [W1.6](#w16-file-storage-and-company-logo) | File storage and company logo | W1.5, OQ-003 | Pending |
+| [W1.6](#w16-file-storage-and-company-logo) | File storage and company logo | W1.5, OQ-003 | Done |
 | [W1.7](#w17-setup-checklist) | Setup checklist | W1.5, W3.3 | Done |
 | [W1.8](#w18-check-every-route-for-leaks) | Check every route for leaks | W1.1 | Done |
 | [W1.9](#w19-tourkada-team-page) | Tourkada team page | W1.3, W2.5 | Done |
@@ -163,7 +163,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W3.1](#w31-package-details) | Package details | W2.2 | Done |
 | [W3.2](#w32-prices-and-downpayment-rules) | Prices and downpayment rules | W3.1 | Done |
 | [W3.3](#w33-draft-publish-and-archive) | Draft, publish and archive | W3.1 | Done |
-| [W3.4](#w34-photos) | Photos | W1.6, W3.1 | Pending |
+| [W3.4](#w34-photos) | Photos | W1.6, W3.1 | Done |
 | [W3.5](#w35-keep-the-price-and-terms-a-booking-was-sold-with) | Keep the price and terms a booking was sold with | W5.1 | Done |
 
 **Stage 4: Departures**
@@ -363,13 +363,15 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W1.6 File storage and company logo
 
-**Status:** Pending · **Depends on:** W1.5, OQ-003
+**Status:** Done · **Depends on:** W1.5, OQ-003
 
 **Scope:** Private file storage with a folder per company, and a logo on the portal, emails and booking site.
 
-- [ ] A company can never open or guess another company's file.
-- [ ] Only images of an allowed type and size are accepted, checked by their content.
-- [ ] Replacing or removing a logo is recorded.
+- [x] A company can never open or guess another company's file (`a_picture_opens_only_at_its_own_company`).
+- [x] Only images of an allowed type and size are accepted, checked by their content (`only_real_pictures_of_an_allowed_kind_and_size_are_kept`).
+- [x] Replacing or removing a logo is recorded.
+
+**Note:** Files are on the server's own disk. Before launch, choose where they live (OQ-003) and set `FILESYSTEM_DISK`. The code stays the same.
 
 #### W1.7 Setup checklist
 
@@ -544,13 +546,13 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W3.4 Photos
 
-**Status:** Pending · **Depends on:** W1.6, W3.1
+**Status:** Done · **Depends on:** W1.6, W3.1
 
 **Scope:** A main photo and a gallery for each package.
 
-- [ ] Photos load quickly on a phone.
-- [ ] Each photo has a text description.
-- [ ] The order can be changed with the keyboard.
+- [x] Photos load quickly on a phone. Each is kept in three sizes, and the browser takes the smallest that is sharp.
+- [x] Each photo has a text description.
+- [x] The order can be changed with the keyboard.
 
 #### W3.5 Keep the price and terms a booking was sold with
 
