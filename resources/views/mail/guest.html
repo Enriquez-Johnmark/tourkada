@@ -16,6 +16,8 @@
 
     {% if answer_url %}
         {{ mail.button("Give your answer", answer_url) }}
+    {% else %}
+        {{ mail.button("See your booking", booking_url) }}
     {% endif %}
 
     {% for title, text in terms %}

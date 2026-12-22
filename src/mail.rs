@@ -131,6 +131,8 @@ pub struct GuestMail {
     terms: Vec<(&'static str, String)>,
     /// Where the guest answers the company's question, if it asks one.
     pub answer_url: Option<String>,
+    /// Where the guest can look after the booking themselves.
+    booking_url: String,
 }
 
 impl GuestMail {
@@ -166,7 +168,7 @@ impl GuestMail {
 
         if matches!(
             email.kind,
-            GuestEmailKind::Confirmation | GuestEmailKind::Reminder | GuestEmailKind::Moved
+            GuestEmailKind::Received | GuestEmailKind::Confirmation | GuestEmailKind::Reminder | GuestEmailKind::Moved
         ) {
             let coming: Vec<String> = booking
                 .guests
@@ -178,7 +180,7 @@ impl GuestMail {
             facts.extend(package.check_in_info.clone().map(|text| ("Check-in", text)));
         }
 
-        if email.kind == GuestEmailKind::Confirmation {
+        if matches!(email.kind, GuestEmailKind::Received | GuestEmailKind::Confirmation) {
             facts.push(("Total", pesos(booking.total())));
             terms.extend(booking.booking_terms.clone().map(|text| ("Booking terms", text)));
             terms.extend(
@@ -194,6 +196,11 @@ impl GuestMail {
             .transpose()?;
 
         Ok(Self {
+            booking_url: format!(
+                "{}/my-booking?reference={}",
+                tenancy::company_url(&sender.label),
+                booking.reference
+            ),
             sender,
             answer_url,
             subject: email.subject.clone(),
@@ -217,53 +224,44 @@ impl Mailable for GuestMail {
                 facts => self.facts,
                 terms => self.terms,
                 answer_url => self.answer_url,
+                booking_url => self.booking_url,
             },
         ))
     }
 }
 
-/// Departures that a Manager has to do something about.
-pub struct DeparturesAlert {
+/// Something the office has to do, with a link to each thing.
+pub struct StaffAlert {
     sender: Sender,
     pub subject: String,
     paragraphs: Vec<String>,
-    /// Each departure with what is wrong, and the page to open.
+    /// What each one is, and the page to open.
     items: Vec<(String, String)>,
 }
 
-impl DeparturesAlert {
-    /// Needs the departures' packages.
-    pub async fn about(subject: &str, text: &str, departures: &[(&Departure, String)]) -> laravel::Result<Self> {
+impl StaffAlert {
+    /// Each item has the path of its page.
+    pub async fn about(subject: &str, text: &str, items: &[(String, String)]) -> laravel::Result<Self> {
         let sender = Sender::company().await?;
         let site = tenancy::company_url(&sender.label);
-        let items = departures
-            .iter()
-            .map(|(departure, problem)| {
-                (
-                    format!(
-                        "{}, {}: {problem}",
-                        departure.tour_package.title,
-                        long_day(departure.departs_on)
-                    ),
-                    format!("{site}/departures/{}/edit", departure.id),
-                )
-            })
-            .collect();
 
         Ok(Self {
-            sender,
             subject: subject.to_owned(),
             paragraphs: paragraphs(text),
-            items,
+            items: items
+                .iter()
+                .map(|(text, path)| (text.clone(), format!("{site}{path}")))
+                .collect(),
+            sender,
         })
     }
 }
 
-impl Mailable for DeparturesAlert {
+impl Mailable for StaffAlert {
     fn build(&self) -> laravel::Result<Message> {
         Ok(self.sender.message(
             self.subject.clone(),
-            "mail.departures-alert",
+            "mail.staff-alert",
             data! { subject => self.subject, paragraphs => self.paragraphs, items => self.items },
         ))
     }

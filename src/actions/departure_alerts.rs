@@ -3,7 +3,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::actions::{date_changes, seats};
-use crate::mail::DeparturesAlert;
+use crate::mail::{StaffAlert, long_day};
 use crate::models::{Answer, DateChange, DateChangeAnswer, DateChangeStatus, Departure, DepartureStatus, Role, User};
 use crate::philippine_time;
 
@@ -144,10 +144,23 @@ async fn tell_managers(subject: &str, text: &str, departures: &[(&Departure, Str
         .order_by(User::id.asc())
         .get()
         .await?;
+    let items: Vec<(String, String)> = departures
+        .iter()
+        .map(|(departure, problem)| {
+            (
+                format!(
+                    "{}, {}: {problem}",
+                    departure.tour_package.title,
+                    long_day(departure.departs_on)
+                ),
+                format!("/departures/{}/edit", departure.id),
+            )
+        })
+        .collect();
 
     for manager in managers {
         mail::to(&manager)
-            .queue(DeparturesAlert::about(subject, text, departures).await?)
+            .queue(StaffAlert::about(subject, text, &items).await?)
             .await?;
     }
 

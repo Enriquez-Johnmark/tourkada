@@ -1,6 +1,6 @@
 use app::actions::seats::{self, Taken};
 use app::jobs::CheckDepartures;
-use app::mail::{DeparturesAlert, GuestMail};
+use app::mail::{GuestMail, StaffAlert};
 use app::models::{
     Answer, Booking, DateChange, DateChangeAnswer, DateChangeStatus, Departure, DepartureSchedule, DepartureStatus,
     Guest, GuestEmail, GuestEmailKind, SeatState, TourPackage, User,
@@ -459,7 +459,7 @@ async fn silence_is_reported_once_and_never_moves_a_booking(app: Application) ->
     let later = trip(&office.package, date(2027, 1, 20), 12).await?;
     let ana = confirmed(&office.trip, Some("ana@example.com"), 1).await?;
     office.ask(&app, &later, json!({})).await.assert_redirect();
-    let reports = || office.mail.queued::<DeparturesAlert>().len();
+    let reports = || office.mail.queued::<StaffAlert>().len();
 
     app.job(CheckDepartures).await.assert_succeeded();
     assert_eq!(reports(), 0);

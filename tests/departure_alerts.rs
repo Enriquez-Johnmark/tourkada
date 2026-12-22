@@ -1,5 +1,5 @@
 use app::jobs::CheckDepartures;
-use app::mail::DeparturesAlert;
+use app::mail::StaffAlert;
 use app::models::{Booking, Departure, DepartureStatus, Guest, TourPackage, User};
 use app::testing::red_carabao;
 use laravel::mail;
@@ -47,7 +47,7 @@ async fn managers_hear_once_about_a_trip_below_its_minimum(app: Application) -> 
         app.job(CheckDepartures).await.assert_succeeded();
     }
 
-    let sent = mail.queued::<DeparturesAlert>();
+    let sent = mail.queued::<StaffAlert>();
     assert_eq!(sent.len(), 1, "one email to one Manager, once");
     assert!(sent[0].to().iter().any(|to| to.email() == "marco@example.com"));
     let html = sent[0].html().unwrap_or_default();
