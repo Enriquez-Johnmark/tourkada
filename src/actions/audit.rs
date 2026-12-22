@@ -150,12 +150,9 @@ pub async fn changed<S: Auditable>(
     before: Option<Value>,
     after: Value,
 ) -> laravel::Result<()> {
-    let fields = |value: Value| match value {
-        Value::Object(fields) => Some(fields),
-        _ => None,
-    };
+    let fields = |value: &Value| value.as_object().cloned();
 
-    write(actor, action, subject, before.and_then(fields), fields(after)).await
+    write(actor, action, subject, before.as_ref().and_then(fields), fields(&after)).await
 }
 
 /// Record a sign-in event, where the person may be unknown.
