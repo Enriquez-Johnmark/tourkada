@@ -1,10 +1,12 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AuthLayout } from '@/layouts/auth-layout';
+import type { SharedProps } from '@/types';
 
 export default function TwoStep() {
+    const { site } = usePage<SharedProps>().props;
     const form = useForm({ code: '' });
 
     return (
@@ -43,7 +45,8 @@ export default function TwoStep() {
                     Sign in
                 </Button>
                 <p className="text-sm text-muted-foreground">
-                    Lost your phone and your recovery codes? Ask another Admin to reset your two-step sign-in, or{' '}
+                    Lost your phone and your recovery codes? Ask{' '}
+                    {site.is_platform ? 'someone else on the team' : 'another Admin'} to reset your two-step sign-in, or{' '}
                     <Link href="/login" className="text-foreground underline underline-offset-4">
                         start again
                     </Link>

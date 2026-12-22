@@ -7,7 +7,7 @@ import { PortalLayout } from '@/layouts/portal-layout';
 import type { SharedProps, StaffMember } from '@/types';
 
 export default function Edit({ member }: { member: StaffMember }) {
-    const { auth, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const { auth, errors, site } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const path = `/staff/${member.id}`;
     const isSelf = auth?.user.id === member.id;
 
@@ -20,12 +20,13 @@ export default function Edit({ member }: { member: StaffMember }) {
                 <p className="text-sm text-muted-foreground">
                     Two-step sign-in is {member.two_step_confirmed_at ? 'on' : 'off'}.
                     {!member.two_step_confirmed_at &&
-                        member.role === 'admin' &&
+                        ['admin', 'platform_admin'].includes(member.role) &&
                         ' They set it up when they next sign in.'}
                 </p>
                 {isSelf ? (
                     <p className="text-sm text-muted-foreground">
-                        This is your own account. Another Admin has to change its role, suspend it or delete it.
+                        This is your own account. {site.is_platform ? 'Someone else on the team' : 'Another Admin'} has
+                        to suspend or delete it.
                     </p>
                 ) : (
                     <div className="flex flex-wrap gap-2">
@@ -75,7 +76,7 @@ export default function Edit({ member }: { member: StaffMember }) {
                             <ConfirmButton
                                 label="Suspend"
                                 title={`Suspend ${member.name}?`}
-                                description="They'll be signed out straight away and can't sign in until an Admin reinstates them."
+                                description="They'll be signed out straight away and can't sign in until someone reinstates them."
                                 href={`${path}/suspension`}
                             />
                         )}

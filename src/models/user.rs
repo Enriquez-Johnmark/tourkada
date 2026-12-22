@@ -86,8 +86,9 @@ pub struct PortalPolicy;
 
 #[policy]
 impl PortalPolicy {
+    /// A company's Admins manage its staff, and the Tourkada team manages itself.
     pub fn manage_staff(user: &User) -> bool {
-        user.is_active() && user.is_admin()
+        user.is_active() && (user.is_admin() || user.is_platform_admin())
     }
 
     pub fn manage_company(user: &User) -> bool {

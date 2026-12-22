@@ -1,10 +1,10 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { roleNames } from '@/lib/format';
-import type { Role, StaffMember } from '@/types';
+import type { Role, SharedProps, StaffMember } from '@/types';
 
 type CompanyRole = Exclude<Role, 'platform_admin'>;
 
@@ -15,10 +15,11 @@ const roleHints: Record<CompanyRole, string> = {
 };
 
 export function StaffForm({ member }: { member?: StaffMember }) {
-    const form = useForm<{ name: string; email: string; role: CompanyRole }>({
+    const { is_platform } = usePage<SharedProps>().props.site;
+    const form = useForm<{ name: string; email: string; role: Role }>({
         name: member?.name ?? '',
         email: member?.email ?? '',
-        role: (member?.role as CompanyRole | undefined) ?? 'manager',
+        role: member?.role ?? (is_platform ? 'platform_admin' : 'manager'),
     });
 
     return (
@@ -51,20 +52,22 @@ export function StaffForm({ member }: { member?: StaffMember }) {
                     onChange={(event) => form.setData('email', event.target.value)}
                 />
             </Field>
-            <Field id="role" label="Role" hint={roleHints[form.data.role]} error={form.errors.role}>
-                <Select value={form.data.role} onValueChange={(role) => form.setData('role', role as CompanyRole)}>
-                    <SelectTrigger id="role" className="w-full">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {(Object.keys(roleHints) as CompanyRole[]).map((role) => (
-                            <SelectItem key={role} value={role}>
-                                {roleNames[role]}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </Field>
+            {is_platform || (
+                <Field id="role" label="Role" hint={roleHints[form.data.role as CompanyRole]} error={form.errors.role}>
+                    <Select value={form.data.role} onValueChange={(role) => form.setData('role', role as Role)}>
+                        <SelectTrigger id="role" className="w-full">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {(Object.keys(roleHints) as CompanyRole[]).map((role) => (
+                                <SelectItem key={role} value={role}>
+                                    {roleNames[role]}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Field>
+            )}
             <div>
                 <Button type="submit" disabled={form.processing}>
                     {member ? 'Save changes' : 'Send invitation'}

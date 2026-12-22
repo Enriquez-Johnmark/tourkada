@@ -4,6 +4,7 @@ use laravel::validation::{Rule, Rules};
 
 use crate::actions::staff::{self, Profile};
 use crate::models::{PortalPolicy, Role, User};
+use crate::tenancy::Site;
 
 #[laravel::query]
 pub struct StaffFilters {
@@ -19,7 +20,7 @@ pub struct StaffForm {
     #[transform(lowercase)]
     #[validate(required, email, max_length(255))]
     email: String,
-    #[validate(required, not_one_of([Role::PlatformAdmin]))]
+    #[validate(required)]
     role: Role,
 }
 
@@ -32,7 +33,13 @@ impl StaffForm {
             Rule::unique(User::email).ignore(user.id)
         };
 
-        Ok(rules.field("email", [unique]))
+        // The site decides which roles exist: a company never has a team member, and the team has no other role...
+        let role = match request.extension::<Site>() {
+            Some(Site::Platform) => Rule::one_of([Role::PlatformAdmin]),
+            _ => Rule::not_one_of([Role::PlatformAdmin]),
+        };
+
+        Ok(rules.field("email", [unique]).field("role", [role]))
     }
 
     fn profile(&self) -> Profile<'_> {

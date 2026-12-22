@@ -60,7 +60,7 @@ pub async fn require_two_step(auth: Auth<User>, request: Request, next: Next) ->
 #[middleware]
 pub async fn require_admin(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
     let user = auth.user().await?.or_abort(401)?;
-    user.authorize(PortalPolicy::manage_staff, ()).await?;
+    user.authorize(PortalPolicy::manage_company, ()).await?;
 
     Ok(next.run(request).await)
 }
@@ -77,6 +77,14 @@ pub async fn require_company_staff(auth: Auth<User>, request: Request, next: Nex
 pub async fn require_manager(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
     let user = auth.user().await?.or_abort(401)?;
     user.authorize(PortalPolicy::manage_packages, ()).await?;
+
+    Ok(next.run(request).await)
+}
+
+#[middleware]
+pub async fn require_staff_manager(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    let user = auth.user().await?.or_abort(401)?;
+    user.authorize(PortalPolicy::manage_staff, ()).await?;
 
     Ok(next.run(request).await)
 }

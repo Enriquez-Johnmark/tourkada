@@ -5,7 +5,8 @@ use crate::config::tenancy::Tenancy;
 use crate::models::{Company, CompanyStatus};
 
 /// The site for the people who run Tourkada, such as `admin.tourkada.com`.
-const PLATFORM_LABEL: &str = "admin";
+/// The team's own site, in the same place as a company's web address.
+pub const PLATFORM_LABEL: &str = "admin";
 
 /// Addresses a company can't take, because we use them or might want to.
 pub const RESERVED_LABELS: [&str; 22] = [

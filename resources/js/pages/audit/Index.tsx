@@ -40,6 +40,7 @@ const areaFilters = [
 const platformFilters = [
     { value: null, label: 'Everything' },
     { value: 'access', label: 'Sign-ins' },
+    { value: 'staff', label: 'Staff' },
     { value: 'company', label: 'Companies' },
 ];
 

@@ -14,7 +14,7 @@ use crate::http::handlers::{
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_auditor, require_company_staff, require_manager, require_open_site,
-    require_platform_admin, require_two_step,
+    require_platform_admin, require_staff_manager, require_two_step,
 };
 
 pub fn routes(route: &mut Router, domain: &str) {
@@ -200,7 +200,7 @@ fn company_and_team(route: &mut Router) {
             route.delete("/packages/{tour_package}/archive", package_archives::destroy);
         });
 
-        route.middleware(require_admin).group(|route| {
+        route.middleware(require_staff_manager).group(|route| {
             route.get("/staff", staff::index).with_head(Head::new().title("Staff"));
             route
                 .get("/staff/create", staff::create)
@@ -217,7 +217,9 @@ fn company_and_team(route: &mut Router) {
             route.post("/staff/{user}/password-reset", staff_password_resets::store);
             route.delete("/staff/{user}/sessions", staff_sessions::destroy);
             route.delete("/staff/{user}/two-step", staff_two_step::destroy);
+        });
 
+        route.middleware(require_admin).group(|route| {
             route
                 .get("/setup", setup::show)
                 .with_head(Head::new().title("Set up your company"));
