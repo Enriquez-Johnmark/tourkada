@@ -41,7 +41,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Requests run inside `tenancy::within`, where PostgreSQL row policies hide every other company's rows. Jobs and commands must call it themselves.
 - A new table that holds a company's records needs a `company_id` column, and its migration must run `SELECT isolate_by_company('table_name')`. Make unique columns unique per company. Refer to another company table with a foreign key that includes `company_id`, as `departures` does, because foreign keys ignore row policies.
 - Database listeners must use `#[listener(at_dispatch)]`, because work that waits for the commit runs outside `tenancy::within`.
-- Role `platform_admin` belongs to no company and must never see a company's business records. The staff pages are shared: on the team's own site they manage the team.
+- Role `platform_admin` belongs to no company and must never see a company's business records. Role `support` is their account at a company during a visit that an Admin allowed (D-050). The staff pages are shared: on the team's own site they manage the team.
 - Store money as whole centavos in `i64` columns named `*_centavos`. Prices are in Philippine pesos only.
 - Show dates and times in Philippine time (`Asia/Manila`), with `formatDay` for calendar days and `formatDateTime` for moments.
 - A new company table also needs a file in `src/actions/data_exports.rs`, without its secrets. A test counts them.

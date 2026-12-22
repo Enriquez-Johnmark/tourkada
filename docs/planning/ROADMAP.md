@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 43 done, 38 pending and 13 on hold.
+**Now:** 94 work items: 44 done, 37 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -55,7 +55,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | Stage | Theme | Ends with | Status |
 | --- | --- | --- | --- |
 | 0 | Foundation | The project runs, is checked and is written down | Done |
-| 1 | Companies | Many companies use one app without seeing each other | 9 of 15 done, 1 on hold |
+| 1 | Companies | Many companies use one app without seeing each other | 10 of 15 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
 | 3 | Packages | A company describes what it sells | 4 of 5 done |
 | 4 | Departures | Tours get dates and seats | 4 of 5 done |
@@ -138,7 +138,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W1.7](#w17-setup-checklist) | Setup checklist | W1.5, W3.3 | Done |
 | [W1.8](#w18-check-every-route-for-leaks) | Check every route for leaks | W1.1 | Done |
 | [W1.9](#w19-tourkada-team-page) | Tourkada team page | W1.3, W2.5 | Done |
-| [W1.10](#w110-support-access-to-a-company) | Support access to a company | W1.9 | Pending |
+| [W1.10](#w110-support-access-to-a-company) | Support access to a company | W1.9 | Done |
 | [W1.11](#w111-a-companys-own-web-address) | A company's own web address | W1.2, W14.1 | Pending |
 | [W1.12](#w112-self-sign-up) | Self sign-up | W1.7, W1.13 | Pending |
 | [W1.13](#w113-plans-and-limits) | Plans and limits | W1.3, OQ-011 | Pending |
@@ -403,15 +403,13 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W1.10 Support access to a company
 
-**Status:** Pending · **Depends on:** W1.9 · **Rules:** D-009
+**Status:** Done · **Depends on:** W1.9 · **Rules:** D-009, D-050
 
 **Scope:** A time-limited visit to a company's account, started with a reason.
 
-- [ ] The company's audit log shows who came, when, why and what they changed.
-- [ ] Access ends by itself.
-- [ ] A company can see that a visit is open.
-
-**Note:** The owner must first decide whether a company has to approve each visit.
+- [x] The company's audit log shows who came, when, why and what they changed (`the_company_sees_who_came_when_why_and_what_they_changed`).
+- [x] Access ends by itself (`a_visit_ends_by_itself`).
+- [x] A company can see that a visit is open. Every page says so to its Admins and Managers.
 
 #### W1.11 A company's own web address
 
