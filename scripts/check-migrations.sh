@@ -29,7 +29,8 @@ if [[ $(admin -At -c "SELECT count(*) FROM pg_roles WHERE rolname = 'tourkada_ap
   admin -c "GRANT tourkada_app TO $OWNER"
 fi
 
-export DATABASE_URL=$OWNER_URL APP_ENV=local
+# Without a key, sample data that only works with a secret fails here instead of locking someone out.
+export DATABASE_URL=$OWNER_URL APP_ENV=local APP_KEY=
 cargo run --locked --quiet -- migrate
 cargo run --locked --quiet -- db:seed
 

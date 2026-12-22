@@ -13,7 +13,7 @@ pub async fn database() -> laravel::Result<()> {
     laravel::abort_if(laravel::config().app.env.is_production(), 403)?;
 
     let (red_carabao, isla_verde) = tenancy::within(Tenant::Platform, async || {
-        create!(User::factory().platform_admin() { name: "Olive Owner", email: "owner@example.com" }).await?;
+        create!(User::factory().platform_admin().without_two_step() { name: "Olive Owner", email: "owner@example.com" }).await?;
 
         Ok((
             create!(Company::factory() { name: "Red Carabao", slug: "red-carabao", brand_color: "#9b2c1f" }).await?,
@@ -71,7 +71,7 @@ pub async fn database() -> laravel::Result<()> {
 
     // The same address as Red Carabao's Admin, to show that each company has its own accounts...
     tenancy::within(Tenant::Company(isla_verde.id), async || {
-        create!(User::factory().admin() { name: "Ana Verde", email: "admin@example.com" }).await?;
+        create!(User::factory().admin().without_two_step() { name: "Ana Verde", email: "admin@example.com" }).await?;
 
         Ok(())
     })
