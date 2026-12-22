@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { IslandChart } from '@/components/island-chart';
 import { tripTimes } from '@/components/tour-dates';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
@@ -25,20 +26,26 @@ const headings: Record<SeatState, string> = {
 
 export default function Booked({ reference, state, held_until, email, guests, total_centavos, tour, date }: Props) {
     return (
-        <SiteLayout
-            header={
-                <div className="mx-auto grid max-w-6xl gap-8 px-5 pb-14 pt-6 sm:px-8 sm:pt-10">
-                    <h1 className="max-w-[16ch] text-[clamp(2.25rem,6.5vw,4.25rem)] font-bold leading-[0.98] tracking-[-0.03em]">
-                        {headings[state]}
-                    </h1>
-                    <div className="grid w-fit gap-1 rounded-lg bg-white px-5 py-4 text-foreground">
-                        <p className="text-sm">Booking reference</p>
-                        <p className="font-display text-4xl font-bold tracking-[0.06em]">{reference}</p>
+        <SiteLayout>
+            <div className="px-3 sm:px-4">
+                <div className="relative isolate overflow-hidden rounded-[2rem] bg-primary text-primary-foreground">
+                    <IslandChart
+                        seed={tour.title}
+                        isOutline
+                        className="absolute inset-y-0 right-0 -z-10 hidden w-3/5 md:block"
+                    />
+                    <div className="mx-auto grid max-w-7xl gap-10 p-6 pt-24 sm:p-8 sm:pt-28 lg:pt-32 lg:pb-12">
+                        <h1 className="max-w-[14ch] text-[clamp(2.5rem,7vw,5.5rem)] font-bold leading-[0.96] tracking-[-0.04em]">
+                            {headings[state]}
+                        </h1>
+                        <div className="grid w-fit gap-1 rounded-2xl bg-white px-6 py-4 text-foreground">
+                            <p className="text-sm font-medium">Booking reference</p>
+                            <p className="font-display text-4xl font-bold tracking-[0.06em]">{reference}</p>
+                        </div>
                     </div>
                 </div>
-            }
-        >
-            <div className="mx-auto grid max-w-6xl gap-14 px-5 pt-14 sm:px-8 md:grid-cols-[3fr_2fr]">
+            </div>
+            <div className="mx-auto grid max-w-7xl gap-14 px-5 pt-14 sm:px-8 md:grid-cols-[3fr_2fr]">
                 <section aria-labelledby="next" className="grid content-start gap-5">
                     <h2 id="next" className="text-3xl font-bold tracking-tight">
                         What happens next
@@ -72,7 +79,10 @@ export default function Booked({ reference, state, held_until, email, guests, to
                         </Button>
                     </div>
                 </section>
-                <section aria-labelledby="trip" className="grid content-start gap-3">
+                <section
+                    aria-labelledby="trip"
+                    className="grid content-start gap-3 self-start rounded-3xl bg-(--brand-tint) p-6"
+                >
                     <h2 id="trip" className="text-2xl font-bold tracking-tight">
                         {tour.title}
                     </h2>

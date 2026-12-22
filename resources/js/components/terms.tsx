@@ -8,7 +8,7 @@ export function Terms({ terms }: { terms: TermsShape }) {
         <div className="grid gap-6">
             <div className="grid gap-2">
                 <h3 className="text-lg font-bold">If you cancel</h3>
-                <FeeList steps={terms.cancellation_fees} />
+                <FeeList steps={terms.cancellation_fees} className="text-base text-foreground" />
                 {terms.non_refundable_centavos > 0 && (
                     <p>At least {formatPesos(terms.non_refundable_centavos)} for each guest is never refunded.</p>
                 )}

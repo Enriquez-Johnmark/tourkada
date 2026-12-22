@@ -1,7 +1,7 @@
 use app::mail::{GuestMail, StaffAlert};
 use app::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Departure, DepartureStatus, Discount, DiscountKind,
-    ExtraRate, Guest, PackageStatus, SeatState, TourPackage, User,
+    ExtraRate, Guest, PackagePhoto, PackageStatus, Post, SeatState, TourPackage, User,
 };
 use app::testing::{isla_verde, red_carabao};
 use laravel::mail::{self, MailFake};
@@ -169,6 +169,40 @@ async fn a_visitor_finds_only_trips_with_seats_for_everyone(app: Application) ->
 
     // Someone else's old link or a typing mistake still opens the page...
     app.get("/?date=tomorrow&guests=many").await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_first_page_shows_the_next_trips_photo_and_the_newest_posts(app: Application) -> laravel::Result<()> {
+    let site = site(&app).await?;
+    create!(PackagePhoto::factory() { tour_package: &site.package, name: "hills", width: 1200 }).await?;
+    for (slug, day) in [("oldest", 1), ("older", 2), ("newer", 3), ("newest", 4)] {
+        create!(Post::factory().published() {
+            slug: slug,
+            published_at: format!("2026-12-0{day}T00:00:00Z").parse::<Timestamp>()?,
+        })
+        .await?;
+    }
+
+    let page = app.get("/").await;
+    page.assert_inertia()
+        .equals("tours.0.photo.name", "hills")
+        .has_count("posts", 3)
+        .equals("posts.0.slug", "newest")
+        .equals("posts.2.slug", "older");
+    // The browser asks for the large photo and the font before the page is drawn...
+    page.assert_see("/pictures/hills-960.jpg 960w")
+        .assert_see("/fonts/mona-sans");
+
+    app.get(format!("/book/{}", site.trip.id))
+        .await
+        .assert_inertia()
+        .equals("photo.name", "hills");
+    app.get("/login")
+        .await
+        .assert_see("/fonts/instrument-sans")
+        .assert_dont_see("/fonts/mona-sans");
 
     Ok(())
 }

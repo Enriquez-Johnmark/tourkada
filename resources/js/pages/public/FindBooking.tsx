@@ -12,7 +12,7 @@ export default function FindBooking({ reference }: { reference: string }) {
     return (
         <SitePage title="Find your booking" intro="Your reference is in the email we sent when you booked.">
             <form
-                className="mx-auto grid max-w-6xl gap-6 px-5 pt-12 sm:px-8"
+                className="mx-auto grid max-w-7xl gap-6 px-5 pt-12 sm:px-8"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.post('/my-booking', { onError: focusFirstError });

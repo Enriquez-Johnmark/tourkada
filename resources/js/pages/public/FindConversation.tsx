@@ -19,7 +19,7 @@ export default function FindConversation() {
             intro="The button in our email opens it at once. A code works too."
             back={{ href: '/contact', label: 'Contact us' }}
         >
-            <div className="mx-auto grid max-w-6xl gap-14 px-5 pt-12 sm:px-8 lg:grid-cols-[1fr_21rem] lg:gap-16">
+            <div className="mx-auto grid max-w-7xl gap-14 px-5 pt-12 sm:px-8 lg:grid-cols-[minmax(0,46rem)_24rem] lg:justify-between lg:gap-16">
                 <form
                     className="grid max-w-md content-start gap-6"
                     onSubmit={(event) => {
@@ -79,7 +79,7 @@ export default function FindConversation() {
                     </p>
                 </form>
                 <form
-                    className="grid content-start gap-4 rounded-lg bg-(--brand-tint) p-5"
+                    className="grid content-start gap-4 rounded-3xl bg-(--brand-tint) p-6"
                     onSubmit={(event) => {
                         event.preventDefault();
                         form.put('/conversation/code', { onError: focusFirstError });

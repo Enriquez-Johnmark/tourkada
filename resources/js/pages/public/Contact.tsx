@@ -35,7 +35,7 @@ export default function Contact({ booking_reference, has_conversation }: Props) 
                     : 'Ask us anything about a trip or your booking.'
             }
         >
-            <div className="mx-auto grid max-w-6xl gap-14 px-5 pt-12 sm:px-8 lg:grid-cols-[1fr_21rem] lg:gap-16">
+            <div className="mx-auto grid max-w-7xl gap-14 px-5 pt-12 sm:px-8 lg:grid-cols-[minmax(0,46rem)_24rem] lg:justify-between lg:gap-16">
                 <form
                     className="grid max-w-xl gap-6"
                     onSubmit={(event) => {
@@ -124,7 +124,7 @@ export default function Contact({ booking_reference, has_conversation }: Props) 
                     </Button>
                 </form>
                 <aside className="grid content-start gap-8 text-lg">
-                    <section aria-labelledby="wrote" className="grid gap-3 rounded-lg bg-(--brand-tint) p-5">
+                    <section aria-labelledby="wrote" className="grid gap-3 rounded-3xl bg-(--brand-tint) p-6">
                         <h2 id="wrote" className="text-2xl font-bold tracking-tight">
                             Wrote to us before?
                         </h2>

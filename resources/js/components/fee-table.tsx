@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { FieldError } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { cn } from 'cn';
 import type { FeeStep } from '@/types';
 
 interface Props {
@@ -105,9 +106,9 @@ export function feeError(errors: Record<string, string | undefined>): string | u
     return Object.entries(errors).find(([field]) => field.split('.')[0] === 'cancellation_fees')?.[1];
 }
 
-export function FeeList({ steps }: { steps: FeeStep[] }) {
+export function FeeList({ steps, className }: { steps: FeeStep[]; className?: string }) {
     return (
-        <ul className="grid gap-1 text-sm text-muted-foreground">
+        <ul className={cn('grid gap-1 text-sm text-muted-foreground', className)}>
             {describeFees(steps).map((line) => (
                 <li key={line}>{line}</li>
             ))}

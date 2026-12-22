@@ -1,5 +1,4 @@
 use laravel::foundation::ApplicationBuilder;
-use laravel::head::{Head, Preload};
 use laravel::http::layer;
 use laravel::time::ToSpan;
 use laravel::validation::PasswordRule;
@@ -30,9 +29,6 @@ pub fn configure() -> ApplicationBuilder {
             routing
                 .web(move |route| routes::web::routes(route, &domain))
                 .health("/up");
-        })
-        .with_head(|head, _| {
-            head.defaults(Head::new().preload("/fonts/instrument-sans-5.3.1-latin.woff2", Preload::Font));
         })
         .with_middleware(|middleware, _| {
             middleware

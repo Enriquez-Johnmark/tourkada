@@ -1,5 +1,5 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::head::{Head, Robots};
+use laravel::head::{Head, Preload, Robots};
 use laravel::http::middleware::{CacheHeaders, Throttle, ValidateSignature};
 use laravel::prelude::*;
 
@@ -25,7 +25,11 @@ use crate::http::middleware::{
 };
 
 pub fn routes(route: &mut Router, domain: &str) {
-    route.domain(domain).group(|route| {
+    // Each part asks for its own font at once, instead of after the styles have loaded...
+    let office_font = Head::new().preload("/fonts/instrument-sans-5.3.1-latin.woff2", Preload::Font);
+    let site_font = Head::new().preload("/fonts/mona-sans-5.3.1-latin.woff2", Preload::Font);
+
+    route.with_head(office_font.clone()).domain(domain).group(|route| {
         route
             .get("/", front_door::show)
             .with_head(Head::new().title("Find your company"));
@@ -35,11 +39,12 @@ pub fn routes(route: &mut Router, domain: &str) {
     route.get("/robots.txt", public::search_engines::robots);
 
     route
+        .with_head(site_font)
         .middleware((require_open_site, require_company_site))
         .group(public_site);
 
     route
-        .with_head(Head::new().robots(Robots::None))
+        .with_head(office_font.robots(Robots::None))
         .middleware(require_open_site)
         .group(|route| {
             // Naming the company's address here lets us link to it from the platform's own site...

@@ -77,28 +77,30 @@
 }
 
 @font-face {
-    font-family: 'Gabarito';
-    font-weight: 400 900;
+    font-family: 'Mona Sans';
+    font-weight: 200 900;
+    font-stretch: 75% 125%;
     font-display: swap;
-    src: url('/fonts/gabarito-5.3.1-latin-ext.woff2') format('woff2');
+    src: url('/fonts/mona-sans-5.3.1-latin-ext.woff2') format('woff2');
     unicode-range:
         U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
         U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
-    font-family: 'Gabarito';
-    font-weight: 400 900;
+    font-family: 'Mona Sans';
+    font-weight: 200 900;
+    font-stretch: 75% 125%;
     font-display: swap;
-    src: url('/fonts/gabarito-5.3.1-latin.woff2') format('woff2');
+    src: url('/fonts/mona-sans-5.3.1-latin.woff2') format('woff2');
     unicode-range:
         U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
         U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @theme {
-    /* Headings on a company's own site. */
-    --font-display: 'Gabarito', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    /* A company's own site. */
+    --font-display: 'Mona Sans', ui-sans-serif, system-ui, sans-serif;
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
 }
 
@@ -113,20 +115,17 @@
 }
 
 /*
- * A company's own site. Every color comes from the brand color, like strands dyed for one mat, so a site looks
- * complete with nothing but a name and a color.
+ * A company's own site. The page is white and the photos bring the color, so the brand color is kept for what people
+ * press and for the closing panel. Every other shade comes from it.
  */
 .site {
-    --brand-deep: oklch(from var(--primary) calc(l * 0.6) c h);
-    --brand-tint: oklch(from var(--primary) 0.965 min(calc(c * 0.18), 0.022) h);
-    --brand-line: oklch(from var(--primary) 0.86 min(calc(c * 0.4), 0.05) h);
-    --strand-warp: oklch(from var(--primary) calc(l * 0.86) c h);
-    --strand-weft: oklch(from var(--primary) 0.8 max(calc(c * 0.8), 0.09) calc(h + 48));
-    --strand-accent: oklch(from var(--primary) 0.68 max(calc(c * 0.9), 0.1) calc(h - 38));
-    --strand-straw: oklch(0.93 0.055 98);
+    --radius: 0.875rem;
+    --brand-deep: oklch(from var(--primary) calc(l * 0.72) c h);
+    --brand-tint: oklch(from var(--primary) 0.972 min(calc(c * 0.12), 0.014) h);
+    --brand-line: oklch(from var(--primary) 0.89 min(calc(c * 0.16), 0.02) h);
     --background: oklch(1 0 0);
-    --foreground: oklch(from var(--primary) 0.24 min(calc(c * 0.35), 0.04) h);
-    --muted-foreground: oklch(from var(--primary) 0.47 min(calc(c * 0.3), 0.035) h);
+    --foreground: oklch(from var(--primary) 0.21 min(calc(c * 0.12), 0.016) h);
+    --muted-foreground: oklch(from var(--primary) 0.47 min(calc(c * 0.12), 0.016) h);
     --border: var(--brand-line);
     --secondary: var(--brand-tint);
     --accent: var(--brand-tint);
@@ -134,30 +133,85 @@
     background: var(--background);
     color: var(--foreground);
     accent-color: var(--primary);
+    font-family: var(--font-display);
 
     ::selection {
-        background: var(--strand-straw);
-        color: oklch(0.24 0.03 98);
+        background: var(--primary);
+        color: var(--primary-foreground);
     }
 
     h1,
     h2,
     h3 {
-        font-family: var(--font-display);
         text-wrap: balance;
+    }
+
+    h1,
+    h2,
+    .font-display {
+        font-stretch: 112%;
+    }
+
+    /* The font's digits of equal width come with a slashed zero, which looks like code. */
+    .tabular-nums {
+        font-variant-numeric: normal;
+    }
+
+    [data-slot='button'] {
+        border-radius: 9999px;
     }
 }
 
-/* The strands of the mat slide into place once, one after the other. */
-@media (prefers-reduced-motion: no-preference) {
-    .strand {
-        animation: lay-strand 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+/* A shadow under what floats above the page: the search bar and the booking card. */
+@utility shadow-float {
+    box-shadow:
+        0 1px 2px oklch(from var(--foreground) l c h / 0.06),
+        0 18px 40px -12px oklch(from var(--foreground) l c h / 0.2);
+}
+
+/* An empty date field says "Any day" in place of "mm/dd/yyyy", in browsers that let us hide that. */
+.any-day {
+    display: none;
+}
+
+@supports selector(::-webkit-datetime-edit) {
+    .any-day {
+        display: block;
     }
 
-    @keyframes lay-strand {
+    input:focus + .any-day {
+        display: none;
+    }
+
+    input[data-empty]:not(:focus)::-webkit-datetime-edit {
+        opacity: 0;
+    }
+}
+
+/* The photo at the top settles into its frame once, when the page opens. */
+@media (prefers-reduced-motion: no-preference) {
+    .settle {
+        animation: settle 1600ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes settle {
         from {
-            transform: translateX(var(--from));
+            transform: scale(1.08);
         }
+    }
+}
+
+/* From one page to the next, a trip's photo moves to its new place while the rest fades. */
+::view-transition-group(*) {
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
     }
 }
 

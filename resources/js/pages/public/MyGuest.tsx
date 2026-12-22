@@ -36,7 +36,7 @@ export default function MyGuest({ reference, rates, guest, countries }: Props) {
             back={{ href: '/my-booking', label: `Back to booking ${reference}` }}
         >
             <form
-                className="mx-auto grid max-w-6xl gap-6 px-5 pt-12 sm:px-8"
+                className="mx-auto grid max-w-7xl gap-6 px-5 pt-12 sm:px-8"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.submit(
@@ -56,7 +56,7 @@ export default function MyGuest({ reference, rates, guest, countries }: Props) {
                                 id="guest.rate_name"
                                 value={form.data.guest.rate_name ?? ''}
                                 onChange={(event) => change({ rate_name: event.target.value || null })}
-                                className="h-11 w-full rounded-md border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                className="h-11 w-full rounded-xl border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             >
                                 {rates.map((rate) => (
                                     <option key={rate.name ?? ''} value={rate.name ?? ''}>

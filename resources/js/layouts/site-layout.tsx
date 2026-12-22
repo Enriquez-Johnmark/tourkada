@@ -1,12 +1,17 @@
 import { Link, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { ArrowUpRight, Menu as MenuIcon, X } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { Brand } from '@/components/brand';
-import { Weave } from '@/components/weave';
+import { IslandChart } from '@/components/island-chart';
+import { Button } from '@/components/ui/button';
 import { telLink } from '@/lib/format';
 import type { SharedProps } from '@/types';
 
-/** The frame of a company's own site. `header` sits on the brand color, under the menu. */
-export function SiteLayout({ header, children }: { header?: ReactNode; children: ReactNode }) {
+const focus = 'outline-none focus-visible:ring-[3px] focus-visible:ring-ring';
+const focusOnBrand = 'rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-white';
+
+/** The frame of a company's own site. */
+export function SiteLayout({ children }: { children: ReactNode }) {
     const { flash } = usePage<SharedProps>();
 
     return (
@@ -14,17 +19,18 @@ export function SiteLayout({ header, children }: { header?: ReactNode; children:
             <Brand />
             <a
                 href="#main"
-                className="absolute left-4 top-0 z-20 -translate-y-full rounded-b-md bg-white px-4 py-3 font-medium text-foreground focus:translate-y-0"
+                className="absolute left-4 top-0 z-50 -translate-y-full rounded-b-xl bg-foreground px-4 py-3 font-medium text-white focus:translate-y-0"
             >
                 Skip to the page
             </a>
-            <Menu />
+            <Header />
             <main id="main" className="flex-1">
-                <div className="relative isolate overflow-hidden bg-primary text-primary-foreground">{header}</div>
                 {typeof flash.toast === 'string' && (
-                    <p role="status" className="bg-(--brand-tint) text-lg font-medium">
-                        <span className="mx-auto block max-w-6xl px-5 py-4 sm:px-8">{flash.toast}</span>
-                    </p>
+                    <div className="mx-auto max-w-7xl px-5 pt-4 sm:px-8">
+                        <p role="status" className="rounded-2xl bg-(--brand-tint) px-5 py-4 text-lg font-medium">
+                            {flash.toast}
+                        </p>
+                    </div>
                 )}
                 {children}
             </main>
@@ -33,44 +39,76 @@ export function SiteLayout({ header, children }: { header?: ReactNode; children:
     );
 }
 
-export const onBrand =
-    'rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-white';
-
-function Menu() {
+function Header() {
     const { site } = usePage<SharedProps>().props;
+    const [isOpen, setIsOpen] = useState(false);
+    const links = [
+        { href: '/', label: 'Trips' },
+        ...(site.has_posts ? [{ href: '/blog', label: 'Blog' }] : []),
+        { href: '/contact', label: site.is_answering ? 'Chat with us' : 'Contact' },
+    ];
 
     return (
-        <header className="bg-primary text-primary-foreground">
-            <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-1 px-5 py-4 sm:px-8">
-                <Link href="/" className={`${onBrand} flex min-h-11 items-center`}>
+        <header
+            className="sticky top-0 z-40 bg-white"
+            onKeyDown={(event) => event.key === 'Escape' && setIsOpen(false)}
+        >
+            <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+                <Link href="/" className={`${focus} flex min-h-11 min-w-0 items-center rounded-lg`}>
                     {site.logo ? (
-                        // A logo may have the brand color itself, so it sits on a white label...
                         <img
                             src={`/pictures/${site.logo}`}
                             alt={site.name}
-                            className="h-12 w-auto max-w-48 rounded-md bg-white object-contain p-1.5"
+                            className="h-11 w-auto max-w-44 object-contain object-left"
                         />
                     ) : (
-                        <span className="font-display text-xl font-bold">{site.name}</span>
+                        <span className="truncate font-display text-xl font-bold tracking-tight">{site.name}</span>
                     )}
                 </Link>
-                <nav aria-label="Main" className="flex w-full flex-wrap gap-x-6 text-[0.9375rem] font-medium sm:w-auto">
-                    <Link href="/" className={`${onBrand} flex min-h-11 items-center`}>
-                        Trips
-                    </Link>
-                    {site.has_posts && (
-                        <Link href="/blog" className={`${onBrand} flex min-h-11 items-center`}>
-                            Blog
+                <nav aria-label="Main" className="flex shrink-0 items-center gap-1">
+                    {links.map(({ href, label }) => (
+                        <Link
+                            key={href}
+                            href={href}
+                            className={`${focus} hidden min-h-11 items-center rounded-full px-4 font-medium transition-colors hover:bg-(--brand-tint) md:flex`}
+                        >
+                            {label}
                         </Link>
-                    )}
-                    <Link href="/my-booking" className={`${onBrand} flex min-h-11 items-center`}>
+                    ))}
+                    <Link
+                        href="/my-booking"
+                        className={`${focus} flex min-h-11 items-center rounded-full border border-foreground/20 px-4 font-medium transition-colors hover:border-foreground md:ml-3 md:px-5`}
+                    >
                         My booking
                     </Link>
-                    <Link href="/contact" className={`${onBrand} flex min-h-11 items-center`}>
-                        {site.is_answering ? 'Chat with us' : 'Contact'}
-                    </Link>
+                    <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls="menu"
+                        aria-label="Menu"
+                        className={`${focus} -mr-2 grid size-11 place-items-center rounded-full md:hidden`}
+                        onClick={() => setIsOpen(!isOpen)}
+                    >
+                        {isOpen ? <X aria-hidden="true" /> : <MenuIcon aria-hidden="true" />}
+                    </button>
                 </nav>
             </div>
+            <nav
+                id="menu"
+                aria-label="Menu"
+                hidden={!isOpen}
+                className="absolute inset-x-3 top-full rounded-3xl bg-white p-3 shadow-float md:hidden"
+            >
+                {links.map(({ href, label }) => (
+                    <Link
+                        key={href}
+                        href={href}
+                        className={`${focus} flex min-h-14 items-center rounded-2xl px-4 text-2xl font-semibold tracking-tight`}
+                    >
+                        {label}
+                    </Link>
+                ))}
+            </nav>
         </header>
     );
 }
@@ -80,50 +118,56 @@ function Footer() {
     const contact = site.contact;
 
     return (
-        <footer id="contact" className="mt-20 bg-(--brand-deep) text-white">
-            <Weave seed={site.name} className="h-5" />
-            <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-[2fr_1fr]">
-                <div className="grid content-start gap-3">
-                    <h2 className="text-2xl font-bold">Talk to {site.name}</h2>
-                    <ul className="grid gap-1 text-[0.9375rem]">
-                        <li>
-                            <Link href="/contact" className={`${onBrand} inline-flex min-h-11 items-center underline`}>
-                                Write to us
+        <footer id="contact" className="mt-24 grid gap-2 px-3 pb-3 sm:px-4 sm:pb-4 lg:mt-32">
+            <div className="relative isolate overflow-hidden rounded-[2rem] bg-primary text-primary-foreground">
+                <IslandChart
+                    seed={site.name}
+                    isOutline
+                    className="absolute inset-y-0 right-0 -z-10 hidden w-3/5 md:block"
+                />
+                <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 sm:px-8 sm:py-20 lg:py-24">
+                    <h2 className="max-w-[14ch] text-[clamp(2.5rem,6.5vw,5rem)] font-bold leading-[0.98] tracking-[-0.04em]">
+                        Talk to {site.name}
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-x-8 gap-y-4 text-lg font-medium">
+                        <Button
+                            asChild
+                            className="h-13 bg-white px-7 has-[>svg]:px-7 text-base text-foreground hover:bg-white/90 focus-visible:ring-white/60"
+                        >
+                            <Link href="/contact">
+                                {site.is_answering ? 'Chat with us' : 'Write to us'}
+                                <ArrowUpRight aria-hidden="true" className="size-5" />
                             </Link>
-                        </li>
+                        </Button>
                         {contact?.phone && (
-                            <li>
-                                <a
-                                    href={telLink(contact.phone)}
-                                    className={`${onBrand} inline-flex min-h-11 items-center underline`}
-                                >
-                                    {contact.phone}
-                                </a>
-                            </li>
+                            <a
+                                href={telLink(contact.phone)}
+                                className={`${focusOnBrand} inline-flex min-h-11 items-center underline-offset-4 hover:underline`}
+                            >
+                                {contact.phone}
+                            </a>
                         )}
                         {contact?.email && (
-                            <li>
-                                <a
-                                    href={`mailto:${contact.email}`}
-                                    className={`${onBrand} inline-flex min-h-11 items-center break-all underline`}
-                                >
-                                    {contact.email}
-                                </a>
-                            </li>
+                            <a
+                                href={`mailto:${contact.email}`}
+                                className={`${focusOnBrand} inline-flex min-h-11 items-center break-all underline-offset-4 hover:underline`}
+                            >
+                                {contact.email}
+                            </a>
                         )}
-                        {contact?.address && <li className="max-w-sm whitespace-pre-line py-2">{contact.address}</li>}
-                    </ul>
+                    </div>
                 </div>
-                <div className="grid content-start gap-3 text-sm md:justify-items-end md:text-right">
-                    {contact?.dot_accreditation && <p>DOT accreditation {contact.dot_accreditation}</p>}
-                    <p>All times are Philippine time.</p>
-                    <Link
-                        href={auth ? '/portal' : '/login'}
-                        className={`${onBrand} inline-flex min-h-11 items-center underline`}
-                    >
-                        {auth ? 'Go to your work pages' : 'Staff and agent sign-in'}
-                    </Link>
-                </div>
+            </div>
+            <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-8 gap-y-1 px-2 py-4 text-sm sm:px-8">
+                {contact?.address && <p className="py-2 whitespace-pre-line md:mr-auto">{contact.address}</p>}
+                {contact?.dot_accreditation && <p>DOT accreditation {contact.dot_accreditation}</p>}
+                <p>All times are Philippine time.</p>
+                <Link
+                    href={auth ? '/portal' : '/login'}
+                    className={`${focus} inline-flex min-h-11 items-center rounded-sm underline underline-offset-4`}
+                >
+                    {auth ? 'Go to your work pages' : 'Staff and agent sign-in'}
+                </Link>
             </div>
         </footer>
     );

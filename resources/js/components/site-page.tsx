@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SiteLayout } from '@/layouts/site-layout';
 
@@ -11,28 +12,30 @@ interface Props {
     children: ReactNode;
 }
 
-/** A task page of the booking site: a short title on the brand color, and the work below it. */
+/** A task page of the booking site: a large title, and the work below it. */
 export function SitePage({ title, intro, back, children }: Props) {
     return (
-        <SiteLayout
-            header={
-                <div className="mx-auto grid max-w-6xl gap-2 px-5 pb-10 pt-4 sm:px-8">
-                    {back && (
-                        <Link
-                            href={back.href}
-                            className="flex min-h-11 w-fit items-center rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-white"
-                        >
-                            {back.label}
-                        </Link>
-                    )}
-                    <h1 className="text-[clamp(1.875rem,5vw,3rem)] font-bold leading-tight tracking-[-0.02em]">
-                        {title}
-                    </h1>
-                    {intro && <p className="text-lg">{intro}</p>}
-                </div>
-            }
-        >
+        <SiteLayout>
+            <div className="mx-auto grid max-w-7xl gap-3 px-5 pt-6 sm:px-8 sm:pt-10">
+                {back && <BackLink {...back} />}
+                <h1 className="max-w-[20ch] text-[clamp(2.25rem,5.5vw,4rem)] font-bold leading-[1.02] tracking-[-0.035em]">
+                    {title}
+                </h1>
+                {intro && <p className="max-w-[60ch] text-lg text-muted-foreground sm:text-xl">{intro}</p>}
+            </div>
             {children}
         </SiteLayout>
+    );
+}
+
+export function BackLink({ href, label }: { href: string; label: string }) {
+    return (
+        <Link
+            href={href}
+            className="group flex min-h-11 w-fit items-center gap-2 rounded-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+        >
+            <ArrowLeft aria-hidden="true" className="size-5 transition-transform group-hover:-translate-x-1" />
+            {label}
+        </Link>
     );
 }

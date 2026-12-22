@@ -168,8 +168,53 @@ test('a customer books for two', async ({ page }) => {
     await check(page);
 });
 
+test('a customer looks through the photos of a trip', async ({ page, browser }) => {
+    const office = await browser.newContext({ storageState: session('manager') });
+    const desk = await office.newPage();
+    await desk.goto(`${COMPANY}/packages`);
+    const picture = await desk.screenshot();
+    await press(desk.getByRole('link', { name: /Bohol Countryside/ }).first());
+
+    for (const description of ['Hills at sunrise', 'A tarsier']) {
+        await desk.locator('#photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: picture });
+        await type(desk.locator('#photo_description'), description);
+        await press(desk.getByRole('button', { name: 'Add photo' }));
+        await expect(desk.getByRole('img', { name: description })).toBeVisible();
+    }
+
+    await page.goto(COMPANY);
+    await press(page.getByRole('link', { name: 'Bohol Countryside Day Tour', exact: true }));
+    await check(page);
+    const viewer = page.getByRole('dialog', { name: /^Photos of/ });
+    await press(page.getByRole('button', { name: 'Hills at sunrise' }));
+    await expect(viewer.getByText('1 of 2')).toBeVisible();
+    await check(page);
+    await page.keyboard.press('ArrowRight');
+    await expect(viewer.getByRole('img', { name: 'A tarsier' })).toBeVisible();
+    await press(viewer.getByRole('button', { name: 'Next photo' }));
+    await expect(viewer.getByText('1 of 2')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Hills at sunrise' })).toBeFocused();
+
+    for (const description of ['Hills at sunrise', 'A tarsier']) {
+        await confirm(desk.getByRole('button', { name: 'Remove' }).first(), 'Remove');
+        await expect(desk.getByRole('alertdialog')).toHaveCount(0);
+        await expect(desk.getByRole('img', { name: description })).toHaveCount(0);
+    }
+
+    await office.close();
+});
+
 test('a customer and the office chat', async ({ page, browser }) => {
     await page.goto(COMPANY);
+    const menu = page.getByRole('button', { name: 'Menu' });
+
+    if (await menu.isVisible()) {
+        await press(menu);
+        await check(page);
+    }
+
     await press(page.getByRole('navigation').getByRole('link', { name: /^(Contact|Chat with us)$/ }));
     await expect(page.getByRole('heading', { name: 'Contact us' })).toBeVisible();
     await check(page);

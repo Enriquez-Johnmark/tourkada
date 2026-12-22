@@ -91,7 +91,7 @@ export default function MyBooking(props: Props) {
 
     return (
         <SitePage title={`Booking ${reference}`} intro={trip.title}>
-            <div className="mx-auto grid max-w-6xl gap-14 px-5 pt-12 sm:px-8 lg:grid-cols-[1fr_21rem] lg:gap-16">
+            <div className="mx-auto grid max-w-7xl gap-14 px-5 pt-12 sm:px-8 lg:grid-cols-[minmax(0,46rem)_24rem] lg:justify-between lg:gap-16">
                 <div className="grid min-w-0 content-start gap-12">
                     <section aria-labelledby="trip" className="grid gap-3 text-lg">
                         <h2 id="trip" className="text-3xl font-bold tracking-tight">
@@ -171,7 +171,7 @@ function Unlock({ sendsTo }: { sendsTo: string | null }) {
     const problem = form.errors.code ?? (send.errors as Record<string, string | undefined>).code;
 
     return (
-        <section aria-labelledby="unlock" className="grid gap-4 rounded-lg bg-(--brand-tint) p-5">
+        <section aria-labelledby="unlock" className="grid gap-4 rounded-3xl bg-(--brand-tint) p-6">
             <h2 id="unlock" className="text-2xl font-bold tracking-tight">
                 See and change everything
             </h2>
@@ -459,7 +459,7 @@ function Withdraw({ href }: { href: string }) {
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <section aria-labelledby="change" className="grid gap-4 rounded-lg bg-(--brand-tint) p-5">
+        <section aria-labelledby="change" className="grid gap-4 rounded-3xl bg-(--brand-tint) p-6">
             <h2 id="change" className="text-2xl font-bold tracking-tight">
                 {title}
             </h2>

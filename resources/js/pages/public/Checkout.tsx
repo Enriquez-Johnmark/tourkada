@@ -4,14 +4,16 @@ import { useState } from 'react';
 import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
 import { emptyGuest, GuestFields, type GuestFieldsData } from '@/components/guest-fields';
+import { BackLink } from '@/components/site-page';
 import { Terms } from '@/components/terms';
 import { seatsText, tripTimes } from '@/components/tour-dates';
+import { TourPicture } from '@/components/tour-picture';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDateTime, formatDiscount, formatPesos, plural, rateName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Discount, Rate, SaleDate, Terms as TermsShape } from '@/types';
+import type { Discount, PackagePhoto, Rate, SaleDate, Terms as TermsShape } from '@/types';
 
 type CheckoutGuest = GuestFieldsData & { rate_name: string | null };
 
@@ -22,6 +24,7 @@ interface CheckedCode {
 }
 
 interface Props {
+    photo: PackagePhoto | null;
     tour: { slug: string; title: string; meeting_point: string | null };
     date: SaleDate;
     can_book: boolean;
@@ -38,20 +41,18 @@ export default function Checkout(props: Props) {
     const { tour, date, can_book } = props;
 
     return (
-        <SiteLayout
-            header={
-                <div className="mx-auto grid max-w-6xl gap-2 px-5 pb-10 pt-4 sm:px-8">
-                    <h1 className="text-[clamp(1.875rem,5vw,3rem)] font-bold leading-tight tracking-[-0.02em]">
-                        Book {tour.title}
-                    </h1>
-                    <p className="text-lg">{tripTimes(date)}</p>
-                </div>
-            }
-        >
+        <SiteLayout>
+            <div className="mx-auto grid max-w-7xl gap-3 px-5 pt-3 sm:px-8 sm:pt-6">
+                <BackLink href={`/tours/${tour.slug}`} label="Back to the trip" />
+                <h1 className="max-w-[22ch] text-[clamp(2.25rem,5vw,3.5rem)] font-bold leading-[1.02] tracking-[-0.035em]">
+                    Book {tour.title}
+                </h1>
+                <p className="text-lg text-muted-foreground sm:text-xl">{tripTimes(date)}</p>
+            </div>
             {can_book && date.availability === 'open' ? (
                 <CheckoutForm {...props} />
             ) : (
-                <div className="mx-auto grid max-w-6xl gap-4 px-5 pt-12 text-lg sm:px-8">
+                <div className="mx-auto grid max-w-7xl gap-4 px-5 pt-12 text-lg sm:px-8">
                     <p>
                         {can_book
                             ? `You can't book this date: ${seatsText(date.availability, 0).toLowerCase()}.`
@@ -69,7 +70,7 @@ export default function Checkout(props: Props) {
     );
 }
 
-function CheckoutForm({ tour, date, held_until, max_guests, rates, code, offer, terms, countries }: Props) {
+function CheckoutForm({ photo, tour, date, held_until, max_guests, rates, code, offer, terms, countries }: Props) {
     const form = useForm(`checkout-${date.id}`, {
         guests: [{ ...emptyGuest, rate_name: null }] as CheckoutGuest[],
         emergency_contact_name: '',
@@ -110,7 +111,7 @@ function CheckoutForm({ tour, date, held_until, max_guests, rates, code, offer, 
 
     return (
         <form
-            className="mx-auto grid max-w-6xl gap-12 px-5 pt-12 sm:px-8 lg:grid-cols-[1fr_21rem] lg:gap-16"
+            className="mx-auto grid max-w-7xl gap-12 px-5 pt-12 sm:px-8 lg:grid-cols-[minmax(0,46rem)_24rem] lg:justify-between lg:gap-16"
             onSubmit={(event) => {
                 event.preventDefault();
 
@@ -156,7 +157,7 @@ function CheckoutForm({ tour, date, held_until, max_guests, rates, code, offer, 
                                     id={`guests.${index}.rate_name`}
                                     value={guest.rate_name ?? ''}
                                     onChange={(event) => changeGuest(index, { rate_name: event.target.value || null })}
-                                    className="h-11 w-full rounded-md border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                    className="h-11 w-full rounded-xl border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
                                     {rates.map((rate) => (
                                         <option key={rate.name ?? ''} value={rate.name ?? ''}>
@@ -288,7 +289,8 @@ function CheckoutForm({ tour, date, held_until, max_guests, rates, code, offer, 
                 </div>
             </div>
 
-            <aside className="grid content-start gap-6 rounded-lg bg-(--brand-tint) p-5 lg:sticky lg:top-6 lg:self-start">
+            <aside className="grid content-start gap-6 rounded-3xl border bg-white p-5 shadow-float sm:p-6 lg:sticky lg:top-24 lg:self-start">
+                <TourPicture photo={photo} title={tour.title} sizes="22rem" className="aspect-[2/1] rounded-2xl" />
                 <div className="grid gap-1">
                     <h2 className="text-2xl font-bold tracking-tight">Your booking</h2>
                     <p className="font-medium">{tour.title}</p>
@@ -324,7 +326,11 @@ function CheckoutForm({ tour, date, held_until, max_guests, rates, code, offer, 
                     </div>
                 </dl>
                 <div className="grid gap-3">
-                    <Button type="submit" className="h-12 text-base" disabled={form.processing || isChecking}>
+                    <Button
+                        type="submit"
+                        className="h-14 text-base font-semibold"
+                        disabled={form.processing || isChecking}
+                    >
                         {form.processing ? 'Sending…' : 'Send booking'}
                     </Button>
                     <FieldError

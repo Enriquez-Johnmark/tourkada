@@ -35,7 +35,7 @@ export default function MyCancellation({ reference, trip, days_left, days_left_w
             intro={`${trip.title}, ${tripTimes(trip)}`}
             back={{ href: '/my-booking', label: `Back to booking ${reference}` }}
         >
-            <div className="mx-auto grid max-w-6xl gap-14 px-5 pt-12 sm:px-8 lg:grid-cols-[1fr_21rem] lg:gap-16">
+            <div className="mx-auto grid max-w-7xl gap-14 px-5 pt-12 sm:px-8 lg:grid-cols-[minmax(0,46rem)_24rem] lg:justify-between lg:gap-16">
                 <form
                     className="grid min-w-0 content-start gap-8"
                     onSubmit={(event) => {

@@ -1,12 +1,13 @@
 import { Link } from '@inertiajs/react';
-import { Check, X } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Clock, type LucideIcon, MapPin, Users, X } from 'lucide-react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Gallery } from '@/components/gallery';
+import { BackLink } from '@/components/site-page';
 import { Terms } from '@/components/terms';
 import { CalendarDay, seatsText } from '@/components/tour-dates';
-import { TourPicture } from '@/components/tour-picture';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
-import { formatMonth, formatPesos, formatTime, plural, rateName } from '@/lib/format';
+import { formatMonth, formatPrice, formatTime, plural, rateName } from '@/lib/format';
 import type { PackagePhoto, Rate, SaleDate, Terms as TermsShape } from '@/types';
 
 /** How many dates show before someone asks for the rest. */
@@ -35,46 +36,47 @@ interface Props {
 }
 
 export default function Tour({ tour, is_offered, dates, photos, can_book, max_guests, terms }: Props) {
-    const price = tour.rates[0]?.price_centavos ?? 0;
-    const days = tour.itinerary.length;
+    const days = Math.max(tour.itinerary.length, 1);
 
     return (
-        <SiteLayout
-            header={
-                <div className="mx-auto grid max-w-6xl gap-4 px-5 pb-28 pt-6 sm:px-8 sm:pb-36 sm:pt-10">
-                    <h1 className="max-w-[18ch] text-[clamp(2.25rem,6.5vw,4.25rem)] font-bold leading-[0.98] tracking-[-0.03em]">
+        <SiteLayout>
+            <div className="mx-auto grid max-w-7xl gap-6 px-5 pt-3 sm:px-8 sm:pt-6 lg:gap-8">
+                <div className="grid gap-4">
+                    <BackLink href="/" label="All trips" />
+                    <h1 className="max-w-[20ch] text-[clamp(2.25rem,5.5vw,4.25rem)] font-bold leading-[1] tracking-[-0.04em]">
                         {tour.title}
                     </h1>
                     {is_offered ? (
-                        <p className="text-lg font-medium">
-                            {days > 1 ? `${days} days` : '1 day'}
-                            <span aria-hidden="true"> · </span>
-                            {formatPesos(price)} per guest
-                        </p>
+                        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-lg" aria-label="In short">
+                            <Fact icon={Clock}>{plural(days, 'day')}</Fact>
+                            {tour.meeting_point && <Fact icon={MapPin}>{tour.meeting_point}</Fact>}
+                            <Fact icon={Users}>Runs with {plural(tour.min_pax, 'guest')} or more</Fact>
+                        </ul>
                     ) : (
                         <p role="status" className="max-w-prose text-lg font-medium">
                             We don't offer this trip any more.{' '}
-                            <Link href="/" className="underline">
+                            <Link href="/" className="underline underline-offset-4">
                                 See the trips you can book
                             </Link>
                         </p>
                     )}
                 </div>
-            }
-        >
-            <div className="mx-auto grid max-w-6xl gap-14 px-5 sm:px-8">
-                <Photos photos={photos} title={tour.title} />
-                {tour.summary && <p className="max-w-[60ch] text-xl leading-relaxed">{tour.summary}</p>}
-                <div className="grid gap-14 lg:grid-cols-[1fr_22rem] lg:gap-16">
-                    <div className="grid min-w-0 content-start gap-14">
-                        <Itinerary days={tour.itinerary} />
+                <Gallery photos={photos} title={tour.title} trip={tour.slug} />
+                <div className="grid gap-14 pt-4 lg:grid-cols-[1fr_24rem] lg:gap-20 lg:pt-8">
+                    <div className="grid min-w-0 content-start gap-14 lg:gap-16">
+                        {tour.summary && (
+                            <p className="max-w-[38ch] text-2xl leading-snug font-medium tracking-[-0.015em] text-pretty sm:text-3xl">
+                                {tour.summary}
+                            </p>
+                        )}
+                        {tour.itinerary.length > 0 && <Itinerary days={tour.itinerary} />}
                         <div className="grid gap-10 sm:grid-cols-2">
                             <Things title="Included" items={tour.inclusions} isIncluded />
                             <Things title="Not included" items={tour.exclusions} />
                         </div>
                         <Meeting tour={tour} />
                         <section aria-labelledby="terms" className="grid gap-5">
-                            <h2 id="terms" className="text-3xl font-bold tracking-tight">
+                            <h2 id="terms" className={sectionTitle}>
                                 Before you book
                             </h2>
                             <Terms terms={terms} />
@@ -83,14 +85,13 @@ export default function Tour({ tour, is_offered, dates, photos, can_book, max_gu
                     {is_offered && (
                         <aside
                             aria-labelledby="dates"
-                            className="row-start-1 grid content-start gap-8 lg:sticky lg:top-6 lg:col-start-2 lg:self-start"
+                            className="grid content-start gap-6 rounded-3xl border bg-white p-5 shadow-float max-lg:row-start-1 sm:p-6 lg:sticky lg:top-24 lg:self-start"
                         >
                             <Prices rates={tour.rates} />
                             <Dates dates={dates} canBook={can_book} />
                             <p className="text-sm text-muted-foreground">
-                                The trip runs with at least {plural(tour.min_pax, 'guest')}. More than {max_guests} of
-                                you?{' '}
-                                <a href="#contact" className="underline">
+                                {can_book && 'You pay nothing on this site. '}More than {max_guests} of you?{' '}
+                                <a href="#contact" className="underline underline-offset-4">
                                     Contact us
                                 </a>
                                 .
@@ -99,57 +100,83 @@ export default function Tour({ tour, is_offered, dates, photos, can_book, max_gu
                     )}
                 </div>
             </div>
+            {is_offered && dates.some(({ availability }) => availability === 'open') && (
+                <DatesBar price={tour.rates[0]?.price_centavos ?? 0} />
+            )}
         </SiteLayout>
     );
 }
 
-/** One large picture and up to four small ones, pulled up over the edge of the brand color. */
-function Photos({ photos, title }: { photos: PackagePhoto[]; title: string }) {
-    const [first, ...others] = photos;
-    const small = others.slice(0, 4);
+const sectionTitle = 'text-[clamp(1.75rem,3.5vw,2.5rem)] leading-tight font-bold tracking-[-0.03em]';
+
+function Fact({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+    return (
+        <li className="flex items-center gap-2">
+            <Icon aria-hidden="true" className="size-5 shrink-0 text-primary" />
+            <span>{children}</span>
+        </li>
+    );
+}
+
+/** On a phone, the price and the way to the dates stay at hand until the dates are on the screen. */
+function DatesBar({ price }: { price: number }) {
+    const [isNeeded, setIsNeeded] = useState(false);
+
+    useEffect(() => {
+        const dates = document.getElementById('dates')?.closest('aside');
+
+        if (!dates) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(([entry]) => setIsNeeded(entry?.isIntersecting === false));
+        observer.observe(dates);
+
+        return () => observer.disconnect();
+    }, []);
 
     return (
-        <div className="relative -mt-20 grid gap-3 sm:-mt-28 md:grid-cols-4">
-            <TourPicture
-                photo={first}
-                title={title}
-                sizes={small.length > 0 ? '(min-width: 1152px) 45rem, 92vw' : '(min-width: 1152px) 68rem, 92vw'}
-                eager
-                className={`aspect-[3/2] rounded-lg ${small.length > 0 ? 'md:col-span-3 md:row-span-4 md:aspect-auto md:h-[30rem]' : 'md:col-span-4 md:aspect-[5/2]'}`}
-            />
-            {small.length > 0 && (
-                <div className="grid grid-cols-2 gap-3 md:row-span-4 md:h-[30rem] md:auto-rows-[minmax(0,1fr)] md:grid-cols-1">
-                    {small.map((photo) => (
-                        <TourPicture
-                            key={photo.id}
-                            photo={photo}
-                            title={title}
-                            sizes="(min-width: 768px) 17rem, 46vw"
-                            className="aspect-[3/2] rounded-lg md:aspect-auto md:h-full md:min-h-0"
-                        />
-                    ))}
-                </div>
-            )}
+        <div
+            hidden={!isNeeded}
+            className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between gap-4 rounded-full bg-white py-2 pr-2 pl-6 shadow-float ring-1 ring-foreground/10 lg:hidden"
+        >
+            <p>
+                <span className="text-lg font-bold">{formatPrice(price)}</span> per guest
+            </p>
+            <Button asChild className="h-12 px-6 text-base font-semibold">
+                <a href="#dates">Choose a date</a>
+            </Button>
         </div>
     );
 }
 
 function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
     return (
-        <section aria-labelledby="itinerary" className="grid gap-6">
-            <h2 id="itinerary" className="text-3xl font-bold tracking-tight">
+        <section aria-labelledby="itinerary" className="grid gap-7">
+            <h2 id="itinerary" className={sectionTitle}>
                 {days.length > 1 ? 'Day by day' : 'The day'}
             </h2>
-            <ol className="grid gap-8">
+            <ol className="grid">
                 {days.map((day, index) => (
-                    <li key={index} className="grid gap-2 sm:grid-cols-[5rem_1fr] sm:gap-6">
+                    <li key={index} className="group relative flex gap-5 pb-9 last:pb-0 sm:gap-7">
                         {days.length > 1 && (
-                            <span className="font-display text-xl font-bold text-primary">Day {index + 1}</span>
+                            <>
+                                <span
+                                    aria-hidden="true"
+                                    className="absolute top-11 bottom-0 left-[1.3125rem] w-px bg-foreground/20 group-last:hidden"
+                                />
+                                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-(--brand-tint) text-lg font-bold text-primary">
+                                    <span className="sr-only">Day </span>
+                                    {index + 1}
+                                </span>
+                            </>
                         )}
-                        <div className={`grid gap-1.5 ${days.length > 1 ? '' : 'sm:col-span-2'}`}>
-                            <h3 className="text-xl font-bold">{day.title}</h3>
+                        <div className={`grid gap-1.5 ${days.length > 1 ? 'pt-2' : ''}`}>
+                            <h3 className="text-xl font-bold tracking-tight">{day.title}</h3>
                             {day.description && (
-                                <p className="max-w-[65ch] whitespace-pre-line leading-relaxed">{day.description}</p>
+                                <p className="max-w-[60ch] text-lg leading-relaxed whitespace-pre-line text-muted-foreground">
+                                    {day.description}
+                                </p>
                             )}
                         </div>
                     </li>
@@ -169,7 +196,7 @@ function Things({ title, items, isIncluded }: { title: string; items: string[]; 
     return (
         <section className="grid content-start gap-4">
             <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
-            <ul className="grid gap-2.5">
+            <ul className="grid gap-3 text-lg">
                 {items.map((item) => (
                     <li key={item} className="flex gap-3">
                         <Icon
@@ -191,10 +218,25 @@ function Meeting({ tour }: { tour: Props['tour'] }) {
 
     return (
         <section aria-labelledby="meeting" className="grid gap-4">
-            <h2 id="meeting" className="text-3xl font-bold tracking-tight">
+            <h2 id="meeting" className={sectionTitle}>
                 Where we meet
             </h2>
-            {tour.meeting_point && <p className="text-xl font-medium">{tour.meeting_point}</p>}
+            {tour.meeting_point && (
+                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-3xl bg-(--brand-tint) p-5 sm:p-6">
+                    <p className="flex items-center gap-3 text-xl font-semibold">
+                        <MapPin aria-hidden="true" className="size-6 shrink-0 text-primary" />
+                        {tour.meeting_point}
+                    </p>
+                    <Button asChild variant="outline" className="h-11 px-5 text-base">
+                        <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(tour.meeting_point)}`}
+                            rel="noreferrer"
+                        >
+                            Open in Google Maps
+                        </a>
+                    </Button>
+                </div>
+            )}
             {tour.check_in_info && (
                 <p className="max-w-[65ch] whitespace-pre-line leading-relaxed">{tour.check_in_info}</p>
             )}
@@ -205,16 +247,16 @@ function Meeting({ tour }: { tour: Props['tour'] }) {
 
 function Prices({ rates }: { rates: Rate[] }) {
     return (
-        <section aria-labelledby="prices" className="grid gap-3">
-            <h2 id="prices" className="text-2xl font-bold tracking-tight">
+        <section aria-labelledby="prices" className="grid gap-2">
+            <h2 id="prices" className="font-semibold">
                 Price per guest
             </h2>
-            <dl className="grid gap-2">
-                {rates.map((rate) => (
+            <dl className="grid gap-1">
+                {rates.map((rate, index) => (
                     <div key={rate.name ?? ''} className="flex items-baseline justify-between gap-4">
                         <dt>{rateName(rate.name)}</dt>
-                        <dd className="font-display text-xl font-bold tabular-nums">
-                            {formatPesos(rate.price_centavos)}
+                        <dd className={`font-bold tracking-tight tabular-nums ${index === 0 ? 'text-3xl' : 'text-xl'}`}>
+                            {formatPrice(rate.price_centavos)}
                         </dd>
                     </div>
                 ))}
@@ -229,8 +271,8 @@ function Dates({ dates, canBook }: { dates: SaleDate[]; canBook: boolean }) {
     const shown = isAll ? dates : dates.slice(0, FIRST_DATES);
 
     return (
-        <section aria-labelledby="dates" className="grid gap-3">
-            <h2 id="dates" className="text-2xl font-bold tracking-tight">
+        <section aria-labelledby="dates" className="grid gap-3 border-t pt-5">
+            <h2 id="dates" className="scroll-mt-28 text-2xl font-bold tracking-tight">
                 Choose a date
             </h2>
             {dates.length === 0 && (
@@ -294,7 +336,7 @@ function DateRow({ date, canBook }: { date: SaleDate; canBook: boolean }) {
     if (!isOpen || !canBook) {
         return (
             <div
-                className={`flex items-center gap-4 rounded-lg border px-3 py-2.5 ${isOpen ? '' : 'border-dashed text-muted-foreground'}`}
+                className={`flex items-center gap-4 rounded-2xl border px-3 py-2.5 ${isOpen ? '' : 'border-dashed text-muted-foreground'}`}
             >
                 {text}
             </div>
@@ -304,10 +346,10 @@ function DateRow({ date, canBook }: { date: SaleDate; canBook: boolean }) {
     return (
         <Link
             href={`/book/${date.id}`}
-            className="group flex items-center gap-4 rounded-lg border bg-(--brand-tint) px-3 py-2.5 outline-none transition-colors hover:border-primary hover:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="group flex items-center gap-4 rounded-2xl border px-3 py-2.5 outline-none transition-colors hover:border-primary focus-visible:ring-[3px] focus-visible:ring-ring"
         >
             {text}
-            <span className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground group-hover:bg-(--brand-deep)">
+            <span className="rounded-full bg-primary px-5 py-2 font-semibold transition-colors text-primary-foreground group-hover:bg-(--brand-deep)">
                 Book
             </span>
         </Link>

@@ -24,7 +24,7 @@ export default function Conversation({ reference, subject, email, status, messag
 
     return (
         <SitePage title={subject} intro={`Conversation ${reference}`} back={{ href: '/contact', label: 'Contact us' }}>
-            <div className="mx-auto grid max-w-6xl gap-14 px-5 pt-12 sm:px-8 lg:grid-cols-[1fr_21rem] lg:gap-16">
+            <div className="mx-auto grid max-w-7xl gap-14 px-5 pt-12 sm:px-8 lg:grid-cols-[minmax(0,46rem)_24rem] lg:justify-between lg:gap-16">
                 <div className="grid min-w-0 content-start gap-8">
                     <div role="log" aria-label="Messages">
                         <ol className="grid gap-5">
@@ -81,7 +81,7 @@ export default function Conversation({ reference, subject, email, status, messag
                     </form>
                 </div>
                 <aside className="grid content-start gap-6">
-                    <section aria-labelledby="when" className="grid gap-3 rounded-lg bg-(--brand-tint) p-5">
+                    <section aria-labelledby="when" className="grid gap-3 rounded-3xl bg-(--brand-tint) p-6">
                         <h2 id="when" className="text-2xl font-bold tracking-tight">
                             {site.is_answering ? 'Someone is here now' : "We'll email you"}
                         </h2>

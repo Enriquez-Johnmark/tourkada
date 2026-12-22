@@ -20,7 +20,7 @@ export default function Blog({ posts, category, tag }: Props) {
             intro={topic ? undefined : `From the people who run ${site.name} trips.`}
             back={topic ? { href: '/blog', label: 'All posts' } : undefined}
         >
-            <div className="mx-auto grid max-w-6xl gap-12 px-5 pt-12 sm:px-8">
+            <div className="mx-auto grid max-w-7xl gap-12 px-5 pt-12 sm:px-8">
                 {posts.data.length === 0 ? (
                     <div className="grid gap-2 text-lg">
                         <p>Nothing here yet.</p>

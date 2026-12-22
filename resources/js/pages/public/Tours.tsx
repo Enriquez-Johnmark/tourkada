@@ -1,14 +1,16 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
+import { Search } from 'lucide-react';
+import { useState } from 'react';
 import { CountInput } from '@/components/count-input';
-import { CalendarDay } from '@/components/tour-dates';
+import { IslandChart } from '@/components/island-chart';
+import { PostList } from '@/components/post-list';
 import { TourPicture } from '@/components/tour-picture';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { LooseMat } from '@/components/weave';
 import { SiteLayout } from '@/layouts/site-layout';
-import { formatDay, formatPesos, formatTime, plural } from '@/lib/format';
-import type { PackagePhoto, SharedProps, TripDate } from '@/types';
+import { formatDay, formatPrice, formatShortDay, formatTime, plural } from '@/lib/format';
+import { photoSources } from '@/lib/pictures';
+import { cn } from 'cn';
+import type { PackagePhoto, PostSummary, SharedProps, TripDate } from '@/types';
 
 interface Tour {
     slug: string;
@@ -23,41 +25,75 @@ interface Tour {
 
 interface Props {
     tours: Tour[];
+    posts: PostSummary[];
     filters: { date: string | null; guests: number };
     today: string;
     can_book: boolean;
 }
 
-export default function Tours({ tours, filters, today, can_book }: Props) {
+export default function Tours({ tours, posts, filters, today, can_book }: Props) {
     const isFiltered = filters.date !== null || filters.guests > 1;
 
     return (
-        <SiteLayout header={<Finder filters={filters} today={today} />}>
-            <section aria-labelledby="tours" className="mx-auto grid max-w-6xl gap-12 px-5 pt-14 sm:px-8">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-                    <h2 id="tours" className="text-3xl font-bold tracking-tight" aria-live="polite">
-                        {heading(tours.length, filters)}
-                    </h2>
-                    {isFiltered && (
-                        <Link
-                            href="/"
-                            preserveScroll
-                            className="flex min-h-11 items-center underline underline-offset-4"
+        <SiteLayout>
+            <Hero tours={tours} filters={filters} today={today} />
+            <div className="mx-auto grid max-w-7xl gap-24 px-5 pt-16 sm:px-8 lg:gap-32 lg:pt-24">
+                <section aria-labelledby="tours" className="grid scroll-mt-24 gap-8 lg:gap-10">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                        <h2
+                            id="tours"
+                            className="scroll-mt-28 text-[clamp(1.875rem,4vw,3rem)] font-bold leading-tight tracking-[-0.03em]"
+                            aria-live="polite"
                         >
-                            Show all trips
-                        </Link>
+                            {heading(tours.length, filters)}
+                        </h2>
+                        {isFiltered && (
+                            <Link
+                                href="/"
+                                preserveScroll
+                                className="flex min-h-11 items-center font-medium underline underline-offset-4"
+                            >
+                                Show all trips
+                            </Link>
+                        )}
+                    </div>
+                    {tours.length === 0 ? (
+                        <NothingFound isFiltered={isFiltered} />
+                    ) : (
+                        <ul
+                            className={cn(
+                                'grid gap-x-6 gap-y-14',
+                                tours.length > 1 && 'sm:grid-cols-2',
+                                tours.length > 2 && 'lg:grid-cols-3',
+                            )}
+                        >
+                            {tours.map((tour) => (
+                                <TourCard key={tour.slug} tour={tour} canBook={can_book} isAlone={tours.length === 1} />
+                            ))}
+                        </ul>
                     )}
-                </div>
-                {tours.length === 0 ? (
-                    <NothingFound isFiltered={isFiltered} />
-                ) : (
-                    <ul className="grid gap-16">
-                        {tours.map((tour, index) => (
-                            <TourRow key={tour.slug} tour={tour} canBook={can_book} isFirst={index === 0} />
-                        ))}
-                    </ul>
+                </section>
+                {can_book && <HowItWorks />}
+                {posts.length > 0 && (
+                    <section aria-labelledby="posts" className="grid gap-8 lg:gap-10">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                            <h2
+                                id="posts"
+                                className="text-[clamp(1.875rem,4vw,3rem)] font-bold leading-tight tracking-[-0.03em]"
+                            >
+                                Before you travel
+                            </h2>
+                            <Link
+                                href="/blog"
+                                className="flex min-h-11 items-center font-medium underline underline-offset-4"
+                            >
+                                Read the blog
+                            </Link>
+                        </div>
+                        <PostList posts={posts} heading="h3" />
+                    </section>
                 )}
-            </section>
+            </div>
         </SiteLayout>
     );
 }
@@ -71,122 +107,273 @@ function heading(count: number, { date, guests }: Props['filters']): string {
 
     return date
         ? `${plural(count, 'trip')}${who} from ${formatDay(date)}`
-        : `${plural(count, 'trip')}${who} you can book`;
+        : `${plural(count, 'trip')} you can book${who}`;
 }
 
-function Finder({ filters, today }: Pick<Props, 'filters' | 'today'>) {
+/** The photo of the trip that leaves next. Pointing at another trip beside it shows that one instead. */
+function Hero({ tours, filters, today }: Pick<Props, 'tours' | 'filters' | 'today'>) {
     const { site } = usePage<SharedProps>().props;
-    const form = useForm({ date: filters.date ?? '', guests: filters.guests });
+    const next = tours.filter((tour) => tour.photo).slice(0, 3);
+    const [shown, setShown] = useState<string>();
+    // The photo fills the height, so on a phone it is wider than the screen. `public::tours::index` asks for the same.
+    const sizes = '(min-width: 1024px) 100vw, 130vw';
+    const current = next.find((tour) => tour.slug === shown) ?? next[0];
 
     return (
-        <div className="relative mx-auto max-w-6xl px-5 pb-14 pt-8 sm:px-8 lg:pb-24 lg:pt-16">
-            <LooseMat className="absolute -right-10 inset-y-0 -z-10 hidden h-full w-[44vw] max-w-none md:block lg:w-[34rem] xl:-right-24" />
-            <div className="grid max-w-xl gap-8 lg:max-w-2xl">
-                <div className="grid gap-4">
-                    <h1 className="max-w-[12ch] text-[clamp(2.75rem,9vw,5.25rem)] font-bold leading-[0.95] tracking-[-0.03em]">
-                        When do you want to go?
-                    </h1>
-                    <p className="max-w-[34ch] text-lg">
-                        Choose a day and how many you are. See which {site.name} trips still have seats for everyone.
-                    </p>
+        <div className="px-3 sm:px-4">
+            <div className="relative isolate flex min-h-[min(44rem,calc(100svh-6rem))] flex-col justify-end overflow-hidden rounded-[2rem] bg-primary text-white">
+                <div className="settle absolute inset-0 -z-20">
+                    {next.length === 0 && <IslandChart seed={site.name} />}
+                    {next.map(
+                        ({ slug, photo }, index) =>
+                            photo && (
+                                <img
+                                    key={slug}
+                                    {...photoSources(photo)}
+                                    sizes={sizes}
+                                    alt=""
+                                    loading={index === 0 ? 'eager' : 'lazy'}
+                                    fetchPriority={index === 0 ? 'high' : 'low'}
+                                    className={cn(
+                                        'absolute inset-0 size-full object-cover transition-opacity duration-700',
+                                        index > 0 && 'hidden lg:block',
+                                        slug !== current?.slug && 'opacity-0',
+                                    )}
+                                />
+                            ),
+                    )}
                 </div>
-                <form
-                    className="grid gap-4 rounded-lg bg-white p-4 text-foreground sm:grid-cols-[1fr_auto_auto] sm:items-end sm:p-5 md:max-w-lg lg:max-w-xl"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        form.transform(({ date, guests }) => ({
-                            ...(date && { date }),
-                            ...(guests > 1 && { guests }),
-                        }));
-                        form.get('/', { preserveScroll: true, preserveState: true });
-                    }}
-                >
-                    <div className="grid gap-2">
-                        <Label htmlFor="date">Leaving on or after</Label>
-                        <Input
-                            id="date"
-                            type="date"
-                            min={today}
-                            className="h-11"
-                            value={form.data.date}
-                            onChange={(event) => form.setData('date', event.target.value)}
-                        />
+                {/* White text has to read well even on a photo of white sand... */}
+                <div className="absolute inset-0 -z-10 bg-linear-to-t from-black/75 via-black/58 via-50% to-transparent" />
+                <div className="mx-auto grid w-full max-w-7xl gap-10 p-5 pt-40 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-end lg:pb-12">
+                    <div className="grid gap-7">
+                        <div className="grid gap-4">
+                            <h1 className="max-w-[11ch] text-[clamp(3rem,8vw,6rem)] font-bold leading-[0.94] tracking-[-0.04em]">
+                                When do you want to go?
+                            </h1>
+                            <p className="max-w-[44ch] text-lg sm:text-xl">
+                                Choose a day and how many you are. See which {site.name} trips still have seats for
+                                everyone.
+                            </p>
+                        </div>
+                        <Finder filters={filters} today={today} />
                     </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="guests">Guests</Label>
-                        <CountInput
-                            id="guests"
-                            name="guests"
-                            value={form.data.guests}
-                            onChange={(guests) => form.setData('guests', guests)}
-                        />
-                    </div>
-                    <Button type="submit" className="h-11 px-6 text-base" disabled={form.processing}>
-                        See trips
-                    </Button>
-                </form>
+                    {next.length > 1 && (
+                        <section aria-labelledby="next" className="hidden w-88 gap-3 lg:grid">
+                            <h2 id="next" className="px-3 font-semibold">
+                                Leaving next
+                            </h2>
+                            <ul className="grid gap-1">
+                                {next.map((tour) => (
+                                    <li key={tour.slug}>
+                                        <NextTrip
+                                            tour={tour}
+                                            isShown={tour.slug === current?.slug}
+                                            onPoint={() => setShown(tour.slug)}
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    )}
+                </div>
             </div>
-            <LooseMat className="-mx-5 -mb-14 mt-10 h-20 w-[calc(100%+2.5rem)] sm:-mx-8 sm:w-[calc(100%+4rem)] md:hidden" />
         </div>
     );
 }
 
-function TourRow({ tour, canBook, isFirst }: { tour: Tour; canBook: boolean; isFirst: boolean }) {
+function NextTrip({ tour, isShown, onPoint }: { tour: Tour; isShown: boolean; onPoint: () => void }) {
+    const [date] = tour.dates;
+
+    return (
+        <Link
+            href={`/tours/${tour.slug}`}
+            onMouseEnter={onPoint}
+            onFocus={onPoint}
+            className={cn(
+                'flex items-center gap-4 rounded-2xl p-3 outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-white',
+                isShown ? 'bg-white text-foreground' : 'text-white',
+            )}
+        >
+            <TourPicture photo={tour.photo} title={tour.title} sizes="4rem" className="size-14 shrink-0 rounded-xl" />
+            <span className="grid min-w-0">
+                <span className="truncate font-semibold">{tour.title}</span>
+                {date && (
+                    <span className="text-sm tabular-nums">
+                        {formatShortDay(date.departs_on)}, {plural(date.seats_left, 'seat')} left
+                    </span>
+                )}
+            </span>
+        </Link>
+    );
+}
+
+function Finder({ filters, today }: Pick<Props, 'filters' | 'today'>) {
+    const form = useForm({ date: filters.date ?? '', guests: filters.guests });
+
+    return (
+        <form
+            className="grid max-w-2xl gap-2 rounded-[1.75rem] bg-white p-2 text-foreground shadow-float sm:grid-cols-[1fr_auto_auto] sm:items-center sm:rounded-full"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.transform(({ date, guests }) => ({
+                    ...(date && { date }),
+                    ...(guests > 1 && { guests }),
+                }));
+                form.get('/', {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: () => document.getElementById('tours')?.scrollIntoView(),
+                });
+            }}
+        >
+            <div className="relative grid rounded-[1.375rem] px-5 py-2 transition-shadow focus-within:ring-[3px] focus-within:ring-ring sm:rounded-full sm:px-6">
+                <label htmlFor="date" className="text-sm font-semibold">
+                    Leaving on or after
+                </label>
+                <input
+                    id="date"
+                    type="date"
+                    min={today}
+                    data-empty={form.data.date === '' ? '' : undefined}
+                    className="peer h-7 w-full bg-transparent text-base outline-none"
+                    value={form.data.date}
+                    onChange={(event) => form.setData('date', event.target.value)}
+                />
+                {form.data.date === '' && (
+                    <span
+                        aria-hidden="true"
+                        className="any-day pointer-events-none absolute bottom-2.5 left-5 sm:left-6"
+                    >
+                        Any day
+                    </span>
+                )}
+            </div>
+            <div className="flex items-center justify-between gap-4 border-t px-5 py-2 sm:border-t-0 sm:border-l sm:py-1 sm:pr-3">
+                <label htmlFor="guests" className="text-sm font-semibold">
+                    Guests
+                </label>
+                <CountInput
+                    id="guests"
+                    name="guests"
+                    value={form.data.guests}
+                    onChange={(guests) => form.setData('guests', guests)}
+                />
+            </div>
+            <Button
+                type="submit"
+                className="h-14 px-7 text-base has-[>svg]:px-7 font-semibold"
+                disabled={form.processing}
+            >
+                <Search aria-hidden="true" className="size-5" />
+                See trips
+            </Button>
+        </form>
+    );
+}
+
+function TourCard({ tour, canBook, isAlone }: { tour: Tour; canBook: boolean; isAlone: boolean }) {
     const page = `/tours/${tour.slug}`;
 
     return (
-        <li className="grid gap-6 md:grid-cols-[5fr_6fr] md:gap-10">
-            <TourPicture
-                photo={tour.photo}
-                title={tour.title}
-                sizes="(min-width: 1152px) 31rem, (min-width: 768px) 42vw, 92vw"
-                eager={isFirst}
-                className="aspect-[4/3] rounded-lg"
-            />
+        <li
+            className={cn(
+                'group relative grid content-start gap-5',
+                isAlone && 'md:grid-cols-[3fr_2fr] md:items-center md:gap-12',
+            )}
+        >
+            <div className="relative">
+                <TourPicture
+                    photo={tour.photo}
+                    title={tour.title}
+                    trip={tour.slug}
+                    sizes={
+                        isAlone
+                            ? '(min-width: 768px) 58vw, 92vw'
+                            : '(min-width: 1024px) 40rem, (min-width: 640px) 80vw, 92vw'
+                    }
+                    className={cn(
+                        'rounded-3xl *:transition-transform *:duration-700 *:ease-out group-hover:*:scale-[1.04]',
+                        isAlone ? 'aspect-[3/2]' : 'aspect-[4/3] sm:aspect-[4/5]',
+                    )}
+                />
+                <span className="absolute top-4 left-4 rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold">
+                    {plural(Math.max(tour.days, 1), 'day')}
+                </span>
+            </div>
             <div className="grid content-start gap-4">
-                <div className="grid gap-2">
-                    <h3 className="text-[1.75rem] font-bold leading-tight tracking-tight">
+                <div className="grid gap-1.5">
+                    <h3 className="text-2xl font-bold leading-tight tracking-[-0.02em]">
+                        {/* The whole card opens the trip, except for its dates. */}
                         <Link
                             href={page}
-                            className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            viewTransition
+                            className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-[3px] focus-visible:after:ring-ring focus-visible:after:ring-offset-4"
                         >
                             {tour.title}
                         </Link>
                     </h3>
-                    <p className="font-medium">
-                        {tour.days > 1 ? `${tour.days} days` : '1 day'}
-                        <span aria-hidden="true"> · </span>
-                        {formatPesos(tour.price_centavos)} per guest
+                    {tour.summary && <p className="line-clamp-2 text-muted-foreground">{tour.summary}</p>}
+                    <p className="pt-1">
+                        <span className="text-lg font-bold">{formatPrice(tour.price_centavos)}</span> per guest
                     </p>
-                    {tour.summary && <p className="max-w-[60ch] text-muted-foreground">{tour.summary}</p>}
                 </div>
-                <ul className="flex flex-wrap gap-3" aria-label={`Dates of ${tour.title}`}>
+                <ul className="flex flex-wrap gap-2" aria-label={`Dates of ${tour.title}`}>
                     {tour.dates.map((date) => (
                         <li key={date.id}>
                             <Link
                                 href={canBook ? `/book/${date.id}` : page}
-                                className="grid min-w-24 justify-items-center gap-2 rounded-lg border border-(--brand-line) bg-(--brand-tint) px-3 py-3 outline-none transition-colors hover:border-primary hover:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                className="relative flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.9375rem] outline-none transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
                             >
-                                <CalendarDay day={date.departs_on} />
+                                <span className="font-semibold">{formatShortDay(date.departs_on)}</span>
                                 <span className="sr-only">at {formatTime(date.departure_time)}</span>
-                                <span className="text-[0.8125rem] tabular-nums">
-                                    {plural(date.seats_left, 'seat')} left
+                                <span className="tabular-nums">
+                                    {date.seats_left}
+                                    <span className="sr-only"> seats</span> left
                                 </span>
                             </Link>
                         </li>
                     ))}
+                    {tour.more_dates > 0 && (
+                        <li className="flex min-h-11 items-center text-[0.9375rem]">
+                            and {plural(tour.more_dates, 'more date')}
+                        </li>
+                    )}
                 </ul>
-                <Link
-                    href={page}
-                    className="flex min-h-11 w-fit items-center font-medium text-primary underline underline-offset-4"
-                >
-                    {tour.more_dates > 0
-                        ? `See the trip and ${plural(tour.more_dates, 'more date')}`
-                        : 'See what the trip includes'}
-                    <span className="sr-only">: {tour.title}</span>
-                </Link>
             </div>
         </li>
+    );
+}
+
+const steps = [
+    ['Choose a date', 'Every date shows how many seats are left.'],
+    ['Send your booking', 'Tell us who is coming. You need no account, and you pay nothing on this site.'],
+    ['We confirm by email', 'We hold your seats, check your booking and write to you with how to pay.'],
+];
+
+function HowItWorks() {
+    return (
+        <section
+            aria-labelledby="how"
+            className="grid gap-10 rounded-[2rem] bg-(--brand-tint) p-6 sm:p-10 lg:grid-cols-[2fr_3fr] lg:gap-16 lg:p-14"
+        >
+            <h2 id="how" className="text-[clamp(1.875rem,4vw,3rem)] font-bold leading-[1.05] tracking-[-0.03em]">
+                How booking works
+            </h2>
+            <ol className="grid divide-y">
+                {steps.map(([title, text], index) => (
+                    <li key={title} className="flex gap-6 py-6 first:pt-0 last:pb-0">
+                        <span aria-hidden="true" className="w-8 shrink-0 font-display text-3xl font-bold text-primary">
+                            {index + 1}
+                        </span>
+                        <div className="grid gap-1">
+                            <h3 className="text-xl font-bold tracking-tight">{title}</h3>
+                            <p className="max-w-[48ch] text-muted-foreground">{text}</p>
+                        </div>
+                    </li>
+                ))}
+            </ol>
+        </section>
     );
 }
 

@@ -38,7 +38,7 @@ export default function MyMove({ reference, trip, total_centavos, fee_centavos, 
             back={{ href: '/my-booking', label: `Back to booking ${reference}` }}
         >
             <form
-                className="mx-auto grid max-w-6xl gap-8 px-5 pt-12 sm:px-8"
+                className="mx-auto grid max-w-7xl gap-8 px-5 pt-12 sm:px-8"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.post('/my-booking/move', { preserveScroll: 'errors', onError: focusFirstError });

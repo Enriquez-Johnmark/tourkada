@@ -132,7 +132,7 @@ for (const color of ['#9b2c1f', '#0f5c63', '#1d3fa8', '#5b5b5b', '#7a5c00', '#c2
 
 test('the blog', async ({ page }) => {
     await page.goto(COMPANY);
-    await page.getByRole('link', { name: 'Blog' }).click();
+    await page.getByRole('link', { name: 'Read the blog' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Travel stories and tips' })).toBeVisible();
     await check(page);
 

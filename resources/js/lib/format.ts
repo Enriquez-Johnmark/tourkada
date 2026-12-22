@@ -39,6 +39,11 @@ export function formatPesos(centavos: number): string {
     return pesos.format(centavos / 100);
 }
 
+/** A price in a list or a heading, without ".00" when there are no centavos. */
+export function formatPrice(centavos: number): string {
+    return formatPesos(centavos).replace(/\.00$/, '');
+}
+
 export function formatDiscount({ kind, amount }: Discount): string {
     return kind === 'percent' ? `${amount}% off` : `${formatPesos(amount)} off`;
 }
@@ -66,6 +71,18 @@ const clockTime = new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2
 /** Show a calendar day such as "2027-01-05". It is already a day in the Philippines, so no time zone applies. */
 export function formatDay(day: string): string {
     return calendarDay.format(new Date(`${day}T00:00:00Z`));
+}
+
+const shortDay = new Intl.DateTimeFormat('en-PH', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+});
+
+/** A calendar day where space is short, such as "Sun, Jan 5". */
+export function formatShortDay(day: string): string {
+    return shortDay.format(new Date(`${day}T00:00:00Z`));
 }
 
 /** Show a time of day such as "08:00". */
