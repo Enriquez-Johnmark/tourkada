@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 15 done, 66 pending and 13 on hold.
-**Next:** W1.8, then Stage 4 (departures) and Stage 5 (bookings by staff).
+**Now:** 94 work items: 16 done, 65 pending and 13 on hold.
+**Next:** Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -55,7 +55,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | Stage | Theme | Ends with | Status |
 | --- | --- | --- | --- |
 | 0 | Foundation | The project runs, is checked and is written down | Done |
-| 1 | Companies | Many companies use one app without seeing each other | 6 of 15 done, 1 on hold |
+| 1 | Companies | Many companies use one app without seeing each other | 7 of 15 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | 4 of 6 done |
 | 3 | Packages | A company describes what it sells | 3 of 5 done |
 | 4 | Departures | Tours get dates and seats | Pending |
@@ -136,7 +136,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W1.5](#w15-company-settings-and-brand-color) | Company settings and brand color | W1.2 | Done |
 | [W1.6](#w16-file-storage-and-company-logo) | File storage and company logo | W1.5, OQ-003 | Pending |
 | [W1.7](#w17-setup-checklist) | Setup checklist | W1.5, W3.3 | Done |
-| [W1.8](#w18-check-every-route-for-leaks) | Check every route for leaks | W1.1 | Pending |
+| [W1.8](#w18-check-every-route-for-leaks) | Check every route for leaks | W1.1 | Done |
 | [W1.9](#w19-tourkada-team-page) | Tourkada team page | W1.3, W2.5 | Pending |
 | [W1.10](#w110-support-access-to-a-company) | Support access to a company | W1.9 | Pending |
 | [W1.11](#w111-a-companys-own-web-address) | A company's own web address | W1.2, W14.1 | Pending |
@@ -382,15 +382,15 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W1.8 Check every route for leaks
 
-**Status:** Pending · **Depends on:** W1.1 · **Rules:** D-003
+**Status:** Done · **Depends on:** W1.1 · **Rules:** D-003
 
-**Scope:** One test that opens every portal route with another company's IDs and with each role.
+**Scope:** One list of every route and who may use it, and tests that open each one with another company's IDs, as each role and signed out (`tests/isolation.rs`).
 
-- [ ] A new route without an entry in the test fails the build.
-- [ ] Every route with an ID answers 404 for another company's record.
-- [ ] Every route answers 403 for a role that may not use it.
-
-**Note:** Best built before Stage 5, while there are few routes.
+- [x] A new route without an entry in the list fails the tests (`every_route_is_listed`).
+- [x] Every route with an ID answers 404 for another company's record, and that company's records stay unchanged (`another_companys_ids_answer_404_and_change_nothing`).
+- [x] No page or search shows another company's records (`no_page_shows_another_companys_records`).
+- [x] Every route answers 403 for a role that may not use it, and changes nothing (`each_role_opens_only_what_it_may`).
+- [x] Every private route sends someone who isn't signed in to the sign-in page (`nothing_private_opens_without_signing_in`).
 
 #### W1.9 Tourkada team page
 
