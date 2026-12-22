@@ -1,11 +1,11 @@
 import { Weave } from '@/components/weave';
 import { cn } from 'cn';
 import { photoSources } from '@/lib/pictures';
-import type { PackagePhoto } from '@/types';
+import type { Photo } from '@/types';
 
 interface Props {
-    photo: PackagePhoto | null | undefined;
-    /** The tour's name, which gives it a mat of its own until it has photos. */
+    photo: Photo | null | undefined;
+    /** The name of the tour or post, which gives it a mat of its own until it has photos. */
     title: string;
     sizes: string;
     /** For the picture people see first. */

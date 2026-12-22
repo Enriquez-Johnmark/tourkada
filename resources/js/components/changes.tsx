@@ -47,6 +47,11 @@ export const actionNames: Record<string, string> = {
     package_photo_described: 'described a photo of',
     package_photo_moved: 'moved a photo of',
     package_photo_removed: 'removed a photo from',
+    post_created: 'wrote',
+    post_updated: 'edited',
+    post_published: 'published',
+    post_unpublished: 'took off the site',
+    post_deleted: 'deleted the post',
     departure_created: 'created',
     departure_updated: 'edited',
     departure_scheduled: 'scheduled',
@@ -105,6 +110,9 @@ export const actionNames: Record<string, string> = {
 };
 
 const fieldNames: Record<string, string> = {
+    slug: 'Web address',
+    body: 'Text',
+    cover: 'Photo',
     min_pax: 'Minimum guests',
     max_pax: 'Maximum guests',
     departs_on: 'Date',

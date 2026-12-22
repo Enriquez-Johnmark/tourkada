@@ -1,4 +1,4 @@
-import type { PackagePhoto } from '@/types';
+import type { Photo } from '@/types';
 
 /** What the server can read. An iPhone turns its own format into JPEG when it sees this list. */
 export const pictureTypes = 'image/jpeg,image/png,image/webp';
@@ -7,7 +7,7 @@ export const pictureTypes = 'image/jpeg,image/png,image/webp';
 const widths = [480, 960];
 
 /** Lets the browser choose the smallest copy that is sharp enough. */
-export function photoSources({ name, width, height }: PackagePhoto) {
+export function photoSources({ name, width, height }: Photo) {
     const copies = [...widths.filter((copy) => copy < width), width];
 
     return {

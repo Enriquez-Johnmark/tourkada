@@ -130,3 +130,58 @@
         background: #fff;
     }
 }
+
+/** Text that people wrote in Markdown, such as a blog post. */
+.post-text {
+    display: grid;
+    gap: 1.1em;
+    min-width: 0;
+    max-width: 65ch;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.post-text :is(h2, h3, h4) {
+    margin-top: 0.6em;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+}
+
+.post-text h2 {
+    font-size: 1.6em;
+}
+
+.post-text h3 {
+    font-size: 1.25em;
+}
+
+.post-text ul {
+    list-style: disc;
+}
+
+.post-text ol {
+    list-style: decimal;
+}
+
+.post-text :is(ul, ol) {
+    display: grid;
+    gap: 0.4em;
+    padding-left: 1.4em;
+}
+
+.post-text a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.post-text blockquote {
+    border-radius: var(--radius);
+    background: var(--brand-tint, var(--muted));
+    padding: 1em 1.25em;
+}
+
+.post-text pre {
+    overflow-x: auto;
+}

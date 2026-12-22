@@ -58,6 +58,11 @@ function Menu() {
                     <Link href="/" className={`${onBrand} flex min-h-11 items-center`}>
                         Trips
                     </Link>
+                    {site.has_posts && (
+                        <Link href="/blog" className={`${onBrand} flex min-h-11 items-center`}>
+                            Blog
+                        </Link>
+                    )}
                     <Link href="/my-booking" className={`${onBrand} flex min-h-11 items-center`}>
                         My booking
                     </Link>

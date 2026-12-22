@@ -27,6 +27,8 @@ export interface SharedProps {
             address: string | null;
             dot_accreditation: string | null;
         } | null;
+        /** Whether visitors have anything to read on the blog. */
+        has_posts: boolean;
     };
     status: string | null;
     auth: Auth | null;
@@ -103,13 +105,40 @@ export interface TourPackage {
     seo_description: string | null;
 }
 
-export interface PackagePhoto {
-    id: number;
-    /** The start of its file names. See `lib/pictures.ts`. */
+/** A picture and the copies kept of it. See `lib/pictures.ts`. */
+export interface Photo {
+    /** The start of its file names. */
     name: string;
     width: number;
     height: number;
     description: string;
+}
+
+export interface PackagePhoto extends Photo {
+    id: number;
+}
+
+/** A blog post as the staff who write it see it. */
+export interface Post {
+    id: number;
+    title: string;
+    slug: string;
+    summary: string | null;
+    body: string | null;
+    category: string | null;
+    tags: string[];
+    cover: Photo | null;
+    /** Null for a draft, and in the future for a scheduled post. */
+    published_at: string | null;
+}
+
+export interface PostSummary {
+    slug: string;
+    title: string;
+    summary: string | null;
+    category: string | null;
+    cover: Photo | null;
+    published_at: string;
 }
 
 export type DepartureStatus = 'draft' | 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'moved';
