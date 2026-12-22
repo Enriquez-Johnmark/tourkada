@@ -1,0 +1,68 @@
+name: Check the checks
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - '.github/workflows/**'
+            - 'scripts/**'
+            - 'deny.toml'
+            - 'rust-toolchain.toml'
+            - 'package.json'
+            - 'tsconfig.json'
+            - 'vite.config.ts'
+    schedule:
+        - cron: '53 3 * * 3'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    CARGO_INCREMENTAL: 0
+    CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+
+jobs:
+    prove:
+        name: Each check can fail
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_PASSWORD: password
+                    POSTGRES_DB: laravel
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Install the Rust version in rust-toolchain.toml
+              run: rustup show active-toolchain || rustup toolchain install
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - run: npm ci
+
+            - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+              with:
+                  tool: cargo-deny,cargo-llvm-cov
+
+            - run: scripts/check-the-checks.sh
