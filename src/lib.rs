@@ -2,6 +2,7 @@ pub mod actions;
 mod app;
 pub mod config;
 mod console;
+pub mod csv;
 pub mod http;
 pub mod listeners;
 pub mod mail;

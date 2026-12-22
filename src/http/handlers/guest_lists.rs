@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::actions::audit;
+use crate::csv;
 use crate::models::{AuditAction, Booking, Departure, Guest, SeatState, User};
 
 #[laravel::query]
@@ -70,7 +71,7 @@ pub async fn export(
     departure.load(Departure::tour_package).await?;
 
     let now = laravel::now().timestamp();
-    let mut csv = row([
+    let mut rows = csv::row([
         "Booking",
         "Name",
         "Lead guest",
@@ -90,7 +91,7 @@ pub async fn export(
     for booking in &bookings_on(&departure).await? {
         for guest in coming(booking, filters.held) {
             let birthday = guest.birthday.map(|day| day.to_string());
-            csv.push_str(&row([
+            rows.push_str(&csv::row([
                 booking.reference.as_str(),
                 &guest.name().unwrap_or_default(),
                 if guest.is_lead { "Yes" } else { "" },
@@ -123,8 +124,7 @@ pub async fn export(
 
     let name = format!("guests-{}-{}.csv", departure.tour_package.slug, departure.departs_on);
 
-    // Excel reads the file as UTF-8 only when it starts with this mark, and names here use many alphabets...
-    Ok(Download::new(name, format!("\u{feff}{csv}")))
+    Ok(csv::download(name, &rows))
 }
 
 /// The departure's bookings in the order they were made, with their guests.
@@ -152,24 +152,4 @@ pub fn coming(booking: &Booking, held: bool) -> impl Iterator<Item = &Guest> {
     guests.sort_by_key(|guest| (!guest.is_lead, guest.id));
 
     guests.into_iter()
-}
-
-fn row<const N: usize>(values: [&str; N]) -> String {
-    let cells = values.map(cell);
-
-    format!("{}\r\n", cells.join(","))
-}
-
-/// A spreadsheet runs a value that starts like a formula, and a guest could type one. An apostrophe makes it plain text.
-fn cell(value: &str) -> String {
-    let is_phone = value
-        .chars()
-        .all(|letter| letter.is_ascii_digit() || matches!(letter, '+' | '-' | ' ' | '(' | ')'));
-    let guard = if value.starts_with(['=', '+', '-', '@', '\t', '\r']) && !is_phone {
-        "'"
-    } else {
-        ""
-    };
-
-    format!("\"{guard}{}\"", value.replace('"', "\"\""))
 }
