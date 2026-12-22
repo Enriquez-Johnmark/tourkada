@@ -1,0 +1,92 @@
+import { Link } from '@inertiajs/react';
+import { DepartureStatusBadge } from '@/components/departure-status';
+import { FilterTabs } from '@/components/filter-tabs';
+import { Pagination } from '@/components/pagination';
+import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { PortalLayout } from '@/layouts/portal-layout';
+import { formatDay, formatTime } from '@/lib/format';
+import type { Departure, Paginated } from '@/types';
+
+type Period = 'upcoming' | 'past' | 'cancelled';
+
+const periods = [
+    { value: 'upcoming', label: 'Upcoming' },
+    { value: 'past', label: 'Past' },
+    { value: 'cancelled', label: 'Cancelled' },
+];
+
+const emptyText: Record<Period, string> = {
+    upcoming: 'No upcoming departures. Create one to put a package on a date.',
+    past: 'No past departures yet.',
+    cancelled: 'No departures were cancelled.',
+};
+
+export default function Index({ departures, show }: { departures: Paginated<Departure>; show: Period }) {
+    return (
+        <PortalLayout
+            title="Departures"
+            actions={
+                <Button asChild>
+                    <Link href="/departures/create">New departure</Link>
+                </Button>
+            }
+        >
+            <FilterTabs
+                label="Departures to show"
+                current={show}
+                options={periods}
+                href={(value) => (value === 'upcoming' ? '/departures' : `/departures?show=${value}`)}
+            />
+            {departures.data.length === 0 ? (
+                <p className="text-muted-foreground">{emptyText[show]}</p>
+            ) : (
+                <>
+                    <div className="rounded-lg border bg-card">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Departure</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead className="text-right">Guests</TableHead>
+                                    <TableHead className="hidden sm:table-cell">Decision date</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {departures.data.map((departure) => (
+                                    <TableRow key={departure.id}>
+                                        <TableCell className="whitespace-normal">
+                                            <Link
+                                                href={`/departures/${departure.id}/edit`}
+                                                className="font-medium underline-offset-4 hover:underline"
+                                            >
+                                                {departure.tour_package.title}
+                                            </Link>
+                                            <p className="text-muted-foreground">
+                                                {formatDay(departure.departs_on)},{' '}
+                                                {formatTime(departure.departure_time)}
+                                            </p>
+                                        </TableCell>
+                                        <TableCell>
+                                            <DepartureStatusBadge status={departure.status} />
+                                        </TableCell>
+                                        <TableCell className="text-right tabular-nums">
+                                            {departure.min_pax}–{departure.capacity}
+                                        </TableCell>
+                                        <TableCell className="hidden sm:table-cell">
+                                            {formatDay(departure.decision_on)}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        Times are Philippine time. Guests shows the minimum and the capacity.
+                    </p>
+                </>
+            )}
+            <Pagination page={departures} />
+        </PortalLayout>
+    );
+}

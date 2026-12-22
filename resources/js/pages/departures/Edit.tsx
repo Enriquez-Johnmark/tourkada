@@ -1,0 +1,108 @@
+import { usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import { CancelDeparture } from '@/components/cancel-departure';
+import { ConfirmButton } from '@/components/confirm-button';
+import { DepartureForm, type PackageChoice } from '@/components/departure-form';
+import { DepartureStatusBadge } from '@/components/departure-status';
+import { FieldError } from '@/components/field';
+import { PortalLayout } from '@/layouts/portal-layout';
+import { formatDay, formatTime } from '@/lib/format';
+import type { Departure, SharedProps } from '@/types';
+
+interface Props {
+    departure: Departure;
+    packages: PackageChoice[];
+    today: string;
+    has_left: boolean;
+}
+
+export default function Edit({ departure, packages, today, has_left }: Props) {
+    const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const { status, tour_package: tour } = departure;
+    const path = `/departures/${departure.id}`;
+    const day = formatDay(departure.departs_on);
+    const isOpen = status === 'scheduled' || status === 'confirmed';
+
+    return (
+        <PortalLayout
+            title={tour.title}
+            actions={
+                <>
+                    <DepartureStatusBadge status={status} />
+                    {status === 'draft' && (
+                        <>
+                            {tour.status === 'published' && !has_left && (
+                                <ConfirmButton
+                                    label="Schedule"
+                                    title={`Schedule this trip for ${day}?`}
+                                    description="Its package, date and time can't change after this. Save any changes on this page first."
+                                    href={`${path}/publication`}
+                                    variant="default"
+                                />
+                            )}
+                            <ConfirmButton
+                                label="Delete draft"
+                                title={`Delete the draft for ${day}?`}
+                                description="This can't be undone."
+                                href={path}
+                                method="delete"
+                            />
+                        </>
+                    )}
+                    {status === 'scheduled' && (
+                        <ConfirmButton
+                            label="Confirm"
+                            title={`Confirm the trip on ${day}?`}
+                            description="This says the trip will run, whatever the number of guests."
+                            href={`${path}/confirmation`}
+                            variant="default"
+                        />
+                    )}
+                    {status === 'confirmed' && has_left && (
+                        <ConfirmButton
+                            label="Complete"
+                            title={`Complete the trip on ${day}?`}
+                            description="Do this when the trip has run. Nothing about it can change after this."
+                            href={`${path}/completion`}
+                            variant="default"
+                        />
+                    )}
+                    {isOpen && <CancelDeparture id={departure.id} name={`the trip on ${day}`} />}
+                </>
+            }
+        >
+            <p className="text-muted-foreground">
+                {day}, {formatTime(departure.departure_time)} Philippine time
+            </p>
+            <FieldError message={errors.status} />
+            {status === 'draft' && tour.status !== 'published' && (
+                <Notice>Before you can schedule this departure, publish its package.</Notice>
+            )}
+            {status === 'draft' && tour.status === 'published' && has_left && (
+                <Notice>This date has passed. Choose a later one before you schedule it.</Notice>
+            )}
+            {status === 'cancelled' && <Notice>Cancelled. Reason: {departure.cancellation_reason}</Notice>}
+            {status === 'draft' || isOpen ? (
+                <DepartureForm
+                    key={`${departure.id}-${status}`}
+                    packages={packages}
+                    today={today}
+                    departure={departure}
+                />
+            ) : (
+                <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-[12rem_1fr]">
+                    <dt className="text-muted-foreground">Minimum guests</dt>
+                    <dd className="tabular-nums">{departure.min_pax}</dd>
+                    <dt className="text-muted-foreground">Capacity</dt>
+                    <dd className="tabular-nums">{departure.capacity}</dd>
+                    <dt className="text-muted-foreground">Decision date</dt>
+                    <dd>{formatDay(departure.decision_on)}</dd>
+                </dl>
+            )}
+        </PortalLayout>
+    );
+}
+
+function Notice({ children }: { children: ReactNode }) {
+    return <p className="rounded-md border bg-card px-3 py-2 text-sm">{children}</p>;
+}

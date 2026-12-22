@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { cn } from 'cn';
-import { Building2, CircleCheck, History, ListChecks, LogOut, Map, Settings, Users } from 'lucide-react';
+import { Building2, CalendarDays, CircleCheck, History, ListChecks, LogOut, Map, Settings, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Brand } from '@/components/brand';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ export function PortalLayout({ title, actions, children }: Props) {
     const links = [
         { href: '/setup', label: 'Setup', icon: ListChecks, visible: auth?.needs_setup },
         { href: '/companies', label: 'Companies', icon: Building2, visible: auth?.can.manage_companies },
+        { href: '/departures', label: 'Departures', icon: CalendarDays, visible: auth?.can.manage_packages },
         { href: '/packages', label: 'Packages', icon: Map, visible: auth?.can.manage_packages },
         { href: '/staff', label: 'Staff', icon: Users, visible: auth?.can.manage_staff },
         { href: '/audit-log', label: 'Audit log', icon: History, visible: auth?.can.view_audit_log },
