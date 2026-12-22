@@ -150,4 +150,4 @@ The site looks like the best travel sites people already know: a white page, one
 - **Controls** are at least 44px high. Forms use the phone's own date and country pickers.
 - **Dates** always say the weekday, the day and the seats left. On a trip's page, a date that can't be booked says why instead of disappearing. On a phone, the price and a way to the dates stay at the bottom of the screen until the dates are in view.
 - **Task pages** (`components/site-page.tsx`) have a large title on white and one column of work. What a customer can do next sits in one tinted panel beside it.
-- **Words.** Say trip, guest and seats. Say plainly that nothing is paid on the site and that the company confirms. Never add reviews, figures or claims that the company didn't give.
+- **Words.** Say trip, guest and seats. Say plainly that nothing is paid on the site and that the company confirms. Never add reviews, figures or claims that the company or its guests didn't give. Stars are the color of the text, because they can't be pressed.

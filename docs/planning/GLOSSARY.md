@@ -89,6 +89,9 @@ _Avoid_: OTP, PIN
 
 **Conversation**: A customer's question and everything written about it since, under one reference. Staff find it under Messages. It is open or resolved.
 
+**Review**: What a guest who travelled wrote about a trip, with a rating from 1 to 5. It appears on the booking site.
+_Avoid_: testimonial, feedback
+
 **Private note**: Something staff write in a conversation that the customer never sees.
 
 **Post**: A story or tip on a company's blog. It is a draft, scheduled for a later time, or published.

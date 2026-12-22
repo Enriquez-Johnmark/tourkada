@@ -93,6 +93,13 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-16c.** When the itinerary, what is included, the meeting point or the check-in information changes, everyone with a seat on a coming departure is told what changed, unless only the wording changed (D-052).
 - **BR-16d.** Every email is kept with its booking. One that is no longer true when its turn comes isn't sent (D-052).
 
+## Reviews
+
+- **BR-17.** Only the lead guest of a booking can review a trip, once it is over and at least one confirmed guest of theirs wasn't a no-show. A booking has one review, which the guest can change or delete for 60 days (D-078).
+- **BR-17a.** Guests are asked once, the day after the trip, and never more than 14 days after it. Nobody is asked until an Admin turns it on (D-078).
+- **BR-17b.** Every rating counts and stays. A Manager can take a review off the site only for offensive words, private details, another subject, or because the guest asked. The reason goes in the audit log (D-078).
+- **BR-17c.** A review stays when a guest's details are deleted by themselves, because the guest wrote it for everyone. It is deleted when the guest asks (D-078).
+
 ## Agents
 
 - **BR-9a.** An agent books for their own customers and sees only those bookings. Their bookings hold seats for the usual 24 hours, and a Manager confirms them (D-045).

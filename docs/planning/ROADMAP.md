@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 69 done, 4 partly done, 8 pending and 13 on hold.
+**Now:** 96 work items: 71 done, 4 partly done, 8 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -66,7 +66,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 4 of 7 done, 3 partly done |
-| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 3 of 4 done, 1 on hold |
+| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 5 of 6 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
 
@@ -261,6 +261,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W12.2](#w122-search-engines) | Search engines | W6.3 | Done |
 | [W12.3](#w123-reports) | Reports | W5.8 | Done |
 | [W12.4](#w124-sales-reports) | Sales reports | W12.3, W13.6 | On hold |
+| [W12.5](#w125-reviews) | Reviews | W7.2, W11.1 | Done |
+| [W12.6](#w126-about-page-and-common-questions) | About page and common questions | W6.1 | Done |
 
 **Stage 13: Payments**
 
@@ -1085,6 +1087,28 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 **Status:** On hold · **Depends on:** W12.3, W13.6 · **Rules:** D-005
 
 **Scope:** Sales and revenue.
+
+#### W12.5 Reviews
+
+**Status:** Done · **Depends on:** W7.2, W11.1 · **Rules:** BR-17, D-078
+
+**Scope:** An email after the trip, a page to write a review, the company's answers, and reviews on the booking site.
+
+- [x] Only guests who travelled are asked, once each, and only when the company turned it on (`guests_who_travelled_are_asked_once`, `nobody_is_asked_until_an_admin_turns_it_on`).
+- [x] A review needs the link of its own booking, and the history never holds the words (`a_review_needs_the_link_of_a_guest_who_travelled`, `a_guest_writes_changes_and_deletes_a_review`).
+- [x] A review leaves the site only for a fixed reason, and then stops counting (`a_manager_replies_and_takes_a_review_off_the_site`).
+- [x] It is deleted when the guest asks (`a_review_stays_until_the_guest_asks`).
+
+**Note:** Search results can show a trip's average, which starts with a live address (W14.1).
+
+#### W12.6 About page and common questions
+
+**Status:** Done · **Depends on:** W6.1 · **Rules:** D-079
+
+**Scope:** Pages of the booking site that the company writes itself.
+
+- [x] An Admin writes both pages, and there is no page or link without text (`an_admin_writes_the_pages_that_visitors_read`).
+- [x] A page shows only its own company (`the_pages_of_another_company_stay_there`).
 
 ### Stage 13: Payments
 
