@@ -37,13 +37,17 @@ async fn search_engines_find_every_public_page_and_nothing_else(app: Application
         .assert_header("content-type", "application/xml");
     assert_eq!(
         addresses().await,
-        [format!("{SITE}/"), format!("{SITE}/tours/bohol-day-tour")]
+        [
+            format!("{SITE}/"),
+            format!("{SITE}/contact"),
+            format!("{SITE}/tours/bohol-day-tour")
+        ]
     );
 
     create!(Post::factory().published() { slug: "tips" }).await?;
     create!(Post::factory() { slug: "unfinished" }).await?;
     assert_eq!(
-        addresses().await[2..],
+        addresses().await[3..],
         [format!("{SITE}/blog"), format!("{SITE}/blog/tips")]
     );
 

@@ -15,6 +15,7 @@ pub enum AuditArea {
     Company,
     Agent,
     Blog,
+    Message,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -103,6 +104,12 @@ pub enum AuditAction {
     PostPublished,
     PostUnpublished,
     PostDeleted,
+    ConversationStarted,
+    ConversationAnswered,
+    ConversationNoted,
+    ConversationAssigned,
+    ConversationResolved,
+    ConversationReopened,
     CompanyCreated,
     CompanyUpdated,
     CompanyDataExported,

@@ -4,10 +4,11 @@ use laravel::http::middleware::{CacheHeaders, Throttle, ValidateSignature};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, accounts, affiliate_codes, agent, audit_logs, blackout_dates, booking_cancellations,
-    booking_confirmation_emails, booking_confirmations, booking_guests, booking_holds, bookings,
+    account_passwords, accounts, affiliate_codes, agent, answer_email_retries, audit_logs, blackout_dates,
+    booking_cancellations, booking_confirmation_emails, booking_confirmations, booking_guests, booking_holds, bookings,
     cancellation_acceptances, cancellation_dismissals, check_ins, companies, company_admins, company_closures,
-    company_logos, company_suspensions, data_exports, date_change_answers, date_changes, departure_bookings,
+    company_logos, company_suspensions, conversation_answers, conversation_assignments, conversation_notes,
+    conversation_resolutions, conversations, data_exports, date_change_answers, date_changes, departure_bookings,
     departure_calendars, departure_cancellations, departure_completions, departure_confirmation_emails,
     departure_confirmations, departure_date_changes, departure_emails, departure_messages, departure_publications,
     departure_staff, departures, discount_approvals, discount_refusals, front_door, guest_cancellations,
@@ -55,6 +56,7 @@ pub fn routes(route: &mut Router, domain: &str) {
                         .with_head(Head::new().title("Your trip"));
                     route.post("/date-changes/{id}", date_changes::update);
                     route.get("/support-visits/{id}/{version}", support_visits::show);
+                    route.get("/conversations/{id}", public::conversation_links::show);
                 });
 
             // A new picture gets a new name, so a browser never needs to ask again...
@@ -73,6 +75,7 @@ fn public_site(route: &mut Router) {
     route.get("/", public::tours::index);
     route.get("/tours/{slug}", public::tours::show);
     route.get("/sitemap.xml", public::search_engines::sitemap);
+    route.get("/contact", public::conversations::create);
     route.get("/blog", public::posts::index);
     route.get("/blog/{slug}", public::posts::show);
 
@@ -85,6 +88,14 @@ fn public_site(route: &mut Router) {
         route
             .get("/booked", public::bookings::show)
             .with_head(Head::new().title("Your booking"));
+        route.post("/contact", public::conversations::store);
+        route
+            .get("/conversation", public::conversations::show)
+            .with_head(Head::new().title("Your conversation"));
+        route.put("/conversation", public::conversations::update);
+        route.delete("/conversation", public::conversations::destroy);
+        route.post("/conversation/code", public::conversation_codes::store);
+        route.put("/conversation/code", public::conversation_codes::update);
         route
             .get("/my-booking", public::my_bookings::show)
             .with_head(Head::new().title("My booking"));
@@ -335,6 +346,19 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 "/discount-requests/{discount_request}/refusal",
                 discount_refusals::store,
             );
+
+            route
+                .get("/messages", conversations::index)
+                .with_head(Head::new().title("Messages"));
+            route
+                .get("/messages/{conversation}", conversations::show)
+                .with_head(Head::new().title("Message"));
+            route.post("/messages/{conversation}/answers", conversation_answers::store);
+            route.post("/messages/{conversation}/notes", conversation_notes::store);
+            route.put("/messages/{conversation}/assignment", conversation_assignments::update);
+            route.post("/messages/{conversation}/resolution", conversation_resolutions::store);
+            route.delete("/messages/{conversation}/resolution", conversation_resolutions::destroy);
+            route.post("/answers/{conversation_message}/retry", answer_email_retries::store);
 
             route
                 .get("/emails", guest_emails::index)

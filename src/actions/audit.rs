@@ -6,7 +6,8 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use crate::models::{
-    AffiliateCode, AuditAction, AuditArea, AuditLog, BlackoutDate, Booking, Company, Departure, Post, TourPackage, User,
+    AffiliateCode, AuditAction, AuditArea, AuditLog, BlackoutDate, Booking, Company, Conversation, Departure, Post,
+    TourPackage, User,
 };
 
 pub const IP_ADDRESS: &str = "audit_ip_address";
@@ -68,6 +69,19 @@ impl Auditable for Post {
         fields["cover"] = json!(self.cover.as_ref().map(|cover| &cover.description));
 
         Ok(fields)
+    }
+}
+
+/// Its history is written with `changed` and holds nothing the customer typed, because history can't be deleted.
+impl Auditable for Conversation {
+    const AREA: AuditArea = AuditArea::Message;
+
+    fn audit_id(&self) -> u64 {
+        self.id
+    }
+
+    fn audit_label(&self) -> Cow<'_, str> {
+        self.reference.as_str().into()
     }
 }
 

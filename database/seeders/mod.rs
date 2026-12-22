@@ -4,8 +4,8 @@ use laravel::time::ToSpan;
 use laravel::time::civil::date;
 
 use crate::models::{
-    AffiliateCode, Booking, BookingSource, Company, Departure, DepartureSchedule, DepartureStatus, ExtraRate, Guest,
-    ItineraryDay, Post, Role, TourPackage, User,
+    AffiliateCode, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure, DepartureSchedule,
+    DepartureStatus, ExtraRate, Guest, ItineraryDay, MessageKind, Post, Role, TourPackage, User,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -92,6 +92,18 @@ pub async fn database() -> laravel::Result<()> {
                 ## Leave behind\n\n\
                 Drones need a permit, and glass isn't allowed on the boat.\n\n\
                 Ready to go? [See the trips with seats left](/).",
+        })
+        .await?;
+        let conversation = create!(Conversation::factory() {
+            name: "Hannah Weiss",
+            email: "hannah@example.com",
+            subject: "Is the island hopping safe for a five-year-old?",
+        })
+        .await?;
+        create!(ConversationMessage {
+            conversation_id: conversation.id,
+            kind: MessageKind::Customer,
+            body: "We are four, and our youngest can't swim yet. Do you have life vests in her size?",
         })
         .await?;
         // Nobody has booked this one yet, so the guests of another trip can move to it...

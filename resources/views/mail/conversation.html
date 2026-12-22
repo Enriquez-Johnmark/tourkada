@@ -1,0 +1,15 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% macro lines(text) %}{% for line in text | lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% endmacro %}
+
+{% block content %}
+    <h1>{{ subject }}</h1>
+    {% for paragraph in paragraphs %}<p>{{ lines(paragraph) }}</p>{% endfor %}
+    {{ mail.button("Open the conversation", url) }}
+    <p>Write back there. The button works for {{ days }} days. After that, open {{ later_url }} with your reference {{ reference }}.</p>
+{% endblock %}
+
+{% block subcopy %}
+    {% call mail.subcopy() %}If the button doesn't work, paste this address into your browser: <a href="{{ url }}">{{ url }}</a>{% endcall %}
+{% endblock %}

@@ -33,7 +33,10 @@ pub async fn sitemap() -> laravel::Result<View> {
         .order_by(Post::id.asc())
         .get()
         .await?;
-    let mut pages: Vec<Value> = vec![json!({ "url": format!("{site}/") })];
+    let mut pages: Vec<Value> = vec![
+        json!({ "url": format!("{site}/") }),
+        json!({ "url": format!("{site}/contact") }),
+    ];
     pages.extend(
         packages
             .iter()

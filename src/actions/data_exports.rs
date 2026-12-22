@@ -11,7 +11,7 @@ use crate::{csv, pictures, tenancy};
 /// What the company's file holds. The row policies choose the rows, so every query must run inside the company.
 ///
 /// Sign-in secrets are left out by naming the columns of `users`. Every other table is copied whole.
-const FILES: [(&str, &str); 19] = [
+const FILES: [(&str, &str); 21] = [
     (
         "company.csv",
         "SELECT row_to_json(t)::text AS row FROM companies t WHERE id = current_company_id()",
@@ -78,6 +78,14 @@ const FILES: [(&str, &str); 19] = [
     (
         "move-requests.csv",
         "SELECT row_to_json(t)::text AS row FROM move_requests t ORDER BY id",
+    ),
+    (
+        "messages.csv",
+        "SELECT row_to_json(t)::text AS row FROM conversations t ORDER BY id",
+    ),
+    (
+        "message-texts.csv",
+        "SELECT row_to_json(t)::text AS row FROM conversation_messages t ORDER BY id",
     ),
     (
         "posts.csv",

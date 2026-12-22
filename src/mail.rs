@@ -5,12 +5,13 @@ use laravel::time::civil::{Date, Time};
 use laravel::url;
 use laravel::view::{ViewData, data, view};
 
-use crate::actions::booking_codes;
-use crate::http::handlers::{date_changes, invitations};
-use crate::models::{DateChangeAnswer, Departure, Guest, GuestEmail, GuestEmailKind, User};
+use crate::actions::one_time_codes;
+use crate::http::handlers::{date_changes, invitations, public};
+use crate::models::{Conversation, DateChangeAnswer, Departure, Guest, GuestEmail, GuestEmailKind, User};
 use crate::{philippine_time, tenancy};
 
 const INVITATION_HOURS: i64 = 72;
+const CONVERSATION_LINK_DAYS: i64 = 14;
 
 /// Whose name an email carries: the person's company, or Tourkada for its own team.
 pub struct Sender {
@@ -231,29 +232,90 @@ impl Mailable for GuestMail {
     }
 }
 
-/// The code that opens a booking for the person who can read its lead guest's email.
-pub struct BookingCode {
+/// A code that opens something on the site for whoever reads the email.
+pub struct OneTimeCode {
     sender: Sender,
-    reference: String,
+    /// What it opens, such as "your booking ABCD2345".
+    what: String,
     pub code: String,
 }
 
-impl BookingCode {
-    pub async fn new(reference: &str, code: String) -> laravel::Result<Self> {
+impl OneTimeCode {
+    pub async fn new(what: &str, code: String) -> laravel::Result<Self> {
         Ok(Self {
             sender: Sender::company().await?,
-            reference: reference.to_owned(),
+            what: what.to_owned(),
             code,
         })
     }
 }
 
-impl Mailable for BookingCode {
+impl Mailable for OneTimeCode {
     fn build(&self) -> laravel::Result<Message> {
         Ok(self.sender.message(
             format!("{} is your code for {}", self.code, self.sender.name),
-            "mail.booking-code",
-            data! { code => self.code, reference => self.reference, minutes => booking_codes::MINUTES },
+            "mail.one-time-code",
+            data! { code => self.code, what => self.what, minutes => one_time_codes::MINUTES },
+        ))
+    }
+}
+
+/// What a customer reads about their question, with a link that opens the conversation.
+pub struct ConversationMail {
+    sender: Sender,
+    pub subject: String,
+    paragraphs: Vec<String>,
+    reference: String,
+    pub url: String,
+}
+
+impl ConversationMail {
+    pub async fn received(conversation: &Conversation) -> laravel::Result<Self> {
+        let sender = Sender::company().await?;
+        let subject = format!("{} got your message", sender.name);
+        let text = "Thank you for writing to us. We answer on the page below, and email you when we do.\n\n\
+            If you didn't write to us, someone typed your address by mistake, and you don't have to do anything.";
+
+        Self::about(sender, conversation, subject, text)
+    }
+
+    pub async fn answer(conversation: &Conversation, text: &str) -> laravel::Result<Self> {
+        Self::about(
+            Sender::company().await?,
+            conversation,
+            format!("Re: {} [{}]", conversation.subject, conversation.reference),
+            text,
+        )
+    }
+
+    fn about(sender: Sender, conversation: &Conversation, subject: String, text: &str) -> laravel::Result<Self> {
+        Ok(Self {
+            subject,
+            paragraphs: paragraphs(text),
+            reference: conversation.reference.clone(),
+            url: url::temporary_signed_route(
+                public::conversation_links::show,
+                (24 * CONVERSATION_LINK_DAYS).hours(),
+                (&sender.label, conversation.id),
+            )?,
+            sender,
+        })
+    }
+}
+
+impl Mailable for ConversationMail {
+    fn build(&self) -> laravel::Result<Message> {
+        Ok(self.sender.message(
+            self.subject.clone(),
+            "mail.conversation",
+            data! {
+                subject => self.subject,
+                paragraphs => self.paragraphs,
+                url => self.url,
+                days => CONVERSATION_LINK_DAYS,
+                later_url => format!("{}/conversation", tenancy::company_url(&self.sender.label)),
+                reference => self.reference,
+            },
         ))
     }
 }

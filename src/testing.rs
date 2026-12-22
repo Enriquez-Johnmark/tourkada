@@ -6,9 +6,9 @@ use laravel::testing::prelude::*;
 
 use crate::actions::two_step;
 use crate::models::{
-    AffiliateCode, BlackoutDate, Booking, CancellationRequest, Company, DateChange, DateChangeAnswer, Departure,
-    DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest, PackagePhoto, Post,
-    TourPackage, User,
+    AffiliateCode, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage, DateChange,
+    DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest,
+    PackagePhoto, Post, TourPackage, User,
 };
 use crate::tenancy::{self, Tenant};
 
@@ -43,6 +43,8 @@ pub struct Neighbour {
     pub cancellation_request: CancellationRequest,
     pub move_request: MoveRequest,
     pub email: GuestEmail,
+    pub conversation: Conversation,
+    pub answer: ConversationMessage,
     pub date_change_answer: DateChangeAnswer,
 }
 
@@ -93,6 +95,18 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
 
         let move_request = create!(MoveRequest::factory() { booking: &booking, departure: &departure }).await?;
         let email = create!(GuestEmail::factory().failed() { booking: &booking, subject: "Isla Verde News" }).await?;
+        let conversation = create!(Conversation::factory() {
+            reference: "VERDE234",
+            name: "Isla Verde Customer",
+            subject: "Isla Verde Question",
+            booking_reference: booking.reference.as_str(),
+        })
+        .await?;
+        let answer = create!(ConversationMessage::factory() {
+            conversation: &conversation,
+            body: "Isla Verde Answer",
+        })
+        .await?;
         let date_change_answer = create!(DateChangeAnswer::factory() {
             booking: &booking,
             date_change: DateChange::factory().for_(DateChange::departure, &departure).cancelled_trip(),
@@ -116,6 +130,8 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             cancellation_request,
             move_request,
             email,
+            conversation,
+            answer,
             date_change_answer,
         })
     })

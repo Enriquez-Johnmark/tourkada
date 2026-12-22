@@ -367,7 +367,7 @@ fn masked(word: &str) -> String {
 }
 
 /// A reference as someone may type it, with spaces, dashes or small letters.
-fn tidy(reference: &str) -> String {
+pub fn tidy(reference: &str) -> String {
     reference
         .chars()
         .filter(char::is_ascii_alphanumeric)

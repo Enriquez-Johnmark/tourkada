@@ -1,8 +1,8 @@
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::actions::support;
+use crate::actions::{conversations, support};
 use crate::http::handlers::setup;
 use crate::models::{PortalPolicy, Post, User};
 use crate::tenancy::{self, Site};
@@ -17,27 +17,13 @@ impl inertia::Middleware for HandleInertiaRequests {
             _ => None,
         };
 
-        let auth = match &user {
-            Some(user) => json!({
-                "user": { "id": user.id, "name": user.name, "email": user.email, "role": user.role },
-                "can": {
-                    "manage_staff": user.can(PortalPolicy::manage_staff, ()).await?,
-                    "manage_company": user.can(PortalPolicy::manage_company, ()).await?,
-                    "manage_companies": user.can(PortalPolicy::manage_companies, ()).await?,
-                    "view_audit_log": user.can(PortalPolicy::view_audit_log, ()).await?,
-                    "manage_packages": user.can(PortalPolicy::manage_packages, ()).await?,
-                    "book_as_agent": user.can(PortalPolicy::book_as_agent, ()).await?,
-                },
-                "needs_setup": user.can(PortalPolicy::manage_company, ()).await?
-                    && !setup::missing_steps().await?.is_empty(),
-            }),
-            None => json!(null),
-        };
-
+        // On the heap, because this is part of every request and a thread's stack is small...
+        let auth = Box::pin(auth(user.as_ref())).await?;
         let is_platform = matches!(site, Some(Site::Platform));
         let mut support_until = None;
         let mut contact = json!(null);
         let mut has_posts = false;
+        let mut is_answering = false;
         let (site_name, brand_color, logo) = match site {
             Some(Site::Company(_)) => {
                 // Read again, because this request may have just changed it...
@@ -50,7 +36,8 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "dot_accreditation": company.dot_accreditation,
                 });
 
-                has_posts = Post::query().filter(Post::is_live()).exists().await?;
+                has_posts = Box::pin(Post::query().filter(Post::is_live()).exists()).await?;
+                is_answering = Box::pin(conversations::office_is_here()).await?;
 
                 (company.name, company.brand_color, company.logo)
             }
@@ -73,6 +60,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "is_platform": is_platform,
                 "contact": contact,
                 "has_posts": has_posts,
+                "is_answering": is_answering,
             }),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             auth => auth,
@@ -87,4 +75,27 @@ impl inertia::Middleware for HandleInertiaRequests {
     fn error_page(&self) -> Option<&str> {
         Some("Error")
     }
+}
+
+/// Who is signed in, what they may do and what waits for them.
+async fn auth(user: Option<&User>) -> laravel::Result<Value> {
+    let Some(user) = user else {
+        return Ok(json!(null));
+    };
+    let manages_packages = user.can(PortalPolicy::manage_packages, ()).await?;
+    let manages_company = user.can(PortalPolicy::manage_company, ()).await?;
+
+    Ok(json!({
+        "user": { "id": user.id, "name": user.name, "email": user.email, "role": user.role },
+        "can": {
+            "manage_staff": user.can(PortalPolicy::manage_staff, ()).await?,
+            "manage_company": manages_company,
+            "manage_companies": user.can(PortalPolicy::manage_companies, ()).await?,
+            "view_audit_log": user.can(PortalPolicy::view_audit_log, ()).await?,
+            "manage_packages": manages_packages,
+            "book_as_agent": user.can(PortalPolicy::book_as_agent, ()).await?,
+        },
+        "needs_setup": manages_company && !setup::missing_steps().await?.is_empty(),
+        "messages_waiting": if manages_packages { conversations::waiting().await? } else { 0 },
+    }))
 }

@@ -5,9 +5,9 @@ use std::collections::BTreeSet;
 
 use app::actions::audit;
 use app::models::{
-    AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, DateChange, DateChangeAnswer,
-    Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest, PackagePhoto, Post,
-    Role, TourPackage, User,
+    AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
+    ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest,
+    Guest, GuestEmail, MoveRequest, PackagePhoto, Post, Role, TourPackage, User,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -106,6 +106,42 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "GET",
         "/sitemap.xml",
         Public("addresses of public pages: search_engines_find_every_public_page_and_nothing_else"),
+    ),
+    (
+        "GET",
+        "{company}.tourkada.test/conversations/{id}",
+        Public("signed for one conversation: a_link_for_another_company_opens_nothing"),
+    ),
+    ("GET", "/contact", Public("the form")),
+    (
+        "POST",
+        "/contact",
+        Public("writes to this company: a_question_reaches_only_its_own_company"),
+    ),
+    (
+        "GET",
+        "/conversation",
+        Public("only what this browser opened: a_conversation_needs_its_link_or_a_code"),
+    ),
+    (
+        "PUT",
+        "/conversation",
+        Public("only what this browser opened: a_conversation_needs_its_link_or_a_code"),
+    ),
+    (
+        "DELETE",
+        "/conversation",
+        Public("only what this browser opened: a_conversation_needs_its_link_or_a_code"),
+    ),
+    (
+        "POST",
+        "/conversation/code",
+        Public("needs a code from its email: a_conversation_needs_its_link_or_a_code"),
+    ),
+    (
+        "PUT",
+        "/conversation/code",
+        Public("needs a code from its email: a_conversation_needs_its_link_or_a_code"),
     ),
     (
         "GET",
@@ -325,6 +361,14 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("PUT", "/package-photos/{package_photo}", Manager),
     ("DELETE", "/package-photos/{package_photo}", Manager),
     ("PUT", "/package-photos/{package_photo}/position", Manager),
+    ("GET", "/messages", Manager),
+    ("GET", "/messages/{conversation}", Manager),
+    ("POST", "/messages/{conversation}/answers", Manager),
+    ("POST", "/messages/{conversation}/notes", Manager),
+    ("PUT", "/messages/{conversation}/assignment", Manager),
+    ("POST", "/messages/{conversation}/resolution", Manager),
+    ("DELETE", "/messages/{conversation}/resolution", Manager),
+    ("POST", "/answers/{conversation_message}/retry", Manager),
     ("GET", "/posts", Manager),
     ("GET", "/posts/create", Manager),
     ("POST", "/posts", Manager),
@@ -432,6 +476,8 @@ struct Records<'a> {
     cancellation_request: &'a CancellationRequest,
     move_request: &'a MoveRequest,
     email: &'a GuestEmail,
+    conversation: &'a Conversation,
+    answer: &'a ConversationMessage,
     date_change_answer: &'a DateChangeAnswer,
 }
 
@@ -449,6 +495,8 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{booking}", &records.booking.id.to_string())
         .replace("{guest}", &records.guest.id.to_string())
         .replace("{guest_email}", &records.email.id.to_string())
+        .replace("{conversation}", &records.conversation.id.to_string())
+        .replace("{conversation_message}", &records.answer.id.to_string())
         .replace("{date_change_answer}", &records.date_change_answer.id.to_string())
         .replace("{affiliate_code}", &records.code.id.to_string())
         .replace("{cancellation_request}", &records.cancellation_request.id.to_string())
@@ -464,7 +512,7 @@ fn fill(uri: &str, records: Records) -> String {
 
 /// Fill in records nobody has touched yet, since the request before may have changed or deleted the last ones.
 /// `person` is who asks, because an agent finds only bookings of their own.
-async fn fill_with_new_records(uri: &str, person: Option<&User>) -> laravel::Result<String> {
+async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -> laravel::Result<String> {
     let package = TourPackage::factory().create().await?;
     // Agents find only departures that are on sale, while a draft is the only kind a Manager can delete...
     let status = if uri.starts_with("/agent") {
@@ -511,6 +559,17 @@ async fn fill_with_new_records(uri: &str, person: Option<&User>) -> laravel::Res
                 .await?,
             move_request: &create!(MoveRequest::factory() { booking: &booking, departure: &departure }).await?,
             email: &create!(GuestEmail::factory().failed() { booking: &booking }).await?,
+            // Only a resolved conversation can be reopened...
+            conversation: &create!(Conversation::factory() {
+                status: if uri.ends_with("/resolution") && method == "DELETE" {
+                    ConversationStatus::Resolved
+                } else {
+                    ConversationStatus::Open
+                },
+                is_waiting: false,
+            })
+            .await?,
+            answer: &ConversationMessage::factory().create().await?,
             date_change_answer: &create!(DateChangeAnswer::factory() {
                 booking: &booking,
                 date_change: DateChange::factory().for_(DateChange::departure, &departure).cancelled_trip(),
@@ -628,7 +687,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = neighbour_with_history().await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 20);
+    assert_eq!(before.len(), 22);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -653,6 +712,8 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 cancellation_request: &other.cancellation_request,
                 move_request: &other.move_request,
                 email: &other.email,
+                conversation: &other.conversation,
+                answer: &other.answer,
                 date_change_answer: &other.date_change_answer,
             },
         );
@@ -661,7 +722,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
         assert_eq!(response.status(), 404, "{method} {uri} with another company's ID");
 
         // The same request works with our own ID, so the 404 is about whose record it is...
-        let ours = fill_with_new_records(uri, Some(person)).await?;
+        let ours = fill_with_new_records(method, uri, Some(person)).await?;
         let response = send(&app, method, &ours, Some(person)).await;
         assert!(
             response.status().is_success() || response.status().is_redirection(),
@@ -742,7 +803,8 @@ async fn opens_only_what_it_may(app: Application, role: Role) -> laravel::Result
     let person = person(role).await?;
 
     for (method, uri, access) in private_routes() {
-        let path = fill_with_new_records(uri, Some(&person.user).filter(|user| user.role == Role::Agent)).await?;
+        let path =
+            fill_with_new_records(method, uri, Some(&person.user).filter(|user| user.role == Role::Agent)).await?;
         let is_allowed = person.allowed.contains(&access);
         // Reading everything is slow, and matters only when nothing may change...
         let before = if is_allowed {
@@ -771,7 +833,7 @@ async fn nothing_private_opens_without_signing_in(app: Application) -> laravel::
 
     for (method, uri, _) in private_routes() {
         for site in ["http://red-carabao.tourkada.test", PLATFORM] {
-            let path = fill_with_new_records(uri, None).await?;
+            let path = fill_with_new_records(method, uri, None).await?;
             let response = send(&app, method, &format!("{site}{path}"), None).await;
             let location = response.header("location").unwrap_or_default();
 

@@ -1,4 +1,4 @@
-use app::mail::{AddressChanged, BookingCode, GuestMail, StaffAlert};
+use app::mail::{AddressChanged, GuestMail, OneTimeCode, StaffAlert};
 use app::models::{
     AuditLog, Booking, BookingSource, CancellationRequest, CancellationRequestStatus, Departure, DepartureStatus,
     ExtraRate, FeeStep, Guest, MoveRequest, MoveRequestStatus, Rate, SeatState, TourPackage, User,
@@ -107,7 +107,7 @@ impl Site {
 
     fn codes(&self) -> Vec<String> {
         self.mail
-            .queued::<BookingCode>()
+            .queued::<OneTimeCode>()
             .iter()
             .map(|mail| mail.mailable().code.clone())
             .collect()
@@ -318,7 +318,7 @@ async fn a_code_from_the_lead_guests_email_opens_everything(app: Application) ->
     let found = site.find(&app).await;
     app.post("/my-booking/code").with_cookies_from(&found).await;
 
-    let sent = site.mail.queued::<BookingCode>();
+    let sent = site.mail.queued::<OneTimeCode>();
     let code = sent[0].mailable().code.clone();
     assert!(sent.len() == 1 && sent[0].has_to("maya@example.com"));
     assert!(code.len() == 6 && sent[0].html().unwrap().contains(&code));
