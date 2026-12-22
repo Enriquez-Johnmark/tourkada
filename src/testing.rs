@@ -2,7 +2,7 @@ use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 use laravel::model::create;
 
-use crate::models::{Company, Departure, TourPackage, User};
+use crate::models::{BlackoutDate, Company, Departure, DepartureSchedule, TourPackage, User};
 use crate::tenancy::{self, Tenant};
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
@@ -24,6 +24,8 @@ pub struct Neighbour {
     pub admin: User,
     pub package: TourPackage,
     pub departure: Departure,
+    pub schedule: DepartureSchedule,
+    pub blackout: BlackoutDate,
 }
 
 /// Create the second company. Give its Admin the email address of someone at Red Carabao to test shared addresses.
@@ -42,12 +44,19 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             .for_(Departure::tour_package, &package)
             .create()
             .await?;
+        let schedule = DepartureSchedule::factory()
+            .for_(DepartureSchedule::tour_package, &package)
+            .create()
+            .await?;
+        let blackout = create!(BlackoutDate::factory() { reason: "Isla Verde Fiesta" }).await?;
 
         Ok(Neighbour {
             company,
             admin,
             package,
             departure,
+            schedule,
+            blackout,
         })
     })
     .await

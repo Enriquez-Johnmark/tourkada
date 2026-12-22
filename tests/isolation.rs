@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use app::actions::audit;
-use app::models::{AuditAction, Company, Departure, TourPackage, User};
+use app::models::{AuditAction, BlackoutDate, Company, Departure, DepartureSchedule, TourPackage, User};
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
 use laravel::testing::TestResponse;
@@ -68,6 +68,15 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/departures/{departure}/confirmation", Manager),
     ("POST", "/departures/{departure}/completion", Manager),
     ("POST", "/departures/{departure}/cancellation", Manager),
+    ("GET", "/schedules", Manager),
+    ("GET", "/schedules/create", Manager),
+    ("POST", "/schedules", Manager),
+    ("GET", "/schedules/{departure_schedule}/edit", Manager),
+    ("PUT", "/schedules/{departure_schedule}", Manager),
+    ("DELETE", "/schedules/{departure_schedule}", Manager),
+    ("GET", "/blackout-dates", Manager),
+    ("POST", "/blackout-dates", Manager),
+    ("DELETE", "/blackout-dates/{blackout_date}", Manager),
     ("GET", "/packages", Manager),
     ("GET", "/packages/create", Manager),
     ("POST", "/packages", Manager),
@@ -154,6 +163,8 @@ struct Records<'a> {
     user: &'a User,
     package: &'a TourPackage,
     departure: &'a Departure,
+    schedule: &'a DepartureSchedule,
+    blackout: &'a BlackoutDate,
 }
 
 /// Put the IDs into a route's address.
@@ -162,7 +173,9 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{company}", &records.company.id.to_string())
         .replace("{user}", &records.user.id.to_string())
         .replace("{tour_package}", &records.package.id.to_string())
-        .replace("{departure}", &records.departure.id.to_string());
+        .replace("{departure}", &records.departure.id.to_string())
+        .replace("{departure_schedule}", &records.schedule.id.to_string())
+        .replace("{blackout_date}", &records.blackout.id.to_string());
     assert!(
         !filled.contains('{'),
         "{uri} takes a new kind of ID: add it to `Records`"
@@ -184,6 +197,11 @@ async fn fill_with_new_records(uri: &str) -> laravel::Result<String> {
                 .for_(Departure::tour_package, &package)
                 .create()
                 .await?,
+            schedule: &DepartureSchedule::factory()
+                .for_(DepartureSchedule::tour_package, &package)
+                .create()
+                .await?,
+            blackout: &BlackoutDate::factory().create().await?,
             package: &package,
         },
     ))
@@ -290,7 +308,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let ana = User::factory().admin().create().await?;
     let other = neighbour_with_history().await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 5);
+    assert_eq!(before.len(), 7);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -304,6 +322,8 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 user: &other.admin,
                 package: &other.package,
                 departure: &other.departure,
+                schedule: &other.schedule,
+                blackout: &other.blackout,
             },
         );
         let response = send(&app, method, &theirs, Some(&ana)).await;
