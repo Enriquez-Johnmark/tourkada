@@ -7,7 +7,7 @@ use serde_json::json;
 
 use crate::actions::online_bookings::{self, GuestDetails, MAX_GUESTS, OnlineBooking};
 use crate::actions::{discounts, seats};
-use crate::http::handlers::public::tours;
+use crate::http::handlers::public::{my_bookings, tours};
 use crate::models::{Booking, Departure, DepartureStatus, PackageStatus, rates_of};
 use crate::rules::{COUNTRIES, PhoneNumber};
 use crate::{philippine_time, tenancy};
@@ -113,19 +113,7 @@ pub async fn store(
         invalid!(guests => format!("Book for 1 to {MAX_GUESTS} guests. Contact us for a larger group."));
     };
 
-    for (field, value, problem) in [
-        (
-            "email",
-            &lead.email,
-            "Enter an email address. We send your booking there.",
-        ),
-        ("contact_number", &lead.contact_number, "Enter a number we can call."),
-        ("address", &lead.address, "Enter the lead guest's address."),
-    ] {
-        if value.is_none() {
-            invalid!(format!("guests.0.{field}") => problem);
-        }
-    }
+    refuse_unreachable("guests.0", lead)?;
 
     let booking = online_bookings::create(
         departure.id,
@@ -140,10 +128,30 @@ pub async fn store(
     )
     .await?;
     session.put(BOOKED, booking.id);
+    my_bookings::remember(&session, booking.id);
     // On a shared computer, the back button must not bring the filled-in form back...
     inertia::clear_history()?;
 
     Ok(redirect!(show))
+}
+
+/// The lead guest hears about the booking, so we have to be able to reach them.
+pub fn refuse_unreachable(prefix: &str, lead: &GuestDetails) -> laravel::Result<()> {
+    for (field, value, problem) in [
+        (
+            "email",
+            &lead.email,
+            "Enter an email address. We send your booking there.",
+        ),
+        ("contact_number", &lead.contact_number, "Enter a number we can call."),
+        ("address", &lead.address, "Enter the lead guest's address."),
+    ] {
+        if value.is_none() {
+            invalid!(format!("{prefix}.{field}") => problem);
+        }
+    }
+
+    Ok(())
 }
 
 /// What the customer sees after booking. It reads the booking from the session, so it can be opened again but never

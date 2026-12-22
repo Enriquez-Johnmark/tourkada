@@ -43,6 +43,8 @@ pub mod guest_lists;
 pub mod home;
 pub mod invitations;
 pub mod lead_guests;
+pub mod move_approvals;
+pub mod move_refusals;
 pub mod no_show_overrides;
 pub mod package_archives;
 pub mod package_photo_positions;

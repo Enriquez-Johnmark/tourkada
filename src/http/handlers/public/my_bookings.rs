@@ -1,0 +1,386 @@
+use std::collections::BTreeMap;
+
+use laravel::inertia::{self, props};
+use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::time::{Timestamp, ToSpan};
+use laravel::url;
+use laravel::validation::{ValidRequest, invalid};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::actions;
+use crate::actions::bookings::{Details, guest_label};
+use crate::actions::{booking_codes, date_changes, move_requests};
+use crate::http::handlers;
+use crate::models::{Booking, Departure, Guest, MoveRequest, SeatState};
+use crate::rules::PhoneNumber;
+use crate::{philippine_time, tenancy};
+
+/// The booking this browser opened with its reference and a last name.
+const OPENED: &str = "my_booking";
+
+/// How long a code opens the details for.
+const VERIFIED_HOURS: i64 = 1;
+
+#[derive(Serialize, Deserialize)]
+struct Opened {
+    booking_id: u64,
+    /// The address whose owner entered a code, and until when that counts.
+    verified: Option<(String, Timestamp)>,
+}
+
+#[laravel::query]
+pub struct FindQuery {
+    /// A link in an email fills it in.
+    #[default]
+    reference: String,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct FindForm {
+    #[validate(required, max_length(20), label = "booking reference")]
+    reference: String,
+    #[validate(required, max_length(100), label = "last name")]
+    last_name: String,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct EmergencyContactForm {
+    #[validate(required, max_length(150), label = "name")]
+    emergency_contact_name: String,
+    #[validate(required, max_length(40), PhoneNumber, label = "contact number")]
+    emergency_contact_number: String,
+}
+
+/// The form to find a booking, or what this browser may see of the one it found.
+pub async fn show(session: Session, Query(query): Query<FindQuery>) -> laravel::Result<Response> {
+    let wanted = tidy(&query.reference);
+    let booking = opened(&session)
+        .await?
+        .filter(|booking| wanted.is_empty() || booking.reference == wanted);
+    let Some(booking) = booking else {
+        return Ok(inertia::render("public/FindBooking", props! { "reference" => wanted }).into_response());
+    };
+    let is_verified = is_verified(&session, &booking);
+    let page = if is_verified {
+        everything(&booking).await?
+    } else {
+        json!({
+            "guests": in_order(&booking).into_iter().map(masked_guest).collect::<Vec<_>>(),
+            "code_goes_to": booking_codes::lead_email(&booking).map(masked_email),
+        })
+    };
+
+    Ok(inertia::render(
+        "public/MyBooking",
+        props! {
+            "is_verified" => is_verified,
+            "reference" => &booking.reference,
+            "state" => booking.state(),
+            "held_until" => held_until(&booking),
+            "trip" => trip(&booking.departure),
+            "details" => page,
+        },
+    )
+    .into_response())
+}
+
+pub async fn store(session: Session, input: ValidRequest<FindForm>) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
+    let reference = tidy(&form.reference);
+
+    // Someone who guesses is stopped by either count, from one place or from many...
+    for (key, limit) in [
+        (format!("find-booking:{}", request.ip()), Limit::per(10, 15.minutes())),
+        (
+            format!("find-booking:{}:{reference}", tenancy::company().await?.id),
+            Limit::per(20, 1.hour()),
+        ),
+    ] {
+        if rate_limit::attempt(&key, limit).await?.is_err() {
+            invalid!(reference => "There were too many tries. Wait a while, or contact us.");
+        }
+    }
+
+    let booking = Booking::query()
+        .with(Booking::guests)
+        .filter(Booking::reference.eq(&reference))
+        .first()
+        .await?
+        .filter(|booking| has_last_name(booking, &form.last_name));
+    let Some(booking) = booking else {
+        invalid!(reference => "We found no booking with this reference and last name. Check both, or contact us.");
+    };
+    remember(&session, booking.id);
+
+    Ok(redirect!(show))
+}
+
+/// Forget the booking, for someone on a shared computer.
+pub async fn destroy(session: Session) -> laravel::Result<Redirect> {
+    session.forget(OPENED);
+    session.forget(super::bookings::BOOKED);
+    inertia::clear_history()?;
+
+    Ok(redirect!(show))
+}
+
+pub async fn update(session: Session, Valid(form): Valid<EmergencyContactForm>) -> laravel::Result<Redirect> {
+    let booking = verified(&session).await?.or_abort(403)?;
+    refuse_past(&booking)?;
+    actions::bookings::change_details(
+        None,
+        booking.id,
+        Details {
+            source: booking.source,
+            emergency_contact_name: Some(form.emergency_contact_name),
+            emergency_contact_number: Some(form.emergency_contact_number),
+        },
+    )
+    .await?;
+    inertia::flash("toast", "Changes saved.")?;
+
+    Ok(redirect!(show))
+}
+
+/// Open the limited view of a booking in this browser.
+pub fn remember(session: &Session, booking_id: u64) {
+    session.put(
+        OPENED,
+        Opened {
+            booking_id,
+            verified: None,
+        },
+    );
+}
+
+/// Open everything, because someone entered the code that went to this address.
+pub fn verify(session: &Session, booking_id: u64, email: String) -> laravel::Result<()> {
+    session.regenerate()?;
+    session.put(
+        OPENED,
+        Opened {
+            booking_id,
+            verified: Some((email, laravel::now().timestamp() + VERIFIED_HOURS.hours())),
+        },
+    );
+
+    Ok(())
+}
+
+/// The booking this browser found, with its guests, departure and package.
+pub async fn opened(session: &Session) -> laravel::Result<Option<Booking>> {
+    let Some(opened) = session.get::<Opened>(OPENED) else {
+        return Ok(None);
+    };
+
+    Booking::query()
+        .with((Booking::guests, Booking::departure.with(Departure::tour_package)))
+        .filter(Booking::id.eq(opened.booking_id))
+        .first()
+        .await
+}
+
+/// The booking whose details this browser may see and change.
+pub async fn verified(session: &Session) -> laravel::Result<Option<Booking>> {
+    Ok(opened(session).await?.filter(|booking| is_verified(session, booking)))
+}
+
+/// A code counts only while the booking still has the address that received it.
+fn is_verified(session: &Session, booking: &Booking) -> bool {
+    session
+        .get::<Opened>(OPENED)
+        .filter(|opened| opened.booking_id == booking.id)
+        .and_then(|opened| opened.verified)
+        .is_some_and(|(email, until)| {
+            until > laravel::now().timestamp() && booking_codes::lead_email(booking) == Some(&email)
+        })
+}
+
+/// Customers change nothing after the trip has left or was called off.
+pub fn refuse_past(booking: &Booking) -> laravel::Result<()> {
+    if !booking.departure.is_upcoming()? || booking.state() == SeatState::Cancelled {
+        invalid!(status => "This booking can't be changed any more. Contact us.");
+    }
+
+    Ok(())
+}
+
+/// Every guest: the lead first, and whoever cancelled last.
+fn in_order(booking: &Booking) -> Vec<&Guest> {
+    let mut guests: Vec<&Guest> = booking.guests.iter().collect();
+    guests.sort_by_key(|guest| (guest.cancelled_at.is_some(), !guest.is_lead, guest.id));
+
+    guests
+}
+
+/// Everyone who still comes, with the lead guest first.
+pub fn staying(booking: &Booking) -> Vec<&Guest> {
+    in_order(booking)
+        .into_iter()
+        .filter(|guest| guest.cancelled_at.is_none())
+        .collect()
+}
+
+/// What each guest owes when they cancel today, as staff see it.
+pub async fn fees(booking: &Booking) -> laravel::Result<BTreeMap<u64, i64>> {
+    let is_free = date_changes::waiting_for(booking.id).await?.is_some();
+    let today = philippine_time::today()?;
+
+    staying(booking)
+        .into_iter()
+        .map(|guest| {
+            let fee = if is_free {
+                0
+            } else {
+                booking.fee_for(guest, booking.departure.departs_on, today)?
+            };
+
+            Ok((guest.id, fee))
+        })
+        .collect()
+}
+
+pub fn trip(departure: &Departure) -> Value {
+    json!({
+        "title": departure.tour_package.title,
+        "slug": departure.tour_package.slug,
+        "departs_on": departure.departs_on,
+        "last_day": departure.last_day(),
+        "departure_time": departure.departure_time,
+        "meeting_point": departure.tour_package.meeting_point,
+        "check_in_info": departure.tour_package.check_in_info,
+        "status": departure.status,
+    })
+}
+
+async fn everything(booking: &Booking) -> laravel::Result<Value> {
+    let now = laravel::now().timestamp();
+    let departure = &booking.departure;
+    let state = booking.state();
+    let can_change = departure.is_upcoming()? && state != SeatState::Cancelled;
+    let is_open = departure.takes_bookings()? && can_change;
+    let question = date_changes::waiting_for(booking.id).await?;
+    let answer_url = match &question {
+        Some(question) => Some(url::signed_route(
+            handlers::date_changes::show,
+            (tenancy::company().await?.slug, question.id),
+        )?),
+        None => None,
+    };
+    let moving = match move_requests::pending(booking.id).await? {
+        Some(mut request) => {
+            request.load(MoveRequest::departure).await?;
+
+            Some(json!({
+                "departs_on": request.departure.departs_on,
+                "departure_time": request.departure.departure_time,
+                "asked_on": request.asked_on,
+                "total_centavos": move_requests::total_with(booking, &request.rates),
+            }))
+        }
+        None => None,
+    };
+    let guests: Vec<Value> = in_order(booking)
+        .into_iter()
+        .map(|guest| {
+            json!({
+                "id": guest.id,
+                "is_lead": guest.is_lead,
+                "name": guest_label(guest),
+                "state": guest.state_at(now),
+                "rate_name": guest.rate_name,
+                "price_centavos": guest.price_centavos,
+                "discount_centavos": booking.discount_on(guest.price_centavos),
+                "cancellation_fee_centavos": guest.cancellation_fee_centavos,
+                "birthday": guest.birthday,
+                "nationality": guest.nationality,
+                "email": guest.email,
+                "contact_number": guest.contact_number,
+                "whatsapp_number": guest.whatsapp_number,
+                "address": guest.address,
+            })
+        })
+        .collect();
+    let cancelling = handlers::bookings::cancellation_requests(booking, departure.departs_on)
+        .await?
+        .into_iter()
+        .find(|request| request["status"] == "pending");
+
+    Ok(json!({
+        "guests": guests,
+        "total_centavos": booking.total(),
+        "emergency_contact_name": booking.emergency_contact_name,
+        "emergency_contact_number": booking.emergency_contact_number,
+        "can_change": can_change,
+        "can_add": is_open && departure.booking_cutoff()? > now,
+        "can_move": is_open && !date_changes::active_guests(booking).is_empty(),
+        "answer_url": answer_url,
+        "moving": moving,
+        "cancelling": cancelling,
+        "days_left_when_moved": booking.days_left_when_moved,
+        "terms": json!({
+            "booking_terms": booking.booking_terms,
+            "cancellation_policy": booking.cancellation_policy,
+            "cancellation_fees": booking.cancellation_fees,
+            "non_refundable_centavos": booking.non_refundable_centavos,
+        }),
+    }))
+}
+
+fn held_until(booking: &Booking) -> Option<Timestamp> {
+    booking
+        .guests
+        .iter()
+        .filter(|guest| guest.state_at(laravel::now().timestamp()) == SeatState::Held)
+        .filter_map(|guest| guest.held_until)
+        .min()
+}
+
+/// Enough for the guests to recognize themselves, and for nobody else to learn who travels.
+fn masked_guest(guest: &Guest) -> Value {
+    json!({
+        "name": masked_name(guest),
+        "state": guest.state_at(laravel::now().timestamp()),
+    })
+}
+
+fn masked_name(guest: &Guest) -> String {
+    match guest.name() {
+        Some(name) => name.split_whitespace().map(masked).collect::<Vec<_>>().join(" "),
+        None => guest_label(guest),
+    }
+}
+
+fn masked_email(email: &str) -> String {
+    let (name, domain) = email.split_once('@').unwrap_or((email, ""));
+
+    format!("{}@{}", masked(name), masked(domain))
+}
+
+/// The first letter, and always the same number of dots, so the length says nothing.
+fn masked(word: &str) -> String {
+    word.chars().take(1).chain("•••".chars()).collect()
+}
+
+/// A reference as someone may type it, with spaces, dashes or small letters.
+fn tidy(reference: &str) -> String {
+    reference
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .collect::<String>()
+        .to_uppercase()
+}
+
+fn has_last_name(booking: &Booking, last_name: &str) -> bool {
+    let wanted = last_name.trim().to_lowercase();
+
+    booking
+        .guests
+        .iter()
+        .filter_map(|guest| guest.last_name.as_ref())
+        .any(|name| name.trim().to_lowercase() == wanted)
+}

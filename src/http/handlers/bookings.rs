@@ -17,7 +17,7 @@ use crate::http::handlers::guest_emails;
 use crate::models::{
     AffiliateCode, AuditArea, AuditLog, Booking, BookingSource, CancellationRequest, CancellationRequestStatus,
     Departure, DepartureStatus, DiscountRequest, DiscountRequestStatus, Guest, GuestEmail, GuestEmailStatus,
-    PortalPolicy, SeatState, User,
+    MoveRequest, MoveRequestStatus, PortalPolicy, SeatState, User,
 };
 use crate::philippine_time;
 use crate::rules::PhoneNumber;
@@ -256,6 +256,7 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
             }),
             "requests" => discount_requests(&booking).await?,
             "cancellation_requests" => cancellation_requests(&booking, departs_on).await?,
+            "move_requests" => move_requests(&booking).await?,
             "agent" => booking.agent.as_ref().map(|agent| &agent.name),
             "question" => question.as_ref().map(question_of),
             "booking" => booking.without_relations(),
@@ -270,7 +271,7 @@ pub async fn update(
     Valid(form): Valid<BookingForm>,
 ) -> laravel::Result<Redirect> {
     actions::bookings::change_details(
-        &actor,
+        Some(&actor),
         booking.id,
         Details {
             source: form.source,
@@ -306,7 +307,34 @@ fn needs_answer() -> Condition {
     Booking::with_guests_left()
         & (Booking::cancellation_requests
             .exists_where(CancellationRequest::status.eq(CancellationRequestStatus::Pending))
+            | Booking::move_requests.exists_where(MoveRequest::status.eq(MoveRequestStatus::Pending))
             | Booking::discount_requests.exists_where(DiscountRequest::status.eq(DiscountRequestStatus::Pending)))
+}
+
+/// What the customer asked for on the booking site, newest first, with the total on the new date.
+async fn move_requests(booking: &Booking) -> laravel::Result<Vec<Value>> {
+    let requests = MoveRequest::query()
+        .with(MoveRequest::departure)
+        .filter(MoveRequest::booking_id.eq(booking.id))
+        .order_by(MoveRequest::id.desc())
+        .get()
+        .await?;
+
+    Ok(requests
+        .iter()
+        .map(|request| {
+            json!({
+                "id": request.id,
+                "departs_on": request.departure.departs_on,
+                "departure_time": request.departure.departure_time,
+                "total_centavos": actions::move_requests::total_with(booking, &request.rates),
+                "asked_on": request.asked_on,
+                "note": request.note,
+                "status": request.status,
+                "refusal_reason": request.refusal_reason,
+            })
+        })
+        .collect())
 }
 
 /// Requests to cancel, newest first, with what each costs or would cost.

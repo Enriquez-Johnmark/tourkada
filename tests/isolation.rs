@@ -6,8 +6,8 @@ use std::collections::BTreeSet;
 use app::actions::audit;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, DateChange, DateChangeAnswer,
-    Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, PackagePhoto, Role, TourPackage,
-    User,
+    Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest, PackagePhoto, Role,
+    TourPackage, User,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -117,6 +117,82 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "/booked",
         Public("the booking this browser just made: a_booking_can_be_seen_again_but_never_by_someone_else"),
     ),
+    (
+        "GET",
+        "/my-booking",
+        Public("needs a reference and a last name: a_booking_opens_with_its_reference_and_a_last_name"),
+    ),
+    (
+        "POST",
+        "/my-booking",
+        Public("finds only this company's bookings: another_companys_booking_is_never_found"),
+    ),
+    ("DELETE", "/my-booking", Public("forgets the booking in this browser")),
+    (
+        "POST",
+        "/my-booking/code",
+        Public("emails only the lead guest: a_code_from_the_lead_guests_email_opens_everything"),
+    ),
+    (
+        "PUT",
+        "/my-booking/code",
+        Public("checks the code: a_code_stops_working"),
+    ),
+    (
+        "PUT",
+        "/my-booking",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
+    (
+        "GET",
+        "/my-booking/guests/create",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
+    (
+        "POST",
+        "/my-booking/guests",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
+    (
+        "GET",
+        "/my-booking/guests/{guest}/edit",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
+    (
+        "PUT",
+        "/my-booking/guests/{guest}",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
+    (
+        "GET",
+        "/my-booking/move/create",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
+    (
+        "POST",
+        "/my-booking/move",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
+    (
+        "DELETE",
+        "/my-booking/move",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
+    (
+        "GET",
+        "/my-booking/cancellation/create",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
+    (
+        "POST",
+        "/my-booking/cancellation",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
+    (
+        "DELETE",
+        "/my-booking/cancellation",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
     ("GET", "/portal", SignedIn),
     ("POST", "/logout", SignedIn),
     ("GET", "/account", OwnAccount),
@@ -197,6 +273,8 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "/cancellation-requests/{cancellation_request}/dismissal",
         Manager,
     ),
+    ("POST", "/move-requests/{move_request}/approval", Manager),
+    ("POST", "/move-requests/{move_request}/refusal", Manager),
     ("POST", "/discount-requests/{discount_request}/approval", Manager),
     ("POST", "/discount-requests/{discount_request}/refusal", Manager),
     ("GET", "/affiliate-codes", Manager),
@@ -321,6 +399,7 @@ struct Records<'a> {
     code: &'a AffiliateCode,
     discount_request: &'a DiscountRequest,
     cancellation_request: &'a CancellationRequest,
+    move_request: &'a MoveRequest,
     email: &'a GuestEmail,
     date_change_answer: &'a DateChangeAnswer,
 }
@@ -341,6 +420,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{date_change_answer}", &records.date_change_answer.id.to_string())
         .replace("{affiliate_code}", &records.code.id.to_string())
         .replace("{cancellation_request}", &records.cancellation_request.id.to_string())
+        .replace("{move_request}", &records.move_request.id.to_string())
         .replace("{discount_request}", &records.discount_request.id.to_string());
     assert!(
         !filled.contains('{'),
@@ -396,6 +476,7 @@ async fn fill_with_new_records(uri: &str, person: Option<&User>) -> laravel::Res
                 .for_(DiscountRequest::booking, &booking)
                 .create()
                 .await?,
+            move_request: &create!(MoveRequest::factory() { booking: &booking, departure: &departure }).await?,
             email: &create!(GuestEmail::factory().failed() { booking: &booking }).await?,
             date_change_answer: &create!(DateChangeAnswer::factory() {
                 booking: &booking,
@@ -514,7 +595,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = neighbour_with_history().await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 18);
+    assert_eq!(before.len(), 19);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -536,6 +617,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 code: &other.code,
                 discount_request: &other.discount_request,
                 cancellation_request: &other.cancellation_request,
+                move_request: &other.move_request,
                 email: &other.email,
                 date_change_answer: &other.date_change_answer,
             },

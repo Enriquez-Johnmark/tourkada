@@ -2,4 +2,9 @@
 //! what the office keeps to itself.
 
 pub mod bookings;
+pub mod my_booking_codes;
+pub mod my_bookings;
+pub mod my_cancellations;
+pub mod my_guests;
+pub mod my_moves;
 pub mod tours;

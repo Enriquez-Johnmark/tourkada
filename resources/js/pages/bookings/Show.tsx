@@ -10,6 +10,7 @@ import { Discounts } from '@/components/discounts';
 import { EmergencyContact } from '@/components/emergency-contact';
 import { Field, FieldError } from '@/components/field';
 import { Section } from '@/components/form-section';
+import { MoveRequests } from '@/components/move-requests';
 import { Notice } from '@/components/notice';
 import { GuestEmails } from '@/components/guest-emails';
 import { ReasonButton } from '@/components/reason-button';
@@ -29,6 +30,7 @@ import type {
     DateQuestion,
     DiscountRequest,
     GuestEmail,
+    MoveRequest,
     SeatState,
     SharedProps,
     Taken,
@@ -58,6 +60,7 @@ interface Props extends CancellationFees {
     code: { id: number; code: string; agent: string } | null;
     requests: DiscountRequest[];
     cancellation_requests: CancellationRequest[];
+    move_requests: MoveRequest[];
     /** What the guests still have to answer about their date. */
     question: DateQuestion | null;
     emails: GuestEmail[];
@@ -79,6 +82,7 @@ export default function Show({
     code,
     requests,
     cancellation_requests,
+    move_requests,
     question,
     emails,
     recipient,
@@ -183,6 +187,9 @@ export default function Show({
                         </>
                     )}
                 />
+            )}
+            {move_requests.length > 0 && (
+                <MoveRequests requests={move_requests} total={total} canApprove={is_open && question === null} />
             )}
             <section className="grid gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">

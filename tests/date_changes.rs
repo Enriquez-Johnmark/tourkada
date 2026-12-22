@@ -2,8 +2,9 @@ use app::actions::seats::{self, Taken};
 use app::jobs::CheckDepartures;
 use app::mail::{GuestMail, StaffAlert};
 use app::models::{
-    Answer, Booking, DateChange, DateChangeAnswer, DateChangeStatus, Departure, DepartureSchedule, DepartureStatus,
-    Guest, GuestEmail, GuestEmailKind, SeatState, TourPackage, User,
+    Answer, AuditAction, AuditLog, Booking, DateChange, DateChangeAnswer, DateChangeStatus, Departure,
+    DepartureSchedule, DepartureStatus, Guest, GuestEmail, GuestEmailKind, MoveRequest, MoveRequestStatus, SeatState,
+    TourPackage, User,
 };
 use app::testing::{isla_verde, red_carabao};
 use laravel::mail::{self, MailFake};
@@ -144,6 +145,7 @@ async fn guests_move_only_after_they_accept(app: Application) -> laravel::Result
     let later = trip(&office.package, date(2027, 1, 20), 3).await?;
     let ana = confirmed(&office.trip, Some("ana@example.com"), 2).await?;
     let ben = confirmed(&office.trip, None, 1).await?;
+    let own_request = create!(MoveRequest::factory() { booking: &ana, departure: &later }).await?;
 
     office.ask(&app, &later, json!({})).await.assert_redirect();
 
@@ -192,6 +194,16 @@ async fn guests_move_only_after_they_accept(app: Application) -> laravel::Result
     let ana = reload(&ana).await?;
     assert_eq!((ana.departure_id, ana.state()), (later.id, SeatState::Confirmed));
     assert_eq!(ana.total(), 500_000, "at no extra cost");
+    assert_eq!(
+        MoveRequest::find_or_fail(own_request.id).await?.status,
+        MoveRequestStatus::Withdrawn,
+        "nobody has to answer what she asked for herself"
+    );
+    let moved = AuditLog::query()
+        .filter(AuditLog::action.eq(AuditAction::BookingMoved))
+        .first_or_fail()
+        .await?;
+    assert_eq!(moved.actor_name.as_deref(), Some("The customer"));
     assert_eq!(seats::taken_on(&later).await?, Taken { confirmed: 2, held: 1 });
     assert_eq!(
         status_of(&office.trip).await?,

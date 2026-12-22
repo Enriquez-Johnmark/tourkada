@@ -120,3 +120,14 @@ export function emailedLink(path: string): string {
 
     return newest as string;
 }
+
+/** The newest code that opens this booking, from the same log. */
+export function emailedCode(reference: string): string {
+    const log = readFileSync('test-results/server.log', 'utf8');
+    const newest = [...log.matchAll(/Your code is (\d{6})(?:(?!Your code is)[\s\S])*?booking ([A-Z0-9]{8})/g)]
+        .filter((found) => found[2] === reference)
+        .at(-1);
+    expect(newest, `a code for ${reference} in the log`).toBeDefined();
+
+    return (newest as RegExpMatchArray)[1];
+}

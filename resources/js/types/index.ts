@@ -265,6 +265,19 @@ export interface CancellationRequest {
     dismissal_reason: string | null;
 }
 
+/** A customer wants to go on another date. */
+export interface MoveRequest {
+    id: number;
+    departs_on: string;
+    departure_time: string;
+    /** What the booking costs on that date. */
+    total_centavos: number;
+    asked_on: string;
+    note: string | null;
+    status: 'pending' | 'approved' | 'refused' | 'withdrawn';
+    refusal_reason: string | null;
+}
+
 export interface DiscountRequest {
     id: number;
     agent: string;

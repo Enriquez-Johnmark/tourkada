@@ -1,7 +1,9 @@
+use laravel::context;
 use laravel::http::{Next, middleware};
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
 
+use crate::actions::audit;
 use crate::http::handlers::home;
 use crate::models::CompanyStatus;
 use crate::tenancy::{self, Site};
@@ -20,7 +22,11 @@ pub async fn enter_site(mut request: Request, next: Next) -> laravel::Result<Res
 #[middleware]
 pub async fn require_company_site(request: Request, next: Next) -> laravel::Result<Response> {
     match request.extension::<Site>() {
-        Some(Site::Company(_)) => Ok(next.run(request).await),
+        Some(Site::Company(_)) => {
+            context::add_hidden(audit::CUSTOMER, true);
+
+            Ok(next.run(request).await)
+        }
         _ if request.path() == "/" => Ok(redirect!(home::show).into_response()),
         _ => Err(laravel::abort(404)),
     }

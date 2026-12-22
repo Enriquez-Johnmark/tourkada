@@ -1,0 +1,469 @@
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import { Field, FieldError } from '@/components/field';
+import { Pair } from '@/components/form-section';
+import { SitePage } from '@/components/site-page';
+import { Terms } from '@/components/terms';
+import { tripTimes } from '@/components/tour-dates';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+    countryName,
+    formatDate,
+    formatDateTime,
+    formatDay,
+    formatDays,
+    formatPesos,
+    formatTime,
+    plural,
+    rateName,
+} from '@/lib/format';
+import { focusFirstError } from '@/lib/forms';
+import type { CancellationRequest, SeatState, SharedProps, Terms as TermsShape } from '@/types';
+
+export interface MyTrip {
+    title: string;
+    slug: string;
+    departs_on: string;
+    last_day: string;
+    departure_time: string;
+    meeting_point: string | null;
+    check_in_info: string | null;
+    status: string;
+}
+
+interface Limited {
+    guests: { name: string; state: SeatState }[];
+    /** The lead guest's address, mostly hidden. */
+    code_goes_to: string | null;
+}
+
+interface MyGuest {
+    id: number;
+    is_lead: boolean;
+    name: string;
+    state: SeatState;
+    rate_name: string | null;
+    price_centavos: number;
+    discount_centavos: number;
+    cancellation_fee_centavos: number | null;
+    birthday: string | null;
+    nationality: string | null;
+    email: string | null;
+    contact_number: string | null;
+    whatsapp_number: string | null;
+    address: string | null;
+}
+
+interface Everything {
+    guests: MyGuest[];
+    total_centavos: number;
+    emergency_contact_name: string | null;
+    emergency_contact_number: string | null;
+    can_change: boolean;
+    can_add: boolean;
+    can_move: boolean;
+    /** Where to answer the company's question about the date. */
+    answer_url: string | null;
+    moving: { departs_on: string; departure_time: string; asked_on: string; total_centavos: number } | null;
+    cancelling: CancellationRequest | null;
+    days_left_when_moved: number | null;
+    terms: TermsShape;
+}
+
+type Props = {
+    reference: string;
+    state: SeatState;
+    held_until: string | null;
+    trip: MyTrip;
+} & ({ is_verified: false; details: Limited } | { is_verified: true; details: Everything });
+
+const stateNames: Record<SeatState, string> = {
+    held: 'Waiting for us to confirm',
+    confirmed: 'Confirmed',
+    expired: 'No longer held',
+    cancelled: 'Cancelled',
+};
+
+export default function MyBooking(props: Props) {
+    const { reference, state, held_until, trip } = props;
+    const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+
+    return (
+        <SitePage title={`Booking ${reference}`} intro={trip.title}>
+            <div className="mx-auto grid max-w-6xl gap-14 px-5 pt-12 sm:px-8 lg:grid-cols-[1fr_21rem] lg:gap-16">
+                <div className="grid min-w-0 content-start gap-12">
+                    <section aria-labelledby="trip" className="grid gap-3 text-lg">
+                        <h2 id="trip" className="text-3xl font-bold tracking-tight">
+                            {trip.status === 'cancelled' ? 'This trip is cancelled' : stateNames[state]}
+                        </h2>
+                        <p>{tripTimes(trip)}</p>
+                        {trip.meeting_point && <p>Meet at {trip.meeting_point}</p>}
+                        {trip.check_in_info && (
+                            <p className="max-w-prose text-base whitespace-pre-line">{trip.check_in_info}</p>
+                        )}
+                        {state === 'held' && held_until && trip.status !== 'cancelled' && (
+                            <p className="max-w-prose text-base">
+                                Your seats are held until {formatDateTime(held_until)}. We write to you when your
+                                booking is confirmed, with how to pay.
+                            </p>
+                        )}
+                        {state === 'expired' && (
+                            <p className="max-w-prose text-base">
+                                We didn't confirm this booking in time, so the seats are open to others again. Contact
+                                us if you still want to come.
+                            </p>
+                        )}
+                        <FieldError message={errors.status} />
+                    </section>
+                    {props.is_verified ? (
+                        <Details reference={reference} details={props.details} />
+                    ) : (
+                        <LimitedGuests guests={props.details.guests} />
+                    )}
+                </div>
+                <aside className="grid content-start gap-10">
+                    {props.is_verified ? (
+                        <ChangeTrip details={props.details} />
+                    ) : (
+                        <Unlock sendsTo={props.details.code_goes_to} />
+                    )}
+                    <Button
+                        variant="outline"
+                        className="h-11 w-fit text-base"
+                        onClick={() => router.delete('/my-booking')}
+                    >
+                        Close this booking
+                    </Button>
+                </aside>
+            </div>
+        </SitePage>
+    );
+}
+
+function LimitedGuests({ guests }: { guests: Limited['guests'] }) {
+    return (
+        <section aria-labelledby="guests" className="grid gap-3">
+            <h2 id="guests" className="text-2xl font-bold tracking-tight">
+                {plural(guests.filter((guest) => guest.state !== 'cancelled').length, 'guest')}
+            </h2>
+            <ul className="divide-y border-y">
+                {guests.map((guest, index) => (
+                    <li key={index} className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 py-2">
+                        <span className="font-medium">{guest.name}</span>
+                        {guest.state === 'cancelled' && <span>Cancelled</span>}
+                    </li>
+                ))}
+            </ul>
+            <p className="max-w-prose text-muted-foreground">
+                We hide names and details until you enter the code from your email.
+            </p>
+        </section>
+    );
+}
+
+/** Ask for the code, then type it. */
+function Unlock({ sendsTo }: { sendsTo: string | null }) {
+    const { flash } = usePage<SharedProps>();
+    const send = useForm({});
+    const form = useForm({ code: '' });
+    const wasSent = flash.code_sent === true || form.data.code !== '';
+    const problem = form.errors.code ?? (send.errors as Record<string, string | undefined>).code;
+
+    return (
+        <section aria-labelledby="unlock" className="grid gap-4 rounded-lg bg-(--brand-tint) p-5">
+            <h2 id="unlock" className="text-2xl font-bold tracking-tight">
+                See and change everything
+            </h2>
+            {sendsTo ? (
+                <>
+                    <p>
+                        We send a code to the lead guest's email, <strong>{sendsTo}</strong>. It works for 10 minutes.
+                    </p>
+                    <Button
+                        variant={wasSent ? 'outline' : 'default'}
+                        className="h-12 text-base"
+                        disabled={send.processing}
+                        onClick={() => send.post('/my-booking/code', { preserveScroll: true, preserveState: true })}
+                    >
+                        {wasSent ? 'Send another code' : 'Email me a code'}
+                    </Button>
+                    {flash.code_sent === true && (
+                        <p role="status" className="font-medium">
+                            The code is on its way. Look in your spam folder too.
+                        </p>
+                    )}
+                    <form
+                        className="grid gap-3"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            form.put('/my-booking/code', { preserveScroll: true, onError: focusFirstError });
+                        }}
+                    >
+                        <Field id="code" label="Code from the email" error={problem}>
+                            <Input
+                                id="code"
+                                className="h-12 bg-white font-display text-xl font-bold tracking-[0.2em] tabular-nums"
+                                required
+                                inputMode="numeric"
+                                autoComplete="one-time-code"
+                                maxLength={7}
+                                aria-invalid={problem ? true : undefined}
+                                value={form.data.code}
+                                onChange={(event) => form.setData('code', event.target.value)}
+                            />
+                        </Field>
+                        <Button
+                            type="submit"
+                            variant={wasSent ? 'default' : 'outline'}
+                            className="h-12 text-base"
+                            disabled={form.processing}
+                        >
+                            Open my booking
+                        </Button>
+                    </form>
+                </>
+            ) : (
+                <p>
+                    This booking has no email address, so we can't send a code.{' '}
+                    <a href="#contact" className="font-medium underline underline-offset-4">
+                        Contact us
+                    </a>{' '}
+                    to see or change it.
+                </p>
+            )}
+        </section>
+    );
+}
+
+function Details({ reference, details }: { reference: string; details: Everything }) {
+    const staying = details.guests.filter((guest) => guest.state !== 'cancelled');
+
+    return (
+        <>
+            <section aria-labelledby="guests" className="grid gap-4">
+                <h2 id="guests" className="text-2xl font-bold tracking-tight">
+                    {plural(staying.length, 'guest')}, {formatPesos(details.total_centavos)} in all
+                </h2>
+                <ul className="divide-y border-y">
+                    {details.guests.map((guest) => (
+                        <GuestRow key={guest.id} guest={guest} canChange={details.can_change} />
+                    ))}
+                </ul>
+                {details.can_add && (
+                    <Button asChild variant="outline" className="h-12 w-fit px-5 text-base">
+                        <Link href="/my-booking/guests/create">Add a guest</Link>
+                    </Button>
+                )}
+            </section>
+            <EmergencyContact key={reference} details={details} />
+            <section aria-labelledby="terms" className="grid gap-5">
+                <h2 id="terms" className="text-2xl font-bold tracking-tight">
+                    Terms you accepted
+                </h2>
+                <Terms terms={details.terms} />
+                {details.days_left_when_moved !== null && <MovedFees days={details.days_left_when_moved} />}
+            </section>
+        </>
+    );
+}
+
+export function MovedFees({ days }: { days: number }) {
+    return (
+        <p className="max-w-[70ch]">
+            You asked for another date {plural(days, 'day')} before your first trip. Cancelling costs at least as much
+            as it did on that day.
+        </p>
+    );
+}
+
+function GuestRow({ guest, canChange }: { guest: MyGuest; canChange: boolean }) {
+    const isGone = guest.state === 'cancelled';
+    const missing = [
+        !guest.birthday && 'birthday',
+        !guest.nationality && 'nationality',
+        guest.is_lead && !guest.contact_number && 'contact number',
+        guest.is_lead && !guest.address && 'address',
+    ].filter(Boolean);
+    const details = [
+        guest.birthday && `Born ${formatDate(`${guest.birthday}T12:00:00Z`)}`,
+        guest.nationality && countryName(guest.nationality),
+        guest.email,
+        guest.contact_number,
+        guest.whatsapp_number && `WhatsApp ${guest.whatsapp_number}`,
+        guest.address,
+    ].filter(Boolean);
+
+    return (
+        <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 py-4">
+            <div className="grid min-w-0 flex-1 basis-60 gap-1">
+                <p className="flex flex-wrap items-baseline gap-x-3 text-lg">
+                    <span className="font-bold break-words">{guest.name}</span>
+                    {guest.is_lead && <span className="text-sm">Lead guest</span>}
+                    {isGone && <span className="text-sm">Cancelled</span>}
+                </p>
+                <p className="tabular-nums">
+                    {isGone
+                        ? `Cancellation fee ${formatPesos(guest.cancellation_fee_centavos ?? 0)}`
+                        : `${rateName(guest.rate_name)}, ${formatPesos(guest.price_centavos - guest.discount_centavos)}`}
+                </p>
+                {!isGone && details.length > 0 && (
+                    <p className="break-words text-muted-foreground">{details.join(', ')}</p>
+                )}
+                {!isGone && canChange && missing.length > 0 && (
+                    <p className="font-medium">Please add: {missing.join(', ')}</p>
+                )}
+            </div>
+            {!isGone && canChange && (
+                <Button asChild variant="outline" className="h-11">
+                    <Link href={`/my-booking/guests/${guest.id}/edit`}>Edit {guest.name}</Link>
+                </Button>
+            )}
+        </li>
+    );
+}
+
+function EmergencyContact({ details }: { details: Everything }) {
+    const form = useForm({
+        emergency_contact_name: details.emergency_contact_name ?? '',
+        emergency_contact_number: details.emergency_contact_number ?? '',
+    });
+    const { data, setData, errors } = form;
+
+    return (
+        <section aria-labelledby="emergency" className="grid gap-4">
+            <h2 id="emergency" className="text-2xl font-bold tracking-tight">
+                Emergency contact
+            </h2>
+            {details.can_change ? (
+                <form
+                    className="grid gap-5"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.put('/my-booking', { preserveScroll: true, onError: focusFirstError });
+                    }}
+                >
+                    <p className="max-w-prose text-muted-foreground">Someone we can call who isn't on the trip.</p>
+                    <Pair>
+                        <Field id="emergency_contact_name" label="Name" error={errors.emergency_contact_name}>
+                            <Input
+                                id="emergency_contact_name"
+                                className="h-11 text-base"
+                                required
+                                maxLength={150}
+                                autoComplete="off"
+                                aria-invalid={errors.emergency_contact_name ? true : undefined}
+                                value={data.emergency_contact_name}
+                                onChange={(event) => setData('emergency_contact_name', event.target.value)}
+                            />
+                        </Field>
+                        <Field
+                            id="emergency_contact_number"
+                            label="Contact number"
+                            hint="With the country code, such as +63 917 555 0101."
+                            error={errors.emergency_contact_number}
+                        >
+                            <Input
+                                id="emergency_contact_number"
+                                type="tel"
+                                className="h-11 text-base"
+                                required
+                                maxLength={40}
+                                autoComplete="off"
+                                aria-invalid={errors.emergency_contact_number ? true : undefined}
+                                value={data.emergency_contact_number}
+                                onChange={(event) => setData('emergency_contact_number', event.target.value)}
+                            />
+                        </Field>
+                    </Pair>
+                    <Button type="submit" variant="outline" className="h-11 w-fit text-base" disabled={form.processing}>
+                        Save contact
+                    </Button>
+                </form>
+            ) : (
+                <p>
+                    {[details.emergency_contact_name, details.emergency_contact_number].filter(Boolean).join(', ') ||
+                        'Nobody yet.'}
+                </p>
+            )}
+        </section>
+    );
+}
+
+/** What waits for an answer, or the ways to change the trip itself. */
+function ChangeTrip({ details }: { details: Everything }) {
+    const { answer_url, moving, cancelling, can_change, can_move } = details;
+
+    if (answer_url) {
+        return (
+            <Panel title="We have a question for you">
+                <p>Your trip can't go as planned. Tell us what suits you best.</p>
+                <Button asChild className="h-12 text-base">
+                    <a href={answer_url}>Give my answer</a>
+                </Button>
+            </Panel>
+        );
+    }
+
+    if (moving) {
+        return (
+            <Panel title="You asked for another date">
+                <p>
+                    {formatDays(moving.departs_on, moving.departs_on)}, {formatTime(moving.departure_time)}, for{' '}
+                    {formatPesos(moving.total_centavos)} in all. We email you when we have an answer. Until then your
+                    booking stays as it is.
+                </p>
+                <Withdraw href="/my-booking/move" />
+            </Panel>
+        );
+    }
+
+    if (cancelling) {
+        return (
+            <Panel title="You asked to cancel">
+                <p>
+                    {cancelling.is_everyone ? 'The whole booking' : cancelling.guests.join(', ')}, asked on{' '}
+                    {formatDay(cancelling.asked_on)}. The fee is {formatPesos(cancelling.fee_centavos)}, however long
+                    our answer takes. We email you when it is done.
+                </p>
+                <Withdraw href="/my-booking/cancellation" />
+            </Panel>
+        );
+    }
+
+    return can_change ? (
+        <Panel title="Change your trip">
+            {can_move && (
+                <Button asChild variant="outline" className="h-12 bg-white text-base">
+                    <Link href="/my-booking/move/create">Ask for another date</Link>
+                </Button>
+            )}
+            <Button asChild variant="outline" className="h-12 bg-white text-base">
+                <Link href="/my-booking/cancellation/create">Cancel guests or the booking</Link>
+            </Button>
+        </Panel>
+    ) : null;
+}
+
+function Withdraw({ href }: { href: string }) {
+    return (
+        <Button
+            variant="outline"
+            className="h-12 bg-white text-base"
+            onClick={() => router.delete(href, { preserveScroll: true })}
+        >
+            Take back my request
+        </Button>
+    );
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <section aria-labelledby="change" className="grid gap-4 rounded-lg bg-(--brand-tint) p-5">
+            <h2 id="change" className="text-2xl font-bold tracking-tight">
+                {title}
+            </h2>
+            {children}
+        </section>
+    );
+}

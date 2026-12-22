@@ -5,6 +5,7 @@ import {
     code,
     COMPANY,
     confirm,
+    emailedCode,
     emailedLink,
     expect,
     press,
@@ -114,6 +115,56 @@ test('a customer books for two', async ({ page }) => {
     const reference = await page.getByText(/^[A-Z0-9]{8}$/).textContent();
     await page.reload();
     await expect(page.getByText(reference as string)).toBeVisible();
+    await check(page);
+
+    // They look after the booking themselves, after a code from their email...
+    await press(page.getByRole('link', { name: 'See my booking' }));
+    await expect(page.getByText('M•••')).toHaveCount(0);
+    await expect(page.getByText('S•••').first()).toBeVisible();
+    await check(page);
+    await press(page.getByRole('button', { name: 'Email me a code' }));
+    await expect(page.getByText('The code is on its way.')).toBeVisible();
+    await type(page.getByLabel('Code from the email'), '12');
+    await press(page.getByRole('button', { name: 'Open my booking' }));
+    await expect(page.getByText("That code isn't right.")).toBeVisible();
+    await check(page);
+    await page.getByLabel('Code from the email').fill(emailedCode(reference as string));
+    await press(page.getByRole('button', { name: 'Open my booking' }));
+    await expect(page.getByRole('heading', { name: '2 guests, ₱3,000.00 in all' })).toBeVisible();
+    await check(page);
+
+    await press(page.getByRole('link', { name: 'Edit Santos' }).first());
+    await type(page.getByLabel('First name (optional)'), 'Maya');
+    await check(page);
+    await press(page.getByRole('button', { name: 'Save changes' }));
+    await expect(page.getByText('Changes saved.')).toBeVisible();
+    await expect(page.getByText('Maya Santos', { exact: true })).toBeVisible();
+
+    await press(page.getByRole('link', { name: 'Add a guest' }));
+    await expect(page.getByRole('heading', { name: 'Add a guest' })).toBeVisible();
+    await check(page);
+    await press(page.getByRole('link', { name: `Back to booking ${reference}` }));
+
+    await press(page.getByRole('link', { name: 'Ask for another date' }));
+    await tabTo(page.getByRole('radio').first());
+    await page.keyboard.press('Space');
+    await check(page);
+    await press(page.getByRole('button', { name: 'Send request' }));
+    await expect(page.getByRole('heading', { name: 'You asked for another date' })).toBeVisible();
+    await check(page);
+    await press(page.getByRole('button', { name: 'Take back my request' }));
+
+    await press(page.getByRole('link', { name: 'Cancel guests or the booking' }));
+    await tabTo(page.getByLabel('Everyone'));
+    await page.keyboard.press('Space');
+    await type(page.getByLabel('Reason'), 'Our flight was cancelled');
+    await check(page);
+    await press(page.getByRole('button', { name: 'Cancel my booking' }));
+    await expect(page.getByRole('heading', { name: 'Cancelled' })).toBeVisible();
+    await check(page);
+
+    await press(page.getByRole('button', { name: 'Close this booking' }));
+    await expect(page.getByRole('heading', { name: 'Find your booking' })).toBeVisible();
     await check(page);
 });
 

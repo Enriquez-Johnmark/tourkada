@@ -11,16 +11,16 @@ use crate::http::handlers::{
     departure_calendars, departure_cancellations, departure_completions, departure_confirmation_emails,
     departure_confirmations, departure_date_changes, departure_emails, departure_messages, departure_publications,
     departure_staff, departures, discount_approvals, discount_refusals, front_door, guest_cancellations,
-    guest_email_retries, guest_emails, guest_lists, home, invitations, lead_guests, no_show_overrides,
-    package_archives, package_photo_positions, package_photos, package_publications, packages, passwords, pictures,
-    public, recovery_codes, reports, schedules, sessions, settings, setup, staff, staff_invitations,
-    staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits, two_step,
-    two_step_challenges,
+    guest_email_retries, guest_emails, guest_lists, home, invitations, lead_guests, move_approvals, move_refusals,
+    no_show_overrides, package_archives, package_photo_positions, package_photos, package_publications, packages,
+    passwords, pictures, public, recovery_codes, reports, schedules, sessions, settings, setup, staff,
+    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
+    support_visits, two_step, two_step_challenges,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
     require_manager, require_open_site, require_own_account, require_own_booking, require_platform_admin,
-    require_staff_manager, require_two_step,
+    require_staff_manager, require_two_step, require_verified_booking,
 };
 
 pub fn routes(route: &mut Router, domain: &str) {
@@ -80,6 +80,30 @@ fn public_site(route: &mut Router) {
         route
             .get("/booked", public::bookings::show)
             .with_head(Head::new().title("Your booking"));
+        route
+            .get("/my-booking", public::my_bookings::show)
+            .with_head(Head::new().title("My booking"));
+        route.post("/my-booking", public::my_bookings::store);
+        route.delete("/my-booking", public::my_bookings::destroy);
+        route.post("/my-booking/code", public::my_booking_codes::store);
+        route.put("/my-booking/code", public::my_booking_codes::update);
+
+        route
+            .with_head(Head::new().title("My booking"))
+            .middleware(require_verified_booking)
+            .group(|route| {
+                route.put("/my-booking", public::my_bookings::update);
+                route.get("/my-booking/guests/create", public::my_guests::create);
+                route.post("/my-booking/guests", public::my_guests::store);
+                route.get("/my-booking/guests/{guest}/edit", public::my_guests::edit);
+                route.put("/my-booking/guests/{guest}", public::my_guests::update);
+                route.get("/my-booking/move/create", public::my_moves::create);
+                route.post("/my-booking/move", public::my_moves::store);
+                route.delete("/my-booking/move", public::my_moves::destroy);
+                route.get("/my-booking/cancellation/create", public::my_cancellations::create);
+                route.post("/my-booking/cancellation", public::my_cancellations::store);
+                route.delete("/my-booking/cancellation", public::my_cancellations::destroy);
+            });
     });
 }
 
@@ -296,6 +320,8 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 "/cancellation-requests/{cancellation_request}/dismissal",
                 cancellation_dismissals::store,
             );
+            route.post("/move-requests/{move_request}/approval", move_approvals::store);
+            route.post("/move-requests/{move_request}/refusal", move_refusals::store);
             route.post(
                 "/discount-requests/{discount_request}/approval",
                 discount_approvals::store,

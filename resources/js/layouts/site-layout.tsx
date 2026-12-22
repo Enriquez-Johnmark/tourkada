@@ -7,6 +7,8 @@ import type { SharedProps } from '@/types';
 
 /** The frame of a company's own site. `header` sits on the brand color, under the menu. */
 export function SiteLayout({ header, children }: { header?: ReactNode; children: ReactNode }) {
+    const { flash } = usePage<SharedProps>();
+
     return (
         <div className="site flex min-h-svh flex-col">
             <Brand />
@@ -19,6 +21,11 @@ export function SiteLayout({ header, children }: { header?: ReactNode; children:
             <Menu />
             <main id="main" className="flex-1">
                 <div className="relative isolate overflow-hidden bg-primary text-primary-foreground">{header}</div>
+                {typeof flash.toast === 'string' && (
+                    <p role="status" className="bg-(--brand-tint) text-lg font-medium">
+                        <span className="mx-auto block max-w-6xl px-5 py-4 sm:px-8">{flash.toast}</span>
+                    </p>
+                )}
                 {children}
             </main>
             <Footer />
@@ -50,6 +57,9 @@ function Menu() {
                 <nav aria-label="Main" className="flex flex-wrap gap-x-6 text-[0.9375rem] font-medium">
                     <Link href="/" className={`${onBrand} flex min-h-11 items-center`}>
                         Trips
+                    </Link>
+                    <Link href="/my-booking" className={`${onBrand} flex min-h-11 items-center`}>
+                        My booking
                     </Link>
                     <a href="#contact" className={`${onBrand} flex min-h-11 items-center`}>
                         Contact
