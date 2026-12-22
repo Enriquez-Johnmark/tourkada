@@ -7,6 +7,7 @@ use serde_json::json;
 
 use crate::actions::online_bookings::{self, GuestDetails, MAX_GUESTS, OnlineBooking};
 use crate::actions::{discounts, seats};
+use crate::connection;
 use crate::http::handlers::public::{my_bookings, tours};
 use crate::models::{Booking, Departure, DepartureStatus, PackageStatus, rates_of};
 use crate::rules::{COUNTRIES, PhoneNumber};
@@ -95,7 +96,7 @@ pub async fn store(
     input: ValidRequest<CheckoutForm>,
 ) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
-    let from = request.ip();
+    let from = connection::of(&request);
 
     // An error page would lose everything they typed, so it is an error on the form...
     if rate_limit::attempt(&format!("online-bookings:{from}"), Limit::per(10, 1.hour()))
@@ -117,6 +118,7 @@ pub async fn store(
 
     let booking = online_bookings::create(
         departure.id,
+        &from,
         OnlineBooking {
             guests: form.guests,
             emergency_contact_name: form.emergency_contact_name,

@@ -15,7 +15,7 @@ use crate::actions::{booking_codes, date_changes, move_requests};
 use crate::http::handlers;
 use crate::models::{Booking, Departure, Guest, MoveRequest, SeatState};
 use crate::rules::PhoneNumber;
-use crate::{philippine_time, tenancy};
+use crate::{connection, philippine_time, tenancy};
 
 /// The booking this browser opened with its reference and a last name.
 const OPENED: &str = "my_booking";
@@ -53,6 +53,18 @@ pub struct EmergencyContactForm {
     emergency_contact_name: String,
     #[validate(required, max_length(40), PhoneNumber, label = "contact number")]
     emergency_contact_number: String,
+}
+
+/// Each request emails the office, so one booking can send only a few.
+pub async fn limit_requests(booking: &Booking) -> laravel::Result<()> {
+    if rate_limit::attempt(&format!("booking-requests:{}", booking.id), Limit::per(10, 1.hour()))
+        .await?
+        .is_err()
+    {
+        invalid!(status => "You sent several requests already. Wait a while, or contact us.");
+    }
+
+    Ok(())
 }
 
 /// The form to find a booking, or what this browser may see of the one it found.
@@ -94,7 +106,10 @@ pub async fn store(session: Session, input: ValidRequest<FindForm>) -> laravel::
 
     // Someone who guesses is stopped by either count, from one place or from many...
     for (key, limit) in [
-        (format!("find-booking:{}", request.ip()), Limit::per(10, 15.minutes())),
+        (
+            format!("find-booking:{}", connection::of(&request)),
+            Limit::per(10, 15.minutes()),
+        ),
         (
             format!("find-booking:{}:{reference}", tenancy::company().await?.id),
             Limit::per(20, 1.hour()),

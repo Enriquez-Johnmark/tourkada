@@ -6,6 +6,7 @@ use laravel::time::ToSpan;
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::actions::one_time_codes;
+use crate::connection;
 use crate::http::handlers::public::{conversations, my_bookings};
 use crate::mail::OneTimeCode;
 use crate::models::Conversation;
@@ -35,7 +36,7 @@ pub async fn store(session: Session, input: ValidRequest<AskForm>) -> laravel::R
     let (form, request) = input.into_parts();
 
     if rate_limit::attempt(
-        &format!("conversation-codes:{}", request.ip()),
+        &format!("conversation-codes:{}", connection::of(&request)),
         Limit::per(10, 15.minutes()),
     )
     .await?

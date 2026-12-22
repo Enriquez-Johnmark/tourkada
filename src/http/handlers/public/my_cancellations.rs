@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::actions::bookings::guest_label;
 use crate::actions::{self, cancellation_requests, office_alerts};
-use crate::http::handlers::public::my_bookings::{self, fees, refuse_past, staying, verified};
+use crate::http::handlers::public::my_bookings::{self, fees, limit_requests, refuse_past, staying, verified};
 use crate::models::SeatState;
 use crate::philippine_time;
 
@@ -57,6 +57,7 @@ pub async fn create(session: Session) -> laravel::Result<Page> {
 pub async fn store(session: Session, Valid(form): Valid<MyCancellationForm>) -> laravel::Result<Redirect> {
     let booking = verified(&session).await?.or_abort(403)?;
     refuse_past(&booking)?;
+    limit_requests(&booking).await?;
 
     let is_done = db::transaction(async |_| {
         let (departure, booking) = actions::bookings::lock(booking.id).await?;

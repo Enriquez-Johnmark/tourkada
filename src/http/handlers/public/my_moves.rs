@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::actions::move_requests;
-use crate::http::handlers::public::my_bookings::{self, fees, refuse_past, verified};
+use crate::http::handlers::public::my_bookings::{self, fees, limit_requests, refuse_past, verified};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -50,6 +50,7 @@ pub async fn create(session: Session) -> laravel::Result<Page> {
 pub async fn store(session: Session, Valid(form): Valid<MoveForm>) -> laravel::Result<Redirect> {
     let booking = verified(&session).await?.or_abort(403)?;
     refuse_past(&booking)?;
+    limit_requests(&booking).await?;
     move_requests::ask(booking.id, form.departure_id, form.note.as_deref()).await?;
     inertia::flash(
         "toast",

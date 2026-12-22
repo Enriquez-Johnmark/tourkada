@@ -3,6 +3,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
 use laravel::validation::invalid;
 use serde_json::json;
 
@@ -20,6 +21,9 @@ pub const MAX_GUESTS: usize = 10;
 
 /// One email address can hold seats for this many bookings that nobody confirmed yet (D-057).
 const MAX_WAITING: u64 = 3;
+
+/// One connection can hold this many seats of one departure in a day (D-072).
+const MAX_SEATS: Limit = Limit::per_day(10);
 
 /// A guest as the customer describes them. The first one is the lead guest.
 #[laravel::input(fills = Guest)]
@@ -71,8 +75,8 @@ pub fn offer(company: &Company, package: &TourPackage) -> String {
     format!("{:016x}", hasher.finish())
 }
 
-/// Hold seats for a customer until the company confirms them.
-pub async fn create(departure_id: u64, new: OnlineBooking) -> laravel::Result<Booking> {
+/// Hold seats for a customer until the company confirms them. `from` is the connection they book from.
+pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> laravel::Result<Booking> {
     db::transaction(async |_| {
         let company = tenancy::company().await?;
         let departure = departures::lock(departure_id).await?;
@@ -98,6 +102,16 @@ pub async fn create(departure_id: u64, new: OnlineBooking) -> laravel::Result<Bo
         if waiting_for(email).await? >= MAX_WAITING {
             invalid!("guests.0.email" => "This address already has bookings that wait for an answer. Contact us to add \
                 another one.");
+        }
+
+        // Counted under the departure's lock, so bookings at the same moment can't slip past it together...
+        let seats_key = format!("online-seats:{}:{from}", departure.id);
+        let left = rate_limit::check(&seats_key, MAX_SEATS)
+            .await?
+            .map_or(0, |quota| quota.remaining());
+
+        if usize::try_from(left)? < new.guests.len() {
+            invalid!(status => "There were too many bookings for this date from your connection. Contact us to book.");
         }
 
         // A code that stopped working never stands in the way of a booking...
@@ -142,6 +156,10 @@ pub async fn create(departure_id: u64, new: OnlineBooking) -> laravel::Result<Bo
         }
 
         send_emails(&departure, &booking).await?;
+
+        for _ in &new.guests {
+            rate_limit::hit(&seats_key, MAX_SEATS).await?;
+        }
 
         Ok(booking)
     })

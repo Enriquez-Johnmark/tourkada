@@ -1011,3 +1011,54 @@ async fn a_confirmed_booking_is_cancelled_after_the_office_reads_it(app: Applica
 
     Ok(())
 }
+
+#[laravel::test]
+async fn changes_and_requests_cannot_flood_an_inbox(app: Application) -> laravel::Result<()> {
+    let site = site(&app).await?;
+    site.confirm().await?;
+    let later = trip(&site.package, date(2027, 2, 1), 10).await?;
+    // The browser keeps the cookies of the latest answer, which know the new address...
+    let mut browser = site.open(&app).await;
+    let change = async |browser: &TestResponse, email: &str| {
+        app.put(format!("/my-booking/guests/{}", site.maya.id))
+            .with_cookies_from(browser)
+            .json(details(json!({ "email": email })))
+            .await
+    };
+
+    for number in 0..3 {
+        browser = change(&browser, &format!("maya{number}@example.com")).await;
+        browser.assert_valid(&[]);
+    }
+
+    assert_eq!(site.mail.queued::<AddressChanged>().len(), 3);
+    change(&browser, "stranger@example.com")
+        .await
+        .assert_invalid(&["guest.email"]);
+    // Other details can still change...
+    change(&browser, "maya2@example.com").await.assert_valid(&[]);
+
+    for number in 0..11 {
+        let asked = app
+            .post("/my-booking/move")
+            .with_cookies_from(&browser)
+            .json(json!({ "departure_id": later.id }))
+            .await;
+
+        if number < 10 {
+            asked.assert_valid(&[]);
+        } else {
+            asked.assert_invalid(&["status"]);
+        }
+
+        app.delete("/my-booking/move").with_cookies_from(&browser).await;
+    }
+
+    app.post("/my-booking/cancellation")
+        .with_cookies_from(&browser)
+        .json(json!({ "guest_ids": [site.maya.id], "reason": "Sick" }))
+        .await
+        .assert_invalid(&["status"]);
+
+    Ok(())
+}

@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 use crate::actions::audit;
 use crate::actions::conversations::{self, NewConversation};
+use crate::connection;
 use crate::http::handlers::public::my_bookings;
 use crate::models::{Conversation, ConversationMessage, MessageKind};
 use crate::tenancy;
@@ -83,7 +84,7 @@ pub async fn store(session: Session, input: ValidRequest<ContactForm>) -> larave
 
     // The address gets an email each time, so nobody may fill a stranger's inbox through us...
     for (key, limit) in [
-        (format!("contact:{}", request.ip()), Limit::per(5, 1.hour())),
+        (format!("contact:{}", connection::of(&request)), Limit::per(5, 1.hour())),
         (
             format!("contact:{}:{}", tenancy::company().await?.id, form.email.to_lowercase()),
             Limit::per(5, 24.hours()),

@@ -282,6 +282,8 @@ async fn a_customer_books_without_an_account(app: Application) -> laravel::Resul
     );
     assert!(sent[0].has_to("maya@example.com"));
     assert!(html.contains(&format!("/my-booking?reference={}", booking.reference)));
+    // Anyone can type a stranger's address, so the email repeats no name that they typed...
+    assert!(!html.contains("Maya") && !html.contains("Santos"));
 
     // The office hears about it, without the guests' personal details...
     let told = site.mail.queued::<StaffAlert>();
@@ -430,18 +432,24 @@ async fn one_person_or_program_cannot_hold_every_seat(app: Application) -> larav
 
     book(&app, &large, json!({})).await.assert_invalid(&["guests.0.email"]);
 
-    // Another address from the same connection works until the hourly limit...
+    // Another address from the same connection works until it holds 10 seats of this date...
     let mut other = lead();
-
-    for number in 0..6 {
+    let mut alone = async |trip: &Departure, number: usize| {
         other["email"] = json!(format!("guest{number}@example.com"));
-        book(&app, &large, json!({ "guests": [other], "total_centavos": 350_000 }))
-            .await
-            .assert_redirect_to("/booked");
+        book(&app, trip, json!({ "guests": [other], "total_centavos": 350_000 })).await
+    };
+
+    for number in 0..4 {
+        alone(&large, number).await.assert_redirect_to("/booked");
     }
 
-    book(&app, &large, json!({})).await.assert_invalid(&["status"]);
-    assert_eq!(bookings().await?.len(), 9);
+    alone(&large, 4).await.assert_invalid(&["status"]);
+
+    // Another date works until the hourly limit...
+    let another_day = trip(&site.package, date(2027, 1, 27), 1000).await?;
+    alone(&another_day, 5).await.assert_redirect_to("/booked");
+    alone(&another_day, 6).await.assert_invalid(&["status"]);
+    assert_eq!(bookings().await?.len(), 8);
 
     Ok(())
 }

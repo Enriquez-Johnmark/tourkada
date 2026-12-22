@@ -145,6 +145,8 @@ impl GuestMail {
         let departure = &booking.departure;
         let package = &departure.tour_package;
         let lead = booking.guests.iter().find(|guest| guest.is_lead);
+        // Anyone can book with someone else's address, so this one repeats nothing that they typed...
+        let is_unproven = email.kind == GuestEmailKind::Received;
         let mut facts = vec![
             ("Booking", booking.reference.clone()),
             ("Trip", package.title.clone()),
@@ -178,7 +180,14 @@ impl GuestMail {
                 .filter(|guest| guest.cancelled_at.is_none())
                 .map(|guest| guest.name().unwrap_or_else(|| "A guest without a name yet".to_owned()))
                 .collect();
-            facts.push(("Guests", coming.join(", ")));
+            facts.push((
+                "Guests",
+                if is_unproven {
+                    coming.len().to_string()
+                } else {
+                    coming.join(", ")
+                },
+            ));
             facts.extend(package.check_in_info.clone().map(|text| ("Check-in", text)));
         }
 
@@ -206,7 +215,7 @@ impl GuestMail {
             sender,
             answer_url,
             subject: email.subject.clone(),
-            name: lead.and_then(first_name),
+            name: lead.filter(|_| !is_unproven).and_then(first_name),
             paragraphs: paragraphs(&email.message),
             facts,
             terms,

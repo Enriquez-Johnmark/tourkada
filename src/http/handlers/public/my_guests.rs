@@ -2,6 +2,8 @@ use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::mail;
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::time::ToSpan;
 use laravel::validation::invalid;
 use serde_json::json;
 
@@ -95,6 +97,17 @@ pub async fn update(session: Session, guest: Guest, Valid(form): Valid<MyGuestFo
     }
 
     let new_email = form.guest.email.clone();
+
+    // Each change emails the address before it, so nobody may write to one stranger after another through us...
+    if guest.is_lead
+        && new_email.as_deref() != booking_codes::lead_email(&booking)
+        && rate_limit::attempt(&format!("lead-email:{}", booking.id), Limit::per(3, 24.hours()))
+            .await?
+            .is_err()
+    {
+        invalid!("guest.email" => "You changed this address several times today. Contact us to change it again.");
+    }
+
     let mut form = guest_form(form.guest);
     // Changing the price is for the office...
     form.rate_name = guest.rate_name.clone();
