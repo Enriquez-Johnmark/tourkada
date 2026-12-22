@@ -7,6 +7,7 @@ pub mod listeners;
 pub mod mail;
 pub mod models;
 pub mod philippine_time;
+pub mod readable_code;
 pub mod routes;
 pub mod rules;
 #[path = "../database/seeders/mod.rs"]

@@ -5,9 +5,8 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{Departure, DepartureStatus, Guest, SeatState, TourPackage};
+use crate::readable_code;
 
-/// Letters and digits that are hard to confuse, so no 0, O, 1, I or L.
-const REFERENCE_LETTERS: &str = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 const REFERENCE_LENGTH: usize = 8;
 
 /// Where a booking came from.
@@ -57,18 +56,7 @@ pub struct Booking {
 impl Booking {
     /// A reference nobody can work out from another one.
     pub fn new_reference() -> String {
-        let mut reference = String::new();
-
-        while reference.len() < REFERENCE_LENGTH {
-            reference.extend(
-                laravel::str::random(REFERENCE_LENGTH * 2)
-                    .chars()
-                    .filter(|letter| REFERENCE_LETTERS.contains(*letter))
-                    .take(REFERENCE_LENGTH - reference.len()),
-            );
-        }
-
-        reference
+        readable_code::generate(REFERENCE_LENGTH)
     }
 
     /// Its best seat decides: one confirmed guest makes a confirmed booking. Needs the guests.
