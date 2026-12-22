@@ -40,7 +40,7 @@ export default function MyCancellation({ reference, trip, days_left, days_left_w
                     className="grid min-w-0 content-start gap-8"
                     onSubmit={(event) => {
                         event.preventDefault();
-                        form.post('/my-booking/cancellation', { preserveScroll: true, onError: focusFirstError });
+                        form.post('/my-booking/cancellation', { preserveScroll: 'errors', onError: focusFirstError });
                     }}
                 >
                     <fieldset className="grid gap-2">

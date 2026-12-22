@@ -128,7 +128,7 @@ function CheckoutForm({ tour, date, held_until, max_guests, rates, code, offer, 
                     offer,
                     total_centavos: total,
                 }));
-                form.post(`/book/${date.id}`, { preserveScroll: true, onError: focusFirstError });
+                form.post(`/book/${date.id}`, { preserveScroll: 'errors', onError: focusFirstError });
             }}
         >
             <div className="grid min-w-0 content-start gap-12">

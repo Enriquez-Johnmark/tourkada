@@ -111,7 +111,7 @@ test('a customer books for two', async ({ page }) => {
     await number.fill('+63 917 555 0101');
     await press(page.getByRole('button', { name: 'Send booking' }));
 
-    await expect(page.getByRole('heading', { name: 'We have your booking' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'We have your booking' })).toBeInViewport();
     const reference = await page.getByText(/^[A-Z0-9]{8}$/).textContent();
     await page.reload();
     await expect(page.getByText(reference as string)).toBeVisible();

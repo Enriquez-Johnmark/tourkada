@@ -41,7 +41,7 @@ export default function MyMove({ reference, trip, total_centavos, fee_centavos, 
                 className="mx-auto grid max-w-6xl gap-8 px-5 pt-12 sm:px-8"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    form.post('/my-booking/move', { preserveScroll: true, onError: focusFirstError });
+                    form.post('/my-booking/move', { preserveScroll: 'errors', onError: focusFirstError });
                 }}
             >
                 {choices.length === 0 ? (

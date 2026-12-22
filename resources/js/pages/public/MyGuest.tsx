@@ -43,7 +43,7 @@ export default function MyGuest({ reference, rates, guest, countries }: Props) {
                         guest ? 'put' : 'post',
                         guest ? `/my-booking/guests/${guest.id}` : '/my-booking/guests',
                         {
-                            preserveScroll: true,
+                            preserveScroll: 'errors',
                             onError: focusFirstError,
                         },
                     );
