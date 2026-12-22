@@ -1,10 +1,10 @@
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, BelongsToMany, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::TourPackage;
+use crate::models::{TourPackage, User};
 use crate::philippine_time;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -73,9 +73,23 @@ pub struct Departure {
 
     #[belongs_to]
     pub tour_package: BelongsTo<TourPackage>,
+    /// The people who run it.
+    #[belongs_to_many]
+    pub staff: BelongsToMany<User>,
 }
 
 impl Departure {
+    /// The day the trip ends, one day for each day of its itinerary. Needs the package.
+    pub fn last_day(&self) -> Date {
+        let days = i64::try_from(self.tour_package.itinerary.len()).unwrap_or(1).max(1);
+
+        self.departs_on + (days - 1).days()
+    }
+
+    pub fn overlaps(&self, other: &Self) -> bool {
+        self.departs_on <= other.last_day() && other.departs_on <= self.last_day()
+    }
+
     pub fn has_left(&self) -> laravel::Result<bool> {
         Ok(philippine_time::moment(self.departs_on, &self.departure_time)? <= laravel::now().timestamp())
     }
