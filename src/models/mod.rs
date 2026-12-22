@@ -14,6 +14,7 @@ mod guest;
 mod guest_email;
 mod move_request;
 mod package_photo;
+mod post;
 mod tour_package;
 mod user;
 
@@ -35,5 +36,6 @@ pub use guest::{Guest, GuestFactory, Mark, SeatState};
 pub use guest_email::{GuestEmail, GuestEmailFactory, GuestEmailKind, GuestEmailStatus};
 pub use move_request::{MoveRequest, MoveRequestFactory, MoveRequestStatus};
 pub use package_photo::{PackagePhoto, PackagePhotoFactory};
+pub use post::{Cover, Post, PostFactory};
 pub use tour_package::{DownpaymentType, ExtraRate, ItineraryDay, PackageStatus, TourPackage, TourPackageFactory};
 pub use user::{PortalPolicy, Role, User, UserFactory};

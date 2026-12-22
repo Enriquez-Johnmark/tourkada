@@ -1,7 +1,7 @@
 use std::io::Cursor;
 
 use app::actions::{data_exports, package_photos};
-use app::models::{AuditAction, AuditLog, PackagePhoto, TourPackage, User};
+use app::models::{AuditAction, AuditLog, PackagePhoto, Post, TourPackage, User};
 use app::testing::{isla_verde, red_carabao};
 use app::{pictures, tenancy};
 use image::{ExtendedColorType, ImageEncoder, ImageFormat, ImageReader};
@@ -284,6 +284,55 @@ async fn the_logo_is_shown_on_pages_and_emails_until_it_is_removed(app: Applicat
     assert_eq!(entries, 3);
     disk.assert_missing(&pictures::path(&first).await?).await;
     disk.assert_missing(&pictures::path(&second).await?).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_posts_photo_is_replaced_and_removed_with_its_files(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    red_carabao().await?;
+    let manager = User::factory().create().await?;
+    let post = Post::factory().create().await?;
+    let path = format!("/posts/{}", post.id);
+    let add = async |photo| {
+        app.post(format!("{path}/cover"))
+            .acting_as(&manager)
+            .attach("photo", photo)
+            .form([("description", "A white beach")])
+            .await
+    };
+    let file = async || -> laravel::Result<String> {
+        let cover = Post::find_or_fail(post.id).await?.cover.expect("a photo");
+        assert_eq!(cover.description, "A white beach");
+
+        pictures::path(&cover.files()[0]).await
+    };
+
+    add(Attachment::from_data(b"not a picture".to_vec(), "beach.png"))
+        .await
+        .assert_invalid(&["photo"]);
+    add(Attachment::fake_image("beach.png", 30, 20)).await.assert_valid(&[]);
+    let first = file().await?;
+    disk.assert_exists(&first).await;
+
+    add(Attachment::fake_image("beach.png", 40, 20)).await.assert_valid(&[]);
+    let second = file().await?;
+    disk.assert_missing(&first).await;
+    disk.assert_exists(&second).await;
+
+    app.delete(format!("{path}/cover"))
+        .acting_as(&manager)
+        .await
+        .assert_valid(&[]);
+    assert!(Post::find_or_fail(post.id).await?.cover.is_none());
+    disk.assert_missing(&second).await;
+
+    add(Attachment::fake_image("beach.png", 50, 20)).await.assert_valid(&[]);
+    let third = file().await?;
+    app.delete(&path).acting_as(&manager).await.assert_redirect_to("/posts");
+    disk.assert_missing(&third).await;
+    app.assert_model_missing(&post).await;
 
     Ok(())
 }

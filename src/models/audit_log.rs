@@ -14,6 +14,7 @@ pub enum AuditArea {
     Booking,
     Company,
     Agent,
+    Blog,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -97,6 +98,11 @@ pub enum AuditAction {
     ScheduleDeleted,
     BlackoutAdded,
     BlackoutRemoved,
+    PostCreated,
+    PostUpdated,
+    PostPublished,
+    PostUnpublished,
+    PostDeleted,
     CompanyCreated,
     CompanyUpdated,
     CompanyDataExported,

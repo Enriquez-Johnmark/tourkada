@@ -3,10 +3,10 @@ use std::borrow::Cow;
 use laravel::context;
 use laravel::model::create;
 use serde::Serialize;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::models::{
-    AffiliateCode, AuditAction, AuditArea, AuditLog, BlackoutDate, Booking, Company, Departure, TourPackage, User,
+    AffiliateCode, AuditAction, AuditArea, AuditLog, BlackoutDate, Booking, Company, Departure, Post, TourPackage, User,
 };
 
 pub const IP_ADDRESS: &str = "audit_ip_address";
@@ -48,6 +48,26 @@ impl Auditable for TourPackage {
 
     fn audit_label(&self) -> Cow<'_, str> {
         self.title.as_str().into()
+    }
+}
+
+impl Auditable for Post {
+    const AREA: AuditArea = AuditArea::Blog;
+
+    fn audit_id(&self) -> u64 {
+        self.id
+    }
+
+    fn audit_label(&self) -> Cow<'_, str> {
+        self.title.as_str().into()
+    }
+
+    /// A picture's file name says nothing to a person, unlike what it shows.
+    fn audit_fields(&self) -> serde_json::Result<Value> {
+        let mut fields = serde_json::to_value(self)?;
+        fields["cover"] = json!(self.cover.as_ref().map(|cover| &cover.description));
+
+        Ok(fields)
     }
 }
 

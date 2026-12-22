@@ -16,6 +16,7 @@ pub mod online_bookings;
 pub mod package_photos;
 pub mod packages;
 pub mod points;
+pub mod posts;
 pub mod schedules;
 pub mod seats;
 pub mod staff;

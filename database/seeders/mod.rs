@@ -5,7 +5,7 @@ use laravel::time::civil::date;
 
 use crate::models::{
     AffiliateCode, Booking, BookingSource, Company, Departure, DepartureSchedule, DepartureStatus, ExtraRate, Guest,
-    ItineraryDay, Role, TourPackage, User,
+    ItineraryDay, Post, Role, TourPackage, User,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -77,6 +77,23 @@ pub async fn database() -> laravel::Result<()> {
         let today = philippine_time::today()?;
         let agent = User::query().filter(User::role.eq(Role::Agent)).first_or_fail().await?;
         create!(AffiliateCode::factory() { agent: &agent, code: "PILAR" }).await?;
+        create!(Post::factory().published() {
+            title: "What to bring when you go island hopping",
+            slug: "what-to-bring-island-hopping",
+            summary: "Six things that make a day on the water better, and two to leave at the hotel.",
+            category: "Travel tips",
+            tags: vec!["bohol".to_owned(), "packing".to_owned()],
+            body: "The boat leaves early and there are no shops on a sandbar. Pack the night before.\n\n\
+                ## In your bag\n\n\
+                - Water, at least a liter for each of you\n\
+                - A dry bag for phones and money\n\
+                - Sunscreen that is **safe for reefs**\n\
+                - Shoes that can get wet\n\n\
+                ## Leave behind\n\n\
+                Drones need a permit, and glass isn't allowed on the boat.\n\n\
+                Ready to go? [See the trips with seats left](/).",
+        })
+        .await?;
         // Nobody has booked this one yet, so the guests of another trip can move to it...
         create!(Departure::factory().status(DepartureStatus::Scheduled) {
             tour_package: &tour,
