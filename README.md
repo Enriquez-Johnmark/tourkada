@@ -47,7 +47,7 @@ You need Rust 1.99 or newer, Node.js 24 and PostgreSQL 15 or newer. The database
 
     If you ran an earlier version of this project, use `migrate:fresh` instead of `migrate`. It deletes everything in the database.
 
-4. Create the first account for the Tourkada team. It asks for a name, email and password.
+4. Create the first account for the Tourkada team. It asks for a name, email and password. That person invites the others from the Staff page.
 
     ```bash
     cargo run -- platform:admin
