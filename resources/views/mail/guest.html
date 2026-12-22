@@ -1,0 +1,21 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% macro lines(text) %}{% for line in text | lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% endmacro %}
+
+{% block content %}
+    <h1>{{ subject }}</h1>
+    {% if name %}<p>Hi {{ name }},</p>{% endif %}
+    {% for paragraph in paragraphs %}<p>{{ lines(paragraph) }}</p>{% endfor %}
+
+    {% call mail.panel() %}
+        {% for label, value in facts %}
+            <p style="margin: 0 0 8px;"><strong>{{ label }}</strong><br>{{ lines(value) }}</p>
+        {% endfor %}
+    {% endcall %}
+
+    {% for title, text in terms %}
+        <h2>{{ title }}</h2>
+        <p>{{ lines(text) }}</p>
+    {% endfor %}
+{% endblock %}

@@ -5,14 +5,16 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     account_passwords, accounts, affiliate_codes, agent, audit_logs, blackout_dates, booking_cancellations,
-    booking_confirmations, booking_guests, booking_holds, bookings, cancellation_acceptances, cancellation_dismissals,
-    check_ins, companies, company_admins, company_closures, company_logos, company_suspensions, data_exports,
-    departure_bookings, departure_calendars, departure_cancellations, departure_completions, departure_confirmations,
-    departure_publications, departure_staff, departures, discount_approvals, discount_refusals, front_door,
-    guest_cancellations, guest_lists, home, invitations, lead_guests, no_show_overrides, package_archives,
-    package_photo_positions, package_photos, package_publications, packages, passwords, pictures, recovery_codes,
-    reports, schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions,
-    staff_suspensions, staff_two_step, support_access, support_visits, two_step, two_step_challenges,
+    booking_confirmation_emails, booking_confirmations, booking_guests, booking_holds, bookings,
+    cancellation_acceptances, cancellation_dismissals, check_ins, companies, company_admins, company_closures,
+    company_logos, company_suspensions, data_exports, departure_bookings, departure_calendars, departure_cancellations,
+    departure_completions, departure_confirmation_emails, departure_confirmations, departure_emails,
+    departure_messages, departure_publications, departure_staff, departures, discount_approvals, discount_refusals,
+    front_door, guest_cancellations, guest_email_retries, guest_emails, guest_lists, home, invitations, lead_guests,
+    no_show_overrides, package_archives, package_photo_positions, package_photos, package_publications, packages,
+    passwords, pictures, recovery_codes, reports, schedules, sessions, settings, setup, staff, staff_invitations,
+    staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits, two_step,
+    two_step_challenges,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_staff, require_manager,
@@ -208,6 +210,14 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .with_head(Head::new().title("Guest list"));
             route.get("/departures/{departure}/guests/export", guest_lists::export);
             route
+                .get("/departures/{departure}/emails", departure_emails::show)
+                .with_head(Head::new().title("Email guests"));
+            route.post(
+                "/departures/{departure}/confirmation-emails",
+                departure_confirmation_emails::store,
+            );
+            route.post("/departures/{departure}/messages", departure_messages::store);
+            route
                 .get("/departures/{departure}/bookings/create", departure_bookings::create)
                 .with_head(Head::new().title("New booking"));
             route.post("/departures/{departure}/bookings", departure_bookings::store);
@@ -223,6 +233,10 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .with_head(Head::new().title("Booking"));
             route.put("/bookings/{booking}", bookings::update);
             route.post("/bookings/{booking}/confirmation", booking_confirmations::store);
+            route.post(
+                "/bookings/{booking}/confirmation-email",
+                booking_confirmation_emails::store,
+            );
             route.put("/bookings/{booking}/hold", booking_holds::update);
             route.post("/bookings/{booking}/cancellation", booking_cancellations::store);
             route
@@ -258,6 +272,11 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 "/discount-requests/{discount_request}/refusal",
                 discount_refusals::store,
             );
+
+            route
+                .get("/emails", guest_emails::index)
+                .with_head(Head::new().title("Emails"));
+            route.post("/emails/{guest_email}/retry", guest_email_retries::store);
 
             route
                 .get("/affiliate-codes", affiliate_codes::index)

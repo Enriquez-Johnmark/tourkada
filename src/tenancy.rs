@@ -145,6 +145,26 @@ pub async fn find_company(slug: &str) -> laravel::Result<Option<Company>> {
     .await
 }
 
+/// Do scheduled work for each company that is open. One company's error is reported and doesn't stop the others.
+pub async fn for_each_open_company(work: impl AsyncFn(u64) -> laravel::Result<()>) -> laravel::Result<()> {
+    let companies = within(Tenant::Platform, async || {
+        Company::query()
+            .filter(Company::status.eq(CompanyStatus::Active))
+            .order_by(Company::id.asc())
+            .get()
+            .await
+    })
+    .await?;
+
+    for company in companies {
+        if let Err(error) = work(company.id).await {
+            laravel::report(error.context(format!("scheduled work for company {}", company.id)));
+        }
+    }
+
+    Ok(())
+}
+
 pub fn domain() -> String {
     Tenancy::domain(&laravel::config())
 }

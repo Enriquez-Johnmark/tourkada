@@ -123,6 +123,9 @@ export default function Edit(props: Props) {
                         <Button variant="outline" asChild>
                             <Link href={`${path}/check-in`}>Check in</Link>
                         </Button>
+                        <Button variant="outline" asChild>
+                            <Link href={`${path}/emails`}>Email guests</Link>
+                        </Button>
                         {takes_bookings && (
                             <Button variant="outline" asChild>
                                 <Link href={`${path}/bookings/create`}>New booking</Link>

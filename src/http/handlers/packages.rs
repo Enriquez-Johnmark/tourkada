@@ -4,7 +4,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Rule, Rules, invalid};
 
-use crate::actions::{self, audit, package_photos};
+use crate::actions::{self, audit, guest_emails, package_photos};
 use crate::models::{
     AuditAction, DownpaymentType, ExtraRate, FeeStep, ItineraryDay, PackageStatus, PortalPolicy, TourPackage, User,
 };
@@ -84,6 +84,14 @@ pub struct PackageForm {
     seo_title: Option<String>,
     #[validate(max_length(320), label = "search description")]
     seo_description: Option<String>,
+    /// What to tell guests who already booked, when their trip changes.
+    #[fill(skip)]
+    #[validate(max_length(2000), label = "what changed")]
+    change_note: Option<String>,
+    /// The change is only to the wording, so nobody needs to know.
+    #[fill(skip)]
+    #[serde(default)]
+    is_wording_only: bool,
 }
 
 impl PackageForm {
@@ -154,10 +162,17 @@ pub async fn edit(package: TourPackage) -> laravel::Result<Page> {
     let missing = package.missing_for_publication();
     let company = tenancy::company().await?;
     let photos = package_photos::all(package.id).await?;
+    let affected = guest_emails::affected_by(package.id).await?.len();
 
     Ok(inertia::render(
         "packages/Edit",
-        props! { "package" => package, "photos" => photos, "missing" => missing, "company_fees" => company.cancellation_fees },
+        props! {
+            "package" => package,
+            "photos" => photos,
+            "missing" => missing,
+            "company_fees" => company.cancellation_fees,
+            "affected_bookings" => affected,
+        },
     ))
 }
 
@@ -180,7 +195,20 @@ pub async fn update(
             ));
         }
 
-        audit::updated(&actor, AuditAction::PackageUpdated, &before, &changed).await
+        audit::updated(&actor, AuditAction::PackageUpdated, &before, &changed).await?;
+
+        if !changed.changes_trip_of(&before)
+            || form.is_wording_only
+            || guest_emails::affected_by(package.id).await?.is_empty()
+        {
+            return Ok(());
+        }
+
+        let Some(note) = &form.change_note else {
+            invalid!(change_note => "Guests already booked this trip. Tell them what changed.");
+        };
+
+        guest_emails::itinerary_changed(&actor, package.id, note).await
     })
     .await?;
 

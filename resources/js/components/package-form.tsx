@@ -6,10 +6,12 @@ import { Field, FieldError } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { plural } from '@/lib/format';
 import { focusFirstError, toSlug } from '@/lib/forms';
 import type { DownpaymentType, FeeStep, TourPackage } from '@/types';
 
@@ -40,6 +42,8 @@ interface FormData {
     decision_days: string;
     seo_title: string;
     seo_description: string;
+    change_note: string;
+    is_wording_only: boolean;
 }
 
 type TextField = {
@@ -89,10 +93,33 @@ function initialData(tour?: TourPackage): FormData {
         decision_days: String(tour?.decision_days ?? 7),
         seo_title: tour?.seo_title ?? '',
         seo_description: tour?.seo_description ?? '',
+        change_note: '',
+        is_wording_only: false,
     };
 }
 
-export function PackageForm({ tour, companyFees }: { tour?: TourPackage; companyFees: FeeStep[] }) {
+/** Whether guests who already booked would notice the difference on the day. */
+function changesTheTrip(data: FormData, before: FormData): boolean {
+    const trip = ({ itinerary, inclusions, exclusions, meeting_point, check_in_info }: FormData) =>
+        JSON.stringify([
+            itinerary.map(({ title, description }) => [title.trim(), description.trim()]),
+            toLines(inclusions),
+            toLines(exclusions),
+            meeting_point.trim(),
+            check_in_info.trim(),
+        ]);
+
+    return trip(data) !== trip(before);
+}
+
+interface Props {
+    tour?: TourPackage;
+    companyFees: FeeStep[];
+    /** Bookings whose guests have to hear about a change to the trip. */
+    affectedBookings?: number;
+}
+
+export function PackageForm({ tour, companyFees, affectedBookings = 0 }: Props) {
     const form = useForm<FormData>(() => initialData(tour));
     const [slugEdited, setSlugEdited] = useState(tour !== undefined);
     const { data, setData } = form;
@@ -107,6 +134,8 @@ export function PackageForm({ tour, companyFees }: { tour?: TourPackage; company
         downpayment_percent: data.downpayment_type === 'percent' ? data.downpayment_percent : null,
         downpayment_centavos: data.downpayment_type === 'fixed' ? data.downpayment_centavos : null,
     }));
+
+    const tellsGuests = affectedBookings > 0 && changesTheTrip(data, initialData(tour));
 
     const text = (name: TextField) => ({
         id: name,
@@ -125,7 +154,11 @@ export function PackageForm({ tour, companyFees }: { tour?: TourPackage; company
                 event.preventDefault();
 
                 if (tour) {
-                    form.put(`/packages/${tour.id}`, { preserveScroll: true, onError: focusFirstError });
+                    form.put(`/packages/${tour.id}`, {
+                        preserveScroll: true,
+                        onError: focusFirstError,
+                        onSuccess: () => setData((data) => ({ ...data, change_note: '', is_wording_only: false })),
+                    });
                 } else {
                     form.post('/packages', { preserveScroll: true, onError: focusFirstError });
                 }
@@ -474,6 +507,28 @@ export function PackageForm({ tour, companyFees }: { tour?: TourPackage; company
                     <Textarea {...text('seo_description')} rows={2} maxLength={320} />
                 </Field>
             </Section>
+
+            {tellsGuests && (
+                <Section title="Tell your guests">
+                    {!data.is_wording_only && (
+                        <Field
+                            id="change_note"
+                            label="What changed about the trip"
+                            hint={`${plural(affectedBookings, 'booking')} on a coming departure will get this by email when you save.`}
+                            error={errors.change_note}
+                        >
+                            <Textarea {...text('change_note')} rows={4} maxLength={2000} required />
+                        </Field>
+                    )}
+                    <Label className="min-h-11 gap-3 font-normal">
+                        <Checkbox
+                            checked={data.is_wording_only}
+                            onCheckedChange={(checked) => setData('is_wording_only', checked === true)}
+                        />
+                        I only fixed the wording, so don&apos;t email anyone
+                    </Label>
+                </Section>
+            )}
 
             <SaveBar
                 label={tour ? 'Save changes' : 'Save as draft'}

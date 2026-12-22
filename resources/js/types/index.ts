@@ -227,6 +227,20 @@ export interface DiscountRequest {
     created_at: string;
 }
 
+/** One email about a booking. */
+export interface GuestEmail {
+    id: number;
+    kind: string;
+    subject: string;
+    message: string;
+    recipient: string;
+    status: 'queued' | 'sent' | 'failed' | 'skipped';
+    /** Null when the server sent it, such as a reminder. */
+    author: string | null;
+    created_at: string;
+    sent_at: string | null;
+}
+
 /** What an agent sees of a departure. */
 export interface Trip {
     id: number;

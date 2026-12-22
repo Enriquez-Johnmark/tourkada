@@ -6,6 +6,7 @@ pub mod companies;
 pub mod data_exports;
 pub mod departures;
 pub mod discounts;
+pub mod guest_emails;
 pub mod package_photos;
 pub mod packages;
 pub mod points;

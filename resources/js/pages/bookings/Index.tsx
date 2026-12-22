@@ -1,10 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { type BookingRow, BookingTable } from '@/components/booking-table';
 import { FilterTabs } from '@/components/filter-tabs';
+import { Notice } from '@/components/notice';
 import { Pagination } from '@/components/pagination';
 import { SearchForm } from '@/components/search-form';
 import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
+import { plural } from '@/lib/format';
 import type { Paginated, SeatState } from '@/types';
 
 type Show = 'all' | 'requests' | SeatState;
@@ -33,9 +35,10 @@ interface Props {
     search: string;
     /** Bookings with a request that nobody answered yet. */
     waiting: number;
+    failed_emails: number;
 }
 
-export default function Index({ bookings, show, search, waiting }: Props) {
+export default function Index({ bookings, show, search, waiting, failed_emails }: Props) {
     const tabs = states.map((state) =>
         state.value === 'requests' && waiting > 0 ? { ...state, label: `Requests (${waiting})` } : state,
     );
@@ -57,11 +60,24 @@ export default function Index({ bookings, show, search, waiting }: Props) {
         <PortalLayout
             title="Bookings"
             actions={
-                <Button asChild>
-                    <Link href="/bookings/create">New booking</Link>
-                </Button>
+                <>
+                    <Button variant="outline" asChild>
+                        <Link href="/emails">Emails</Link>
+                    </Button>
+                    <Button asChild>
+                        <Link href="/bookings/create">New booking</Link>
+                    </Button>
+                </>
             }
         >
+            {failed_emails > 0 && (
+                <Notice>
+                    {plural(failed_emails, "email wasn't", "emails weren't")} delivered.{' '}
+                    <Link href="/emails?show=failed" className="underline underline-offset-4">
+                        See who missed one
+                    </Link>
+                </Notice>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <FilterTabs label="Bookings to show" current={show} options={tabs} href={address} />
                 <SearchForm

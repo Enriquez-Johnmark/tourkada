@@ -19,10 +19,11 @@ interface Props {
     description: string;
     href: string;
     method?: 'post' | 'delete';
+    data?: Record<string, boolean | number | string>;
     variant?: ComponentProps<typeof Button>['variant'];
 }
 
-export function ConfirmButton({ label, title, description, href, method = 'post', variant = 'outline' }: Props) {
+export function ConfirmButton({ label, title, description, href, method = 'post', data, variant = 'outline' }: Props) {
     const [processing, setProcessing] = useState(false);
 
     return (
@@ -44,6 +45,7 @@ export function ConfirmButton({ label, title, description, href, method = 'post'
                         onClick={() =>
                             router.visit(href, {
                                 method,
+                                data,
                                 preserveScroll: true,
                                 onStart: () => setProcessing(true),
                                 onFinish: () => setProcessing(false),

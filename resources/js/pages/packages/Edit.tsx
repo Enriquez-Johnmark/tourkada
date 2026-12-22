@@ -12,9 +12,11 @@ interface Props {
     missing: string[];
     company_fees: FeeStep[];
     photos: PackagePhoto[];
+    /** Bookings with a seat on a coming departure. */
+    affected_bookings: number;
 }
 
-export default function Edit({ package: tour, missing, company_fees, photos }: Props) {
+export default function Edit({ package: tour, missing, company_fees, photos, affected_bookings }: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const path = `/packages/${tour.id}`;
 
@@ -68,7 +70,7 @@ export default function Edit({ package: tour, missing, company_fees, photos }: P
                 </p>
             )}
             <PackagePhotos packageId={tour.id} photos={photos} />
-            <PackageForm key={tour.id} tour={tour} companyFees={company_fees} />
+            <PackageForm key={tour.id} tour={tour} companyFees={company_fees} affectedBookings={affected_bookings} />
         </PortalLayout>
     );
 }

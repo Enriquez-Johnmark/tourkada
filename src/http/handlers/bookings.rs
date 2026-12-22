@@ -12,9 +12,11 @@ use serde_json::{Value, json};
 use crate::actions::bookings::{Details, Seats, guest_label};
 use crate::actions::seats::Taken;
 use crate::actions::{self, seats};
+use crate::http::handlers::guest_emails;
 use crate::models::{
     AffiliateCode, AuditArea, AuditLog, Booking, BookingSource, CancellationRequest, CancellationRequestStatus,
-    Departure, DepartureStatus, DiscountRequest, DiscountRequestStatus, Guest, PortalPolicy, SeatState, User,
+    Departure, DepartureStatus, DiscountRequest, DiscountRequestStatus, Guest, GuestEmail, GuestEmailStatus,
+    PortalPolicy, SeatState, User,
 };
 use crate::philippine_time;
 use crate::rules::PhoneNumber;
@@ -126,6 +128,7 @@ pub async fn index(Query(filters): Query<BookingFilters>) -> laravel::Result<Pag
             "show" => filters.show,
             "search" => search,
             "waiting" => Booking::query().filter(needs_answer()).count().await?,
+            "failed_emails" => GuestEmail::query().filter(GuestEmail::status.eq(GuestEmailStatus::Failed)).count().await?,
         },
     ))
 }
@@ -233,6 +236,8 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
             "can_hold" => cutoff > now,
             "cutoff" => cutoff,
             "history" => history,
+            "emails" => guest_emails::of_booking(booking.id).await?,
+            "recipient" => actions::guest_emails::recipient(&booking).map(str::to_owned),
             "today" => today,
             "booked_on" => philippine_time::day_of(booking.created_at)?,
             "fees" => fees,

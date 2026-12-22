@@ -10,6 +10,7 @@ import { EmergencyContact } from '@/components/emergency-contact';
 import { Field, FieldError } from '@/components/field';
 import { Section } from '@/components/form-section';
 import { Notice } from '@/components/notice';
+import { GuestEmails } from '@/components/guest-emails';
 import { ReasonButton } from '@/components/reason-button';
 import { SeatDialog } from '@/components/seat-dialog';
 import { SeatsLeft } from '@/components/seats-left';
@@ -25,6 +26,7 @@ import type {
     Departure,
     CancellationRequest,
     DiscountRequest,
+    GuestEmail,
     SeatState,
     SharedProps,
     Taken,
@@ -54,6 +56,9 @@ interface Props extends CancellationFees {
     code: { id: number; code: string; agent: string } | null;
     requests: DiscountRequest[];
     cancellation_requests: CancellationRequest[];
+    emails: GuestEmail[];
+    /** Who emails about this booking go to, if anyone. */
+    recipient: string | null;
 }
 
 export default function Show({
@@ -70,6 +75,8 @@ export default function Show({
     code,
     requests,
     cancellation_requests,
+    emails,
+    recipient,
     fees,
     today,
     booked_on,
@@ -227,6 +234,33 @@ export default function Show({
             <BookingDetails booking={booking} />
             <SoldWith booking={booking} />
             <section className="grid gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-semibold">Emails</h2>
+                    {state === 'confirmed' && is_open && recipient && (
+                        <SendConfirmation
+                            path={`/bookings/${booking.id}/confirmation-email`}
+                            recipient={recipient}
+                            sentAt={
+                                emails.find(
+                                    ({ kind, status }) =>
+                                        kind === 'confirmation' && (status === 'sent' || status === 'queued'),
+                                )?.created_at
+                            }
+                        />
+                    )}
+                </div>
+                {!recipient && state !== 'cancelled' && (
+                    <Notice>
+                        Nobody can be emailed about this booking. Add an email address to the lead guest, or call them.
+                    </Notice>
+                )}
+                {emails.length > 0 ? (
+                    <GuestEmails emails={emails} />
+                ) : (
+                    recipient && <p className="text-sm text-muted-foreground">Nothing was sent yet.</p>
+                )}
+            </section>
+            <section className="grid gap-3">
                 <h2 className="font-semibold">History</h2>
                 {history.length > 0 && (
                     <ol className="divide-y rounded-lg border bg-card">
@@ -251,6 +285,22 @@ export default function Show({
                 </p>
             </section>
         </PortalLayout>
+    );
+}
+
+function SendConfirmation({ path, recipient, sentAt }: { path: string; recipient: string; sentAt?: string }) {
+    return (
+        <ConfirmButton
+            label={sentAt ? 'Send confirmation again' : 'Send confirmation'}
+            title={sentAt ? 'Send the confirmation again?' : 'Send the confirmation?'}
+            description={
+                sentAt
+                    ? `It was sent ${formatDateTime(sentAt)}. Another one goes to ${recipient}.`
+                    : `It goes to ${recipient}, with the trip's details, the total and your terms.`
+            }
+            href={path}
+            data={{ again: sentAt !== undefined }}
+        />
     );
 }
 

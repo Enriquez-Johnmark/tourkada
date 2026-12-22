@@ -4,6 +4,7 @@ pub mod config;
 mod console;
 pub mod csv;
 pub mod http;
+pub mod jobs;
 pub mod listeners;
 pub mod mail;
 pub mod models;

@@ -93,6 +93,7 @@ export const actionNames: Record<string, string> = {
     guest_no_show: 'marked a guest as a no-show on',
     guest_mark_removed: 'removed a check-in mark from',
     no_show_overridden: 'overrode a no-show on',
+    guest_emailed: 'emailed the guest of',
     guest_list_exported: 'exported the guest list of',
 };
 
