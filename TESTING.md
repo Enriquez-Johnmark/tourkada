@@ -46,6 +46,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/date_changes.rs` | Moving or cancelling a departure: held seats, answers by link or phone, refunds without a fee, and silence |
 | `tests/departure_alerts.rs` | One email to the Managers when a trip is below its minimum on its decision date |
 | `tests/departures.rs` | Dates in Philippine time, seats, and the only status changes that are possible |
+| `tests/browser_rules.rs` | What browsers may run and keep, compression, and the main photo of a trip |
 | `tests/guest_details.rs` | Encryption of private details, and finding, downloading and deleting what is kept about a guest |
 | `tests/data_exports.rs` | The download of everything a company owns, and its link |
 | `tests/departure_calendar.rs` | The calendar and the list show the same departures and numbers |
@@ -71,6 +72,7 @@ A test is worth having only if it fails when the behavior breaks.
 - `pages.spec.ts` opens every page each person can reach, and looks for accessibility problems and anything wider than the screen.
 - `tasks.spec.ts` does the main tasks with the keyboard only.
 - `every-page.spec.ts` fails when a file in `resources/js/pages/` was never opened. Add a new page to one of the two files above.
+- `speed.spec.ts` fails when a first visit to the booking site downloads too much, or asks another company for something.
 - `support.ts` holds the helpers. Emails are read from the app's log.
 
 ## Before each push

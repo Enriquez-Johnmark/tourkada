@@ -12,7 +12,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/routes/web.rs`: routes, grouped by who may open them.
 - `src/http/handlers/`: request handlers, one file per resource.
 - `src/http/handlers/public/`: the booking site, for customers without an account. It starts at `/`, and the staff pages at `/portal`.
-- `src/http/middleware/`: `site.rs` enters the company, `staff_access.rs` checks roles, `handle_inertia_requests.rs` shares props with every page.
+- `src/http/middleware/`: `browser.rs` says what browsers may run and keep, `site.rs` enters the company, `staff_access.rs` checks roles, `handle_inertia_requests.rs` shares props with every page.
 - `src/actions/`: rules that span several steps, such as staff changes, package states, departure states, bookings and seats, company changes and the audit log.
 - `src/models/`: models, with their factories and policies in the same file.
 - `src/listeners/`: records sign-in events in the audit log.
@@ -58,6 +58,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Email a guest only through `actions::guest_emails::queue`, which keeps a copy with the booking and tries again when it fails. Say in `still_true` when a new kind is out of date. Only a one-time code and the notice about a changed address go out without a copy.
 - A private note never reaches a customer. The customer's pages read only the kinds of message they may see, and only an answer is ever emailed.
 - A new public page needs a title, a description and a place in `public/search_engines.rs`. Any other page stays inside a route group with `Robots::None`.
+- Pages load nothing from another address, and an inline script never runs (`src/http/middleware/browser.rs`).
 - Draw text that someone wrote in Markdown only with `components/post-text.tsx`.
 - Customers without an account change a booking only behind `require_verified_booking`, and handlers there take the booking from `my_bookings::verified`, never from the address. Pass no actor, and the audit log says "The customer".
 - Keep guests' birthdays, addresses, emails and phone numbers out of logs, errors and the audit log. The audit log only names the details that changed.
