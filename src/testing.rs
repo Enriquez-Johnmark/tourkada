@@ -5,7 +5,9 @@ use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
 use crate::actions::two_step;
-use crate::models::{BlackoutDate, Booking, Company, Departure, DepartureSchedule, Guest, TourPackage, User};
+use crate::models::{
+    BlackoutDate, Booking, Company, Departure, DepartureSchedule, DepartureStatus, Guest, TourPackage, User,
+};
 use crate::tenancy::{self, Tenant};
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
@@ -46,6 +48,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         .await?;
         let package = create!(TourPackage::factory() { title: "Isla Verde Dive", slug: "same-address" }).await?;
         let departure = Departure::factory()
+            .status(DepartureStatus::Scheduled)
             .for_(Departure::tour_package, &package)
             .create()
             .await?;

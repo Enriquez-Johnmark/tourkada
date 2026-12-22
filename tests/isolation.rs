@@ -87,6 +87,8 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/departures/{departure}/completion", Manager),
     ("POST", "/departures/{departure}/cancellation", Manager),
     ("PUT", "/departures/{departure}/staff", Manager),
+    ("GET", "/reports", Manager),
+    ("GET", "/reports/export", Manager),
     ("GET", "/departures/{departure}/guests", Manager),
     ("GET", "/departures/{departure}/guests/export", Manager),
     ("GET", "/departures/{departure}/bookings/create", Manager),
@@ -403,14 +405,17 @@ async fn no_page_shows_another_companys_records(app: Application) -> laravel::Re
     red_carabao().await?;
     let ana = User::factory().admin().create().await?;
     let other = neighbour_with_history().await?;
+    let day = other.departure.departs_on;
 
     for (method, uri, access) in private_routes() {
         if access == Platform || method != "GET" || uri.contains('{') {
             continue;
         }
 
-        // Search too: a badly joined filter can bring back what the plain list hides...
-        for query in ["", "?search=Verde"] {
+        // Search too: a badly joined filter can bring back what the plain list hides. Reports need the day of the
+        // other company's departure, and pages without a period ignore it...
+        for search in ["", "&search=Verde"] {
+            let query = format!("?from={day}&to={day}{search}");
             let page = send(&app, method, &format!("{uri}{query}"), Some(&ana)).await;
             assert!(
                 !page.text().contains("Isla Verde"),

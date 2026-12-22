@@ -39,6 +39,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/departures.rs` | Dates in Philippine time, seats, and the only status changes that are possible |
 | `tests/departure_calendar.rs` | The calendar and the list show the same departures and numbers |
 | `tests/departure_staff.rs` | Who runs a departure, and warnings about two trips at once |
+| `tests/reports.rs` | Totals, the chosen period and the download |
 | `tests/schedules.rs` | Departures created by a schedule, never twice, and blackout dates |
 | `tests/bookings.rs` | Taking, holding, confirming and cancelling bookings, their history and search |
 | `tests/guest_lists.rs` | Who is on a guest list, and that every export is recorded |
