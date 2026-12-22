@@ -67,7 +67,7 @@ pub async fn start_visit(actor: &User, id: u64, reason: &str) -> laravel::Result
         let Some(until) = open_until(&company) else {
             invalid!(reason => "The company doesn't allow a visit now. Ask an Admin there to open Support access in Settings.");
         };
-        let email = format!("support-{}@tourkada.invalid", actor.id);
+        let email = visitor_email(actor.id);
 
         let visitor = tenancy::within(Tenant::Company(company.id), async || {
             let visitor = match User::first_where(User::email.eq(&email)).await? {
@@ -99,6 +99,29 @@ pub async fn start_visit(actor: &User, id: u64, reason: &str) -> laravel::Result
         Ok((company, visitor))
     })
     .await
+}
+
+/// End the visits of someone on the Tourkada team at every company, because they lost their access or their device.
+pub async fn end_visits(person: u64) -> laravel::Result<()> {
+    for company in Company::query().order_by(Company::id.asc()).get().await? {
+        tenancy::within(Tenant::Company(company.id), async || {
+            update!(User::query().filter(
+                User::role.eq(Role::Support) & User::email.eq(visitor_email(person)) & User::support_until.gt(laravel::now())
+            ) {
+                support_until: laravel::now(),
+            })
+            .await?;
+
+            Ok(())
+        })
+        .await?;
+    }
+
+    Ok(())
+}
+
+fn visitor_email(person: u64) -> String {
+    format!("support-{person}@tourkada.invalid")
 }
 
 /// Use up the link that starts a visit, so it works only once.

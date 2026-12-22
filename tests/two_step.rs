@@ -4,6 +4,8 @@ use app::actions::two_step::{code_at, qr_code, setup_key, step_at};
 use app::models::{AuditAction, AuditLog, User};
 use app::tenancy::{self, Tenant};
 use app::testing::{isla_verde, red_carabao, sign_in};
+use laravel::auth::RememberToken;
+use laravel::model::update;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
@@ -385,6 +387,11 @@ async fn the_server_can_reset_it_for_the_tourkada_team(app: Application) -> lara
         User::factory().platform_admin().create().await
     })
     .await?;
+    let mut remembered = owner.clone();
+    update!(remembered {
+        remember_token: RememberToken::from("remembered")
+    })
+    .await?;
     let question = "What is their email address?";
 
     app.command("platform:reset-two-step")
@@ -396,7 +403,10 @@ async fn the_server_can_reset_it_for_the_tourkada_team(app: Application) -> lara
         .await
         .assert_successful();
 
-    assert!(!User::find_or_fail(owner.id).await?.has_two_step());
+    let owner = User::find_or_fail(owner.id).await?;
+    assert!(!owner.has_two_step());
+    // A "keep me signed in" cookie would skip the password...
+    assert!(owner.remember_token.is_none());
 
     Ok(())
 }

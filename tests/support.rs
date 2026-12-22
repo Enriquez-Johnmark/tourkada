@@ -221,3 +221,42 @@ async fn staff_pages_leave_visitors_out(app: Application) -> laravel::Result<()>
 
     Ok(())
 }
+
+#[laravel::test]
+async fn someone_who_leaves_the_team_loses_their_visits(app: Application) -> laravel::Result<()> {
+    let help = help(&app).await?;
+    let boss = tenancy::within(Tenant::Platform, async || {
+        User::factory().platform_admin().create().await
+    })
+    .await?;
+    help.allow(&app).await;
+    let page = async |visiting: &TestResponse| app.get(format!("{HOME}/packages")).with_cookies_from(visiting).await;
+    let member = format!("{PLATFORM}/staff/{}", help.olive.id);
+
+    let visiting = help.visit(&app).await;
+    page(&visiting).await.assert_ok();
+    app.delete(format!("{member}/sessions"))
+        .acting_as(&boss)
+        .await
+        .assert_redirect();
+    page(&visiting).await.assert_redirect();
+
+    let visiting = help.visit(&app).await;
+    page(&visiting).await.assert_ok();
+    app.post(format!("{member}/suspension"))
+        .acting_as(&boss)
+        .await
+        .assert_redirect();
+    page(&visiting).await.assert_redirect();
+
+    app.delete(format!("{member}/suspension"))
+        .acting_as(&boss)
+        .await
+        .assert_redirect();
+    let visiting = help.visit(&app).await;
+    page(&visiting).await.assert_ok();
+    app.delete(&member).acting_as(&boss).await.assert_redirect();
+    page(&visiting).await.assert_redirect();
+
+    Ok(())
+}

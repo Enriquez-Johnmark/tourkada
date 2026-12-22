@@ -7,7 +7,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
-use crate::actions::{audit, two_step};
+use crate::actions::{audit, support, two_step};
 use crate::mail::StaffInvitation;
 use crate::models::{AffiliateCode, AuditAction, Booking, Role, User};
 
@@ -208,6 +208,10 @@ pub async fn delete(actor: &User, id: u64) -> laravel::Result<()> {
             ));
         }
 
+        if user.is_platform_admin() {
+            support::end_visits(user.id).await?;
+        }
+
         audit::deleted(actor, AuditAction::StaffDeleted, &user).await?;
         user.delete().await?;
 
@@ -260,12 +264,17 @@ fn someone_else(actor: &User) -> &'static str {
     }
 }
 
-async fn end_sessions(user: &mut User) -> laravel::Result<()> {
+/// End every session of this person, and every visit of theirs when they are on the Tourkada team.
+pub async fn end_sessions(user: &mut User) -> laravel::Result<()> {
     update!(user {
         access_version += 1,
         remember_token: None::<RememberToken>,
     })
     .await?;
+
+    if user.is_platform_admin() {
+        support::end_visits(user.id).await?;
+    }
 
     Ok(())
 }

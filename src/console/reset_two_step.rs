@@ -1,8 +1,7 @@
 use laravel::console::{Console, command};
-use laravel::model::update;
 use serde_json::json;
 
-use crate::actions::{audit, two_step};
+use crate::actions::{audit, staff, two_step};
 use crate::models::{AuditAction, User};
 use crate::tenancy::{self, Tenant};
 
@@ -21,7 +20,7 @@ async fn reset_two_step(console: &mut Console) -> laravel::Result<u8> {
             return Ok(false);
         };
         two_step::clear(&mut user).await?;
-        update!(user { access_version += 1 }).await?;
+        staff::end_sessions(&mut user).await?;
         audit::changed(None, AuditAction::StaffTwoStepReset, &user, None, json!({})).await?;
 
         Ok(true)
