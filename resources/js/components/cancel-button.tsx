@@ -14,7 +14,20 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 
-export function CancelDeparture({ id, name }: { id: number; name: string }) {
+interface Props {
+    label: string;
+    title: string;
+    description: string;
+    hint: string;
+    /** The button that closes the dialog without doing anything. */
+    keep: string;
+    href: string;
+    /** Says which record the button is for, when a page has several. */
+    name?: string;
+}
+
+/** Cancel something, with a reason that is kept. */
+export function CancelButton({ label, title, description, hint, keep, href, name }: Props) {
     const [open, setOpen] = useState(false);
     const form = useForm({ reason: '' });
     const errors = form.errors as Record<string, string | undefined>;
@@ -22,8 +35,8 @@ export function CancelDeparture({ id, name }: { id: number; name: string }) {
     return (
         <AlertDialog open={open} onOpenChange={setOpen}>
             <AlertDialogTrigger asChild>
-                <Button type="button" variant="outline">
-                    Cancel departure
+                <Button type="button" variant="outline" aria-label={name && `${label}: ${name}`}>
+                    {label}
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -31,24 +44,17 @@ export function CancelDeparture({ id, name }: { id: number; name: string }) {
                     className="grid gap-4"
                     onSubmit={(event) => {
                         event.preventDefault();
-                        form.post(`/departures/${id}/cancellation`, {
+                        form.post(href, {
                             preserveScroll: true,
                             onSuccess: () => setOpen(false),
                         });
                     }}
                 >
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Cancel {name}?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            This can't be undone. The departure stays in your records under Cancelled.
-                        </AlertDialogDescription>
+                        <AlertDialogTitle>{title}</AlertDialogTitle>
+                        <AlertDialogDescription>{description}</AlertDialogDescription>
                     </AlertDialogHeader>
-                    <Field
-                        id="reason"
-                        label="Reason"
-                        hint="Such as weather, safety or too few guests."
-                        error={errors.reason}
-                    >
+                    <Field id="reason" label="Reason" hint={hint} error={errors.reason}>
                         <Textarea
                             id="reason"
                             rows={3}
@@ -61,9 +67,9 @@ export function CancelDeparture({ id, name }: { id: number; name: string }) {
                     </Field>
                     <FieldError message={errors.status} />
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Keep departure</AlertDialogCancel>
+                        <AlertDialogCancel>{keep}</AlertDialogCancel>
                         <Button type="submit" variant="destructive" disabled={form.processing}>
-                            Cancel departure
+                            {label}
                         </Button>
                     </AlertDialogFooter>
                 </form>

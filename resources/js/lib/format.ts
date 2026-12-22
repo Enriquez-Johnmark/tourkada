@@ -1,4 +1,4 @@
-import type { Role } from '@/types';
+import type { BookingSource, Role } from '@/types';
 
 const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 
@@ -14,6 +14,24 @@ export const roleNames: Record<Role, string> = {
     manager: 'Manager',
     field_staff: 'Field staff',
 };
+
+export const sourceNames: Record<BookingSource, string> = {
+    walk_in: 'Walk-in',
+    phone: 'Phone call',
+    social_media: 'Social media',
+    email: 'Email',
+    website: 'Booking site',
+    agent: 'Agent',
+};
+
+/** The standard price has no name of its own. */
+export function rateName(name: string | null): string {
+    return name ?? 'Standard';
+}
+
+export function plural(count: number, one: string, many = `${one}s`): string {
+    return `${count} ${count === 1 ? one : many}`;
+}
 
 export function formatPesos(centavos: number): string {
     return pesos.format(centavos / 100);
@@ -83,4 +101,17 @@ export function parsePesos(text: string): number | null {
     const match = /^(\d+)(?:\.(\d{0,2}))?$/.exec(text.replace(/[,\s₱]/g, ''));
 
     return match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : null;
+}
+
+const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+
+/** Show a country code such as "PH" as its name. */
+export function countryName(code: string): string {
+    return countryNames.of(code) ?? code;
+}
+
+const birthday = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'UTC' });
+
+export function formatBirthday(day: string): string {
+    return birthday.format(new Date(`${day}T00:00:00Z`));
 }

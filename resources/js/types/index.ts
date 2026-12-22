@@ -113,6 +113,53 @@ export interface BlackoutDate {
     reason: string;
 }
 
+export type BookingSource = 'walk_in' | 'phone' | 'social_media' | 'email' | 'website' | 'agent';
+export type SeatState = 'confirmed' | 'held' | 'expired' | 'cancelled';
+
+export interface Rate {
+    name: string | null;
+    price_centavos: number;
+}
+
+export interface Booking {
+    id: number;
+    departure_id: number;
+    reference: string;
+    source: BookingSource;
+    emergency_contact_name: string | null;
+    emergency_contact_number: string | null;
+    rates: Rate[];
+    booking_terms: string | null;
+    cancellation_policy: string | null;
+    over_capacity_reason: string | null;
+    created_at: string;
+}
+
+export interface Guest {
+    id: number;
+    is_lead: boolean;
+    first_name: string | null;
+    last_name: string | null;
+    birthday: string | null;
+    address: string | null;
+    nationality: string | null;
+    email: string | null;
+    contact_number: string | null;
+    whatsapp_number: string | null;
+    rate_name: string | null;
+    price_centavos: number;
+    held_until: string | null;
+    confirmed_at: string | null;
+    cancelled_at: string | null;
+    cancellation_reason: string | null;
+}
+
+/** Seats of a departure that are taken now. */
+export interface Taken {
+    confirmed: number;
+    held: number;
+}
+
 export interface Paginated<T> {
     data: T[];
     total: number;
