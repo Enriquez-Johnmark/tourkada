@@ -3,7 +3,7 @@
 
 Reads the summary that `cargo llvm-cov --json --summary-only` writes. Each floor is the
 coverage measured when it was set, rounded down. Floors only go up. The files that keep
-companies apart have their own, so a gap there can't hide inside a good total.
+companies apart or sell seats have their own, so a gap there can't hide inside a good total.
 """
 
 import json
@@ -16,6 +16,8 @@ FILES = {
     "src/http/middleware/staff_access.rs": 97.0,
     "src/actions/audit.rs": 98.0,
     "src/actions/staff.rs": 98.0,
+    "src/actions/seats.rs": 98.0,
+    "src/actions/bookings.rs": 96.0,
 }
 
 data = json.load(open(sys.argv[1], encoding="utf-8"))["data"][0]
