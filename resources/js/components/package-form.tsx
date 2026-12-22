@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
+import { FeeList, FeeTable, feeError } from '@/components/fee-table';
 import { Field, FieldError } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
@@ -10,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { focusFirstError, toSlug } from '@/lib/forms';
-import type { DownpaymentType, TourPackage } from '@/types';
+import type { DownpaymentType, FeeStep, TourPackage } from '@/types';
 
 type ListItem<T> = T & { key: string };
 
@@ -32,6 +33,7 @@ interface FormData {
     downpayment_percent: string;
     downpayment_centavos: number | null;
     non_refundable_centavos: number | null;
+    cancellation_fees: FeeStep[] | null;
     min_pax: string;
     max_pax: string;
     booking_cutoff_hours: string;
@@ -80,6 +82,7 @@ function initialData(tour?: TourPackage): FormData {
         downpayment_percent: String(tour?.downpayment_percent ?? 30),
         downpayment_centavos: tour?.downpayment_centavos ?? null,
         non_refundable_centavos: tour?.non_refundable_centavos ?? 0,
+        cancellation_fees: tour?.cancellation_fees ?? null,
         min_pax: String(tour?.min_pax ?? 1),
         max_pax: String(tour?.max_pax ?? ''),
         booking_cutoff_hours: String(tour?.booking_cutoff_hours ?? 24),
@@ -89,7 +92,7 @@ function initialData(tour?: TourPackage): FormData {
     };
 }
 
-export function PackageForm({ tour }: { tour?: TourPackage }) {
+export function PackageForm({ tour, companyFees }: { tour?: TourPackage; companyFees: FeeStep[] }) {
     const form = useForm<FormData>(() => initialData(tour));
     const [slugEdited, setSlugEdited] = useState(tour !== undefined);
     const { data, setData } = form;
@@ -396,6 +399,29 @@ export function PackageForm({ tour }: { tour?: TourPackage }) {
                         }
                     />
                 </div>
+                <Field id="fee_source" label="Cancellation fees">
+                    <Select
+                        value={data.cancellation_fees ? 'own' : 'company'}
+                        onValueChange={(source) => setData('cancellation_fees', source === 'own' ? companyFees : null)}
+                    >
+                        <SelectTrigger id="fee_source" className="w-full sm:max-w-80">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="company">The company's, from Settings</SelectItem>
+                            <SelectItem value="own">This package has its own</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </Field>
+                {data.cancellation_fees ? (
+                    <FeeTable
+                        steps={data.cancellation_fees}
+                        onChange={(steps) => setData('cancellation_fees', steps)}
+                        error={feeError(errors)}
+                    />
+                ) : (
+                    <FeeList steps={companyFees} />
+                )}
             </Section>
 
             <Section title="Guests and booking dates">

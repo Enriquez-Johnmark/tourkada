@@ -2,8 +2,9 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { type BookingGuest, BookingGuests } from '@/components/booking-guests';
 import { BookingStatusBadge } from '@/components/booking-status';
-import { ReasonButton } from '@/components/reason-button';
+import { CancelButton, type CancellationFees } from '@/components/cancel-button';
 import { actionNames, Changes, type Fields } from '@/components/changes';
+import { FeeList } from '@/components/fee-table';
 import { Field, FieldError } from '@/components/field';
 import { Pair, Section } from '@/components/form-section';
 import { SeatDialog } from '@/components/seat-dialog';
@@ -25,7 +26,7 @@ interface Entry {
     created_at: string;
 }
 
-interface Props {
+interface Props extends CancellationFees {
     booking: Booking;
     departure: Departure;
     guests: BookingGuest[];
@@ -37,7 +38,20 @@ interface Props {
     history: Entry[];
 }
 
-export default function Show({ booking, departure, guests, state, seats, is_open, can_hold, cutoff, history }: Props) {
+export default function Show({
+    booking,
+    departure,
+    guests,
+    state,
+    seats,
+    is_open,
+    can_hold,
+    cutoff,
+    history,
+    fees,
+    today,
+    booked_on,
+}: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const staying = guests.filter((guest) => guest.state !== 'cancelled');
     const expired = staying.filter((guest) => guest.state === 'expired').length;
@@ -63,12 +77,15 @@ export default function Show({ booking, departure, guests, state, seats, is_open
                         </>
                     )}
                     {!isFinal && state !== 'cancelled' && (
-                        <ReasonButton
+                        <CancelButton
                             label="Cancel booking"
                             title={`Cancel booking ${booking.reference}?`}
                             description={`${plural(staying.length, 'seat is', 'seats are')} free at once. This can't be undone.`}
-                            hint="What the guest told you."
                             keep="Keep booking"
+                            guestIds={staying.map((guest) => guest.id)}
+                            fees={fees}
+                            today={today}
+                            booked_on={booked_on}
                             href={`/bookings/${booking.id}/cancellation`}
                         />
                     )}
@@ -117,15 +134,27 @@ export default function Show({ booking, departure, guests, state, seats, is_open
                         </Button>
                     )}
                 </div>
-                <BookingGuests bookingId={booking.id} guests={guests} isFinal={isFinal} />
+                <BookingGuests
+                    bookingId={booking.id}
+                    guests={guests}
+                    isFinal={isFinal}
+                    cancellation={{ fees, today, booked_on }}
+                />
             </section>
             <BookingDetails booking={booking} />
-            {(booking.booking_terms || booking.cancellation_policy) && (
-                <Section title="Sold with">
-                    <Terms title="Booking terms" text={booking.booking_terms} />
-                    <Terms title="Cancellation policy" text={booking.cancellation_policy} />
-                </Section>
-            )}
+            <Section title="Sold with">
+                <div className="grid gap-2">
+                    <h3 className="text-sm font-medium">Cancellation fees</h3>
+                    <FeeList steps={booking.cancellation_fees} />
+                    {booking.non_refundable_centavos > 0 && (
+                        <p className="text-sm text-muted-foreground">
+                            At least {formatPesos(booking.non_refundable_centavos)} for each guest.
+                        </p>
+                    )}
+                </div>
+                <Terms title="Booking terms" text={booking.booking_terms} />
+                <Terms title="Cancellation policy" text={booking.cancellation_policy} />
+            </Section>
             <section className="grid gap-3">
                 <h2 className="font-semibold">History</h2>
                 {history.length > 0 && (

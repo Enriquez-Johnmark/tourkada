@@ -21,6 +21,12 @@ export interface SharedProps {
 
 export type CompanyStatus = 'active' | 'suspended' | 'closed';
 
+/** Cancelling this many days before the trip, or more, costs this share of the price. */
+export interface FeeStep {
+    days_before: number;
+    percent: number;
+}
+
 export interface Company {
     id: number;
     name: string;
@@ -34,6 +40,7 @@ export interface Company {
     email_sender_name: string | null;
     booking_terms: string | null;
     cancellation_policy: string | null;
+    cancellation_fees: FeeStep[];
     created_at: string;
 }
 
@@ -70,6 +77,7 @@ export interface TourPackage {
     downpayment_percent: number | null;
     downpayment_centavos: number | null;
     non_refundable_centavos: number;
+    cancellation_fees: FeeStep[] | null;
     min_pax: number;
     max_pax: number;
     booking_cutoff_hours: number;
@@ -133,6 +141,8 @@ export interface Booking {
     rates: Rate[];
     booking_terms: string | null;
     cancellation_policy: string | null;
+    cancellation_fees: FeeStep[];
+    non_refundable_centavos: number;
     over_capacity_reason: string | null;
     created_at: string;
 }
@@ -154,6 +164,7 @@ export interface Guest {
     confirmed_at: string | null;
     cancelled_at: string | null;
     cancellation_reason: string | null;
+    cancellation_fee_centavos: number | null;
     arrived_at: string | null;
     no_show_at: string | null;
     no_show_override_reason: string | null;

@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { FeeTable, feeError } from '@/components/fee-table';
 import { Field } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { Input } from '@/components/ui/input';
@@ -20,9 +21,10 @@ export default function Edit({ company, url }: { company: Company; url: string }
         email_sender_name: company.email_sender_name ?? '',
         booking_terms: company.booking_terms ?? '',
         cancellation_policy: company.cancellation_policy ?? '',
+        cancellation_fees: company.cancellation_fees,
     });
 
-    const bind = (name: keyof typeof data) => ({
+    const bind = (name: Exclude<keyof typeof data, 'cancellation_fees'>) => ({
         id: name,
         value: data[name],
         'aria-invalid': errors[name] ? true : undefined,
@@ -117,6 +119,14 @@ export default function Edit({ company, url }: { company: Company; url: string }
                     >
                         <Textarea {...bind('cancellation_policy')} rows={6} maxLength={20000} />
                     </Field>
+                    <FeeTable
+                        steps={data.cancellation_fees}
+                        onChange={(steps) => setData('cancellation_fees', steps)}
+                        error={feeError(errors)}
+                    />
+                    <p className="text-sm text-muted-foreground">
+                        Bookings you already took keep the fees they were sold with.
+                    </p>
                 </Section>
                 <SaveBar
                     label="Save settings"

@@ -4,14 +4,15 @@ import { FieldError } from '@/components/field';
 import { PackageForm } from '@/components/package-form';
 import { PackageStatusBadge } from '@/components/package-status';
 import { PortalLayout } from '@/layouts/portal-layout';
-import type { SharedProps, TourPackage } from '@/types';
+import type { FeeStep, SharedProps, TourPackage } from '@/types';
 
 interface Props {
     package: TourPackage;
     missing: string[];
+    company_fees: FeeStep[];
 }
 
-export default function Edit({ package: tour, missing }: Props) {
+export default function Edit({ package: tour, missing, company_fees }: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const path = `/packages/${tour.id}`;
 
@@ -64,7 +65,7 @@ export default function Edit({ package: tour, missing }: Props) {
                     Before you can publish, add {missing.join(', ')}.
                 </p>
             )}
-            <PackageForm key={tour.id} tour={tour} />
+            <PackageForm key={tour.id} tour={tour} companyFees={company_fees} />
         </PortalLayout>
     );
 }

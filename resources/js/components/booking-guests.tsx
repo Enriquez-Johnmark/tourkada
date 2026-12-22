@@ -1,18 +1,23 @@
 import { Link, router } from '@inertiajs/react';
 import { BookingStatusBadge } from '@/components/booking-status';
-import { ReasonButton } from '@/components/reason-button';
+import { CancelButton, type CancellationFees } from '@/components/cancel-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { countryName, formatDateTime, formatPesos, rateName, telLink } from '@/lib/format';
 import type { Guest, SeatState } from '@/types';
 
-export type BookingGuest = Guest & { state: SeatState };
+export type BookingGuest = Guest & {
+    state: SeatState;
+    /** Counted on the day of the trip, until someone overrides it. */
+    no_show_fee_centavos?: number;
+};
 
 interface Props {
     bookingId: number;
     guests: BookingGuest[];
     /** The departure has run or was called off, so nobody can cancel any more. */
     isFinal: boolean;
+    cancellation: CancellationFees;
 }
 
 /** What the company asks each guest for. */
@@ -26,7 +31,7 @@ const details = [
     ['whatsapp_number', 'WhatsApp number'],
 ] as const;
 
-export function BookingGuests({ bookingId, guests, isFinal }: Props) {
+export function BookingGuests({ bookingId, guests, isFinal, cancellation }: Props) {
     const staying = guests.filter((guest) => guest.state !== 'cancelled').length;
 
     return (
@@ -79,10 +84,15 @@ export function BookingGuests({ bookingId, guests, isFinal }: Props) {
                                         {guest.cancellation_reason}
                                     </p>
                                 )}
+                                {guest.cancellation_fee_centavos !== null && (
+                                    <p>Cancellation fee {formatPesos(guest.cancellation_fee_centavos)}</p>
+                                )}
                                 {guest.arrived_at && <p>Arrived {formatDateTime(guest.arrived_at)}</p>}
                                 {guest.no_show_at && (
                                     <p>
                                         No-show
+                                        {guest.no_show_fee_centavos !== undefined &&
+                                            `. Cancellation fee ${formatPesos(guest.no_show_fee_centavos)}`}
                                         {guest.no_show_override_reason &&
                                             `, overridden. Reason: ${guest.no_show_override_reason}`}
                                     </p>
@@ -109,14 +119,15 @@ export function BookingGuests({ bookingId, guests, isFinal }: Props) {
                                                 Make lead guest
                                             </Button>
                                             {!isFinal && staying > 1 && (
-                                                <ReasonButton
+                                                <CancelButton
                                                     label="Cancel guest"
                                                     name={name}
                                                     title={`Cancel ${name}?`}
                                                     description="The seat is free at once. The other guests keep theirs. This can't be undone."
-                                                    hint="What the guest told you."
                                                     keep="Keep guest"
                                                     href={`${path}/cancellation`}
+                                                    guestIds={[guest.id]}
+                                                    {...cancellation}
                                                 />
                                             )}
                                         </>

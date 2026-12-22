@@ -1,3 +1,4 @@
+import { describeFees } from '@/components/fee-table';
 import { formatDateTime, formatDay, formatPesos, formatTime, formatWeekdays, sourceNames } from '@/lib/format';
 import type { BookingSource } from '@/types';
 
@@ -141,6 +142,10 @@ function displayValue(field: string, value: unknown): string {
 
     if (field.endsWith('_on') && typeof value === 'string') {
         return formatDay(value);
+    }
+
+    if (field === 'cancellation_fees' && Array.isArray(value)) {
+        return describeFees(value).join('\n');
     }
 
     if (field === 'weekdays' && Array.isArray(value)) {
