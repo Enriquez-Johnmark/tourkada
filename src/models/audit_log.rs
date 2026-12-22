@@ -74,6 +74,7 @@ pub enum AuditAction {
     GuestMarkRemoved,
     NoShowOverridden,
     GuestListExported,
+    GuestEmailed,
     CancellationRequested,
     CancellationWithdrawn,
     CancellationDismissed,

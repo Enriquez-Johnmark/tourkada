@@ -78,6 +78,15 @@ pub struct TourPackage {
 }
 
 impl TourPackage {
+    /// Whether guests who already booked would notice the difference on the day.
+    pub fn changes_trip_of(&self, before: &Self) -> bool {
+        self.itinerary != before.itinerary
+            || self.inclusions != before.inclusions
+            || self.exclusions != before.exclusions
+            || self.meeting_point != before.meeting_point
+            || self.check_in_info != before.check_in_info
+    }
+
     /// What a customer would find missing if this package went live now.
     pub fn missing_for_publication(&self) -> Vec<&'static str> {
         let mut missing = Vec::new();
