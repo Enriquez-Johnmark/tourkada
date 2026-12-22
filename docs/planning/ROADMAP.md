@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 16 done, 65 pending and 13 on hold.
-**Next:** Stage 4 (departures), then Stage 5 (bookings by staff).
+**Now:** 94 work items: 17 done, 64 pending and 13 on hold.
+**Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -58,7 +58,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 1 | Companies | Many companies use one app without seeing each other | 7 of 15 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | 4 of 6 done |
 | 3 | Packages | A company describes what it sells | 3 of 5 done |
-| 4 | Departures | Tours get dates and seats | Pending |
+| 4 | Departures | Tours get dates and seats | 1 of 5 done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Pending |
 | 6 | Public booking site | Guests find a tour and book it | Pending |
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
@@ -170,7 +170,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W4.1](#w41-departures) | Departures | W3.3 | Pending |
+| [W4.1](#w41-departures) | Departures | W3.3 | Done |
 | [W4.2](#w42-schedules-and-blackout-dates) | Schedules and blackout dates | W4.1 | Pending |
 | [W4.3](#w43-calendar-and-list) | Calendar and list | W4.1 | Pending |
 | [W4.4](#w44-decision-date-alert) | Decision date alert | W4.1, W5.1, W11.1 | Pending |
@@ -566,14 +566,18 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W4.1 Departures
 
-**Status:** Pending · **Depends on:** W3.3 · **Rules:** BR-6, BR-6a
+**Status:** Done · **Depends on:** W3.3 · **Rules:** BR-6, BR-6a
 
 **Scope:** A departure of a package on a date, with its own capacity, minimum, decision date and status.
 
-- [ ] Several departures can share a date without sharing seats.
-- [ ] Only the status changes in BR-6a are possible.
-- [ ] Dates and times are in Philippine time.
-- [ ] Every change is recorded.
+- [x] Several departures can share a date without sharing seats (`departures_on_the_same_date_have_their_own_seats`).
+- [x] Only the status changes in BR-6a are possible (`only_the_agreed_status_changes_are_possible`).
+- [x] Dates and times are in Philippine time (`the_list_changes_day_at_midnight_in_the_philippines`).
+- [x] Every change is recorded, with the old and new values.
+- [x] The package, date and time are fixed once a departure is scheduled (D-026).
+- [x] The database refuses a departure of another company's package.
+
+**Note:** "Moved" exists as a status, but nothing can set it until W8.1. Telling guests about a cancelled departure is W8.3.
 
 #### W4.2 Schedules and blackout dates
 
