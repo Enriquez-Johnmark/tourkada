@@ -38,6 +38,7 @@ fn form(changes: Value) -> Value {
 
 #[laravel::test]
 async fn a_manager_creates_a_draft_with_exact_prices(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let manager = User::factory().create().await?;
 
     app.post("/packages")
@@ -63,6 +64,7 @@ async fn a_manager_creates_a_draft_with_exact_prices(app: Application) -> larave
 
 #[laravel::test]
 async fn impossible_packages_are_refused(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let manager = User::factory().create().await?;
     TourPackage::factory()
         .state(|package, _| package.slug("taken"))
@@ -109,6 +111,7 @@ async fn impossible_packages_are_refused(app: Application) -> laravel::Result<()
 
 #[laravel::test]
 async fn each_downpayment_policy_can_be_saved(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let manager = User::factory().create().await?;
 
     for (slug, policy, percent, amount) in [
@@ -135,6 +138,7 @@ async fn each_downpayment_policy_can_be_saved(app: Application) -> laravel::Resu
 
 #[laravel::test]
 async fn an_edit_records_only_what_changed(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let manager = User::factory().create().await?;
     app.post("/packages").json(form(json!({}))).acting_as(&manager).await;
     let package = TourPackage::query().first().await?.unwrap();
@@ -163,6 +167,7 @@ async fn an_edit_records_only_what_changed(app: Application) -> laravel::Result<
 
 #[laravel::test]
 async fn an_incomplete_package_cannot_be_published(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let manager = User::factory().create().await?;
     let package = TourPackage::factory()
         .state(|package, _| package.meeting_point(None::<String>))
@@ -184,6 +189,7 @@ async fn an_incomplete_package_cannot_be_published(app: Application) -> laravel:
 
 #[laravel::test]
 async fn a_published_package_cannot_lose_required_details(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let manager = User::factory().create().await?;
     let package = TourPackage::factory().create().await?;
     app.post(format!("/packages/{}/publication", package.id))
@@ -205,6 +211,7 @@ async fn a_published_package_cannot_lose_required_details(app: Application) -> l
 
 #[laravel::test]
 async fn a_package_moves_through_its_states(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let manager = User::factory().create().await?;
     let package = TourPackage::factory().create().await?;
     let publication = format!("/packages/{}/publication", package.id);
@@ -237,6 +244,7 @@ async fn a_package_moves_through_its_states(app: Application) -> laravel::Result
 
 #[laravel::test]
 async fn field_staff_cannot_change_packages(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let field_staff = User::factory().field_staff().create().await?;
     let package = TourPackage::factory().create().await?;
     let path = format!("/packages/{}", package.id);
@@ -272,6 +280,7 @@ async fn field_staff_cannot_change_packages(app: Application) -> laravel::Result
 
 #[laravel::test]
 async fn archived_packages_leave_the_main_list(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let manager = User::factory().create().await?;
     TourPackage::factory().create().await?;
     TourPackage::factory()

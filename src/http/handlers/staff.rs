@@ -19,7 +19,7 @@ pub struct StaffForm {
     #[transform(lowercase)]
     #[validate(required, email, max_length(255))]
     email: String,
-    #[validate(required)]
+    #[validate(required, not_one_of([Role::PlatformAdmin]))]
     role: Role,
 }
 

@@ -1,13 +1,15 @@
 import { useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { Field, FieldError } from '@/components/field';
+import { Pair, SaveBar, Section } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { focusFirstError, toSlug } from '@/lib/forms';
 import type { DownpaymentType, TourPackage } from '@/types';
 
 type ListItem<T> = T & { key: string };
@@ -50,14 +52,6 @@ const downpaymentNames: Record<DownpaymentType, string> = {
 
 let nextKey = 0;
 const withKey = <T extends object>(item: T): ListItem<T> => ({ ...item, key: `item-${nextKey++}` });
-
-const toSlug = (title: string) =>
-    title
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
 
 const toLines = (text: string) =>
     text
@@ -455,35 +449,13 @@ export function PackageForm({ tour }: { tour?: TourPackage }) {
                 </Field>
             </Section>
 
-            <div className="sticky bottom-0 -mx-4 flex items-center gap-3 border-t bg-background px-4 py-3 md:mx-0 md:px-0">
-                <Button type="submit" disabled={form.processing}>
-                    {tour ? 'Save changes' : 'Save as draft'}
-                </Button>
-                {form.hasErrors && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {errors.status ?? 'Not saved. Please fix the fields marked in red.'}
-                    </p>
-                )}
-            </div>
+            <SaveBar
+                label={tour ? 'Save changes' : 'Save as draft'}
+                processing={form.processing}
+                error={form.hasErrors ? (errors.status ?? 'Not saved. Please fix the fields marked in red.') : null}
+            />
         </form>
     );
-}
-
-function focusFirstError() {
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus());
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-    return (
-        <section className="grid gap-5 lg:grid-cols-[12rem_1fr]">
-            <h2 className="font-semibold">{title}</h2>
-            <div className="grid min-w-0 gap-5">{children}</div>
-        </section>
-    );
-}
-
-function Pair({ children }: { children: ReactNode }) {
-    return <div className="grid gap-5 sm:grid-cols-2">{children}</div>;
 }
 
 function AddButton({ label, onClick }: { label: string; onClick: () => void }) {

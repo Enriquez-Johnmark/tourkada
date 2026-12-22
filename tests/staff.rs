@@ -1,6 +1,6 @@
-use app::mail::StaffInvitation;
+use app::mail::{PasswordLink, StaffInvitation};
 use app::models::{Role, User};
-use laravel::auth::ResetPasswordEmail;
+use app::tenancy;
 use laravel::mail;
 use laravel::testing::prelude::*;
 
@@ -11,6 +11,7 @@ const NEW_PASSWORD: [(&str, &str); 2] = [
 
 #[laravel::test]
 async fn an_invited_person_chooses_a_password_and_can_use_the_link_once(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let mail = mail::fake();
     let admin = User::factory().admin().create().await?;
 
@@ -33,7 +34,7 @@ async fn an_invited_person_chooses_a_password_and_can_use_the_link_once(app: App
         .assert_inertia()
         .component("auth/AcceptInvitation")
         .equals("email", "liza@example.com")
-        .equals("app_name", "Red Carabao");
+        .equals("site.name", "Red Carabao");
     app.get(url.replace(&format!("/{}/", liza.id), &format!("/{}/", admin.id)))
         .await
         .assert_forbidden();
@@ -59,8 +60,9 @@ async fn an_invited_person_chooses_a_password_and_can_use_the_link_once(app: App
 
 #[laravel::test]
 async fn an_invitation_expires_after_three_days(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let user = User::factory().invited().create().await?;
-    let url = StaffInvitation::new(&user)?.url;
+    let url = StaffInvitation::new(&tenancy::company().await?, &user)?.url;
 
     app.travel(71.hours());
     app.get(&url).await.assert_ok();
@@ -73,10 +75,11 @@ async fn an_invitation_expires_after_three_days(app: Application) -> laravel::Re
 
 #[laravel::test]
 async fn correcting_an_address_or_resending_cancels_the_earlier_link(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let mail = mail::fake();
     let admin = User::factory().admin().create().await?;
     let user = User::factory().invited().create().await?;
-    let first = StaffInvitation::new(&user)?.url;
+    let first = StaffInvitation::new(&tenancy::company().await?, &user)?.url;
 
     app.put(format!("/staff/{}", user.id))
         .form([("name", "Liza"), ("email", "right@example.com"), ("role", "manager")])
@@ -103,6 +106,7 @@ async fn correcting_an_address_or_resending_cancels_the_earlier_link(app: Applic
 
 #[laravel::test]
 async fn suspending_or_signing_someone_out_ends_their_open_session(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let admin = User::factory().admin().create().await?;
 
     for path in ["suspension", "sessions"] {
@@ -137,6 +141,7 @@ async fn suspending_or_signing_someone_out_ends_their_open_session(app: Applicat
 
 #[laravel::test]
 async fn a_reinstated_person_can_sign_in_again(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let admin = User::factory().admin().create().await?;
     let user = User::factory().suspended().create().await?;
 
@@ -155,6 +160,7 @@ async fn a_reinstated_person_can_sign_in_again(app: Application) -> laravel::Res
 
 #[laravel::test]
 async fn an_admin_cannot_remove_their_own_access(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let admin = User::factory().admin().create().await?;
     User::factory().admin().create().await?;
     let path = format!("/staff/{}", admin.id);
@@ -182,6 +188,7 @@ async fn an_admin_cannot_remove_their_own_access(app: Application) -> laravel::R
 
 #[laravel::test]
 async fn an_admin_can_remove_another_admin_and_the_history_stays(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let admin = User::factory().admin().create().await?;
     let other = User::factory().admin().create().await?;
 
@@ -202,6 +209,7 @@ async fn an_admin_can_remove_another_admin_and_the_history_stays(app: Applicatio
 
 #[laravel::test]
 async fn managers_and_field_staff_cannot_change_staff(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let target = User::factory().create().await?;
     let path = format!("/staff/{}", target.id);
 
@@ -241,7 +249,29 @@ async fn managers_and_field_staff_cannot_change_staff(app: Application) -> larav
 }
 
 #[laravel::test]
+async fn an_admin_cannot_make_someone_a_platform_admin(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
+    let admin = User::factory().admin().create().await?;
+    let user = User::factory().create().await?;
+
+    let form = [("name", "X"), ("email", "x@example.com"), ("role", "platform_admin")];
+    app.post("/staff")
+        .form(form)
+        .acting_as(&admin)
+        .await
+        .assert_invalid(&["role"]);
+    app.put(format!("/staff/{}", user.id))
+        .form(form)
+        .acting_as(&admin)
+        .await
+        .assert_invalid(&["role"]);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn an_email_address_belongs_to_one_person(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let admin = User::factory().admin().create().await?;
     let user = User::factory().create().await?;
 
@@ -262,6 +292,7 @@ async fn an_email_address_belongs_to_one_person(app: Application) -> laravel::Re
 
 #[laravel::test]
 async fn an_admin_sends_a_password_link_without_seeing_a_password(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let mail = mail::fake();
     let admin = User::factory().admin().create().await?;
     let user = User::factory().create().await?;
@@ -270,7 +301,7 @@ async fn an_admin_sends_a_password_link_without_seeing_a_password(app: Applicati
         .acting_as(&admin)
         .await
         .assert_redirect();
-    mail.assert_queued_to::<ResetPasswordEmail>(&user);
+    mail.assert_queued_to::<PasswordLink>(&user);
 
     app.get(format!("/staff/{}/edit", user.id))
         .acting_as(&admin)
@@ -280,25 +311,6 @@ async fn an_admin_sends_a_password_link_without_seeing_a_password(app: Applicati
         .missing("member.password")
         .missing("member.remember_token")
         .missing("member.access_version");
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn the_first_admin_is_created_from_the_server(app: Application) -> laravel::Result<()> {
-    app.command("admin:create")
-        .expects_question("What is their name?", "Ana")
-        .expects_question("What is their email address?", "Ana@Example.com")
-        .expects_password("Choose a password (at least 12 characters)", "a-much-longer-password")
-        .await
-        .assert_successful();
-
-    app.post("/login")
-        .form([("email", "ana@example.com"), ("password", "a-much-longer-password")])
-        .await
-        .assert_authenticated();
-    app.assert_database_has("users", json!({ "email": "ana@example.com", "role": "admin" }))
-        .await;
 
     Ok(())
 }

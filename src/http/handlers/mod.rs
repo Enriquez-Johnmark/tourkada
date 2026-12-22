@@ -1,4 +1,9 @@
 pub mod audit_logs;
+pub mod companies;
+pub mod company_admins;
+pub mod company_closures;
+pub mod company_suspensions;
+pub mod front_door;
 pub mod home;
 pub mod invitations;
 pub mod package_archives;
@@ -6,6 +11,8 @@ pub mod package_publications;
 pub mod packages;
 pub mod passwords;
 pub mod sessions;
+pub mod settings;
+pub mod setup;
 pub mod staff;
 pub mod staff_invitations;
 pub mod staff_password_resets;

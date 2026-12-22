@@ -9,6 +9,7 @@ const philippineTime = new Intl.DateTimeFormat('en-PH', {
 });
 
 export const roleNames: Record<Role, string> = {
+    platform_admin: 'Tourkada team',
     admin: 'Admin',
     manager: 'Manager',
     field_staff: 'Field staff',
@@ -16,6 +17,12 @@ export const roleNames: Record<Role, string> = {
 
 export function formatPesos(centavos: number): string {
     return pesos.format(centavos / 100);
+}
+
+const philippineDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' });
+
+export function formatDate(timestamp: string): string {
+    return philippineDate.format(new Date(timestamp));
 }
 
 export function formatDateTime(timestamp: string): string {

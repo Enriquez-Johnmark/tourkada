@@ -10,6 +10,7 @@ use laravel::validation::invalid;
 use crate::actions::audit;
 use crate::mail::StaffInvitation;
 use crate::models::{AuditAction, Role, User};
+use crate::tenancy;
 
 pub struct Profile<'a> {
     pub name: &'a str,
@@ -215,7 +216,9 @@ async fn end_sessions(user: &mut User) -> laravel::Result<()> {
 }
 
 async fn send_invitation(user: &User) -> laravel::Result<()> {
-    mail::to(user).queue(StaffInvitation::new(user)?).await?;
+    mail::to(user)
+        .queue(StaffInvitation::new(&tenancy::company().await?, user)?)
+        .await?;
 
     Ok(())
 }

@@ -3,7 +3,7 @@ use laravel::model::create;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::models::{AuditAction, AuditArea, AuditLog, TourPackage, User};
+use crate::models::{AuditAction, AuditArea, AuditLog, Company, TourPackage, User};
 
 pub const IP_ADDRESS: &str = "audit_ip_address";
 
@@ -36,6 +36,18 @@ impl Auditable for TourPackage {
 
     fn audit_label(&self) -> &str {
         &self.title
+    }
+}
+
+impl Auditable for Company {
+    const AREA: AuditArea = AuditArea::Company;
+
+    fn audit_id(&self) -> u64 {
+        self.id
+    }
+
+    fn audit_label(&self) -> &str {
+        &self.name
     }
 }
 
@@ -93,7 +105,7 @@ async fn write<S: Auditable>(
 ) -> laravel::Result<()> {
     create!(AuditLog {
         actor_id: actor.map(|actor| actor.id),
-        actor_name: actor.map(|actor| actor.name.clone()),
+        actor_name: actor.map(actor_name),
         area: S::AREA,
         action: action,
         subject_id: subject.audit_id(),
@@ -105,6 +117,15 @@ async fn write<S: Auditable>(
     .await?;
 
     Ok(())
+}
+
+/// A company reading its own history should see at once that a change was made by Tourkada.
+fn actor_name(actor: &User) -> String {
+    if actor.is_platform_admin() {
+        format!("{} (Tourkada)", actor.name)
+    } else {
+        actor.name.clone()
+    }
 }
 
 fn snapshot<S: Serialize>(subject: &S) -> laravel::Result<Map<String, Value>> {

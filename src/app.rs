@@ -3,7 +3,8 @@ use laravel::time::ToSpan;
 use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, remember_ip_address};
+use crate::config::tenancy::Tenancy;
+use crate::http::middleware::{HandleInertiaRequests, enter_site, remember_ip_address};
 use crate::models::User;
 use crate::routes;
 
@@ -19,12 +20,17 @@ pub fn configure() -> ApplicationBuilder {
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>().remember_for(30.days());
         })
-        .with_routing(|routing, _| {
-            routing.web(routes::web::routes).health("/up");
+        .with_routing(|routing, config| {
+            let domain = Tenancy::domain(config);
+
+            routing
+                .web(move |route| routes::web::routes(route, &domain))
+                .health("/up");
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
                 web.append(remember_ip_address)
+                    .append(enter_site)
                     .append(inertia::middleware(HandleInertiaRequests));
             });
         })

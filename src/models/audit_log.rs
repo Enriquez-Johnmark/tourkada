@@ -10,6 +10,7 @@ pub enum AuditArea {
     Access,
     Staff,
     Package,
+    Company,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -36,6 +37,12 @@ pub enum AuditAction {
     PackageUnpublished,
     PackageArchived,
     PackageRestored,
+    CompanyCreated,
+    CompanyUpdated,
+    CompanySuspended,
+    CompanyReinstated,
+    CompanyClosed,
+    CompanyReopened,
 }
 
 /// One line of history. The database rejects any update or delete.

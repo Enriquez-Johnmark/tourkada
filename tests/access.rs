@@ -1,20 +1,29 @@
+use app::mail::PasswordLink;
 use app::models::{AuditLog, User};
-use laravel::auth::ResetPasswordEmail;
 use laravel::mail;
 use laravel::testing::prelude::*;
 
-const ADMIN_PAGES: [&str; 3] = ["/staff", "/staff/create", "/audit-log"];
+const ADMIN_PAGES: [&str; 5] = ["/staff", "/staff/create", "/audit-log", "/setup", "/settings"];
+/// The part of `/reset-password/{token}?email=..` that proves who asked.
+fn reset_token(url: &str) -> String {
+    url.split(['/', '?']).nth(4).unwrap_or_default().to_owned()
+}
+
 const PACKAGE_PAGES: [&str; 2] = ["/packages", "/packages/create"];
 
 #[laravel::test]
-async fn guests_are_sent_to_sign_in(app: Application) {
+async fn guests_are_sent_to_sign_in(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     for path in ["/"].iter().chain(&ADMIN_PAGES).chain(&PACKAGE_PAGES) {
         app.get(path).await.assert_redirect_to("/login");
     }
+
+    Ok(())
 }
 
 #[laravel::test]
 async fn each_role_opens_only_its_own_pages(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let admin = User::factory().admin().create().await?;
     let manager = User::factory().create().await?;
     let field_staff = User::factory().field_staff().create().await?;
@@ -43,6 +52,7 @@ async fn each_role_opens_only_its_own_pages(app: Application) -> laravel::Result
 
 #[laravel::test]
 async fn staff_sign_in_and_out_and_both_are_recorded(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let user = User::factory().create().await?;
 
     let signed_in = app
@@ -70,6 +80,7 @@ async fn staff_sign_in_and_out_and_both_are_recorded(app: Application) -> larave
 
 #[laravel::test]
 async fn a_wrong_password_is_refused_and_recorded_without_the_password(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let user = User::factory().create().await?;
 
     app.post("/login")
@@ -90,6 +101,7 @@ async fn a_wrong_password_is_refused_and_recorded_without_the_password(app: Appl
 
 #[laravel::test]
 async fn repeated_guesses_are_blocked_even_with_the_right_password(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let user = User::factory().create().await?;
 
     for _ in 0..5 {
@@ -113,6 +125,7 @@ async fn repeated_guesses_are_blocked_even_with_the_right_password(app: Applicat
 
 #[laravel::test]
 async fn suspended_staff_cannot_sign_in(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let user = User::factory().suspended().create().await?;
 
     app.post("/login")
@@ -131,13 +144,14 @@ async fn suspended_staff_cannot_sign_in(app: Application) -> laravel::Result<()>
 
 #[laravel::test]
 async fn staff_choose_a_new_password_from_an_emailed_link(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let mail = mail::fake();
     let user = User::factory().create().await?;
 
     app.post("/forgot-password")
         .form([("email", user.email.as_str())])
         .await;
-    let token = mail.queued::<ResetPasswordEmail>()[0].mailable().token.clone();
+    let token = reset_token(&mail.queued::<PasswordLink>()[0].mailable().url);
 
     let submit = |password: &'static str| {
         app.post("/reset-password").form([
@@ -162,6 +176,7 @@ async fn staff_choose_a_new_password_from_an_emailed_link(app: Application) -> l
 
 #[laravel::test]
 async fn an_unknown_email_gets_the_same_answer_as_a_known_one(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let mail = mail::fake();
     let user = User::factory().create().await?;
     let message = "If that email has an account, we've sent it a link to choose a new password.";
@@ -173,7 +188,7 @@ async fn an_unknown_email_gets_the_same_answer_as_a_known_one(app: Application) 
             .assert_session_has("status", message);
     }
 
-    assert_eq!(mail.queued::<ResetPasswordEmail>().len(), 1);
+    assert_eq!(mail.queued::<PasswordLink>().len(), 1);
 
     Ok(())
 }

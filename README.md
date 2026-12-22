@@ -1,19 +1,33 @@
-# Red Carabao
+# Tourkada
 
-Staff portal for Red Carabao tours. Built with [Laravel for Rust](https://laravel.com/rust/docs), PostgreSQL, Inertia, React, TypeScript, Tailwind and shadcn/ui.
+A platform for tour operators in the Philippines. Each company gets its own web address, staff portal and private data. Built with [Laravel for Rust](https://laravel.com/rust/docs), PostgreSQL, Inertia, React, TypeScript, Tailwind and shadcn/ui.
 
 ## What works now
+
+**For the Tourkada team**, at `admin.<domain>`
+
+- Add a company and invite its first Admin by email.
+- Suspend, reinstate, close and reopen companies.
+- See an audit log of these changes.
+
+**For each company**, at `<company>.<domain>`
 
 - Sign in, sign out and forgotten passwords, with a limit on repeated guesses.
 - Three roles: Admin, Manager and Field staff. Admins invite, edit, suspend, sign out and delete staff.
 - Tour packages with an itinerary, prices, downpayment policy, guest limits, and draft, published and archived states.
-- An audit log of sign-ins and of every staff and package change. The database refuses to edit or delete its entries.
+- Company details, brand color, email sender name, booking terms and cancellation policy.
+- A setup checklist for new companies.
+- An audit log of sign-ins and changes. The database refuses to edit or delete its entries.
+
+## How companies are kept apart
+
+The web address decides which company a request is for. The request then runs in a database transaction where PostgreSQL's row policies allow only that company's rows. A query that forgets to filter by company still can't reach another company's data. The same email address can have a separate account at each company.
 
 ## Set up
 
-You need Rust 1.99 or newer, Node.js 24 and PostgreSQL.
+You need Rust 1.99 or newer, Node.js 24 and PostgreSQL 15 or newer. The database user needs permission to create roles.
 
-1. Create an empty database named `red_carabao`.
+1. Create an empty database named `tourkada`.
 2. Copy the settings file, then set `DATABASE_URL` in `.env` to your database.
 
     ```bash
@@ -26,25 +40,35 @@ You need Rust 1.99 or newer, Node.js 24 and PostgreSQL.
     npm install && npm run build && cargo run -- key:generate && cargo run -- migrate
     ```
 
-4. Create the first Admin. It asks for a name, email and password.
+    If you ran an earlier version of this project, use `migrate:fresh` instead of `migrate`. It deletes everything in the database.
+
+4. Create the first account for the Tourkada team. It asks for a name, email and password.
 
     ```bash
-    cargo run -- admin:create
+    cargo run -- platform:admin
     ```
 
-5. Start everything, then open http://localhost:8000.
+5. Start everything, then open http://admin.localhost:8000.
 
     ```bash
     npm run dev
     ```
 
-For sample staff and a sample package on your own computer, run `cargo run -- db:seed`. The sample accounts are `admin@example.com`, `manager@example.com` and `field@example.com`, all with the password `password`. The command refuses to run in production.
+For sample companies on your own computer, run `cargo run -- db:seed`. The command refuses to run in production. Every sample account has the password `password`:
+
+| Site | Accounts |
+| --- | --- |
+| http://admin.localhost:8000 | `owner@example.com` |
+| http://red-carabao.localhost:8000 | `admin@example.com`, `manager@example.com`, `field@example.com` |
+| http://isla-verde.localhost:8000 | `admin@example.com` |
 
 Emails are written to the log until you choose a mail service with `MAIL_MAILER`.
 
 ## Before going live
 
-- Set `APP_ENV=production`, `APP_DEBUG=false` and `APP_URL` to the real address.
+- Set `APP_ENV=production`, `APP_DEBUG=false` and `APP_URL` to the main domain, such as `https://tourkada.com`.
+- Point both the domain and `*.<domain>` at the server, with an HTTPS certificate that covers both.
+- Leave `SESSION_DOMAIN` empty, so a sign-in at one company is never sent to another.
 - Set up a mail service, and keep the queue worker running (`cargo run -- queue:work`). Without it, invitations and password links aren't sent.
 - If the app runs behind a load balancer, list it with `trust_proxies` in `src/app.rs`. Otherwise the audit log records the load balancer's address, and invitation links fail.
 
@@ -60,4 +84,4 @@ npm run types:check && npm run check && npm run build
 
 ## License
 
-The starter files come from Laravel for Rust, used under the license in `LICENSE-laravel-starter.md`.
+The starter files come from Laravel for Rust, used under the license in `LICENSE-laravel-starter.md`. The licenses of the AI skills are listed in `.claude/skills/README.md`.

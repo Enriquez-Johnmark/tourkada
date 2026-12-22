@@ -5,6 +5,7 @@ use laravel::testing::prelude::*;
 
 #[laravel::test]
 async fn admins_filter_the_history(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let admin = User::factory().admin().create().await?;
     audit::access(AuditAction::LoggedIn, Some(&admin), &admin.email).await?;
     audit::event(&admin, AuditAction::StaffSignedOut, &admin).await?;
@@ -27,6 +28,7 @@ async fn admins_filter_the_history(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn the_database_refuses_to_rewrite_history(_app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
     let admin = User::factory().admin().create().await?;
     audit::access(AuditAction::LoggedIn, Some(&admin), &admin.email).await?;
 

@@ -1,11 +1,12 @@
+import { usePage } from '@inertiajs/react';
 import { FilterTabs } from '@/components/filter-tabs';
 import { Pagination } from '@/components/pagination';
 import { SearchForm } from '@/components/search-form';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDateTime, formatPesos } from '@/lib/format';
-import type { Paginated } from '@/types';
+import type { Paginated, SharedProps } from '@/types';
 
-type Area = 'access' | 'staff' | 'package';
+type Area = 'access' | 'staff' | 'package' | 'company';
 type Fields = Record<string, unknown>;
 
 interface Entry {
@@ -31,6 +32,13 @@ const areaFilters = [
     { value: 'access', label: 'Sign-ins' },
     { value: 'staff', label: 'Staff' },
     { value: 'package', label: 'Packages' },
+    { value: 'company', label: 'Settings' },
+];
+
+const platformFilters = [
+    { value: null, label: 'Everything' },
+    { value: 'access', label: 'Sign-ins' },
+    { value: 'company', label: 'Companies' },
 ];
 
 const actionNames: Record<string, string> = {
@@ -55,25 +63,33 @@ const actionNames: Record<string, string> = {
     package_unpublished: 'unpublished',
     package_archived: 'archived',
     package_restored: 'restored',
+    company_created: 'added',
+    company_updated: 'changed the settings of',
+    company_suspended: 'suspended',
+    company_reinstated: 'reinstated',
+    company_closed: 'closed',
+    company_reopened: 'reopened',
 };
 
 const isAboutActor = (entry: Entry) =>
     entry.action === 'invitation_accepted' || (entry.area === 'access' && entry.actor_name !== null);
 
 export default function Index({ entries, area, search }: Props) {
+    const { is_platform } = usePage<SharedProps>().props.site;
+
     return (
         <PortalLayout title="Audit log">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <FilterTabs
                     label="Type of activity"
                     current={area}
-                    options={areaFilters}
+                    options={is_platform ? platformFilters : areaFilters}
                     href={(value) => (value ? `/audit-log?area=${value}` : '/audit-log')}
                 />
                 <SearchForm
                     href="/audit-log"
                     search={search}
-                    label="Search person or package"
+                    label={is_platform ? 'Search person or company' : 'Search person or package'}
                     filters={area ? { area } : undefined}
                 />
             </div>

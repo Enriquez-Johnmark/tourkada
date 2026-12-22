@@ -1,15 +1,15 @@
 use laravel::console::{Console, command};
-use laravel::db;
 use laravel::model::create;
 
 use crate::actions::audit;
 use crate::models::{AuditAction, Role, User};
+use crate::tenancy::{self, Tenant};
 
 const MINIMUM_PASSWORD_LENGTH: usize = 12;
 
-/// Create an Admin account, such as the first one on a new server.
-#[command("admin:create")]
-async fn create_admin(console: &mut Console) -> laravel::Result<u8> {
+/// Create an account for someone who runs Tourkada, such as the first one on a new server.
+#[command("platform:admin")]
+async fn create_platform_admin(console: &mut Console) -> laravel::Result<u8> {
     let name = console.ask("What is their name?").required(true).await?;
     let email = console
         .ask("What is their email address?")
@@ -22,7 +22,12 @@ async fn create_admin(console: &mut Console) -> laravel::Result<u8> {
         .trim()
         .to_lowercase();
 
-    if User::query().filter(User::email.eq(&email)).exists().await? {
+    let taken = tenancy::within(Tenant::Platform, async || {
+        User::query().filter(User::email.eq(&email)).exists().await
+    })
+    .await?;
+
+    if taken {
         console.error("Someone already uses that email address.");
 
         return Ok(1);
@@ -39,13 +44,13 @@ async fn create_admin(console: &mut Console) -> laravel::Result<u8> {
         )
         .await?;
 
-    db::transaction(async |_| {
+    tenancy::within(Tenant::Platform, async || {
         let user = create!(User {
             name: name.trim(),
             email: &email,
             email_verified_at: laravel::now(),
             password: &password,
-            role: Role::Admin,
+            role: Role::PlatformAdmin,
         })
         .await?;
 
@@ -53,7 +58,7 @@ async fn create_admin(console: &mut Console) -> laravel::Result<u8> {
     })
     .await?;
 
-    console.success("Admin created. They can sign in now.");
+    console.success("Account created. They can sign in at the admin address.");
 
     Ok(0)
 }

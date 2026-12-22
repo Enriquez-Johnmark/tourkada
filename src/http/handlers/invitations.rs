@@ -15,7 +15,7 @@ pub struct AcceptInvitation {
     password: Password,
 }
 
-pub async fn show(Params((id, version)): Params<(u64, i32)>, request: Request) -> laravel::Result<Page> {
+pub async fn show(Params((_, id, version)): Params<(String, u64, i32)>, request: Request) -> laravel::Result<Page> {
     let user = User::find(id).await?.or_abort(403)?;
     laravel::abort_unless(actions::staff::is_invitation_open(&user, version), 403)?;
 
@@ -28,7 +28,7 @@ pub async fn show(Params((id, version)): Params<(u64, i32)>, request: Request) -
 pub async fn update(
     auth: Auth<User>,
     session: Session,
-    Params((id, version)): Params<(u64, i32)>,
+    Params((_, id, version)): Params<(String, u64, i32)>,
     Valid(form): Valid<AcceptInvitation>,
 ) -> laravel::Result<Redirect> {
     let user = actions::staff::accept_invitation(id, version, &form.password).await?;

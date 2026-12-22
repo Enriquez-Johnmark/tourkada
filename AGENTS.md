@@ -1,6 +1,6 @@
-# Red Carabao
+# Tourkada
 
-The staff portal for a Philippine tour operator. This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend.
+A platform that many Philippine tour operators use, each as a separate company with its own web address and staff portal. This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend.
 
 ## Project Layout
 
@@ -12,6 +12,7 @@ The staff portal for a Philippine tour operator. This is a full-stack Laravel fo
 - `src/config/` — Application configuration structs.
 - `src/console/` — Console commands.
 - `src/actions/` — Rules that span several steps, such as staff changes, package states and the audit log.
+- `src/tenancy.rs` — Works out which company a request is for, and limits the database to that company's rows.
 - `src/listeners/` — Records sign-in events in the audit log.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
@@ -29,10 +30,14 @@ The staff portal for a Philippine tour operator. This is a full-stack Laravel fo
 
 ## Business rules
 
+- Requests run inside `tenancy::within`, where PostgreSQL row policies hide every other company's rows. Jobs and commands must call it themselves.
+- A new table that holds a company's records needs a `company_id` column, and its migration must run `SELECT isolate_by_company('table_name')`. Make unique columns unique per company.
+- Database listeners must use `#[listener(at_dispatch)]`, because work that waits for the commit runs outside `tenancy::within`.
+- Role `platform_admin` belongs to no company and must never see a company's business records.
 - Store money as whole centavos in `i64` columns named `*_centavos`. Prices are Philippine pesos only.
 - Show dates and times in Philippine time (`Asia/Manila`).
 - Write an audit entry with `actions::audit` in the same transaction as every change to staff or business data.
-- New portal routes go inside the `require_manager` or `require_admin` group in `src/routes/web.rs`, or need their own check.
+- New portal routes go inside the `require_manager`, `require_admin` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check.
 
 ## Conventions
 

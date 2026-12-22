@@ -1,15 +1,40 @@
-export type Role = 'admin' | 'manager' | 'field_staff';
+export type Role = 'platform_admin' | 'admin' | 'manager' | 'field_staff';
 
 export interface Auth {
     user: { id: number; name: string; email: string; role: Role };
-    can: { manage_staff: boolean; view_audit_log: boolean; manage_packages: boolean };
+    can: {
+        manage_staff: boolean;
+        manage_company: boolean;
+        manage_companies: boolean;
+        view_audit_log: boolean;
+        manage_packages: boolean;
+    };
+    needs_setup: boolean;
 }
 
 export interface SharedProps {
     [key: string]: unknown;
-    app_name: string;
+    site: { name: string; brand_color: string | null; is_platform: boolean };
     status: string | null;
     auth: Auth | null;
+}
+
+export type CompanyStatus = 'active' | 'suspended' | 'closed';
+
+export interface Company {
+    id: number;
+    name: string;
+    slug: string;
+    status: CompanyStatus;
+    contact_email: string | null;
+    contact_phone: string | null;
+    address: string | null;
+    dot_accreditation: string | null;
+    brand_color: string | null;
+    email_sender_name: string | null;
+    booking_terms: string | null;
+    cancellation_policy: string | null;
+    created_at: string;
 }
 
 export interface StaffMember {

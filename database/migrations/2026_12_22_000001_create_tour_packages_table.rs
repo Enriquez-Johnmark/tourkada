@@ -4,8 +4,9 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("tour_packages", |table| {
             table.id();
+            table.big_integer("company_id");
             table.string("title");
-            table.string("slug").unique();
+            table.string("slug");
             table.enumeration("status", ["draft", "published", "archived"]).default("draft");
             table.text("summary").nullable();
             table.jsonb("itinerary").default("[]");
@@ -31,7 +32,8 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.timestamp("published_at").nullable();
             table.timestamps();
 
-            table.index(["status", "title"]);
+            table.unique(["company_id", "slug"]);
+            table.index(["company_id", "status", "title"]);
             table.check("tour_packages_price_check", col("base_price_centavos").ge(0));
             table.check("tour_packages_non_refundable_check", col("non_refundable_centavos").ge(0));
             table.check("tour_packages_min_pax_check", col("min_pax").ge(1));
@@ -49,6 +51,8 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     )
     .statement()
     .await?;
+
+    tx.query("SELECT isolate_by_company('tour_packages')").statement().await?;
 
     Ok(())
 }

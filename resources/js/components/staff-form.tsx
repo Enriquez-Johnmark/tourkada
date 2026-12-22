@@ -6,17 +6,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { roleNames } from '@/lib/format';
 import type { Role, StaffMember } from '@/types';
 
-const roleHints: Record<Role, string> = {
-    admin: 'Can do everything, including managing staff and reading the audit log.',
+type CompanyRole = Exclude<Role, 'platform_admin'>;
+
+const roleHints: Record<CompanyRole, string> = {
+    admin: 'Can do everything, including managing staff, company settings and reading the audit log.',
     manager: 'Can manage packages. Cannot manage staff or read the audit log.',
     field_staff: 'Will see only the departures they are assigned to.',
 };
 
 export function StaffForm({ member }: { member?: StaffMember }) {
-    const form = useForm<{ name: string; email: string; role: Role }>({
+    const form = useForm<{ name: string; email: string; role: CompanyRole }>({
         name: member?.name ?? '',
         email: member?.email ?? '',
-        role: member?.role ?? 'manager',
+        role: (member?.role as CompanyRole | undefined) ?? 'manager',
     });
 
     return (
@@ -50,14 +52,14 @@ export function StaffForm({ member }: { member?: StaffMember }) {
                 />
             </Field>
             <Field id="role" label="Role" hint={roleHints[form.data.role]} error={form.errors.role}>
-                <Select value={form.data.role} onValueChange={(role) => form.setData('role', role as Role)}>
+                <Select value={form.data.role} onValueChange={(role) => form.setData('role', role as CompanyRole)}>
                     <SelectTrigger id="role" className="w-full">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                        {Object.entries(roleNames).map(([role, label]) => (
+                        {(Object.keys(roleHints) as CompanyRole[]).map((role) => (
                             <SelectItem key={role} value={role}>
-                                {label}
+                                {roleNames[role]}
                             </SelectItem>
                         ))}
                     </SelectContent>

@@ -9,6 +9,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum Role {
+    /// Runs Tourkada itself and belongs to no company.
+    PlatformAdmin,
     Admin,
     Manager,
     FieldStaff,
@@ -41,6 +43,10 @@ impl User {
         self.role == Role::Admin
     }
 
+    pub fn is_platform_admin(&self) -> bool {
+        self.role == Role::PlatformAdmin
+    }
+
     pub fn is_active(&self) -> bool {
         self.email_verified_at.is_some() && self.suspended_at.is_none()
     }
@@ -65,8 +71,17 @@ impl PortalPolicy {
         user.is_active() && user.is_admin()
     }
 
-    pub fn view_audit_log(user: &User) -> bool {
+    pub fn manage_company(user: &User) -> bool {
         user.is_active() && user.is_admin()
+    }
+
+    pub fn view_audit_log(user: &User) -> bool {
+        user.is_active() && (user.is_admin() || user.is_platform_admin())
+    }
+
+    /// Add, suspend and close the companies that use Tourkada.
+    pub fn manage_companies(user: &User) -> bool {
+        user.is_active() && user.is_platform_admin()
     }
 
     pub fn manage_packages(user: &User) -> bool {
@@ -90,6 +105,11 @@ impl UserFactory {
 
     pub fn admin(self) -> Self {
         self.state(|user, _| user.role(Role::Admin))
+    }
+
+    /// Create this inside `tenancy::within(Tenant::Platform, ..)`.
+    pub fn platform_admin(self) -> Self {
+        self.state(|user, _| user.role(Role::PlatformAdmin))
     }
 
     pub fn field_staff(self) -> Self {

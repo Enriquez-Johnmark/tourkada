@@ -60,3 +60,19 @@ pub async fn require_manager(auth: Auth<User>, request: Request, next: Next) -> 
 
     Ok(next.run(request).await)
 }
+
+#[middleware]
+pub async fn require_auditor(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    let user = auth.user().await?.or_abort(401)?;
+    user.authorize(PortalPolicy::view_audit_log, ()).await?;
+
+    Ok(next.run(request).await)
+}
+
+#[middleware]
+pub async fn require_platform_admin(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    let user = auth.user().await?.or_abort(401)?;
+    user.authorize(PortalPolicy::manage_companies, ()).await?;
+
+    Ok(next.run(request).await)
+}

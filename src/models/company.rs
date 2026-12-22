@@ -1,0 +1,89 @@
+use laravel::mail::Address;
+use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum CompanyStatus {
+    Active,
+    /// Nobody can open the company's site until it's reinstated.
+    Suspended,
+    /// The company has left. Its records and address are kept.
+    Closed,
+}
+
+/// A tour operator that uses Tourkada. The database keeps each company's records apart.
+#[model]
+pub struct Company {
+    pub id: u64,
+    pub name: String,
+    /// The first part of the company's web address, which never changes.
+    pub slug: String,
+    #[default]
+    pub status: CompanyStatus,
+    pub contact_email: Option<String>,
+    pub contact_phone: Option<String>,
+    pub address: Option<String>,
+    pub dot_accreditation: Option<String>,
+    pub brand_color: Option<String>,
+    pub email_sender_name: Option<String>,
+    pub booking_terms: Option<String>,
+    pub cancellation_policy: Option<String>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// What a new company should fill in before it takes bookings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SetupStep {
+    ContactDetails,
+    BrandColor,
+    Policies,
+    PublishedPackage,
+}
+
+impl Company {
+    /// Steps still to do, in the order they're shown.
+    pub fn missing_setup(&self, has_published_package: bool) -> Vec<SetupStep> {
+        [
+            (
+                SetupStep::ContactDetails,
+                self.contact_email.is_some() && self.contact_phone.is_some(),
+            ),
+            (SetupStep::BrandColor, self.brand_color.is_some()),
+            (
+                SetupStep::Policies,
+                self.booking_terms.is_some() && self.cancellation_policy.is_some(),
+            ),
+            (SetupStep::PublishedPackage, has_published_package),
+        ]
+        .into_iter()
+        .filter_map(|(step, done)| (!done).then_some(step))
+        .collect()
+    }
+
+    /// The sender shown on the company's emails. The address stays ours, so mail providers accept it.
+    pub fn sender(&self) -> Address {
+        let name = self.email_sender_name.as_ref().unwrap_or(&self.name);
+
+        Address::new(laravel::config().mail.from.email()).with_name(name)
+    }
+}
+
+#[factory(Company)]
+pub struct CompanyFactory;
+
+impl CompanyFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Company> {
+        let name = fake.unique().last_name();
+        let slug = format!("{}-tours", name.to_lowercase());
+
+        create!(Company {
+            name: format!("{name} Tours"),
+            slug: slug,
+        })
+    }
+}
