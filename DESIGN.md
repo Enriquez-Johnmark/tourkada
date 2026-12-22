@@ -56,9 +56,9 @@ components:
 
 # Design System: Tourkada
 
-This describes the portal as it is built. The tokens match `resources/css/app.css`; that file is the source, so change both together. Product facts are in `PRODUCT.md`.
+This describes the portal and the public booking site as they are built. The tokens match `resources/css/app.css`; that file is the source, so change both together. Product facts are in `PRODUCT.md`.
 
-The public booking site isn't designed yet (W6.1). It will share these tokens, but it sells trips to guests, so it needs its own direction.
+The two look different on purpose. The portal is a tool, and everything down to “Do's and Don'ts” is about it. The booking site sells trips to guests, and has its own section at the end.
 
 ## Overview
 
@@ -135,3 +135,15 @@ Controls have a 0.375rem radius, and panels 0.5rem. Status badges are pills.
 - Don't add a colored bar down one side of a box, small capitals above headings, gradient text, glass effects or emoji as icons. Icons come from lucide.
 - Don't put cards inside cards.
 - Don't use a dialog for a task that fits on the page.
+
+## The Booking Site
+
+The site is a woven mat, a *banig*. The company's color fills the top of every page, a half-woven mat lies beside the trip finder, and a finished pattern stands in wherever a tour has no photo. Everything is under `.site` in `resources/css/app.css` and `layouts/site-layout.tsx`.
+
+- **Color.** Every shade comes from the company's one color with `oklch(from …)`: `--brand-deep` for the footer, `--brand-tint` and `--brand-line` for date tiles and the booking summary, and `--strand-*` for the mat. White text on the company's color is safe because of the Readable Brand Rule. `tests/browser/pages.spec.ts` checks six colors.
+- **Ground.** White, so photos keep their colors. The logo sits on a white label, because it may have any color.
+- **Type.** Gabarito, bold and tight, for headings, numbers in date tiles, totals and the reference. Instrument Sans for the rest, at 1rem or more.
+- **Motion.** The strands slide into place once when the first page opens, and stay still for people who ask for less motion. Nothing else moves.
+- **Controls** are at least 44px high. Forms use the phone's own date and country pickers.
+- **Date tiles** always say the weekday, the day and the seats left. A date that can't be booked says why instead of disappearing.
+- **Words.** Say trip, guest and seats. Say plainly that nothing is paid on the site and that the company confirms.

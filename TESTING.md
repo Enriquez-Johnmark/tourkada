@@ -38,6 +38,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/staff.rs` | Invitations, suspension, removal and limits on Admins |
 | `tests/packages.rs` | Prices, downpayment rules, required details and package states |
 | `tests/pictures.rs` | Logos and photos: what is accepted, how it is redrawn, and that it opens only at its own company |
+| `tests/booking_site.rs` | The public site: which trips and dates appear, booking without an account, the terms, false bookings and affiliate codes |
 | `tests/date_changes.rs` | Moving or cancelling a departure: held seats, answers by link or phone, refunds without a fee, and silence |
 | `tests/departure_alerts.rs` | One email to the Managers when a trip is below its minimum on its decision date |
 | `tests/departures.rs` | Dates in Philippine time, seats, and the only status changes that are possible |

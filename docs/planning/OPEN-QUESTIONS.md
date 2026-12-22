@@ -16,7 +16,6 @@ Questions only the owner, a lawyer or an accountant can answer. When one is answ
 | --- | --- | --- | --- |
 | OQ-005 | Are all client companies in the Philippines, and do they all charge in pesos? | Yes | D-007 |
 | OQ-006 | Is the name Tourkada free to use as a trademark and business name? | Check with IPOPHL, DTI and SEC before paying for branding | D-002 |
-| OQ-007 | Does the public booking site open before online payments exist? | Yes, for one company first, with a clear note on how to pay | Gate 2 |
 | OQ-008 | How long are guest details kept after a trip? | Ask a lawyer; delete what the law doesn't require | W14.5 |
 | OQ-009 | Must Tourkada and its companies register with the National Privacy Commission, and do privacy laws in guests' home countries apply? | Ask a lawyer | W14.6 |
 

@@ -11,6 +11,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/philippine_time.rs`: today's date and the moment of a date and time in the Philippines. The server's clock is UTC, so never take "today" from it.
 - `src/routes/web.rs`: routes, grouped by who may open them.
 - `src/http/handlers/`: request handlers, one file per resource.
+- `src/http/handlers/public/`: the booking site, for customers without an account. It starts at `/`, and the staff pages at `/portal`.
 - `src/http/middleware/`: `site.rs` enters the company, `staff_access.rs` checks roles, `handle_inertia_requests.rs` shares props with every page.
 - `src/actions/`: rules that span several steps, such as staff changes, package states, departure states, bookings and seats, company changes and the audit log.
 - `src/models/`: models, with their factories and policies in the same file.
@@ -53,6 +54,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Agents are outsiders. Their pages are in `src/http/handlers/agent/`, and every route with a booking stays inside `require_own_booking`. Never send them what the office keeps to itself.
 - New portal routes go inside the `require_agent`, `require_company_staff`, `require_manager`, `require_admin`, `require_staff_manager` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check. Add each new route to `ROUTES` in `tests/isolation.rs`.
 - Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
+- The booking site is open to everyone, so never send it what the office keeps to itself, such as why a trip was cancelled. Book there only through `actions::online_bookings`.
 - Email a guest only through `actions::guest_emails::queue`, which keeps a copy with the booking and tries again when it fails. Say in `still_true` when a new kind is out of date.
 - Keep guests' birthdays, addresses, emails and phone numbers out of logs, errors and the audit log. The audit log only names the details that changed.
 - Booking, seat, cancellation and agent rules are in `docs/planning/BUSINESS-RULES.md`. Never invent one: if it isn't there, ask the owner.

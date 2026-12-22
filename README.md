@@ -2,7 +2,7 @@
 
 A platform for tour operators in the Philippines. Each company gets its own web address, staff portal and private data. Built with [Laravel for Rust](https://laravel.com/rust/docs), PostgreSQL, Inertia, React, TypeScript, Tailwind and shadcn/ui.
 
-Payments are on hold, and booking isn't built yet. The [roadmap](docs/planning/ROADMAP.md) shows what comes next.
+Payments are on hold. The [roadmap](docs/planning/ROADMAP.md) shows what comes next.
 
 ## What works now
 
@@ -15,11 +15,15 @@ Payments are on hold, and booking isn't built yet. The [roadmap](docs/planning/R
 **For each company**, at `<company>.<domain>`
 
 - Sign in, sign out and forgotten passwords, with a limit on repeated guesses.
-- Three roles: Admin, Manager and Field staff. Admins invite, edit, suspend, sign out and delete staff.
+- Four roles: Admin, Manager, Field staff and Agent, with two-step sign-in. Admins invite, edit, suspend, sign out and delete staff.
 - Tour packages with an itinerary, prices, downpayment policy, guest limits, and draft, published and archived states.
 - Departures: a package on a date with its own capacity, minimum and decision date, from draft to scheduled, confirmed and completed, or cancelled with a reason.
 - Staff for each departure, with a warning when someone already runs a trip on those days.
 - Schedules that create departures on chosen days of the week, and blackout dates when nothing runs.
+- A public booking site in the company's own color, with its trips, dates and seats left. Customers book without an account, and the company confirms.
+- Bookings, guests, seat holds, cancellations with fees, date changes, check-in and reports.
+- Agents with affiliate codes, discount requests and referral points.
+- Emails to guests, with a copy kept on the booking.
 - Company details, brand color, email sender name, booking terms and cancellation policy.
 - A setup checklist for new companies.
 - An audit log of sign-ins and changes. The database refuses to edit or delete its entries.
@@ -78,7 +82,7 @@ Emails are written to the log until you choose a mail service with `MAIL_MAILER`
 - Leave `SESSION_DOMAIN` empty, so a sign-in at one company is never sent to another.
 - Set up a mail service, and keep the queue worker running (`cargo run -- queue:work`). Without it, no email is sent.
 - Run `cargo run -- schedule:run` every minute, from cron. It sends reminders, among other things.
-- If the app runs behind a load balancer, list it with `trust_proxies` in `src/app.rs`. Otherwise the audit log records the load balancer's address, and invitation links fail.
+- If the app runs behind a load balancer, list it with `trust_proxies` in `src/app.rs`. Otherwise the audit log records the load balancer's address, invitation links fail, and all customers share one limit on online bookings.
 
 ## Tests and checks
 

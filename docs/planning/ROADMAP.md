@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 53 done, 2 partly done, 26 pending and 13 on hold.
+**Now:** 94 work items: 59 done, 3 partly done, 19 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -60,7 +60,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | Done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
-| 6 | Public booking site | Guests find a tour and book it | Pending |
+| 6 | Public booking site | Guests find a tour and book it | 6 of 7 done, 1 partly done |
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
@@ -107,7 +107,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 ### Gate 2: guests book on a company's public site
 
-- [ ] Gate 1 is passed, and the owner agreed to open before payments (OQ-007).
+- [ ] Gate 1 is passed, and the owner agrees to open before payments (D-056).
 - [ ] Stages 6 and 7 are done, except the affiliate code field (W6.6), and W8.3 to W8.5.
 - [ ] Q3, Q4 and W14.7 are done.
 
@@ -193,13 +193,13 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W6.1](#w61-site-design-and-shell) | Site design and shell | W1.6, W3.4 | Pending |
-| [W6.2](#w62-find-a-tour) | Find a tour | W6.1, W4.1 | Pending |
-| [W6.3](#w63-tour-pages) | Tour pages | W6.1 | Pending |
-| [W6.4](#w64-live-availability) | Live availability | W6.2, W5.2 | Pending |
-| [W6.5](#w65-checkout-without-an-account) | Checkout without an account | W6.3, W6.4 | Pending |
-| [W6.6](#w66-affiliate-code-field) | Affiliate code field | W6.5, W10.3 | Pending |
-| [W6.7](#w67-reference-and-booking-email) | Reference and booking email | W6.5, W11.1 | Pending |
+| [W6.1](#w61-site-design-and-shell) | Site design and shell | W1.6, W3.4 | Partly done |
+| [W6.2](#w62-find-a-tour) | Find a tour | W6.1, W4.1 | Done |
+| [W6.3](#w63-tour-pages) | Tour pages | W6.1 | Done |
+| [W6.4](#w64-live-availability) | Live availability | W6.2, W5.2 | Done |
+| [W6.5](#w65-checkout-without-an-account) | Checkout without an account | W6.3, W6.4 | Done |
+| [W6.6](#w66-affiliate-code-field) | Affiliate code field | W6.5, W10.3 | Done |
+| [W6.7](#w67-reference-and-booking-email) | Reference and booking email | W6.5, W11.1 | Done |
 
 **Stage 7: Manage My Booking**
 
@@ -710,67 +710,71 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W6.1 Site design and shell
 
-**Status:** Pending · **Depends on:** W1.6, W3.4
+**Status:** Partly done · **Depends on:** W1.6, W3.4
 
 **Scope:** The look of a company's public site, with its logo, color, contact details and accreditation number.
 
 - [ ] The owner approves the design before the other pages are built.
-- [ ] It passes the accessibility checks with several brand colors.
+- [x] It passes the accessibility checks with several brand colors (six, in `tests/browser/pages.spec.ts`).
 
-**Note:** Uses `impeccable`. This is a new design, not the portal's.
+**Note:** Built ahead of the approval, because the owner accepted recommendations in advance. The design is a woven mat in the company's color; `DESIGN.md` describes it. The approval is still open.
 
 #### W6.2 Find a tour
 
-**Status:** Pending · **Depends on:** W6.1, W4.1
+**Status:** Done · **Depends on:** W6.1, W4.1
 
 **Scope:** Choose a date and number of guests, then see the tours that fit.
 
-- [ ] Only published packages with open departures appear.
+- [x] Only published packages with open departures appear (`a_visitor_finds_only_trips_with_seats_for_everyone`).
 
 #### W6.3 Tour pages
 
-**Status:** Pending · **Depends on:** W6.1 · **Rules:** BR-12
+**Status:** Done · **Depends on:** W6.1 · **Rules:** BR-12
 
 **Scope:** Itinerary, photos, what is included, price and terms.
 
-- [ ] The full price is clear before anyone starts to book.
-- [ ] An archived package's page says it is no longer offered.
+- [x] The full price is clear before anyone starts to book. The page lists every rate and the fees for cancelling.
+- [x] An archived package's page says it is no longer offered (`an_archived_trip_says_so_and_a_draft_stays_hidden`).
 
 #### W6.4 Live availability
 
-**Status:** Pending · **Depends on:** W6.2, W5.2 · **Rules:** BR-14b
+**Status:** Done · **Depends on:** W6.2, W5.2 · **Rules:** BR-14b
 
 **Scope:** Seats left, and why a date is unavailable.
 
-- [ ] The number always matches what staff see.
-- [ ] Full, past the cutoff and not running each say so.
+- [x] The number always matches what staff see, because both use `seats::taken` (`a_tour_page_says_why_a_date_cannot_be_booked`).
+- [x] Full, past the cutoff and not running each say so, and also a date whose guests are asked to move.
 
 #### W6.5 Checkout without an account
 
-**Status:** Pending · **Depends on:** W6.3, W6.4 · **Rules:** BR-1, BR-1c, BR-14, D-030
+**Status:** Done · **Depends on:** W6.3, W6.4 · **Rules:** BR-1, BR-1c, BR-14, D-030
 
 **Scope:** Guest details, terms and the booking itself.
 
-- [ ] A mistake never clears what was typed.
-- [ ] The terms and fees must be accepted, and the accepted version is kept.
-- [ ] It says how long the seats are held, and that the company will confirm.
-- [ ] Automated bookings are limited.
+- [x] A mistake never clears what was typed (`a customer books for two`, in the browser).
+- [x] The terms and fees must be accepted, and the accepted version is kept (`a_customer_books_without_an_account`, `nobody_accepts_terms_or_prices_that_changed_meanwhile`).
+- [x] It says how long the seats are held, and that the company will confirm.
+- [x] Automated bookings are limited (`one_person_or_program_cannot_hold_every_seat`).
+
+**Note:** Off until an Admin turns it on in Settings (D-056). Limits and questions are in D-057.
 
 #### W6.6 Affiliate code field
 
-**Status:** Pending · **Depends on:** W6.5, W10.3 · **Rules:** BR-10, BR-10a
+**Status:** Done · **Depends on:** W6.5, W10.3 · **Rules:** BR-10, BR-10a
 
 **Scope:** An optional code at checkout.
 
-- [ ] A wrong or expired code says so and doesn't block the booking.
+- [x] A wrong or expired code says so and doesn't block the booking (`an_affiliate_code_lowers_the_price_and_a_wrong_one_stops_nobody`).
 
 #### W6.7 Reference and booking email
 
-**Status:** Pending · **Depends on:** W6.5, W11.1
+**Status:** Done · **Depends on:** W6.5, W11.1
 
 **Scope:** A page and an email with the reference and what happens next.
 
-- [ ] The page can be reloaded without booking twice.
+- [x] The page can be reloaded without booking twice (`a_booking_can_be_seen_again_but_never_by_someone_else`).
+
+**Note:** The email also goes to the company. Real delivery waits for an email service (OQ-001).
 
 ### Stage 7: Manage My Booking
 
