@@ -5,7 +5,7 @@ use laravel::model::create;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::models::{AuditAction, AuditArea, AuditLog, Company, Departure, TourPackage, User};
+use crate::models::{AuditAction, AuditArea, AuditLog, BlackoutDate, Company, Departure, TourPackage, User};
 
 pub const IP_ADDRESS: &str = "audit_ip_address";
 
@@ -69,9 +69,22 @@ impl Auditable for Departure {
 
         if let Value::Object(fields) = &mut fields {
             fields.remove("tour_package_id");
+            fields.remove("departure_schedule_id");
         }
 
         Ok(fields)
+    }
+}
+
+impl Auditable for BlackoutDate {
+    const AREA: AuditArea = AuditArea::Departure;
+
+    fn audit_id(&self) -> u64 {
+        self.id
+    }
+
+    fn audit_label(&self) -> Cow<'_, str> {
+        self.reason.as_str().into()
     }
 }
 

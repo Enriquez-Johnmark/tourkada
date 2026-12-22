@@ -1,10 +1,11 @@
 use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::time::civil::Date;
 use laravel::validation::invalid;
 
 use crate::actions::{audit, packages};
-use crate::models::{AuditAction, Departure, DepartureStatus, PackageStatus, User};
+use crate::models::{AuditAction, BlackoutDate, Departure, DepartureStatus, PackageStatus, User};
 
 pub async fn schedule(actor: &User, id: u64) -> laravel::Result<Departure> {
     transition(
@@ -78,6 +79,13 @@ pub async fn lock(id: u64) -> laravel::Result<Departure> {
         .or_abort(404)
 }
 
+/// Why nothing may run on this day, when it is one of the company's blackout dates.
+pub async fn blackout_message(day: Date) -> laravel::Result<Option<String>> {
+    let blackout = BlackoutDate::covering(day).await?;
+
+    Ok(blackout.map(|blackout| format!("Nothing runs on this date: {}. Choose another one.", blackout.reason)))
+}
+
 async fn transition(
     actor: &User,
     id: u64,
@@ -106,6 +114,10 @@ async fn transition(
 
             if before.has_left()? {
                 invalid!(status => "This date has passed. Choose a later one before you schedule it.");
+            }
+
+            if let Some(message) = blackout_message(before.departs_on).await? {
+                invalid!(status => message);
             }
         }
 
