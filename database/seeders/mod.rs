@@ -30,6 +30,10 @@ pub async fn database() -> laravel::Result<()> {
             create!(User::factory() { name: name, email: email, role: role }).await?;
         }
 
+        let guide = User::query()
+            .filter(User::role.eq(Role::FieldStaff))
+            .first_or_fail()
+            .await?;
         let tour = create!(TourPackage::factory().published() {
             title: "Bohol Countryside Day Tour",
             slug: "bohol-countryside-day-tour",
@@ -44,12 +48,16 @@ pub async fn database() -> laravel::Result<()> {
             (12, DepartureStatus::Scheduled),
             (19, DepartureStatus::Draft),
         ] {
-            create!(Departure::factory().status(status) {
+            let departure = create!(Departure::factory().status(status) {
                 tour_package: &tour,
                 departs_on: today + days.days(),
                 decision_on: today + (days - 7).days(),
             })
             .await?;
+
+            if status == DepartureStatus::Confirmed {
+                departure.staff().attach(&guide).await?;
+            }
         }
 
         Ok(())
