@@ -4,10 +4,10 @@ use laravel::http::middleware::ValidateSignature;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    audit_logs, companies, company_admins, company_closures, company_suspensions, departure_cancellations,
-    departure_completions, departure_confirmations, departure_publications, departures, front_door, home, invitations,
-    package_archives, package_publications, packages, passwords, sessions, settings, setup, staff, staff_invitations,
-    staff_password_resets, staff_sessions, staff_suspensions,
+    audit_logs, blackout_dates, companies, company_admins, company_closures, company_suspensions,
+    departure_cancellations, departure_completions, departure_confirmations, departure_publications, departures,
+    front_door, home, invitations, package_archives, package_publications, packages, passwords, schedules, sessions,
+    settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_auditor, require_manager, require_open_site, require_platform_admin,
@@ -81,6 +81,25 @@ fn portal(route: &mut Router) {
             route.post("/departures/{departure}/confirmation", departure_confirmations::store);
             route.post("/departures/{departure}/completion", departure_completions::store);
             route.post("/departures/{departure}/cancellation", departure_cancellations::store);
+
+            route
+                .get("/schedules", schedules::index)
+                .with_head(Head::new().title("Schedules"));
+            route
+                .get("/schedules/create", schedules::create)
+                .with_head(Head::new().title("New schedule"));
+            route.post("/schedules", schedules::store);
+            route
+                .get("/schedules/{departure_schedule}/edit", schedules::edit)
+                .with_head(Head::new().title("Edit schedule"));
+            route.put("/schedules/{departure_schedule}", schedules::update);
+            route.delete("/schedules/{departure_schedule}", schedules::destroy);
+
+            route
+                .get("/blackout-dates", blackout_dates::index)
+                .with_head(Head::new().title("Blackout dates"));
+            route.post("/blackout-dates", blackout_dates::store);
+            route.delete("/blackout-dates/{blackout_date}", blackout_dates::destroy);
 
             route
                 .get("/packages", packages::index)

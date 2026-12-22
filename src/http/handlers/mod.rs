@@ -1,4 +1,5 @@
 pub mod audit_logs;
+pub mod blackout_dates;
 pub mod companies;
 pub mod company_admins;
 pub mod company_closures;
@@ -15,6 +16,7 @@ pub mod package_archives;
 pub mod package_publications;
 pub mod packages;
 pub mod passwords;
+pub mod schedules;
 pub mod sessions;
 pub mod settings;
 pub mod setup;

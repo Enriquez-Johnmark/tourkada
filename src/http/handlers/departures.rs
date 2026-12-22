@@ -65,6 +65,10 @@ impl DepartureForm {
             invalid!(departs_on => "Choose a date and time that haven't passed in the Philippines.");
         }
 
+        if let Some(message) = actions::departures::blackout_message(self.departs_on).await? {
+            invalid!(departs_on => message);
+        }
+
         Ok(())
     }
 }
@@ -184,7 +188,7 @@ pub async fn destroy(Authenticated(actor): Authenticated<User>, departure: Depar
 }
 
 /// The packages a departure can use, with the values a new departure starts from.
-async fn package_choices(current: Option<u64>) -> laravel::Result<Vec<Value>> {
+pub async fn package_choices(current: Option<u64>) -> laravel::Result<Vec<Value>> {
     let mut choices = TourPackage::status.ne(PackageStatus::Archived);
 
     if let Some(id) = current {
