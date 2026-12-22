@@ -1,0 +1,133 @@
+use laravel::db::Json;
+use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum PackageStatus {
+    Draft,
+    Published,
+    Archived,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum DownpaymentType {
+    Percent,
+    Fixed,
+    Full,
+}
+
+#[laravel::input]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct ItineraryDay {
+    #[validate(required, max_length(150))]
+    pub title: String,
+    #[validate(max_length(5000))]
+    pub description: Option<String>,
+}
+
+/// A price other than the standard one, such as child or senior.
+#[laravel::input]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct ExtraRate {
+    #[validate(required, max_length(60))]
+    pub name: String,
+    #[validate(required, min_value(0), max_value(100_000_000), label = "price")]
+    pub price_centavos: i64,
+}
+
+/// Every price is a whole number of centavos, so no amount is ever rounded.
+#[model]
+pub struct TourPackage {
+    pub id: u64,
+    pub title: String,
+    pub slug: String,
+    #[default]
+    pub status: PackageStatus,
+    pub summary: Option<String>,
+    pub itinerary: Json<Vec<ItineraryDay>>,
+    pub inclusions: Json<Vec<String>>,
+    pub exclusions: Json<Vec<String>>,
+    pub check_in_info: Option<String>,
+    pub briefing_info: Option<String>,
+    pub meeting_point: Option<String>,
+    pub departure_time: Option<String>,
+    pub arrival_time: Option<String>,
+    pub base_price_centavos: i64,
+    pub extra_rates: Json<Vec<ExtraRate>>,
+    pub downpayment_type: DownpaymentType,
+    pub downpayment_percent: Option<i32>,
+    pub downpayment_centavos: Option<i64>,
+    pub non_refundable_centavos: i64,
+    pub min_pax: i32,
+    pub max_pax: i32,
+    pub booking_cutoff_hours: i32,
+    pub decision_days: i32,
+    pub seo_title: Option<String>,
+    pub seo_description: Option<String>,
+    pub published_at: Option<Timestamp>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+impl TourPackage {
+    /// What a customer would find missing if this package went live now.
+    pub fn missing_for_publication(&self) -> Vec<&'static str> {
+        let mut missing = Vec::new();
+
+        if self.summary.is_none() {
+            missing.push("a summary");
+        }
+
+        if self.itinerary.is_empty() {
+            missing.push("at least one itinerary day");
+        }
+
+        if self.meeting_point.is_none() {
+            missing.push("a meeting point");
+        }
+
+        if self.departure_time.is_none() {
+            missing.push("a departure time");
+        }
+
+        if self.base_price_centavos == 0 {
+            missing.push("a price above zero");
+        }
+
+        missing
+    }
+}
+
+#[factory(TourPackage)]
+pub struct TourPackageFactory;
+
+impl TourPackageFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<TourPackage> {
+        create!(TourPackage {
+            title: "Bohol Countryside Tour",
+            slug: format!("bohol-{}", laravel::str::random(8).to_lowercase()),
+            summary: fake.sentence(),
+            itinerary: vec![ItineraryDay {
+                title: "Arrival".into(),
+                description: Some("Pick-up at the pier.".into()),
+            }],
+            inclusions: vec!["Lunch".to_owned()],
+            exclusions: Vec::<String>::new(),
+            meeting_point: "Tagbilaran Pier",
+            departure_time: "08:00",
+            base_price_centavos: 350_000,
+            extra_rates: Vec::<ExtraRate>::new(),
+            downpayment_type: DownpaymentType::Percent,
+            downpayment_percent: 30,
+            non_refundable_centavos: 0,
+            min_pax: 4,
+            max_pax: 12,
+            booking_cutoff_hours: 24,
+            decision_days: 7,
+        })
+    }
+}
