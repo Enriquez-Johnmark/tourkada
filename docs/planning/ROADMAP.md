@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 18 done, 1 partly done, 62 pending and 13 on hold.
+**Now:** 94 work items: 27 done, 1 partly done, 53 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -57,9 +57,9 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 0 | Foundation | The project runs, is checked and is written down | Done |
 | 1 | Companies | Many companies use one app without seeing each other | 7 of 15 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | 4 of 6 done |
-| 3 | Packages | A company describes what it sells | 3 of 5 done |
-| 4 | Departures | Tours get dates and seats | 2 of 5 done, 1 partly done |
-| 5 | Bookings by staff | Staff take bookings without selling a seat twice | Pending |
+| 3 | Packages | A company describes what it sells | 3 of 5 done, 1 partly done |
+| 4 | Departures | Tours get dates and seats | 3 of 5 done |
+| 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
 | 6 | Public booking site | Guests find a tour and book it | Pending |
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
 | 8 | Changes and cancellations | Plans change without losing guests | Pending, 1 on hold |
@@ -164,14 +164,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W3.2](#w32-prices-and-downpayment-rules) | Prices and downpayment rules | W3.1 | Done |
 | [W3.3](#w33-draft-publish-and-archive) | Draft, publish and archive | W3.1 | Done |
 | [W3.4](#w34-photos) | Photos | W1.6, W3.1 | Pending |
-| [W3.5](#w35-keep-the-price-and-terms-a-booking-was-sold-with) | Keep the price and terms a booking was sold with | W5.1 | Pending |
+| [W3.5](#w35-keep-the-price-and-terms-a-booking-was-sold-with) | Keep the price and terms a booking was sold with | W5.1 | Partly done |
 
 **Stage 4: Departures**
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
 | [W4.1](#w41-departures) | Departures | W3.3 | Done |
-| [W4.2](#w42-schedules-and-blackout-dates) | Schedules and blackout dates | W4.1 | Partly done |
+| [W4.2](#w42-schedules-and-blackout-dates) | Schedules and blackout dates | W4.1 | Done |
 | [W4.3](#w43-calendar-and-list) | Calendar and list | W4.1 | Pending |
 | [W4.4](#w44-decision-date-alert) | Decision date alert | W4.1, W5.1, W11.1 | Pending |
 | [W4.5](#w45-assign-field-staff) | Assign field staff | W4.1 | Done |
@@ -180,14 +180,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W5.1](#w51-bookings-and-guests) | Bookings and guests | W4.1, W1.8 | Pending |
-| [W5.2](#w52-seat-holds) | Seat holds | W5.1 | Pending |
-| [W5.3](#w53-take-a-booking-as-staff) | Take a booking as staff | W5.2 | Pending |
-| [W5.4](#w54-go-over-capacity) | Go over capacity | W5.2 | Pending |
-| [W5.5](#w55-confirm-a-booking-by-hand) | Confirm a booking by hand | W5.2 | Pending |
-| [W5.6](#w56-change-and-cancel-guests) | Change and cancel guests | W5.1 | Pending |
-| [W5.7](#w57-guest-list) | Guest list | W5.1 | Pending |
-| [W5.8](#w58-booking-list-and-history) | Booking list and history | W5.1 | Pending |
+| [W5.1](#w51-bookings-and-guests) | Bookings and guests | W4.1, W1.8 | Done |
+| [W5.2](#w52-seat-holds) | Seat holds | W5.1 | Done |
+| [W5.3](#w53-take-a-booking-as-staff) | Take a booking as staff | W5.2 | Done |
+| [W5.4](#w54-go-over-capacity) | Go over capacity | W5.2 | Done |
+| [W5.5](#w55-confirm-a-booking-by-hand) | Confirm a booking by hand | W5.2 | Done |
+| [W5.6](#w56-change-and-cancel-guests) | Change and cancel guests | W5.1 | Done |
+| [W5.7](#w57-guest-list) | Guest list | W5.1 | Done |
+| [W5.8](#w58-booking-list-and-history) | Booking list and history | W5.1 | Done |
 
 **Stage 6: Public booking site**
 
@@ -556,11 +556,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W3.5 Keep the price and terms a booking was sold with
 
-**Status:** Pending · **Depends on:** W5.1 · **Rules:** BR-11
+**Status:** Partly done · **Depends on:** W5.1 · **Rules:** BR-11
 
 **Scope:** A copy of the rates, terms and cancellation fees on each booking.
 
-- [ ] Changing a package never changes an existing booking.
+- [x] Changing a package never changes an existing booking (`a_manager_takes_a_booking_with_its_price_and_terms`).
+- [ ] The cancellation fees are kept too. They come with W8.4.
 
 ### Stage 4: Departures
 
@@ -581,13 +582,13 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W4.2 Schedules and blackout dates
 
-**Status:** Partly done · **Depends on:** W4.1
+**Status:** Done · **Depends on:** W4.1
 
 **Scope:** Repeating patterns, such as Monday, Wednesday and Friday, that create departures, and dates when nothing runs.
 
 - [x] Running it twice never creates a departure twice (`saving_a_schedule_again_never_creates_a_departure_twice`).
 - [x] Changing a schedule leaves confirmed, past and cancelled departures alone (`changing_a_schedule_leaves_decided_departures_alone`).
-- [ ] Changing a schedule leaves departures with bookings alone. Bookings come with W5.1.
+- [x] Changing a schedule leaves departures with bookings alone (`a_change_leaves_departures_with_bookings_alone`).
 - [x] A blackout date warns about departures already on it (`new_blackout_dates_warn_about_departures_already_on_them`).
 
 #### W4.3 Calendar and list
@@ -627,80 +628,84 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W5.1 Bookings and guests
 
-**Status:** Pending · **Depends on:** W4.1, W1.8 · **Rules:** BR-1c
+**Status:** Done · **Depends on:** W4.1, W1.8 · **Rules:** BR-1c
 
 **Scope:** The booking with its reference, lead guest, guests and emergency contact.
 
-- [ ] A reference can't be guessed from another one.
-- [ ] A guest may have one name, and any country's phone and address format.
-- [ ] Guests' personal details never appear in logs.
+- [x] A reference can't be guessed from another one (`references_say_nothing_about_each_other`).
+- [x] A guest may have one name, and any country's phone and address format (`a_guest_may_have_one_name_and_details_from_any_country`).
+- [x] Guests' personal details never appear in logs. The app logs a page's path but never its search or form, and the audit log only names what changed (`personal_details_stay_out_of_the_history`).
+
+**Note:** The hosting in W14.1 must not log the part of an address after `?`, because searches hold names and phone numbers.
 
 #### W5.2 Seat holds
 
-**Status:** Pending · **Depends on:** W5.1 · **Rules:** BR-14 to BR-14c, D-012, OQ-002
+**Status:** Done · **Depends on:** W5.1 · **Rules:** BR-14 to BR-14c, D-012, D-030
 
 **Scope:** Seats held for a limited time and released by themselves.
 
-- [ ] Many people taking the last seat at once: exactly one gets it, checked with real simultaneous requests.
-- [ ] An expired hold stops counting even if the cleanup job hasn't run.
-- [ ] A confirmation and an expiry at the same moment never sell the seat twice.
+- [x] Many people taking the last seat at once: exactly one gets it, checked with real simultaneous requests (`tests/seat_races.rs`).
+- [x] An expired hold stops counting at once (`a_hold_that_ran_out_frees_its_seats_at_once`). There is no cleanup job to run late, because every count looks at the time.
+- [x] A confirmation and an expiry at the same moment never sell the seat twice (`tests/seat_races.rs`).
 
 #### W5.3 Take a booking as staff
 
-**Status:** Pending · **Depends on:** W5.2
+**Status:** Done · **Depends on:** W5.2
 
 **Scope:** Bookings from walk-ins, calls and social media, with where they came from.
 
-- [ ] A Manager can make a booking on a phone during a call.
-- [ ] A full departure says so before the form is filled in.
+- [x] A Manager can make a booking on a phone during a call. Only the lead guest's name and one way to reach them are needed (checked at 390px).
+- [x] A full departure says so before the form is filled in, in the list of departures and above the form.
 
 #### W5.4 Go over capacity
 
-**Status:** Pending · **Depends on:** W5.2 · **Rules:** BR-14d
+**Status:** Done · **Depends on:** W5.2 · **Rules:** BR-14d
 
 **Scope:** A Manager books past capacity with a reason.
 
-- [ ] The reason is required and recorded.
-- [ ] The departure shows that it is over capacity.
+- [x] The reason is required and recorded (`going_over_capacity_needs_a_reason_that_is_kept`).
+- [x] The departure shows that it is over capacity.
 
 #### W5.5 Confirm a booking by hand
 
-**Status:** Pending · **Depends on:** W5.2 · **Rules:** BR-14, D-005
+**Status:** Done · **Depends on:** W5.2 · **Rules:** BR-14, D-005
 
 **Scope:** How a booking is confirmed while payments are on hold.
 
-- [ ] Only a Manager or Admin can confirm.
-- [ ] A booking whose hold ran out is confirmed only if seats are still free.
+- [x] Only a Manager or Admin can confirm (`each_role_opens_only_what_it_may`).
+- [x] A booking whose hold ran out is confirmed only if seats are still free (`a_hold_that_ran_out_frees_its_seats_at_once`), or with a reason to go over capacity.
 
 #### W5.6 Change and cancel guests
 
-**Status:** Pending · **Depends on:** W5.1 · **Rules:** BR-2, BR-3
+**Status:** Done · **Depends on:** W5.1 · **Rules:** BR-2, BR-3
 
 **Scope:** Add, edit or cancel guests, or cancel the whole booking.
 
-- [ ] Cancelling some guests leaves the rest unchanged.
-- [ ] Cancelled seats are free at once.
+- [x] Cancelling some guests leaves the rest unchanged (`cancelling_some_guests_leaves_the_rest_alone`).
+- [x] Cancelled seats are free at once (`cancelling_some_guests_leaves_the_rest_alone`).
 
-**Note:** Fees and refunds are W8.4 and W8.6.
+**Note:** Fees and refunds are W8.4 and W8.6. The lead guest can be cancelled only with the whole booking, or after someone else becomes the lead guest.
 
 #### W5.7 Guest list
 
-**Status:** Pending · **Depends on:** W5.1 · **Rules:** BR-15b
+**Status:** Done · **Depends on:** W5.1 · **Rules:** BR-15b
 
 **Scope:** View, print and export the guests of a departure.
 
-- [ ] Only confirmed guests are listed unless asked otherwise.
-- [ ] Each export is recorded.
-- [ ] It prints on A4.
+- [x] Only confirmed guests are listed unless asked otherwise (`the_guest_list_shows_who_is_coming`).
+- [x] Each export is recorded (`each_export_is_recorded_and_holds_no_formulas`).
+- [x] It prints on A4.
+
+**Note:** The export is a CSV file that Excel opens. It is for Admins and Managers. What Field staff see on the day is W9.1.
 
 #### W5.8 Booking list and history
 
-**Status:** Pending · **Depends on:** W5.1
+**Status:** Done · **Depends on:** W5.1
 
 **Scope:** Search bookings, and see everything that happened to one.
 
-- [ ] The history shows who, when, and the old and new values.
-- [ ] Search finds a booking by reference, name, email or phone.
+- [x] The history shows who, when, and the old and new values (`the_history_shows_who_did_what`). Personal details are only named (D-032).
+- [x] Search finds a booking by reference, name, email or phone (`search_finds_a_booking_by_reference_name_email_or_phone`).
 
 ### Stage 6: Public booking site
 
@@ -743,7 +748,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W6.5 Checkout without an account
 
-**Status:** Pending · **Depends on:** W6.3, W6.4 · **Rules:** BR-1, BR-1c, BR-14, OQ-002
+**Status:** Pending · **Depends on:** W6.3, W6.4 · **Rules:** BR-1, BR-1c, BR-14, D-030
 
 **Scope:** Guest details, terms and the booking itself.
 
