@@ -56,6 +56,8 @@
 }
 
 @theme {
+    /* Headings on a company's own site. */
+    --font-display: 'Gabarito', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
 }
 
@@ -66,6 +68,55 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+/*
+ * A company's own site. Every color comes from the brand color, like strands dyed for one mat, so a site looks
+ * complete with nothing but a name and a color.
+ */
+.site {
+    --brand-deep: oklch(from var(--primary) calc(l * 0.6) c h);
+    --brand-tint: oklch(from var(--primary) 0.965 min(calc(c * 0.18), 0.022) h);
+    --brand-line: oklch(from var(--primary) 0.86 min(calc(c * 0.4), 0.05) h);
+    --strand-warp: oklch(from var(--primary) calc(l * 0.86) c h);
+    --strand-weft: oklch(from var(--primary) 0.8 max(calc(c * 0.8), 0.09) calc(h + 48));
+    --strand-accent: oklch(from var(--primary) 0.68 max(calc(c * 0.9), 0.1) calc(h - 38));
+    --strand-straw: oklch(0.93 0.055 98);
+    --background: oklch(1 0 0);
+    --foreground: oklch(from var(--primary) 0.24 min(calc(c * 0.35), 0.04) h);
+    --muted-foreground: oklch(from var(--primary) 0.47 min(calc(c * 0.3), 0.035) h);
+    --border: var(--brand-line);
+    --secondary: var(--brand-tint);
+    --accent: var(--brand-tint);
+
+    background: var(--background);
+    color: var(--foreground);
+    accent-color: var(--primary);
+
+    ::selection {
+        background: var(--strand-straw);
+        color: oklch(0.24 0.03 98);
+    }
+
+    h1,
+    h2,
+    h3 {
+        font-family: var(--font-display);
+        text-wrap: balance;
+    }
+}
+
+/* The strands of the mat slide into place once, one after the other. */
+@media (prefers-reduced-motion: no-preference) {
+    .strand {
+        animation: lay-strand 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    @keyframes lay-strand {
+        from {
+            transform: translateX(var(--from));
+        }
     }
 }
 

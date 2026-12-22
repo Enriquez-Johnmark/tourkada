@@ -1,0 +1,367 @@
+import { Link, router, useForm } from '@inertiajs/react';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Field, FieldError } from '@/components/field';
+import { Pair } from '@/components/form-section';
+import { emptyGuest, GuestFields, type GuestFieldsData } from '@/components/guest-fields';
+import { Terms } from '@/components/terms';
+import { seatsText, tripTimes } from '@/components/tour-dates';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { SiteLayout } from '@/layouts/site-layout';
+import { formatDateTime, formatDiscount, formatPesos, plural, rateName } from '@/lib/format';
+import { focusFirstError } from '@/lib/forms';
+import type { Discount, Rate, SaleDate, Terms as TermsShape } from '@/types';
+
+type CheckoutGuest = GuestFieldsData & { rate_name: string | null };
+
+interface CheckedCode {
+    text: string;
+    is_known: boolean;
+    discount: Discount | null;
+}
+
+interface Props {
+    tour: { slug: string; title: string; meeting_point: string | null };
+    date: SaleDate;
+    can_book: boolean;
+    held_until: string;
+    max_guests: number;
+    rates: Rate[];
+    code: CheckedCode | null;
+    offer: string;
+    terms: TermsShape;
+    countries: string[];
+}
+
+export default function Checkout(props: Props) {
+    const { tour, date, can_book } = props;
+
+    return (
+        <SiteLayout
+            header={
+                <div className="mx-auto grid max-w-6xl gap-2 px-5 pb-10 pt-4 sm:px-8">
+                    <h1 className="text-[clamp(1.875rem,5vw,3rem)] font-bold leading-tight tracking-[-0.02em]">
+                        Book {tour.title}
+                    </h1>
+                    <p className="text-lg">{tripTimes(date)}</p>
+                </div>
+            }
+        >
+            {can_book && date.availability === 'open' ? (
+                <CheckoutForm {...props} />
+            ) : (
+                <div className="mx-auto grid max-w-6xl gap-4 px-5 pt-12 text-lg sm:px-8">
+                    <p>
+                        {can_book
+                            ? `You can't book this date: ${seatsText(date.availability, 0).toLowerCase()}.`
+                            : "We don't take bookings on this site yet. Contact us to book."}
+                    </p>
+                    <Link
+                        href={`/tours/${tour.slug}`}
+                        className="flex min-h-11 w-fit items-center font-medium text-primary underline underline-offset-4"
+                    >
+                        See the other dates
+                    </Link>
+                </div>
+            )}
+        </SiteLayout>
+    );
+}
+
+function CheckoutForm({ tour, date, held_until, max_guests, rates, code, offer, terms, countries }: Props) {
+    const form = useForm(`checkout-${date.id}`, {
+        guests: [{ ...emptyGuest, rate_name: null }] as CheckoutGuest[],
+        emergency_contact_name: '',
+        emergency_contact_number: '',
+        affiliate_code: code?.text ?? '',
+        accepts_terms: false,
+        website: '',
+    });
+    const { data, setData } = form;
+    const errors = form.errors as Record<string, string | undefined>;
+    const [isChecking, setIsChecking] = useState(false);
+    const typedCode = data.affiliate_code.trim();
+    const usedCode = code && code.text === typedCode ? code : null;
+    const lines = data.guests.map((guest) => {
+        const price = rates.find((rate) => rate.name === guest.rate_name)?.price_centavos ?? 0;
+
+        return { price, off: discountOn(price, usedCode?.discount) };
+    });
+    const total = lines.reduce((sum, { price, off }) => sum + price - off, 0);
+    const discount = lines.reduce((sum, { off }) => sum + off, 0);
+    const canAdd = data.guests.length < Math.min(max_guests, date.seats_left);
+
+    const changeGuest = (index: number, changes: Partial<CheckoutGuest>) =>
+        setData(
+            'guests',
+            data.guests.map((guest, other) => (other === index ? ({ ...guest, ...changes } as CheckoutGuest) : guest)),
+        );
+    const checkCode = () => {
+        if (typedCode !== (code?.text ?? '')) {
+            router.reload({
+                only: ['code'],
+                data: { code: typedCode || undefined },
+                onStart: () => setIsChecking(true),
+                onFinish: () => setIsChecking(false),
+            });
+        }
+    };
+
+    return (
+        <form
+            className="mx-auto grid max-w-6xl gap-12 px-5 pt-12 sm:px-8 lg:grid-cols-[1fr_21rem] lg:gap-16"
+            onSubmit={(event) => {
+                event.preventDefault();
+
+                // The price they see has to be the price they get...
+                if (typedCode && !usedCode) {
+                    checkCode();
+                    form.setError('affiliate_code', 'Check the total with this code, then send your booking.');
+
+                    return;
+                }
+
+                form.transform((values) => ({
+                    ...values,
+                    affiliate_code: usedCode?.is_known ? typedCode : null,
+                    offer,
+                    total_centavos: total,
+                }));
+                form.post(`/book/${date.id}`, { preserveScroll: true, onError: focusFirstError });
+            }}
+        >
+            <div className="grid min-w-0 content-start gap-12">
+                {data.guests.map((guest, index) => (
+                    <fieldset key={index} className="grid min-w-0 gap-5">
+                        <legend className="contents">
+                            <span className="flex flex-wrap items-baseline justify-between gap-x-4">
+                                <span className="font-display text-2xl font-bold tracking-tight">
+                                    {index === 0 ? 'Who is booking?' : `Guest ${index + 1}`}
+                                </span>
+                            </span>
+                        </legend>
+                        {index === 0 && (
+                            <p className="max-w-prose text-muted-foreground">
+                                This is the lead guest, who travels too. We write to this person about the booking.
+                            </p>
+                        )}
+                        {rates.length > 1 && (
+                            <Field
+                                id={`guests.${index}.rate_name`}
+                                label="Price"
+                                error={errors[`guests.${index}.rate_name`]}
+                            >
+                                <select
+                                    id={`guests.${index}.rate_name`}
+                                    value={guest.rate_name ?? ''}
+                                    onChange={(event) => changeGuest(index, { rate_name: event.target.value || null })}
+                                    className="h-11 w-full rounded-md border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                >
+                                    {rates.map((rate) => (
+                                        <option key={rate.name ?? ''} value={rate.name ?? ''}>
+                                            {rateName(rate.name)}: {formatPesos(rate.price_centavos)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Field>
+                        )}
+                        <GuestFields
+                            prefix={`guests.${index}.`}
+                            data={guest}
+                            onChange={(changes) => changeGuest(index, changes)}
+                            errors={errors}
+                            countries={countries}
+                            isLead={index === 0}
+                        />
+                        {index > 0 && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="h-11 w-fit"
+                                onClick={() =>
+                                    setData(
+                                        'guests',
+                                        data.guests.filter((_, other) => other !== index),
+                                    )
+                                }
+                            >
+                                Remove guest {index + 1}
+                            </Button>
+                        )}
+                    </fieldset>
+                ))}
+                <div className="grid gap-2">
+                    {canAdd ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-12 w-fit px-5 text-base"
+                            onClick={() => setData('guests', [...data.guests, { ...emptyGuest, rate_name: null }])}
+                        >
+                            <Plus />
+                            Add another guest
+                        </Button>
+                    ) : (
+                        <p>
+                            {date.seats_left <= data.guests.length
+                                ? 'These are the last seats on this date.'
+                                : `You can book for ${max_guests} guests here.`}{' '}
+                            <a href="#contact" className="underline">
+                                Contact us
+                            </a>{' '}
+                            for a larger group.
+                        </p>
+                    )}
+                    <FieldError message={errors.guests ?? errors.seats} />
+                </div>
+
+                <fieldset className="grid min-w-0 gap-5">
+                    <legend className="contents">
+                        <span className="font-display text-2xl font-bold tracking-tight">Emergency contact</span>
+                    </legend>
+                    <p className="max-w-prose text-muted-foreground">Someone we can call who isn't on the trip.</p>
+                    <Pair>
+                        <Field id="emergency_contact_name" label="Name" error={errors.emergency_contact_name}>
+                            <Input
+                                id="emergency_contact_name"
+                                className="h-11 text-base"
+                                required
+                                maxLength={150}
+                                autoComplete="off"
+                                aria-invalid={errors.emergency_contact_name ? true : undefined}
+                                value={data.emergency_contact_name}
+                                onChange={(event) => setData('emergency_contact_name', event.target.value)}
+                            />
+                        </Field>
+                        <Field
+                            id="emergency_contact_number"
+                            label="Contact number"
+                            error={errors.emergency_contact_number}
+                        >
+                            <Input
+                                id="emergency_contact_number"
+                                type="tel"
+                                className="h-11 text-base"
+                                required
+                                maxLength={40}
+                                autoComplete="off"
+                                aria-invalid={errors.emergency_contact_number ? true : undefined}
+                                value={data.emergency_contact_number}
+                                onChange={(event) => setData('emergency_contact_number', event.target.value)}
+                            />
+                        </Field>
+                    </Pair>
+                </fieldset>
+
+                <section aria-labelledby="terms" className="grid gap-5">
+                    <h2 id="terms" className="text-2xl font-bold tracking-tight">
+                        Terms
+                    </h2>
+                    <Terms terms={terms} />
+                    <div className="grid gap-2">
+                        <label className="flex min-h-11 items-start gap-3 py-2 font-medium">
+                            <input
+                                type="checkbox"
+                                required
+                                className="mt-0.5 size-5 shrink-0 accent-primary"
+                                checked={data.accepts_terms}
+                                aria-invalid={errors.accepts_terms ? true : undefined}
+                                onChange={(event) => setData('accepts_terms', event.target.checked)}
+                            />
+                            I accept these terms and the fees for cancelling.
+                        </label>
+                        <FieldError message={errors.accepts_terms} />
+                    </div>
+                </section>
+                {/* People never see this field, so whoever fills it in is a program... */}
+                <div aria-hidden="true" className="absolute -left-[999rem]">
+                    <label>
+                        Website
+                        <input
+                            tabIndex={-1}
+                            autoComplete="off"
+                            value={data.website}
+                            onChange={(event) => setData('website', event.target.value)}
+                        />
+                    </label>
+                </div>
+            </div>
+
+            <aside className="grid content-start gap-6 rounded-lg bg-(--brand-tint) p-5 lg:sticky lg:top-6 lg:self-start">
+                <div className="grid gap-1">
+                    <h2 className="text-2xl font-bold tracking-tight">Your booking</h2>
+                    <p className="font-medium">{tour.title}</p>
+                    <p>{tripTimes(date)}</p>
+                    {tour.meeting_point && <p>{tour.meeting_point}</p>}
+                </div>
+                <Field id="affiliate_code" label="Affiliate code (optional)" error={errors.affiliate_code}>
+                    <Input
+                        id="affiliate_code"
+                        className="h-11 bg-white text-base uppercase"
+                        maxLength={20}
+                        autoComplete="off"
+                        autoCapitalize="characters"
+                        value={data.affiliate_code}
+                        onChange={(event) => {
+                            form.clearErrors('affiliate_code');
+                            setData('affiliate_code', event.target.value.toUpperCase());
+                        }}
+                        onBlur={checkCode}
+                    />
+                    <p role="status" className="text-sm">
+                        {isChecking ? 'Checking the code…' : usedCode ? codeText(usedCode) : null}
+                    </p>
+                </Field>
+                <dl className="grid gap-2">
+                    <Row label={plural(data.guests.length, 'guest')} value={formatPesos(total + discount)} />
+                    {discount > 0 && <Row label="Discount" value={`−${formatPesos(discount)}`} />}
+                    <div className="flex items-baseline justify-between gap-4 border-t pt-3">
+                        <dt className="font-medium">Total</dt>
+                        <dd className="font-display text-2xl font-bold tabular-nums" aria-live="polite">
+                            {formatPesos(total)}
+                        </dd>
+                    </div>
+                </dl>
+                <div className="grid gap-3">
+                    <Button type="submit" className="h-12 text-base" disabled={form.processing || isChecking}>
+                        {form.processing ? 'Sending…' : 'Send booking'}
+                    </Button>
+                    <FieldError
+                        message={errors.status ?? (form.hasErrors ? 'Not sent. Check the marked fields.' : undefined)}
+                    />
+                    <p className="text-sm text-muted-foreground">
+                        You pay nothing now. We hold your seats until {formatDateTime(held_until)} and write to you when
+                        your booking is confirmed, with how to pay.
+                    </p>
+                </div>
+            </aside>
+        </form>
+    );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+    return (
+        <div className="flex items-baseline justify-between gap-4">
+            <dt>{label}</dt>
+            <dd className="tabular-nums">{value}</dd>
+        </div>
+    );
+}
+
+function codeText({ is_known, discount }: CheckedCode): string {
+    if (!is_known) {
+        return "This code isn't valid. Correct it, or book without it.";
+    }
+
+    return discount ? `${formatDiscount(discount)} for each guest.` : 'Thank you. This code gives no discount today.';
+}
+
+/** The same sum as `Discount::off` on the server, which checks the total. */
+function discountOn(price: number, discount: Discount | null | undefined): number {
+    if (!discount) {
+        return 0;
+    }
+
+    return discount.kind === 'percent' ? Math.floor((price * discount.amount) / 100) : Math.min(discount.amount, price);
+}
