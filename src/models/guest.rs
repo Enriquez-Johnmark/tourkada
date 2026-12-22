@@ -49,6 +49,8 @@ pub struct Guest {
     pub confirmed_at: Option<Timestamp>,
     pub cancelled_at: Option<Timestamp>,
     pub cancellation_reason: Option<String>,
+    pub cancellation_asked_on: Option<Date>,
+    pub cancellation_fee_centavos: Option<i64>,
     pub arrived_at: Option<Timestamp>,
     pub no_show_at: Option<Timestamp>,
     /// Why the no-show costs the guest nothing.

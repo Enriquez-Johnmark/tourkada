@@ -1,8 +1,11 @@
+use laravel::db::Json;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+
+use crate::models::FeeStep;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -31,6 +34,8 @@ pub struct Company {
     pub email_sender_name: Option<String>,
     pub booking_terms: Option<String>,
     pub cancellation_policy: Option<String>,
+    #[default]
+    pub cancellation_fees: Json<Vec<FeeStep>>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

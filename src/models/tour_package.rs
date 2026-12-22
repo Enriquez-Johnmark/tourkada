@@ -4,6 +4,8 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
+use crate::models::FeeStep;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum PackageStatus {
@@ -62,6 +64,8 @@ pub struct TourPackage {
     pub downpayment_percent: Option<i32>,
     pub downpayment_centavos: Option<i64>,
     pub non_refundable_centavos: i64,
+    /// Used instead of the company's own fees.
+    pub cancellation_fees: Option<Json<Vec<FeeStep>>>,
     pub min_pax: i32,
     pub max_pax: i32,
     pub booking_cutoff_hours: i32,

@@ -2,9 +2,10 @@ use laravel::db::{Condition, Json};
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Departure, DepartureStatus, Guest, SeatState, TourPackage};
+use crate::models::{Departure, DepartureStatus, FeeStep, Guest, SeatState, TourPackage, cancellation_fee};
 use crate::readable_code;
 
 const REFERENCE_LENGTH: usize = 8;
@@ -37,10 +38,13 @@ pub struct Booking {
     pub source: BookingSource,
     pub emergency_contact_name: Option<String>,
     pub emergency_contact_number: Option<String>,
-    /// The prices, terms and policy it was sold with.
+    /// The prices, terms, policy and fees it was sold with.
     pub rates: Json<Vec<Rate>>,
     pub booking_terms: Option<String>,
     pub cancellation_policy: Option<String>,
+    pub cancellation_fees: Json<Vec<FeeStep>>,
+    /// The least that a cancelled guest pays.
+    pub non_refundable_centavos: i64,
     /// Why a Manager went over the departure's capacity.
     pub over_capacity_reason: Option<String>,
     pub created_by: Option<u64>,
@@ -83,6 +87,22 @@ impl Booking {
         }
     }
 
+    /// What this guest owes for cancelling on that day. A seat that was never confirmed costs nothing.
+    pub fn fee_for(&self, guest: &Guest, departs_on: Date, asked_on: Date) -> laravel::Result<i64> {
+        if guest.confirmed_at.is_none() {
+            return Ok(0);
+        }
+
+        let days = asked_on.until(departs_on)?.get_days();
+
+        Ok(cancellation_fee(
+            &self.cancellation_fees,
+            self.non_refundable_centavos,
+            guest.price_centavos,
+            days,
+        ))
+    }
+
     /// Bookings that still have a guest, even if their hold ran out.
     pub fn with_guests_left() -> Condition {
         Self::guests.exists_where(Guest::cancelled_at.is_null())
@@ -117,6 +137,11 @@ impl BookingFactory {
                 name: None,
                 price_centavos: 250_000,
             }],
+            cancellation_fees: vec![FeeStep {
+                days_before: 0,
+                percent: 100,
+            }],
+            non_refundable_centavos: 0,
         })
     }
 }

@@ -1,4 +1,4 @@
-use laravel::validation::{Field, RuleError, ValidationRule};
+use laravel::validation::{Field, InputValue, RuleError, ValidationRule};
 
 /// Two-letter codes of the world's countries and territories (ISO 3166-1).
 pub const COUNTRIES: &str = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT \
@@ -38,5 +38,48 @@ impl ValidationRule for Country {
         } else {
             Err(field.reject("Choose a country from the list."))
         }
+    }
+}
+
+/// Rows of cancellation fees that cover every day and never get cheaper as the trip comes closer.
+pub struct FeeTable;
+
+impl ValidationRule for FeeTable {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        // The rules on each row report a number that is missing or isn't one...
+        let rows: Option<Vec<(i64, i64)>> = field.value.and_then(|value| value.as_array()).and_then(|rows| {
+            rows.iter()
+                .map(|row| {
+                    let row = row.as_object()?;
+
+                    Some((whole(row.get("days_before")?)?, whole(row.get("percent")?)?))
+                })
+                .collect()
+        });
+        let Some(rows) = rows else {
+            return Ok(());
+        };
+
+        if rows.last().is_none_or(|(days, _)| *days != 0) {
+            return Err(field.reject("The last row must be for the day of the trip."));
+        }
+
+        if rows.windows(2).any(|pair| pair[0].0 <= pair[1].0) {
+            return Err(field.reject("Use each number of days once, with the most days first."));
+        }
+
+        if rows.windows(2).any(|pair| pair[0].1 > pair[1].1) {
+            return Err(field.reject("The fee can't go down as the trip comes closer."));
+        }
+
+        Ok(())
+    }
+}
+
+/// A whole number, which a plain form sends as text.
+fn whole(value: &InputValue) -> Option<i64> {
+    match value.as_str() {
+        Some(text) => text.trim().parse().ok(),
+        None => value.as_number()?.as_i64(),
     }
 }
