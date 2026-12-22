@@ -10,6 +10,7 @@ Nothing in this folder is built or served.
 | [planning/OPEN-QUESTIONS.md](planning/OPEN-QUESTIONS.md) | What the owner still has to answer |
 | [planning/GLOSSARY.md](planning/GLOSSARY.md) | Which words we use, and which we avoid |
 | [adr/](adr/README.md) | Why the decisions that are hard to reverse were made |
+| [licenses/](licenses/laravel-starter.md) | The license of the starter files we built on |
 | [agents/](agents/domain.md) | Settings for the engineering skills |
 
 At the root of the repository:

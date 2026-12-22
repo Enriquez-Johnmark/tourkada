@@ -88,4 +88,4 @@ Coding agents start with [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
 ## License
 
-The starter files come from Laravel for Rust, used under the license in [LICENSE-laravel-starter.md](LICENSE-laravel-starter.md). The licenses of the agent skills are listed in [.agents/skills/README.md](.agents/skills/README.md).
+The starter files come from Laravel for Rust, used under the license in [docs/licenses/laravel-starter.md](docs/licenses/laravel-starter.md). The licenses of the agent skills are listed in [.agents/skills/README.md](.agents/skills/README.md).

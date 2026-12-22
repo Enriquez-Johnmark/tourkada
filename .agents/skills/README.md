@@ -10,7 +10,7 @@ Instructions that coding agents load for a specific kind of work. Each folder ha
 | Skills | Source | Version | License |
 | --- | --- | --- | --- |
 | `tourkada-company-isolation` | Written for Tourkada | | |
-| `ai-sdk`, `auth-and-authorization`, `database-and-models`, `inertia-frontend`, `queues-and-workflows`, `testing-laravel-rust-apps`, `upgrading-laravel-rust`, `validation-and-input`, `writing-laravel-rust-apps` | The Laravel for Rust starter | `laravel-rust` 0.4 | MIT ([`LICENSE-laravel-starter.md`](../../LICENSE-laravel-starter.md)) |
+| `ai-sdk`, `auth-and-authorization`, `database-and-models`, `inertia-frontend`, `queues-and-workflows`, `testing-laravel-rust-apps`, `upgrading-laravel-rust`, `validation-and-input`, `writing-laravel-rust-apps` | The Laravel for Rust starter | `laravel-rust` 0.4 | MIT ([`laravel-starter.md`](../../docs/licenses/laravel-starter.md)) |
 | `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | `863e10a` | Apache 2.0 ([`LICENSE`](impeccable/LICENSE), [`NOTICE.md`](impeccable/NOTICE.md)) |
 | Everything else | [mattpocock/skills](https://github.com/mattpocock/skills) | `6634aff` | MIT ([`LICENSE-mattpocock-skills.md`](LICENSE-mattpocock-skills.md)) |
 
