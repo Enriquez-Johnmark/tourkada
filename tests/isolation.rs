@@ -5,10 +5,12 @@ use std::collections::BTreeSet;
 
 use app::actions::audit;
 use app::models::{
-    AuditAction, BlackoutDate, Booking, Company, Departure, DepartureSchedule, Guest, TourPackage, User,
+    AuditAction, BlackoutDate, Booking, Company, Departure, DepartureSchedule, DepartureStatus, Guest, Role,
+    TourPackage, User,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
+use laravel::model::create;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::{db, mail};
@@ -20,6 +22,7 @@ enum Access {
     /// Works without signing in. The reason says why it is safe, and where that is tested.
     Public(&'static str),
     SignedIn,
+    Agent,
     Manager,
     Admin,
     /// A company's Admins, and the Tourkada team for itself.
@@ -29,7 +32,7 @@ enum Access {
     Platform,
 }
 
-use Access::{Admin, Auditor, Manager, Platform, Public, SignedIn, StaffManager};
+use Access::{Admin, Agent, Auditor, Manager, Platform, Public, SignedIn, StaffManager};
 
 const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "tourkada.test/", Public("the front door, before any company")),
@@ -75,6 +78,18 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/account/two-step", SignedIn),
     ("DELETE", "/account/two-step", SignedIn),
     ("POST", "/account/recovery-codes", SignedIn),
+    ("GET", "/agent/bookings", Agent),
+    ("GET", "/agent/bookings/create", Agent),
+    ("GET", "/agent/departures/{departure}/bookings/create", Agent),
+    ("POST", "/agent/departures/{departure}/bookings", Agent),
+    // Another agent of the same company gets a 404 too: an_agent_reaches_only_their_own_bookings...
+    ("GET", "/agent/bookings/{booking}", Agent),
+    ("PUT", "/agent/bookings/{booking}", Agent),
+    ("POST", "/agent/bookings/{booking}/cancellation", Agent),
+    ("GET", "/agent/bookings/{booking}/guests/create", Agent),
+    ("POST", "/agent/bookings/{booking}/guests", Agent),
+    ("GET", "/agent/bookings/{booking}/guests/{guest}/edit", Agent),
+    ("PUT", "/agent/bookings/{booking}/guests/{guest}", Agent),
     ("GET", "/departures", Manager),
     ("GET", "/departures/calendar", Manager),
     ("GET", "/departures/create", Manager),
@@ -169,7 +184,7 @@ struct Person {
     allowed: &'static [Access],
 }
 
-async fn everyone() -> laravel::Result<[Person; 4]> {
+async fn everyone() -> laravel::Result<[Person; 5]> {
     let platform = tenancy::within(Tenant::Platform, async || {
         User::factory().platform_admin().create().await
     })
@@ -190,6 +205,11 @@ async fn everyone() -> laravel::Result<[Person; 4]> {
             user: User::factory().field_staff().create().await?,
             site: "",
             allowed: &[SignedIn],
+        },
+        Person {
+            user: User::factory().agent().create().await?,
+            site: "",
+            allowed: &[SignedIn, Agent],
         },
         Person {
             user: platform,
@@ -239,13 +259,25 @@ fn fill(uri: &str, records: Records) -> String {
 }
 
 /// Fill in records nobody has touched yet, since the request before may have changed or deleted the last ones.
-async fn fill_with_new_records(uri: &str) -> laravel::Result<String> {
+/// `person` is who asks, because an agent finds only bookings of their own.
+async fn fill_with_new_records(uri: &str, person: Option<&User>) -> laravel::Result<String> {
     let package = TourPackage::factory().create().await?;
+    // Agents find only departures that are on sale, while a draft is the only kind a Manager can delete...
+    let status = if uri.starts_with("/agent") {
+        DepartureStatus::Scheduled
+    } else {
+        DepartureStatus::Draft
+    };
     let departure = Departure::factory()
+        .status(status)
         .for_(Departure::tour_package, &package)
         .create()
         .await?;
-    let booking = Booking::factory().for_(Booking::departure, &departure).create().await?;
+    let booking = create!(Booking::factory() {
+        departure: &departure,
+        agent_id: person.map(|user| user.id),
+    })
+    .await?;
 
     Ok(fill(
         uri,
@@ -253,6 +285,7 @@ async fn fill_with_new_records(uri: &str) -> laravel::Result<String> {
             company: &Company::factory().create().await?,
             user: &User::factory().create().await?,
             departure: &Departure::factory()
+                .status(status)
                 .for_(Departure::tour_package, &package)
                 .create()
                 .await?,
@@ -367,9 +400,10 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let _mail = mail::fake();
     red_carabao().await?;
     let ana = User::factory().admin().create().await?;
+    let pia = User::factory().agent().create().await?;
     let other = neighbour_with_history().await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 10);
+    assert_eq!(before.len(), 11);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -389,12 +423,13 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 guest: &other.guest,
             },
         );
-        let response = send(&app, method, &theirs, Some(&ana)).await;
+        let person = if access == Agent { &pia } else { &ana };
+        let response = send(&app, method, &theirs, Some(person)).await;
         assert_eq!(response.status(), 404, "{method} {uri} with another company's ID");
 
         // The same request works with our own ID, so the 404 is about whose record it is...
-        let ours = fill_with_new_records(uri).await?;
-        let response = send(&app, method, &ours, Some(&ana)).await;
+        let ours = fill_with_new_records(uri, Some(person)).await?;
+        let response = send(&app, method, &ours, Some(person)).await;
         assert!(
             response.status().is_success() || response.status().is_redirection(),
             "{method} {uri} with our own ID: {}",
@@ -411,6 +446,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
 async fn no_page_shows_another_companys_records(app: Application) -> laravel::Result<()> {
     red_carabao().await?;
     let ana = User::factory().admin().create().await?;
+    let pia = User::factory().agent().create().await?;
     let other = neighbour_with_history().await?;
     let day = other.departure.departs_on;
 
@@ -419,19 +455,25 @@ async fn no_page_shows_another_companys_records(app: Application) -> laravel::Re
             continue;
         }
 
+        let (person, neighbour) = if access == Agent {
+            (&pia, &other.agent)
+        } else {
+            (&ana, &other.admin)
+        };
+
         // Search too: a badly joined filter can bring back what the plain list hides. Reports need the day of the
         // other company's departure, and pages without a period ignore it...
         for search in ["", "&search=Verde"] {
             let query = format!("?from={day}&to={day}{search}");
-            let page = send(&app, method, &format!("{uri}{query}"), Some(&ana)).await;
+            let page = send(&app, method, &format!("{uri}{query}"), Some(person)).await;
             assert!(
                 !page.text().contains("Isla Verde"),
                 "{uri}{query} shows another company's records"
             );
 
-            // Its own Admin sees the name there, so the check above looks in the right place...
+            // Its own people see the name there, so the check above looks in the right place...
             let url = format!("http://isla-verde.tourkada.test{uri}{query}");
-            let page = send(&app, method, &url, Some(&other.admin)).await;
+            let page = send(&app, method, &url, Some(neighbour)).await;
             assert!(
                 page.status().is_redirection() || page.text().contains("Isla Verde"),
                 "{url}"
@@ -449,7 +491,7 @@ async fn each_role_opens_only_what_it_may(app: Application) -> laravel::Result<(
 
     for person in everyone().await? {
         for (method, uri, access) in private_routes() {
-            let path = fill_with_new_records(uri).await?;
+            let path = fill_with_new_records(uri, Some(&person.user).filter(|user| user.role == Role::Agent)).await?;
             let before = everything_of(&home).await?;
             let status = send(&app, method, &format!("{}{path}", person.site), Some(&person.user))
                 .await
@@ -474,7 +516,7 @@ async fn nothing_private_opens_without_signing_in(app: Application) -> laravel::
 
     for (method, uri, _) in private_routes() {
         for site in ["http://red-carabao.tourkada.test", PLATFORM] {
-            let path = fill_with_new_records(uri).await?;
+            let path = fill_with_new_records(uri, None).await?;
             let response = send(&app, method, &format!("{site}{path}"), None).await;
             let location = response.header("location").unwrap_or_default();
 
