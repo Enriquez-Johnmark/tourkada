@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use app::actions::audit;
-use app::models::{AuditAction, Company, TourPackage, User};
+use app::models::{AuditAction, Company, Departure, TourPackage, User};
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
 use laravel::testing::TestResponse;
@@ -58,6 +58,16 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/{fallback}", Public("answers 404")),
     ("GET", "/", SignedIn),
     ("POST", "/logout", SignedIn),
+    ("GET", "/departures", Manager),
+    ("GET", "/departures/create", Manager),
+    ("POST", "/departures", Manager),
+    ("GET", "/departures/{departure}/edit", Manager),
+    ("PUT", "/departures/{departure}", Manager),
+    ("DELETE", "/departures/{departure}", Manager),
+    ("POST", "/departures/{departure}/publication", Manager),
+    ("POST", "/departures/{departure}/confirmation", Manager),
+    ("POST", "/departures/{departure}/completion", Manager),
+    ("POST", "/departures/{departure}/cancellation", Manager),
     ("GET", "/packages", Manager),
     ("GET", "/packages/create", Manager),
     ("POST", "/packages", Manager),
@@ -138,24 +148,44 @@ fn private_routes() -> impl Iterator<Item = (&'static str, &'static str, Access)
         .filter(|(_, _, access)| !matches!(access, Public(_)))
 }
 
+/// Records whose IDs a route can take.
+struct Records<'a> {
+    company: &'a Company,
+    user: &'a User,
+    package: &'a TourPackage,
+    departure: &'a Departure,
+}
+
 /// Put the IDs into a route's address.
-fn fill(uri: &str, package: &TourPackage, user: &User, company: &Company) -> String {
+fn fill(uri: &str, records: Records) -> String {
     let filled = uri
-        .replace("{tour_package}", &package.id.to_string())
-        .replace("{user}", &user.id.to_string())
-        .replace("{company}", &company.id.to_string());
-    assert!(!filled.contains('{'), "{uri} takes a new kind of ID: add it to `fill`");
+        .replace("{company}", &records.company.id.to_string())
+        .replace("{user}", &records.user.id.to_string())
+        .replace("{tour_package}", &records.package.id.to_string())
+        .replace("{departure}", &records.departure.id.to_string());
+    assert!(
+        !filled.contains('{'),
+        "{uri} takes a new kind of ID: add it to `Records`"
+    );
 
     filled
 }
 
 /// Fill in records nobody has touched yet, since the request before may have changed or deleted the last ones.
 async fn fill_with_new_records(uri: &str) -> laravel::Result<String> {
+    let package = TourPackage::factory().create().await?;
+
     Ok(fill(
         uri,
-        &TourPackage::factory().create().await?,
-        &User::factory().create().await?,
-        &Company::factory().create().await?,
+        Records {
+            company: &Company::factory().create().await?,
+            user: &User::factory().create().await?,
+            departure: &Departure::factory()
+                .for_(Departure::tour_package, &package)
+                .create()
+                .await?,
+            package: &package,
+        },
     ))
 }
 
@@ -260,14 +290,22 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let ana = User::factory().admin().create().await?;
     let other = neighbour_with_history().await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 4);
+    assert_eq!(before.len(), 5);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
             continue;
         }
 
-        let theirs = fill(uri, &other.package, &other.admin, &other.company);
+        let theirs = fill(
+            uri,
+            Records {
+                company: &other.company,
+                user: &other.admin,
+                package: &other.package,
+                departure: &other.departure,
+            },
+        );
         let response = send(&app, method, &theirs, Some(&ana)).await;
         assert_eq!(response.status(), 404, "{method} {uri} with another company's ID");
 
