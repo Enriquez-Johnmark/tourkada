@@ -31,6 +31,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/isolation.rs` | Every route, opened with another company's records, as each role and signed out |
 | `tests/companies.rs` | The Tourkada team's site, new companies, suspension, settings and the front door |
 | `tests/access.rs` | Sign-in, blocked guesses, password links and which role opens which page |
+| `tests/account.rs` | Your own name and password |
 | `tests/staff.rs` | Invitations, suspension, removal and limits on Admins |
 | `tests/packages.rs` | Prices, downpayment rules, required details and package states |
 | `tests/departures.rs` | Dates in Philippine time, seats, and the only status changes that are possible |
