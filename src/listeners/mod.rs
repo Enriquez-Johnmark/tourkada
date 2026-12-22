@@ -1,0 +1,37 @@
+use laravel::auth::events::{LoggedIn, LoggedOut, LoginFailed, LoginThrottled, PasswordReset};
+use laravel::event::{Event, listener};
+
+use crate::actions::audit;
+use crate::models::{AuditAction, User};
+
+#[listener]
+pub async fn record_login(event: Event<LoggedIn<User>>) -> laravel::Result<()> {
+    let action = if event.user.suspended_at.is_some() {
+        AuditAction::LoginBlocked
+    } else {
+        AuditAction::LoggedIn
+    };
+
+    audit::access(action, Some(&event.user), &event.user.email).await
+}
+
+#[listener]
+pub async fn record_failed_login(event: Event<LoginFailed<User>>) -> laravel::Result<()> {
+    // The person isn't proven to be this user, so the entry names only the address they typed...
+    audit::access(AuditAction::LoginFailed, None, &event.login).await
+}
+
+#[listener]
+pub async fn record_throttled_login(event: Event<LoginThrottled>) -> laravel::Result<()> {
+    audit::access(AuditAction::LoginThrottled, None, &event.login).await
+}
+
+#[listener]
+pub async fn record_logout(event: Event<LoggedOut<User>>) -> laravel::Result<()> {
+    audit::access(AuditAction::LoggedOut, Some(&event.user), &event.user.email).await
+}
+
+#[listener]
+pub async fn record_password_reset(event: Event<PasswordReset<User>>) -> laravel::Result<()> {
+    audit::access(AuditAction::PasswordReset, Some(&event.user), &event.user.email).await
+}

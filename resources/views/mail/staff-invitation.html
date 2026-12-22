@@ -1,0 +1,15 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Welcome to the team, {{ name }}</h1>
+    <p>An account has been created for you in the {{ app_name }} staff portal. Choose a password to start using it.</p>
+
+    {{ mail.button("Choose a password", url) }}
+
+    <p>This link works for {{ hours }} hours. If it has expired, ask an Admin to send a new one.</p>
+{% endblock %}
+
+{% block subcopy %}
+    {% call mail.subcopy() %}If the button doesn't work, paste this address into your browser: <a href="{{ url }}">{{ url }}</a>{% endcall %}
+{% endblock %}

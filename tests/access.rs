@@ -1,0 +1,179 @@
+use app::models::{AuditLog, User};
+use laravel::auth::ResetPasswordEmail;
+use laravel::mail;
+use laravel::testing::prelude::*;
+
+const ADMIN_PAGES: [&str; 3] = ["/staff", "/staff/create", "/audit-log"];
+const PACKAGE_PAGES: [&str; 2] = ["/packages", "/packages/create"];
+
+#[laravel::test]
+async fn guests_are_sent_to_sign_in(app: Application) {
+    for path in ["/"].iter().chain(&ADMIN_PAGES).chain(&PACKAGE_PAGES) {
+        app.get(path).await.assert_redirect_to("/login");
+    }
+}
+
+#[laravel::test]
+async fn each_role_opens_only_its_own_pages(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let manager = User::factory().create().await?;
+    let field_staff = User::factory().field_staff().create().await?;
+
+    for path in PACKAGE_PAGES {
+        app.get(path).acting_as(&admin).await.assert_ok();
+        app.get(path).acting_as(&manager).await.assert_ok();
+        app.get(path).acting_as(&field_staff).await.assert_forbidden();
+    }
+
+    for path in ADMIN_PAGES {
+        app.get(path).acting_as(&admin).await.assert_ok();
+        app.get(path).acting_as(&manager).await.assert_forbidden();
+        app.get(path).acting_as(&field_staff).await.assert_forbidden();
+    }
+
+    app.get("/").acting_as(&manager).await.assert_redirect_to("/packages");
+    app.get("/")
+        .acting_as(&field_staff)
+        .await
+        .assert_inertia()
+        .component("Home");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn staff_sign_in_and_out_and_both_are_recorded(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    let signed_in = app
+        .post("/login")
+        .form([("email", user.email.to_uppercase().as_str()), ("password", "password")])
+        .await;
+    signed_in.assert_redirect_to("/").assert_authenticated_as(&user);
+
+    app.post("/logout")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    for action in ["logged_in", "logged_out"] {
+        app.assert_database_has(
+            "audit_logs",
+            json!({ "area": "access", "action": action, "actor_id": user.id, "ip_address": "127.0.0.1" }),
+        )
+        .await;
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_wrong_password_is_refused_and_recorded_without_the_password(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post("/login")
+        .form([("email", user.email.as_str()), ("password", "not-the-password")])
+        .await
+        .assert_invalid(&["email"])
+        .assert_guest();
+
+    let entry = AuditLog::query().first().await?.expect("a failed sign-in entry");
+    let stored = serde_json::to_string(&entry)?;
+
+    assert!(stored.contains("login_failed") && stored.contains(&user.email));
+    assert!(!stored.contains("not-the-password"));
+    assert_eq!(entry.actor_id, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn repeated_guesses_are_blocked_even_with_the_right_password(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    for _ in 0..5 {
+        app.post("/login")
+            .form([("email", user.email.as_str()), ("password", "wrong")])
+            .await
+            .assert_guest();
+    }
+
+    app.post("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+        .assert_invalid(&["email"])
+        .assert_guest();
+
+    app.assert_database_has("audit_logs", json!({ "action": "login_throttled" }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn suspended_staff_cannot_sign_in(app: Application) -> laravel::Result<()> {
+    let user = User::factory().suspended().create().await?;
+
+    app.post("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+        .assert_invalid_messages(&[("email", "suspended")])
+        .assert_guest();
+
+    app.assert_database_has("audit_logs", json!({ "action": "login_blocked" }))
+        .await;
+    app.assert_database_missing("audit_logs", json!({ "action": "logged_in" }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn staff_choose_a_new_password_from_an_emailed_link(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let user = User::factory().create().await?;
+
+    app.post("/forgot-password")
+        .form([("email", user.email.as_str())])
+        .await;
+    let token = mail.queued::<ResetPasswordEmail>()[0].mailable().token.clone();
+
+    let submit = |password: &'static str| {
+        app.post("/reset-password").form([
+            ("token", token.as_str()),
+            ("email", user.email.as_str()),
+            ("password", password),
+            ("password_confirmation", password),
+        ])
+    };
+
+    submit("too-short").await.assert_invalid(&["password"]);
+    submit("a-much-longer-password").await.assert_redirect_to("/login");
+    submit("another-long-password").await.assert_invalid(&["email"]);
+
+    app.post("/login")
+        .form([("email", user.email.as_str()), ("password", "a-much-longer-password")])
+        .await
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_email_gets_the_same_answer_as_a_known_one(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let user = User::factory().create().await?;
+    let message = "If that email has an account, we've sent it a link to choose a new password.";
+
+    for email in [user.email.as_str(), "nobody@example.com"] {
+        app.post("/forgot-password")
+            .form([("email", email)])
+            .await
+            .assert_session_has("status", message);
+    }
+
+    assert_eq!(mail.queued::<ResetPasswordEmail>().len(), 1);
+
+    Ok(())
+}

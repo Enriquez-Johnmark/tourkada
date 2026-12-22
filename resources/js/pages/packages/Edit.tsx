@@ -1,0 +1,70 @@
+import { usePage } from '@inertiajs/react';
+import { ConfirmButton } from '@/components/confirm-button';
+import { FieldError } from '@/components/field';
+import { PackageForm } from '@/components/package-form';
+import { PackageStatusBadge } from '@/components/package-status';
+import { PortalLayout } from '@/layouts/portal-layout';
+import type { SharedProps, TourPackage } from '@/types';
+
+interface Props {
+    package: TourPackage;
+    missing: string[];
+}
+
+export default function Edit({ package: tour, missing }: Props) {
+    const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const path = `/packages/${tour.id}`;
+
+    return (
+        <PortalLayout
+            title={tour.title}
+            actions={
+                <>
+                    <PackageStatusBadge status={tour.status} />
+                    {tour.status === 'draft' && missing.length === 0 && (
+                        <ConfirmButton
+                            label="Publish"
+                            title={`Publish ${tour.title}?`}
+                            description="It will be marked ready for customers. Save any changes on this page first."
+                            href={`${path}/publication`}
+                            variant="default"
+                        />
+                    )}
+                    {tour.status === 'published' && (
+                        <ConfirmButton
+                            label="Unpublish"
+                            title={`Move ${tour.title} back to draft?`}
+                            description="Customers won't be able to see it until you publish it again."
+                            href={`${path}/publication`}
+                            method="delete"
+                        />
+                    )}
+                    {tour.status === 'archived' ? (
+                        <ConfirmButton
+                            label="Restore"
+                            title={`Restore ${tour.title}?`}
+                            description="It comes back as a draft, so you can check it before publishing."
+                            href={`${path}/archive`}
+                            method="delete"
+                        />
+                    ) : (
+                        <ConfirmButton
+                            label="Archive"
+                            title={`Archive ${tour.title}?`}
+                            description="It leaves the package list and can't be sold. You can restore it later."
+                            href={`${path}/archive`}
+                        />
+                    )}
+                </>
+            }
+        >
+            <FieldError message={errors.status} />
+            {tour.status === 'draft' && missing.length > 0 && (
+                <p className="rounded-md border bg-card px-3 py-2 text-sm">
+                    Before you can publish, add {missing.join(', ')}.
+                </p>
+            )}
+            <PackageForm key={tour.id} tour={tour} />
+        </PortalLayout>
+    );
+}
