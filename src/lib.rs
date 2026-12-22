@@ -1,6 +1,7 @@
 pub mod actions;
 mod app;
 pub mod config;
+pub mod connection;
 mod console;
 pub mod csv;
 pub mod http;

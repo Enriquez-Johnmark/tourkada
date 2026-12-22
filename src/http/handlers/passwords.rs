@@ -4,7 +4,10 @@ use laravel::inertia::{self, Page, props};
 use laravel::mail;
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::{ValidRequest, invalid};
 
+use crate::connection;
 use crate::http::handlers::sessions;
 use crate::mail::{PasswordLink, Sender};
 use crate::models::User;
@@ -39,8 +42,29 @@ pub async fn create() -> Page {
     inertia::render("auth/ForgotPassword", props! {})
 }
 
-pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ForgotPassword>) -> laravel::Result<Redirect> {
-    send_link(&passwords, &form.email).await?;
+pub async fn store(passwords: Passwords<User>, input: ValidRequest<ForgotPassword>) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
+
+    if rate_limit::attempt(
+        &format!("forgot-password:{}", connection::of(&request)),
+        Limit::per_minute(10),
+    )
+    .await?
+    .is_err()
+    {
+        invalid!(email => "There were too many tries from your connection. Wait a minute.");
+    }
+
+    // The answer stays the same, so it doesn't say whether the address has an account...
+    if rate_limit::attempt(
+        &format!("password-links:{}:{}", request.host(), form.email),
+        Limit::per_day(5),
+    )
+    .await?
+    .is_ok()
+    {
+        send_link(&passwords, &form.email).await?;
+    }
 
     Ok(Redirect::back().with(
         "status",

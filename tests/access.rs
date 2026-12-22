@@ -2,6 +2,7 @@ use app::mail::PasswordLink;
 use app::models::{AuditLog, User};
 use laravel::mail;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 
 const ADMIN_PAGES: [&str; 5] = ["/staff", "/staff/create", "/audit-log", "/setup", "/settings"];
 /// The part of `/reset-password/{token}?email=..` that proves who asked.
@@ -192,6 +193,69 @@ async fn an_unknown_email_gets_the_same_answer_as_a_known_one(app: Application) 
     }
 
     assert_eq!(mail.queued::<PasswordLink>().len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn one_connection_cannot_try_many_accounts(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
+    let user = User::factory().create().await?;
+    let sign_in = async |email: &str, password: &str, last: u16| {
+        app.post("/login")
+            .with_ip([0x2001, 0xdb8, 0, 1, 0, 0, 0, last])
+            .form([("email", email), ("password", password)])
+            .await
+    };
+
+    // Someone with IPv6 can use another address each time...
+    for number in 0..20 {
+        sign_in(&format!("guess{number}@example.com"), "wrong", number)
+            .await
+            .assert_guest();
+    }
+
+    sign_in(&user.email, "password", 99)
+        .await
+        .assert_invalid(&["email"])
+        .assert_guest();
+    app.assert_database_has("audit_logs", json!({ "action": "login_throttled" }))
+        .await;
+
+    app.post("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn nobody_can_fill_an_inbox_with_password_links(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
+    let mail = mail::fake();
+    let user = User::factory().create().await?;
+
+    for _ in 0..8 {
+        app.post("/forgot-password")
+            .form([("email", user.email.as_str())])
+            .await
+            .assert_valid(&[]);
+        app.travel(2.minutes());
+    }
+
+    assert_eq!(mail.queued::<PasswordLink>().len(), 5);
+
+    for _ in 0..10 {
+        app.post("/forgot-password")
+            .form([("email", "nobody@example.com")])
+            .await;
+    }
+
+    app.post("/forgot-password")
+        .form([("email", "nobody@example.com")])
+        .await
+        .assert_invalid(&["email"]);
 
     Ok(())
 }
