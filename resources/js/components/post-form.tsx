@@ -2,8 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { Field } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
-import { PostText } from '@/components/post-text';
-import { Button } from '@/components/ui/button';
+import { MarkdownField } from '@/components/markdown-field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { focusFirstError, toSlug } from '@/lib/forms';
@@ -82,30 +81,17 @@ export function PostForm({ post, categories }: { post?: Post; categories: string
                 >
                     <Textarea {...text('summary')} rows={2} maxLength={320} />
                 </Field>
-                {isPreview ? (
-                    <section aria-label="Preview" className="rounded-lg border bg-card p-4 sm:p-6">
-                        <PostText text={data.body} />
-                    </section>
-                ) : (
-                    <Field
-                        id="body"
-                        label="Text"
-                        hint="Leave an empty line between paragraphs. Start a line with ## for a heading or - for a list. Write **bold** for bold, and [our trips](/) for a link."
-                        error={errors.body}
-                    >
-                        <Textarea {...text('body')} rows={16} maxLength={20_000} />
-                    </Field>
-                )}
-                <div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        disabled={!isPreview && data.body.trim() === ''}
-                        onClick={() => setIsPreview(!isPreview)}
-                    >
-                        {isPreview ? 'Keep writing' : 'See how the text looks'}
-                    </Button>
-                </div>
+                <MarkdownField
+                    id="body"
+                    label="Text"
+                    rows={16}
+                    maxLength={20_000}
+                    value={data.body}
+                    onChange={(body) => setData('body', body)}
+                    error={errors.body}
+                    isPreview={isPreview}
+                    onPreview={setIsPreview}
+                />
             </Section>
             <Section title="Where people find it">
                 <Field

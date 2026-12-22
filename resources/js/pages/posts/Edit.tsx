@@ -1,6 +1,6 @@
 import { useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
 import { ConfirmButton } from '@/components/confirm-button';
+import { CoverPhoto } from '@/components/cover-photo';
 import { Field, FieldError } from '@/components/field';
 import { Section } from '@/components/form-section';
 import { PostForm } from '@/components/post-form';
@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { focusFirstError } from '@/lib/forms';
-import { photoSources, pictureTypes } from '@/lib/pictures';
 import type { Post, SharedProps } from '@/types';
 
 interface Props {
@@ -69,7 +68,11 @@ export default function Edit({ post, missing, categories, is_live }: Props) {
                 </p>
             )}
             {!post.published_at && missing.length === 0 && <Schedule path={path} />}
-            <Cover path={path} cover={post.cover} />
+            <CoverPhoto
+                path={`${path}/cover`}
+                cover={post.cover}
+                hint="JPEG, PNG or WebP, up to 10 MB. It shows above the post and in the list."
+            />
             <PostForm key={post.id} post={post} categories={categories} />
         </PortalLayout>
     );
@@ -100,88 +103,6 @@ function Schedule({ path }: { path: string }) {
                 <Button type="submit" variant="outline" disabled={form.processing}>
                     Schedule
                 </Button>
-            </form>
-        </Section>
-    );
-}
-
-function Cover({ path, cover }: { path: string; cover: Post['cover'] }) {
-    const form = useForm<{ photo: File | null; description: string }>({ photo: null, description: '' });
-    // A file field can only be emptied by drawing it again...
-    const [round, setRound] = useState(0);
-
-    return (
-        <Section title="Photo">
-            {cover && (
-                <div className="grid max-w-sm gap-3">
-                    <img
-                        {...photoSources(cover)}
-                        sizes="24rem"
-                        alt={cover.description}
-                        className="aspect-[3/2] w-full rounded-md bg-muted object-cover"
-                    />
-                    <div className="flex items-center justify-between gap-3">
-                        <p className="text-sm">{cover.description}</p>
-                        <ConfirmButton
-                            label="Remove photo"
-                            title="Remove this photo?"
-                            description={`“${cover.description}” is deleted for good.`}
-                            href={`${path}/cover`}
-                            method="delete"
-                        />
-                    </div>
-                </div>
-            )}
-            <form
-                className="grid gap-4 rounded-lg border border-dashed border-input p-4"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    form.post(`${path}/cover`, {
-                        preserveScroll: true,
-                        onError: focusFirstError,
-                        onSuccess: () => {
-                            form.reset();
-                            setRound(round + 1);
-                        },
-                    });
-                }}
-            >
-                <Field
-                    id="photo"
-                    label={cover ? 'Use another photo' : 'Add a photo'}
-                    hint="JPEG, PNG or WebP, up to 10 MB. It shows above the post and in the list."
-                    error={form.errors.photo}
-                >
-                    <Input
-                        key={round}
-                        id="photo"
-                        type="file"
-                        required
-                        accept={pictureTypes}
-                        aria-invalid={form.errors.photo ? true : undefined}
-                        onChange={(event) => form.setData('photo', event.target.files?.[0] ?? null)}
-                    />
-                </Field>
-                <Field
-                    id="photo_description"
-                    label="What it shows"
-                    hint="Read aloud to people who can't see it, such as “Two tarsiers on a branch”."
-                    error={form.errors.description}
-                >
-                    <Input
-                        id="photo_description"
-                        required
-                        maxLength={200}
-                        aria-invalid={form.errors.description ? true : undefined}
-                        value={form.data.description}
-                        onChange={(event) => form.setData('description', event.target.value)}
-                    />
-                </Field>
-                <div>
-                    <Button type="submit" variant="outline" disabled={form.processing}>
-                        {form.processing ? 'Saving…' : 'Save photo'}
-                    </Button>
-                </div>
             </form>
         </Section>
     );
