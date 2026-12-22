@@ -1,6 +1,7 @@
 //! The pages of a company's own site, for customers without an account. Everyone can open them, so they never show
 //! what the office keeps to itself.
 
+pub mod about;
 pub mod bookings;
 pub mod conversation_codes;
 pub mod conversation_links;
@@ -10,6 +11,9 @@ pub mod my_bookings;
 pub mod my_cancellations;
 pub mod my_guests;
 pub mod my_moves;
+pub mod my_reviews;
 pub mod posts;
+pub mod questions;
+pub mod reviews;
 pub mod search_engines;
 pub mod tours;

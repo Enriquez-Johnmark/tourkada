@@ -6,9 +6,10 @@ import {
     formatPesos,
     formatTime,
     formatWeekdays,
+    hiddenReasons,
     sourceNames,
 } from '@/lib/format';
-import type { BookingSource, Discount } from '@/types';
+import type { BookingSource, Discount, HiddenBecause } from '@/types';
 
 export type Fields = Record<string, unknown>;
 
@@ -103,6 +104,13 @@ export const actionNames: Record<string, string> = {
     discount_approved: 'approved a discount on',
     points_given: 'gave the agent points for',
     discount_refused: 'refused a discount on',
+    review_written: 'reviewed the trip of',
+    review_changed: 'changed the review of',
+    review_deleted: 'deleted the review of',
+    review_answered: 'replied to the review of',
+    review_answer_removed: 'removed the reply to the review of',
+    review_hidden: 'took off the site the review of',
+    review_shown: 'put back on the site the review of',
     affiliate_code_created: 'created the code',
     affiliate_code_updated: 'edited the code',
     affiliate_code_deleted: 'deleted the code',
@@ -121,6 +129,11 @@ export const actionNames: Record<string, string> = {
 const fieldNames: Record<string, string> = {
     slug: 'Web address',
     body: 'Text',
+    about: 'About page',
+    about_photo: 'Photo of the About page',
+    questions: 'Common questions',
+    asks_for_reviews: 'Asks for reviews',
+    hidden_because: 'Reason',
     cover: 'Photo',
     min_pax: 'Minimum guests',
     max_pax: 'Maximum guests',
@@ -219,6 +232,10 @@ function displayValue(field: string, value: unknown): string {
 
     if (field === 'source' && typeof value === 'string') {
         return sourceNames[value as BookingSource] ?? value;
+    }
+
+    if (field === 'hidden_because' && typeof value === 'string') {
+        return hiddenReasons[value as HiddenBecause] ?? value;
     }
 
     if (field === 'logo') {

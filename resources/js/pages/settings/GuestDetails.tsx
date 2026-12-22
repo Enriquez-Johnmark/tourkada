@@ -14,6 +14,7 @@ interface FoundBooking {
     guests: string[];
     is_over: boolean;
     is_deleted: boolean;
+    has_review: boolean;
 }
 
 interface FoundConversation {
@@ -30,7 +31,9 @@ interface Props {
 }
 
 export default function GuestDetails({ search, bookings, conversations }: Props) {
-    const canDelete = conversations.length > 0 || bookings.some((booking) => booking.is_over && !booking.is_deleted);
+    const canDelete =
+        conversations.length > 0 ||
+        bookings.some((booking) => booking.has_review || (booking.is_over && !booking.is_deleted));
 
     return (
         <PortalLayout
@@ -77,6 +80,9 @@ export default function GuestDetails({ search, bookings, conversations }: Props)
                                 <p className="text-sm break-words text-muted-foreground">
                                     {booking.is_deleted ? 'Details already deleted.' : booking.guests.join(', ')}
                                 </p>
+                                {booking.has_review && (
+                                    <p className="text-sm">Their review of the trip is deleted too.</p>
+                                )}
                                 {!booking.is_over && !booking.is_deleted && (
                                     <p className="text-sm">
                                         This trip isn't over, so the details stay. Cancel the booking first to delete

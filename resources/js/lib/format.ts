@@ -1,4 +1,4 @@
-import type { BookingSource, Discount, Role } from '@/types';
+import type { BookingSource, Discount, HiddenBecause, Role } from '@/types';
 
 const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 
@@ -24,6 +24,13 @@ export const sourceNames: Record<BookingSource, string> = {
     email: 'Email',
     website: 'Booking site',
     agent: 'Agent',
+};
+
+export const hiddenReasons: Record<HiddenBecause, string> = {
+    offensive: 'Offensive words',
+    private_details: 'Private details of someone',
+    other_subject: 'Not about the trip',
+    guest_asked: 'The guest asked for it',
 };
 
 /** The standard price has no name of its own. */

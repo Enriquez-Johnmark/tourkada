@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::FeeStep;
+use crate::models::{Cover, FeeStep};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -15,6 +15,17 @@ pub enum CompanyStatus {
     Suspended,
     /// The company has left. Its records and address are kept.
     Closed,
+}
+
+/// Something that customers often ask, with the company's answer.
+#[laravel::input]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Question {
+    #[validate(required, max_length(200))]
+    pub question: String,
+    /// Markdown.
+    #[validate(required, max_length(3000))]
+    pub answer: String,
 }
 
 /// A tour operator that uses Tourkada. The database keeps each company's records apart.
@@ -41,6 +52,14 @@ pub struct Company {
     /// Whether customers can book on the company's site. Until then it only shows the trips.
     #[default]
     pub takes_online_bookings: bool,
+    /// Whether guests get an email after their trip that asks for a review.
+    #[default]
+    pub asks_for_reviews: bool,
+    /// Markdown for the company's own page. The site has that page once there is text.
+    pub about: Option<String>,
+    pub about_photo: Option<Json<Cover>>,
+    #[default]
+    pub questions: Json<Vec<Question>>,
     /// Guests' details are deleted this long after their trip. Kept until someone deletes them when empty.
     pub guest_details_months: Option<i32>,
     /// Until when the Tourkada team may start a visit.

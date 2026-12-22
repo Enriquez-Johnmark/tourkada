@@ -10,8 +10,9 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::actions::online_bookings::MAX_GUESTS;
-use crate::actions::seats;
-use crate::http::handlers::public::posts;
+use crate::actions::reviews::Score;
+use crate::actions::{reviews, seats};
+use crate::http::handlers::public::{self, posts};
 use crate::models::{Company, Departure, DepartureStatus, PackagePhoto, PackageStatus, TourPackage, rates_of};
 use crate::{philippine_time, pictures, tenancy};
 
@@ -97,23 +98,25 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
         )));
     }
 
+    let ratings = reviews::ratings().await?;
     let tours: Vec<Value> = tours
         .into_iter()
         .map(|(id, dates)| {
             let package = packages[&id];
 
-            json!({
+            Ok(json!({
                 "slug": package.slug,
                 "title": package.title,
                 "summary": package.summary,
+                "score": ratings.get(&id).map(reviews::score).transpose()?.flatten(),
                 "days": package.itinerary.len(),
                 "price_centavos": package.base_price_centavos,
                 "photo": photos.get(&id).and_then(|photos| photos.first()),
                 "more_dates": dates.len().saturating_sub(DATES_IN_LIST),
                 "dates": dates.into_iter().take(DATES_IN_LIST).collect::<Vec<_>>(),
-            })
+            }))
         })
-        .collect();
+        .collect::<laravel::Result<_>>()?;
 
     let company = tenancy::company().await?;
     head::merge(about_company(&company));
@@ -123,6 +126,8 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
         props! {
             "tours" => tours,
             "posts" => posts::newest(None).await?,
+            "reviews" => public::reviews::newest(None).await?,
+            "score" => reviews::score(&reviews::sum(ratings.values()))?,
             "filters" => json!({ "date": filters.date.filter(|date| *date >= today), "guests": guests }),
             "today" => today,
             "can_book" => company.takes_online_bookings,
@@ -158,7 +163,11 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
         .map(|departure| availability(departure, left[&departure.id]))
         .collect::<laravel::Result<Vec<_>>>()?
         .contains(&Availability::Open);
-    head::merge(about_tour(&company, &package, photos.first(), can_go));
+    let score = match reviews::ratings().await?.get(&package.id) {
+        Some(ratings) => reviews::score(ratings)?,
+        None => None,
+    };
+    head::merge(about_tour(&company, &package, photos.first(), can_go, score));
 
     if let Some(photo) = photos.first() {
         let sizes = match photos.len() {
@@ -174,6 +183,8 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
             "is_offered" => is_offered,
             "dates" => dates,
             "photos" => photos,
+            "score" => score,
+            "reviews" => public::reviews::newest(Some(package.id)).await?,
             "can_book" => company.takes_online_bookings,
             "max_guests" => MAX_GUESTS,
             "terms" => json!({
@@ -236,7 +247,13 @@ fn about_company(company: &Company) -> Head {
         .schema(agency)
 }
 
-fn about_tour(company: &Company, package: &TourPackage, photo: Option<&PackagePhoto>, can_go: bool) -> Head {
+fn about_tour(
+    company: &Company,
+    package: &TourPackage,
+    photo: Option<&PackagePhoto>,
+    can_go: bool,
+    score: Option<Score>,
+) -> Head {
     let site = tenancy::company_url(&company.slug);
     let page = format!("{site}{}", path(package));
     let mut head = Head::new()
@@ -267,6 +284,15 @@ fn about_tour(company: &Company, package: &TourPackage, photo: Option<&PackagePh
     if let Some(text) = package.seo_description.as_ref().or(package.summary.as_ref()) {
         head = head.description(text);
         product = product.description(text);
+    }
+
+    if let Some(score) = score {
+        product = product.set(
+            "aggregateRating",
+            Thing::new("AggregateRating")
+                .set("ratingValue", score.average)
+                .set("reviewCount", score.count),
+        );
     }
 
     if let Some(photo) = photo

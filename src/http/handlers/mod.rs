@@ -1,3 +1,4 @@
+pub mod about_photos;
 pub mod account_passwords;
 pub mod accounts;
 pub mod affiliate_codes;
@@ -66,10 +67,13 @@ pub mod posts;
 pub mod public;
 pub mod recovery_codes;
 pub mod reports;
+pub mod review_hidings;
+pub mod reviews;
 pub mod schedules;
 pub mod sessions;
 pub mod settings;
 pub mod setup;
+pub mod site_pages;
 pub mod staff;
 pub mod staff_invitations;
 pub mod staff_password_resets;

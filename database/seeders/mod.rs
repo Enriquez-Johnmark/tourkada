@@ -5,7 +5,8 @@ use laravel::time::civil::date;
 
 use crate::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure,
-    DepartureSchedule, DepartureStatus, ExtraRate, Guest, ItineraryDay, MessageKind, Post, Role, TourPackage, User,
+    DepartureSchedule, DepartureStatus, ExtraRate, Guest, GuestEmail, GuestEmailKind, ItineraryDay, MessageKind, Post,
+    Question, Review, Role, TourPackage, User,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -30,6 +31,34 @@ pub async fn database() -> laravel::Result<()> {
                 cancellation_policy: "Write or call us as early as you can. The fees below depend on the day we hear \
                     from you.",
                 takes_online_bookings: true,
+                asks_for_reviews: true,
+                about: "We are a small team from Tagbilaran, and most of our guides grew up in the towns we visit.\n\n\
+                    ## How we travel\n\n\
+                    - Small groups, so everyone hears the guide\n\
+                    - Lunch with families we have known for years\n\
+                    - No rushing between photo stops\n\n\
+                    Come and see Bohol the way we would show it to a friend.",
+                questions: [
+                    (
+                        "Do you pick us up at our hotel?",
+                        "Yes, anywhere in Tagbilaran and on Panglao. Write your hotel in your booking, and we send you \
+                         the time the evening before.",
+                    ),
+                    (
+                        "Can we bring small children?",
+                        "Yes. Tell us their ages when you book, so we bring the right **car seats** and life vests.",
+                    ),
+                    (
+                        "What happens when it rains?",
+                        "Most trips run in light rain. If a trip can't run, we offer another date or cancel it without \
+                         a fee.",
+                    ),
+                ]
+                .map(|(question, answer)| Question {
+                    question: question.to_owned(),
+                    answer: answer.to_owned(),
+                })
+                .to_vec(),
             })
             .await?,
             create!(Company::factory() { name: "Isla Verde Tours", slug: "isla-verde" }).await?,
@@ -152,6 +181,10 @@ pub async fn database() -> laravel::Result<()> {
                 sample_bookings(&departure).await?;
             }
 
+            if days < 0 {
+                sample_reviews(&departure).await?;
+            }
+
             if status == DepartureStatus::Scheduled {
                 let booking = create!(Booking::factory() { departure: &departure, agent: &agent }).await?;
                 create!(Guest::factory().lead().confirmed() {
@@ -220,6 +253,67 @@ async fn sample_bookings(departure: &Departure) -> laravel::Result<()> {
 
     let caller = create!(Booking::factory() { departure: departure, source: BookingSource::Phone }).await?;
     create!(Guest::factory().lead().expired() { booking: &caller, first_name: "Emma", last_name: "Müller" }).await?;
+
+    Ok(())
+}
+
+/// Guests who came back: some wrote about the trip, and the email that asks two others never arrived.
+async fn sample_reviews(departure: &Departure) -> laravel::Result<()> {
+    for (name, rating, body, reply) in [
+        ("Liam", 4, None, None),
+        (
+            "Yuki",
+            3,
+            Some("The hills are worth it, but lunch was late and we had to hurry in Loboc."),
+            Some("Thank you for telling us. The kitchen now starts an hour earlier."),
+        ),
+        (
+            "Grace",
+            5,
+            Some(
+                "Our guide knew every village by name and waited while my father took his photos. The river lunch was \
+                 the best part.",
+            ),
+            None,
+        ),
+        ("Camille", 0, None, None),
+        ("Paolo", 0, None, None),
+    ] {
+        let booking = create!(Booking::factory() { departure: departure, source: BookingSource::Website }).await?;
+        let email = format!("{}@example.com", name.to_lowercase());
+        create!(Guest::factory().lead().confirmed() {
+            booking: &booking,
+            first_name: name,
+            last_name: "Sample",
+            email: email.as_str(),
+        })
+        .await?;
+
+        if rating == 0 {
+            create!(GuestEmail::factory().failed() {
+                booking: &booking,
+                kind: GuestEmailKind::ReviewRequest,
+                recipient: email,
+                subject: "How was your trip?",
+                message: "Would you tell other travellers how it was?",
+            })
+            .await?;
+            continue;
+        }
+
+        let reply = reply.map(str::to_owned);
+        create!(Review::factory() {
+            booking: &booking,
+            tour_package_id: departure.tour_package_id,
+            rating: rating,
+            author: name,
+            body: body.map(str::to_owned),
+            travelled_on: departure.departs_on,
+            replied_at: reply.is_some().then(|| laravel::now().timestamp()),
+            reply: reply,
+        })
+        .await?;
+    }
 
     Ok(())
 }

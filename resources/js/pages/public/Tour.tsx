@@ -2,13 +2,14 @@ import { Link } from '@inertiajs/react';
 import { Check, Clock, type LucideIcon, MapPin, Users, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Gallery } from '@/components/gallery';
+import { ReviewList, ScoreSummary, ShortScore } from '@/components/review-list';
 import { BackLink } from '@/components/site-page';
 import { Terms } from '@/components/terms';
 import { CalendarDay, seatsText } from '@/components/tour-dates';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatMonth, formatPrice, formatTime, plural, rateName } from '@/lib/format';
-import type { PackagePhoto, Rate, SaleDate, Terms as TermsShape } from '@/types';
+import type { PackagePhoto, PublicReview, Rate, SaleDate, Score, Terms as TermsShape } from '@/types';
 
 /** How many dates show before someone asks for the rest. */
 const FIRST_DATES = 6;
@@ -30,12 +31,15 @@ interface Props {
     is_offered: boolean;
     dates: SaleDate[];
     photos: PackagePhoto[];
+    score: Score | null;
+    reviews: PublicReview[];
     can_book: boolean;
     max_guests: number;
     terms: TermsShape;
 }
 
-export default function Tour({ tour, is_offered, dates, photos, can_book, max_guests, terms }: Props) {
+export default function Tour(props: Props) {
+    const { tour, is_offered, dates, photos, score, reviews, can_book, max_guests, terms } = props;
     const days = Math.max(tour.itinerary.length, 1);
 
     return (
@@ -48,6 +52,16 @@ export default function Tour({ tour, is_offered, dates, photos, can_book, max_gu
                     </h1>
                     {is_offered ? (
                         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-lg" aria-label="In short">
+                            {score && (
+                                <li>
+                                    <a
+                                        href="#reviews"
+                                        className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring"
+                                    >
+                                        <ShortScore score={score} />
+                                    </a>
+                                </li>
+                            )}
                             <Fact icon={Clock}>{plural(days, 'day')}</Fact>
                             {tour.meeting_point && <Fact icon={MapPin}>{tour.meeting_point}</Fact>}
                             <Fact icon={Users}>Runs with {plural(tour.min_pax, 'guest')} or more</Fact>
@@ -75,6 +89,20 @@ export default function Tour({ tour, is_offered, dates, photos, can_book, max_gu
                             <Things title="Not included" items={tour.exclusions} />
                         </div>
                         <Meeting tour={tour} />
+                        {score && (
+                            <section aria-labelledby="reviews" className="grid gap-8">
+                                <h2 id="reviews" className={`${sectionTitle} scroll-mt-28`}>
+                                    What guests say
+                                </h2>
+                                <div className="grid gap-10 sm:grid-cols-[auto_1fr] sm:gap-14">
+                                    <ScoreSummary
+                                        score={score}
+                                        href={is_offered ? `/reviews?trip=${tour.slug}` : undefined}
+                                    />
+                                    {reviews.length > 0 && <ReviewList reviews={reviews} />}
+                                </div>
+                            </section>
+                        )}
                         <section aria-labelledby="terms" className="grid gap-5">
                             <h2 id="terms" className={sectionTitle}>
                                 Before you book

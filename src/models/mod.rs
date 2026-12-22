@@ -16,6 +16,7 @@ mod guest_email;
 mod move_request;
 mod package_photo;
 mod post;
+mod review;
 mod tour_package;
 mod user;
 
@@ -24,7 +25,7 @@ pub use audit_log::{AuditAction, AuditArea, AuditLog};
 pub use blackout_date::{BlackoutDate, BlackoutDateFactory};
 pub use booking::{Booking, BookingFactory, BookingSource, Rate, rates_of};
 pub use cancellation_request::{CancellationRequest, CancellationRequestFactory, CancellationRequestStatus};
-pub use company::{Company, CompanyFactory, CompanyStatus, SetupStep};
+pub use company::{Company, CompanyFactory, CompanyStatus, Question, SetupStep};
 pub use conversation::{
     Conversation, ConversationFactory, ConversationMessage, ConversationMessageFactory, ConversationStatus, MessageKind,
 };
@@ -41,5 +42,6 @@ pub use guest_email::{GuestEmail, GuestEmailFactory, GuestEmailKind, GuestEmailS
 pub use move_request::{MoveRequest, MoveRequestFactory, MoveRequestStatus};
 pub use package_photo::{PackagePhoto, PackagePhotoFactory};
 pub use post::{Cover, Post, PostFactory};
+pub use review::{HiddenBecause, Review, ReviewFactory};
 pub use tour_package::{DownpaymentType, ExtraRate, ItineraryDay, PackageStatus, TourPackage, TourPackageFactory};
 pub use user::{PortalPolicy, Role, User, UserFactory};

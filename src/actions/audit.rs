@@ -173,6 +173,14 @@ impl Auditable for Company {
     fn audit_label(&self) -> Cow<'_, str> {
         self.name.as_str().into()
     }
+
+    /// A picture's file name says nothing to a person, unlike what it shows.
+    fn audit_fields(&self) -> serde_json::Result<Value> {
+        let mut fields = serde_json::to_value(self)?;
+        fields["about_photo"] = json!(self.about_photo.as_ref().map(|photo| &photo.description));
+
+        Ok(fields)
+    }
 }
 
 /// Record something that happened without changing any field.

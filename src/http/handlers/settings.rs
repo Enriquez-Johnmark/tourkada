@@ -36,6 +36,8 @@ pub struct SettingsForm {
     cancellation_fees: Vec<FeeStep>,
     #[serde(default)]
     takes_online_bookings: bool,
+    #[serde(default)]
+    asks_for_reviews: bool,
     #[validate(min_value(12), max_value(120), label = "time")]
     guest_details_months: Option<i32>,
 }

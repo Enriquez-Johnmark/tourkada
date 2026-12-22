@@ -1,4 +1,5 @@
 mod alert_office;
+mod ask_for_reviews;
 mod check_departures;
 mod delete_old_guest_details;
 mod send_answer;
@@ -6,6 +7,7 @@ mod send_guest_email;
 mod send_reminders;
 
 pub use alert_office::AlertOffice;
+pub use ask_for_reviews::AskForReviews;
 pub use check_departures::CheckDepartures;
 pub use delete_old_guest_details::DeleteOldGuestDetails;
 pub use send_answer::SendAnswer;

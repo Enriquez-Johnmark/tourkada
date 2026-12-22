@@ -29,11 +29,15 @@ export default function Edit({ company, url }: { company: Company; url: string }
         cancellation_policy: company.cancellation_policy ?? '',
         cancellation_fees: company.cancellation_fees,
         takes_online_bookings: company.takes_online_bookings,
+        asks_for_reviews: company.asks_for_reviews,
         guest_details_months: company.guest_details_months,
     });
 
     const bind = (
-        name: Exclude<keyof typeof data, 'cancellation_fees' | 'takes_online_bookings' | 'guest_details_months'>,
+        name: Exclude<
+            keyof typeof data,
+            'cancellation_fees' | 'takes_online_bookings' | 'asks_for_reviews' | 'guest_details_months'
+        >,
     ) => ({
         id: name,
         value: data[name],
@@ -46,6 +50,9 @@ export default function Edit({ company, url }: { company: Company; url: string }
             title="Settings"
             actions={
                 <>
+                    <Button variant="outline" asChild>
+                        <Link href="/settings/site">Pages of your site</Link>
+                    </Button>
                     <Button variant="outline" asChild>
                         <Link href="/settings/support">Support access</Link>
                     </Button>
@@ -169,6 +176,19 @@ export default function Edit({ company, url }: { company: Company; url: string }
                         />
                         Let customers book on the site
                     </label>
+                    <div>
+                        <label className="flex min-h-11 items-center gap-3 text-sm">
+                            <Checkbox
+                                checked={data.asks_for_reviews}
+                                onCheckedChange={(checked) => setData('asks_for_reviews', checked === true)}
+                            />
+                            Ask guests for a review after their trip
+                        </label>
+                        <p className="max-w-prose text-xs text-muted-foreground">
+                            One email per booking, the day after the trip. Reviews appear on your site at once, good or
+                            bad, and you can reply to them.
+                        </p>
+                    </div>
                 </Section>
                 <Section title="Guests' details">
                     <Field

@@ -12,6 +12,7 @@ use crate::{philippine_time, tenancy};
 
 const INVITATION_HOURS: i64 = 72;
 const CONVERSATION_LINK_DAYS: i64 = 14;
+const REVIEW_LINK_DAYS: i64 = 60;
 
 /// Whose name an email carries: the person's company, or Tourkada for its own team.
 pub struct Sender {
@@ -133,6 +134,8 @@ pub struct GuestMail {
     terms: Vec<(&'static str, String)>,
     /// Where the guest answers the company's question, if it asks one.
     pub answer_url: Option<String>,
+    /// Where the guest writes about the trip, once it is over.
+    pub review_url: Option<String>,
     /// Where the guest can look after the booking themselves.
     booking_url: String,
 }
@@ -155,6 +158,7 @@ impl GuestMail {
                     GuestEmailKind::DateChange | GuestEmailKind::DepartureCancelled | GuestEmailKind::Refund => {
                         "Original date"
                     }
+                    GuestEmailKind::ReviewRequest => "Left",
                     _ => "Leaves",
                 },
                 leaves(departure)?,
@@ -166,7 +170,10 @@ impl GuestMail {
             facts.push(("New date", leaves(new)?));
         }
 
-        if !matches!(email.kind, GuestEmailKind::Message | GuestEmailKind::Refund) {
+        if !matches!(
+            email.kind,
+            GuestEmailKind::Message | GuestEmailKind::Refund | GuestEmailKind::ReviewRequest
+        ) {
             facts.extend(package.meeting_point.clone().map(|place| ("Meeting point", place)));
         }
 
@@ -205,6 +212,15 @@ impl GuestMail {
         let answer_url = question
             .map(|question| url::signed_route(date_changes::show, (&sender.label, question.id)))
             .transpose()?;
+        let review_url = (email.kind == GuestEmailKind::ReviewRequest)
+            .then(|| {
+                url::temporary_signed_route(
+                    public::my_reviews::show,
+                    (24 * REVIEW_LINK_DAYS).hours(),
+                    (&sender.label, booking.id),
+                )
+            })
+            .transpose()?;
 
         Ok(Self {
             booking_url: format!(
@@ -214,6 +230,7 @@ impl GuestMail {
             ),
             sender,
             answer_url,
+            review_url,
             subject: email.subject.clone(),
             name: lead.filter(|_| !is_unproven).and_then(first_name),
             paragraphs: paragraphs(&email.message),
@@ -235,6 +252,8 @@ impl Mailable for GuestMail {
                 facts => self.facts,
                 terms => self.terms,
                 answer_url => self.answer_url,
+                review_url => self.review_url,
+                review_days => REVIEW_LINK_DAYS,
                 booking_url => self.booking_url,
             },
         ))

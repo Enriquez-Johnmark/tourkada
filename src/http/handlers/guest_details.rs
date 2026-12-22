@@ -5,7 +5,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::bookings::guest_label;
-use crate::actions::guest_details;
+use crate::actions::{guest_details, reviews};
 use crate::csv;
 use crate::models::{PortalPolicy, User};
 use crate::philippine_time;
@@ -28,13 +28,12 @@ pub struct PersonForm {
 pub async fn show(Query(query): Query<PersonQuery>) -> laravel::Result<Page> {
     let search = query.search.trim();
     let found = guest_details::find(search).await?;
-    let bookings = found
-        .bookings
-        .iter()
-        .map(|booking| {
-            let guests = guest_details::guests_of(booking, search);
+    let mut bookings: Vec<Value> = Vec::new();
 
-            Ok(json!({
+    for booking in &found.bookings {
+        let guests = guest_details::guests_of(booking, search);
+        let is_everyone = guests.len() == booking.guests.len();
+        bookings.push(json!({
                 "id": booking.id,
                 "reference": booking.reference,
                 "title": booking.departure.tour_package.title,
@@ -42,9 +41,10 @@ pub async fn show(Query(query): Query<PersonQuery>) -> laravel::Result<Page> {
                 "guests": guests.into_iter().map(guest_label).collect::<Vec<_>>(),
                 "is_over": guest_details::is_over(booking)?,
                 "is_deleted": booking.guest_details_deleted_at.is_some(),
-            }))
-        })
-        .collect::<laravel::Result<Vec<Value>>>()?;
+                "has_review": is_everyone && reviews::of_booking(booking.id).await?.is_some(),
+        }));
+    }
+
     let conversations: Vec<Value> = found
         .conversations
         .iter()

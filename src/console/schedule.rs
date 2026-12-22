@@ -1,6 +1,6 @@
 use laravel::schedule::{self, Schedule};
 
-use crate::jobs::{CheckDepartures, DeleteOldGuestDetails, SendReminders};
+use crate::jobs::{AskForReviews, CheckDepartures, DeleteOldGuestDetails, SendReminders};
 
 /// From 8 in the morning to 7 in the evening in the Philippines. The scheduler counts in UTC.
 const DAYTIME: (&str, &str) = ("00:00", "10:59");
@@ -15,6 +15,12 @@ fn schedule(schedule: &mut Schedule) {
         .on_one_runner();
     schedule
         .job(CheckDepartures)
+        .hourly()
+        .between(DAYTIME.0, DAYTIME.1)
+        .without_overlapping()
+        .on_one_runner();
+    schedule
+        .job(AskForReviews)
         .hourly()
         .between(DAYTIME.0, DAYTIME.1)
         .without_overlapping()

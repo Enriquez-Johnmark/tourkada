@@ -44,7 +44,9 @@ function Header() {
     const [isOpen, setIsOpen] = useState(false);
     const links = [
         { href: '/', label: 'Trips' },
-        ...(site.has_posts ? [{ href: '/blog', label: 'Blog' }] : []),
+        ...(site.has.reviews ? [{ href: '/reviews', label: 'Reviews' }] : []),
+        ...(site.has.about ? [{ href: '/about', label: 'About us' }] : []),
+        ...(site.has.posts ? [{ href: '/blog', label: 'Blog' }] : []),
         { href: '/contact', label: site.is_answering ? 'Chat with us' : 'Contact' },
     ];
 
@@ -70,14 +72,14 @@ function Header() {
                         <Link
                             key={href}
                             href={href}
-                            className={`${focus} hidden min-h-11 items-center rounded-full px-4 font-medium transition-colors hover:bg-(--brand-tint) md:flex`}
+                            className={`${focus} hidden min-h-11 items-center rounded-full px-4 font-medium transition-colors hover:bg-(--brand-tint) lg:flex`}
                         >
                             {label}
                         </Link>
                     ))}
                     <Link
                         href="/my-booking"
-                        className={`${focus} flex min-h-11 items-center rounded-full border border-foreground/20 px-4 font-medium transition-colors hover:border-foreground md:ml-3 md:px-5`}
+                        className={`${focus} flex min-h-11 items-center rounded-full border border-foreground/20 px-4 font-medium transition-colors hover:border-foreground lg:ml-3 lg:px-5`}
                     >
                         My booking
                     </Link>
@@ -86,7 +88,7 @@ function Header() {
                         aria-expanded={isOpen}
                         aria-controls="menu"
                         aria-label="Menu"
-                        className={`${focus} -mr-2 grid size-11 place-items-center rounded-full md:hidden`}
+                        className={`${focus} -mr-2 grid size-11 place-items-center rounded-full lg:hidden`}
                         onClick={() => setIsOpen(!isOpen)}
                     >
                         {isOpen ? <X aria-hidden="true" /> : <MenuIcon aria-hidden="true" />}
@@ -97,7 +99,7 @@ function Header() {
                 id="menu"
                 aria-label="Menu"
                 hidden={!isOpen}
-                className="absolute inset-x-3 top-full rounded-3xl bg-white p-3 shadow-float md:hidden"
+                className="absolute inset-x-3 top-full rounded-3xl bg-white p-3 shadow-float lg:hidden"
             >
                 {links.map(({ href, label }) => (
                     <Link
@@ -162,6 +164,14 @@ function Footer() {
                 {contact?.address && <p className="py-2 whitespace-pre-line md:mr-auto">{contact.address}</p>}
                 {contact?.dot_accreditation && <p>DOT accreditation {contact.dot_accreditation}</p>}
                 <p>All times are Philippine time.</p>
+                {site.has.questions && (
+                    <Link
+                        href="/questions"
+                        className={`${focus} inline-flex min-h-11 items-center rounded-sm underline underline-offset-4`}
+                    >
+                        Common questions
+                    </Link>
+                )}
                 <Link
                     href={auth ? '/portal' : '/login'}
                     className={`${focus} inline-flex min-h-11 items-center rounded-sm underline underline-offset-4`}

@@ -6,7 +6,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::actions::{audit, date_changes};
+use crate::actions::{audit, date_changes, reviews};
 use crate::jobs::SendGuestEmail;
 use crate::mail::{GuestMail, long_day};
 use crate::models::{
@@ -288,7 +288,7 @@ pub async fn prepare(id: u64) -> laravel::Result<Option<(Address, GuestMail)>> {
         _ => None,
     };
 
-    if !still_true(&email, question.is_some())? {
+    if !still_true(&email, question.is_some()).await? {
         mark(id, GuestEmailStatus::Skipped).await?;
 
         return Ok(None);
@@ -319,7 +319,7 @@ pub async fn mark(id: u64, status: GuestEmailStatus) -> laravel::Result<()> {
     .await
 }
 
-fn still_true(email: &GuestEmail, has_question: bool) -> laravel::Result<bool> {
+async fn still_true(email: &GuestEmail, has_question: bool) -> laravel::Result<bool> {
     let booking = &email.booking;
     let is_coming = booking.departure.takes_bookings()?;
 
@@ -330,6 +330,15 @@ fn still_true(email: &GuestEmail, has_question: bool) -> laravel::Result<bool> {
         | GuestEmailKind::DateKept
         | GuestEmailKind::Moved => is_coming && booking.state() != SeatState::Cancelled,
         GuestEmailKind::DateChange | GuestEmailKind::DepartureCancelled => has_question,
+        // It goes to nobody but the guest, even when the address was removed meanwhile...
+        GuestEmailKind::ReviewRequest => {
+            booking
+                .guests
+                .iter()
+                .any(|guest| guest.is_lead && guest.email.as_ref() == Some(&email.recipient))
+                && reviews::may_write(booking)?
+                && reviews::of_booking(booking.id).await?.is_none()
+        }
         GuestEmailKind::Message | GuestEmailKind::Refund => true,
     })
 }

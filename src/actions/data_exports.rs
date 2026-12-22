@@ -11,7 +11,7 @@ use crate::{csv, pictures, tenancy};
 /// What the company's file holds. The row policies choose the rows, so every query must run inside the company.
 ///
 /// Sign-in secrets are left out by naming the columns of `users`. Every other table is copied whole.
-const FILES: [(&str, &str); 21] = [
+const FILES: [(&str, &str); 22] = [
     (
         "company.csv",
         "SELECT row_to_json(t)::text AS row FROM companies t WHERE id = current_company_id()",
@@ -92,6 +92,10 @@ const FILES: [(&str, &str); 21] = [
         "SELECT row_to_json(t)::text AS row FROM posts t ORDER BY id",
     ),
     (
+        "reviews.csv",
+        "SELECT row_to_json(t)::text AS row FROM reviews t ORDER BY id",
+    ),
+    (
         "discount-requests.csv",
         "SELECT row_to_json(t)::text AS row FROM discount_requests t ORDER BY id",
     ),
@@ -148,13 +152,14 @@ pub async fn zip() -> laravel::Result<Vec<u8>> {
     Ok(archive.finish()?.into_inner())
 }
 
-/// The logo, and the largest copy of each photo.
+/// The logo, and the largest copy of the company's photo and of each package photo.
 async fn pictures() -> laravel::Result<Vec<String>> {
-    let logo = tenancy::company().await?.logo;
+    let company = tenancy::company().await?;
+    let about = company.about_photo.as_ref().and_then(|photo| photo.files().pop());
     let photos = PackagePhoto::query().order_by(PackagePhoto::id.asc()).get().await?;
     let photos = photos.iter().filter_map(|photo| photo.files().pop());
 
-    Ok(logo.into_iter().chain(photos).collect())
+    Ok(company.logo.into_iter().chain(about).chain(photos).collect())
 }
 
 fn sheet(rows: &[Map<String, Value>]) -> String {

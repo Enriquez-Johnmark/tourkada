@@ -4,19 +4,20 @@ use laravel::http::middleware::{CacheHeaders, Throttle, ValidateSignature};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, accounts, affiliate_codes, agent, answer_email_retries, audit_logs, blackout_dates,
-    booking_cancellations, booking_confirmation_emails, booking_confirmations, booking_guests, booking_holds, bookings,
-    cancellation_acceptances, cancellation_dismissals, check_ins, companies, company_admins, company_closures,
-    company_logos, company_suspensions, conversation_answers, conversation_assignments, conversation_notes,
-    conversation_resolutions, conversations, data_exports, date_change_answers, date_changes, departure_bookings,
-    departure_calendars, departure_cancellations, departure_completions, departure_confirmation_emails,
-    departure_confirmations, departure_date_changes, departure_emails, departure_messages, departure_publications,
-    departure_staff, departures, discount_approvals, discount_refusals, front_door, guest_cancellations, guest_details,
-    guest_email_retries, guest_emails, guest_lists, home, invitations, lead_guests, move_approvals, move_refusals,
-    no_show_overrides, package_archives, package_photo_positions, package_photos, package_publications, packages,
-    passwords, pictures, post_covers, post_publications, posts, public, recovery_codes, reports, schedules, sessions,
-    settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions,
-    staff_two_step, support_access, support_visits, two_step, two_step_challenges,
+    about_photos, account_passwords, accounts, affiliate_codes, agent, answer_email_retries, audit_logs,
+    blackout_dates, booking_cancellations, booking_confirmation_emails, booking_confirmations, booking_guests,
+    booking_holds, bookings, cancellation_acceptances, cancellation_dismissals, check_ins, companies, company_admins,
+    company_closures, company_logos, company_suspensions, conversation_answers, conversation_assignments,
+    conversation_notes, conversation_resolutions, conversations, data_exports, date_change_answers, date_changes,
+    departure_bookings, departure_calendars, departure_cancellations, departure_completions,
+    departure_confirmation_emails, departure_confirmations, departure_date_changes, departure_emails,
+    departure_messages, departure_publications, departure_staff, departures, discount_approvals, discount_refusals,
+    front_door, guest_cancellations, guest_details, guest_email_retries, guest_emails, guest_lists, home, invitations,
+    lead_guests, move_approvals, move_refusals, no_show_overrides, package_archives, package_photo_positions,
+    package_photos, package_publications, packages, passwords, pictures, post_covers, post_publications, posts, public,
+    recovery_codes, reports, review_hidings, reviews, schedules, sessions, settings, setup, site_pages, staff,
+    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
+    support_visits, two_step, two_step_challenges,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -60,6 +61,11 @@ pub fn routes(route: &mut Router, domain: &str) {
                         .get("/date-changes/{id}", date_changes::show)
                         .with_head(Head::new().title("Your trip"));
                     route.post("/date-changes/{id}", date_changes::update);
+                    route
+                        .get("/reviews/{id}", public::my_reviews::show)
+                        .with_head(Head::new().title("Review your trip"));
+                    route.post("/reviews/{id}", public::my_reviews::store);
+                    route.delete("/reviews/{id}", public::my_reviews::destroy);
                     route.get("/support-visits/{id}/{version}", support_visits::show);
                     route.get("/conversations/{id}", public::conversation_links::show);
                 });
@@ -81,6 +87,9 @@ fn public_site(route: &mut Router) {
     route.get("/tours/{slug}", public::tours::show);
     route.get("/sitemap.xml", public::search_engines::sitemap);
     route.get("/contact", public::conversations::create);
+    route.get("/about", public::about::show);
+    route.get("/questions", public::questions::index);
+    route.get("/reviews", public::reviews::index);
     route.get("/blog", public::posts::index);
     route.get("/blog/{slug}", public::posts::show);
 
@@ -371,6 +380,13 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.post("/emails/{guest_email}/retry", guest_email_retries::store);
 
             route
+                .get("/guest-reviews", reviews::index)
+                .with_head(Head::new().title("Reviews"));
+            route.put("/guest-reviews/{review}", reviews::update);
+            route.post("/guest-reviews/{review}/hiding", review_hidings::store);
+            route.delete("/guest-reviews/{review}/hiding", review_hidings::destroy);
+
+            route
                 .get("/affiliate-codes", affiliate_codes::index)
                 .with_head(Head::new().title("Affiliate codes"));
             route
@@ -470,6 +486,12 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.put("/settings", settings::update);
             route.post("/settings/logo", company_logos::store);
             route.delete("/settings/logo", company_logos::destroy);
+            route
+                .get("/settings/site", site_pages::edit)
+                .with_head(Head::new().title("Pages of your site"));
+            route.put("/settings/site", site_pages::update);
+            route.post("/settings/site/photo", about_photos::store);
+            route.delete("/settings/site/photo", about_photos::destroy);
             route
                 .get("/settings/support", support_access::show)
                 .with_head(Head::new().title("Support access"));

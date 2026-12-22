@@ -6,7 +6,7 @@ use laravel::time::civil::Date;
 use serde_json::json;
 
 use crate::actions::bookings::{guest_label, lock};
-use crate::actions::{audit, conversations};
+use crate::actions::{audit, conversations, reviews};
 use crate::http::handlers::public::my_bookings::tidy;
 use crate::models::{
     AuditAction, BirthDate, Booking, CancellationRequest, Conversation, ConversationMessage, Departure,
@@ -105,12 +105,19 @@ pub async fn delete(actor: &User, search: &str) -> laravel::Result<Deleted> {
 
     for booking in &found.bookings {
         if booking.guest_details_deleted_at.is_some() {
+            // A review stays when the details go by themselves, because the guest wrote it for everyone...
+            deleted.bookings += usize::from(reviews::withdraw(Some(actor), booking.id).await?);
             continue;
         }
 
         if is_over(booking)? {
             let guests: Vec<u64> = guests_of(booking, search).iter().map(|guest| guest.id).collect();
             forget(Some(actor), booking.id, &guests).await?;
+
+            if guests.len() == booking.guests.len() {
+                reviews::withdraw(Some(actor), booking.id).await?;
+            }
+
             deleted.bookings += 1;
         } else {
             deleted.kept += 1;
@@ -280,6 +287,12 @@ pub async fn sheet(actor: &User, search: &str) -> laravel::Result<String> {
         let contact = [&booking.emergency_contact_name, &booking.emergency_contact_number];
         add(&about, "Emergency contact", contact[0].as_deref().map(String::as_str));
         add(&about, "Emergency number", contact[1].as_deref().map(String::as_str));
+
+        if let Some(review) = reviews::of_booking(booking.id).await? {
+            add(&about, "Review by", Some(&review.author));
+            add(&about, "Rating", Some(&format!("{} of 5", review.rating)));
+            add(&about, "Review", review.body.as_deref());
+        }
 
         for email in GuestEmail::query()
             .filter(GuestEmail::booking_id.eq(booking.id))

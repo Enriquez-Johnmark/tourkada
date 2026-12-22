@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use crate::actions::{conversations, support};
 use crate::http::handlers::setup;
-use crate::models::{PortalPolicy, Post, User};
+use crate::models::{PortalPolicy, Post, Review, User};
 use crate::tenancy::{self, Site};
 
 pub struct HandleInertiaRequests;
@@ -22,7 +22,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let is_platform = matches!(site, Some(Site::Platform));
         let mut support_until = None;
         let mut contact = json!(null);
-        let mut has_posts = false;
+        let mut has = json!({ "posts": false, "reviews": false, "about": false, "questions": false });
         let mut is_answering = false;
         let (site_name, brand_color, logo) = match site {
             Some(Site::Company(_)) => {
@@ -36,7 +36,12 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "dot_accreditation": company.dot_accreditation,
                 });
 
-                has_posts = Box::pin(Post::query().filter(Post::is_live()).exists()).await?;
+                has = json!({
+                    "posts": Box::pin(Post::query().filter(Post::is_live()).exists()).await?,
+                    "reviews": Box::pin(Review::query().filter(Review::is_shown()).exists()).await?,
+                    "about": company.about.is_some(),
+                    "questions": !company.questions.is_empty(),
+                });
                 is_answering = Box::pin(conversations::office_is_here()).await?;
 
                 (company.name, company.brand_color, company.logo)
@@ -59,7 +64,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "logo": logo,
                 "is_platform": is_platform,
                 "contact": contact,
-                "has_posts": has_posts,
+                "has": has,
                 "is_answering": is_answering,
             }),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),

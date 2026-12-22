@@ -4,18 +4,20 @@ import { useState } from 'react';
 import { CountInput } from '@/components/count-input';
 import { IslandChart } from '@/components/island-chart';
 import { PostList } from '@/components/post-list';
+import { ReviewList, ScoreSummary, ShortScore } from '@/components/review-list';
 import { TourPicture } from '@/components/tour-picture';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDay, formatPrice, formatShortDay, formatTime, plural } from '@/lib/format';
 import { photoSources } from '@/lib/pictures';
 import { cn } from 'cn';
-import type { PackagePhoto, PostSummary, SharedProps, TripDate } from '@/types';
+import type { PackagePhoto, PostSummary, PublicReview, Score, SharedProps, TripDate } from '@/types';
 
 interface Tour {
     slug: string;
     title: string;
     summary: string | null;
+    score: Score | null;
     days: number;
     price_centavos: number;
     photo: PackagePhoto | null;
@@ -26,12 +28,14 @@ interface Tour {
 interface Props {
     tours: Tour[];
     posts: PostSummary[];
+    reviews: PublicReview[];
+    score: Score | null;
     filters: { date: string | null; guests: number };
     today: string;
     can_book: boolean;
 }
 
-export default function Tours({ tours, posts, filters, today, can_book }: Props) {
+export default function Tours({ tours, posts, reviews, score, filters, today, can_book }: Props) {
     const isFiltered = filters.date !== null || filters.guests > 1;
 
     return (
@@ -74,6 +78,23 @@ export default function Tours({ tours, posts, filters, today, can_book }: Props)
                     )}
                 </section>
                 {can_book && <HowItWorks />}
+                {score && reviews.length > 0 && (
+                    <section
+                        aria-labelledby="reviews"
+                        className="grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-x-20 lg:gap-y-12"
+                    >
+                        <div className="grid content-start gap-8">
+                            <h2
+                                id="reviews"
+                                className="max-w-[12ch] text-[clamp(1.875rem,4vw,3rem)] font-bold leading-tight tracking-[-0.03em]"
+                            >
+                                What our guests say
+                            </h2>
+                            <ScoreSummary score={score} href="/reviews" />
+                        </div>
+                        <ReviewList reviews={reviews} withTrip />
+                    </section>
+                )}
                 {posts.length > 0 && (
                     <section aria-labelledby="posts" className="grid gap-8 lg:gap-10">
                         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
@@ -317,6 +338,11 @@ function TourCard({ tour, canBook, isAlone }: { tour: Tour; canBook: boolean; is
                     <p className="pt-1">
                         <span className="text-lg font-bold">{formatPrice(tour.price_centavos)}</span> per guest
                     </p>
+                    {tour.score && (
+                        <p>
+                            <ShortScore score={tour.score} />
+                        </p>
+                    )}
                 </div>
                 <ul className="flex flex-wrap gap-2" aria-label={`Dates of ${tour.title}`}>
                     {tour.dates.map((date) => (

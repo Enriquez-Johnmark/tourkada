@@ -29,8 +29,8 @@ export interface SharedProps {
             address: string | null;
             dot_accreditation: string | null;
         } | null;
-        /** Whether visitors have anything to read on the blog. */
-        has_posts: boolean;
+        /** The pages that have something to read. */
+        has: { posts: boolean; reviews: boolean; about: boolean; questions: boolean };
         /** Whether someone at the company has Messages open, so a question gets an answer at once. */
         is_answering: boolean;
     };
@@ -71,6 +71,7 @@ export interface Company {
     cancellation_policy: string | null;
     cancellation_fees: FeeStep[];
     takes_online_bookings: boolean;
+    asks_for_reviews: boolean;
     guest_details_months: number | null;
     created_at: string;
 }
@@ -142,6 +143,32 @@ export interface Post {
     cover: Photo | null;
     /** Null for a draft, and in the future for a scheduled post. */
     published_at: string | null;
+}
+
+/** What guests think of a trip, or of the whole company. */
+export interface Score {
+    average: number;
+    count: number;
+}
+
+export type HiddenBecause = 'offensive' | 'private_details' | 'other_subject' | 'guest_asked';
+
+/** A review as visitors see it. */
+export interface PublicReview {
+    id: number;
+    rating: number;
+    author: string;
+    body: string | null;
+    reply: string | null;
+    /** The first day of the month. */
+    travelled_in: string;
+    trip: { title: string; slug: string | null };
+}
+
+export interface Question {
+    question: string;
+    /** Markdown. */
+    answer: string;
 }
 
 export interface PostSummary {

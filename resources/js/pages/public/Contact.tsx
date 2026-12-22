@@ -124,6 +124,15 @@ export default function Contact({ booking_reference, has_conversation }: Props) 
                     </Button>
                 </form>
                 <aside className="grid content-start gap-8 text-lg">
+                    {site.has.questions && (
+                        <p>
+                            Many answers are in{' '}
+                            <Link href="/questions" className="font-medium underline underline-offset-4">
+                                Common questions
+                            </Link>
+                            .
+                        </p>
+                    )}
                     <section aria-labelledby="wrote" className="grid gap-3 rounded-3xl bg-(--brand-tint) p-6">
                         <h2 id="wrote" className="text-2xl font-bold tracking-tight">
                             Wrote to us before?

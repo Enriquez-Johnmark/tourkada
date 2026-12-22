@@ -8,7 +8,7 @@ use crate::actions::two_step;
 use crate::models::{
     AffiliateCode, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage, DateChange,
     DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest,
-    PackagePhoto, Post, TourPackage, User,
+    PackagePhoto, Post, Question, Review, TourPackage, User,
 };
 use crate::tenancy::{self, Tenant};
 
@@ -46,11 +46,21 @@ pub struct Neighbour {
     pub conversation: Conversation,
     pub answer: ConversationMessage,
     pub date_change_answer: DateChangeAnswer,
+    pub review: Review,
 }
 
 /// Create the second company. Give its Admin the email address of someone at Red Carabao to test shared addresses.
 pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
-    let company = create!(Company::factory() { name: "Isla Verde", slug: "isla-verde" }).await?;
+    let company = create!(Company::factory() {
+        name: "Isla Verde",
+        slug: "isla-verde",
+        about: "The Isla Verde Family",
+        questions: vec![Question {
+            question: "Where is Isla Verde?".to_owned(),
+            answer: "South of Luzon".to_owned(),
+        }],
+    })
+    .await?;
 
     tenancy::within(Tenant::Company(company.id), async || {
         let admin = create!(User::factory().admin() {
@@ -113,6 +123,14 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         })
         .await?;
 
+        let review = create!(Review::factory() {
+            booking: &booking,
+            tour_package: &package,
+            author: "Isla Verde Traveller",
+            body: "Isla Verde Memories",
+        })
+        .await?;
+
         Ok(Neighbour {
             company,
             admin,
@@ -133,6 +151,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             conversation,
             answer,
             date_change_answer,
+            review,
         })
     })
     .await

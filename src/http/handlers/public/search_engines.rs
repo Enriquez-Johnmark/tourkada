@@ -3,7 +3,7 @@ use laravel::view::View;
 use serde_json::{Value, json};
 
 use crate::http::handlers::public::{posts, tours};
-use crate::models::{CompanyStatus, PackageStatus, Post, TourPackage};
+use crate::models::{CompanyStatus, PackageStatus, Post, Review, TourPackage};
 use crate::tenancy::{self, Site};
 
 /// Tell search engines where the list of pages is. Pages to leave out say so themselves, because a search engine
@@ -22,7 +22,8 @@ pub async fn robots(request: Request) -> laravel::Result<String> {
 
 /// Every page of the company's site that people should find.
 pub async fn sitemap() -> laravel::Result<View> {
-    let site = tenancy::company_url(&tenancy::company().await?.slug);
+    let company = tenancy::company().await?;
+    let site = tenancy::company_url(&company.slug);
     let packages = TourPackage::query()
         .filter(TourPackage::status.eq(PackageStatus::Published))
         .order_by(TourPackage::id.asc())
@@ -37,6 +38,17 @@ pub async fn sitemap() -> laravel::Result<View> {
         json!({ "url": format!("{site}/") }),
         json!({ "url": format!("{site}/contact") }),
     ];
+
+    for (page, has_page) in [
+        ("about", company.about.is_some()),
+        ("questions", !company.questions.is_empty()),
+        ("reviews", Review::query().filter(Review::is_shown()).exists().await?),
+    ] {
+        if has_page {
+            pages.push(json!({ "url": format!("{site}/{page}") }));
+        }
+    }
+
     pages.extend(
         packages
             .iter()
