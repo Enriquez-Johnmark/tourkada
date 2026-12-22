@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 96 work items: 71 done, 4 partly done, 8 pending and 13 on hold.
-**Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
+**Now:** 126 work items: 71 done, 4 partly done, 37 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W5.9, W12.7, W3.8, W7.6, W6.9, W6.8, W3.6, W6.10, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -55,20 +55,21 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | Stage | Theme | Ends with | Status |
 | --- | --- | --- | --- |
 | 0 | Foundation | The project runs, is checked and is written down | Done |
-| 1 | Companies | Many companies use one app without seeing each other | 11 of 15 done, 1 on hold |
+| 1 | Companies | Many companies use one app without seeing each other | 11 of 18 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
-| 3 | Packages | A company describes what it sells | Done |
-| 4 | Departures | Tours get dates and seats | Done |
-| 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
-| 6 | Public booking site | Guests find a tour and book it | Done |
-| 7 | Manage My Booking | Guests help themselves without an account | Done |
+| 3 | Packages | A company describes what it sells | 5 of 8 done |
+| 4 | Departures | Tours get dates and seats | 5 of 7 done |
+| 5 | Bookings by staff | Staff take bookings without selling a seat twice | 8 of 12 done |
+| 6 | Public booking site | Guests find a tour and book it | 7 of 12 done |
+| 7 | Manage My Booking | Guests help themselves without an account | 5 of 7 done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
-| 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
+| 9 | Field staff | The day itself runs from a phone | 2 of 5 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
-| 11 | Emails and support | Guests hear from the company and can reach it | 4 of 7 done, 3 partly done |
-| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 5 of 6 done, 1 on hold |
+| 11 | Emails and support | Guests hear from the company and can reach it | 4 of 8 done, 3 partly done |
+| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 5 of 10 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
+| 15 | Growth | Companies sell in more places and languages | Pending |
 
 ```mermaid
 flowchart TD
@@ -144,6 +145,9 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W1.13](#w113-plans-and-limits) | Plans and limits | W1.3, OQ-011 | Pending |
 | [W1.14](#w114-data-export-for-a-company) | Data export for a company | W5.8 | Done |
 | [W1.15](#w115-subscription-billing) | Subscription billing | W1.13 | On hold |
+| [W1.16](#w116-tourkadas-own-website) | Tourkada's own website | W14.1 | Pending |
+| [W1.17](#w117-bring-packages-and-bookings-along) | Bring packages and bookings along | W5.8 | Pending |
+| [W1.18](#w118-help-and-news-for-companies) | Help and news for companies | W1.9 | Pending |
 
 **Stage 2: Staff and security**
 
@@ -165,6 +169,9 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W3.3](#w33-draft-publish-and-archive) | Draft, publish and archive | W3.1 | Done |
 | [W3.4](#w34-photos) | Photos | W1.6, W3.1 | Done |
 | [W3.5](#w35-keep-the-price-and-terms-a-booking-was-sold-with) | Keep the price and terms a booking was sold with | W5.1 | Done |
+| [W3.6](#w36-places-and-kinds-of-trips) | Places and kinds of trips | W3.1, W6.2 | Pending |
+| [W3.7](#w37-extras) | Extras | W3.2, W5.3, W6.5 | Pending |
+| [W3.8](#w38-copy-a-package) | Copy a package | W3.1 | Pending |
 
 **Stage 4: Departures**
 
@@ -175,6 +182,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W4.3](#w43-calendar-and-list) | Calendar and list | W4.1 | Done |
 | [W4.4](#w44-decision-date-alert) | Decision date alert | W4.1, W5.1, W11.1 | Done |
 | [W4.5](#w45-assign-field-staff) | Assign field staff | W4.1 | Done |
+| [W4.6](#w46-a-price-of-its-own-for-a-date) | A price of its own for a date | W3.2, W4.1 | Pending |
+| [W4.7](#w47-vans-boats-and-guides) | Vans, boats and guides | W4.5 | Pending |
 
 **Stage 5: Bookings by staff**
 
@@ -188,6 +197,10 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W5.6](#w56-change-and-cancel-guests) | Change and cancel guests | W5.1 | Done |
 | [W5.7](#w57-guest-list) | Guest list | W5.1 | Done |
 | [W5.8](#w58-booking-list-and-history) | Booking list and history | W5.1 | Done |
+| [W5.9](#w59-requests-and-office-notes) | Requests and office notes | W5.1, W6.5 | Pending |
+| [W5.10](#w510-customers) | Customers | W5.8 | Pending |
+| [W5.11](#w511-pick-up) | Pick-up | W5.9, W4.1 | Pending |
+| [W5.12](#w512-rooms) | Rooms | W5.7 | Pending |
 
 **Stage 6: Public booking site**
 
@@ -200,6 +213,11 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.5](#w65-checkout-without-an-account) | Checkout without an account | W6.3, W6.4 | Done |
 | [W6.6](#w66-affiliate-code-field) | Affiliate code field | W6.5, W10.3 | Done |
 | [W6.7](#w67-reference-and-booking-email) | Reference and booking email | W6.5, W11.1 | Done |
+| [W6.8](#w68-ask-for-a-private-trip) | Ask for a private trip | W6.3, W11.6 | Pending |
+| [W6.9](#w69-waiting-list) | Waiting list | W6.4, W5.2 | Pending |
+| [W6.10](#w610-promo-codes) | Promo codes | W10.3 | Pending |
+| [W6.11](#w611-booking-button-for-another-website) | Booking button for another website | W6.5 | Pending |
+| [W6.12](#w612-prices-in-other-currencies) | Prices in other currencies | W6.3 | Pending |
 
 **Stage 7: Manage My Booking**
 
@@ -210,6 +228,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W7.3](#w73-change-guest-details) | Change guest details | W7.2 | Done |
 | [W7.4](#w74-ask-for-another-date) | Ask for another date | W7.2 | Done |
 | [W7.5](#w75-ask-to-cancel) | Ask to cancel | W7.2, W8.4 | Done |
+| [W7.6](#w76-ticket-and-calendar) | Ticket and calendar | W7.2, W9.2 | Pending |
+| [W7.7](#w77-waiver) | Waiver | W7.2 | Pending |
 
 **Stage 8: Changes and cancellations**
 
@@ -229,6 +249,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W9.1](#w91-my-departures) | My departures | W4.5, W5.7 | Done |
 | [W9.2](#w92-arrived-or-no-show) | Arrived or no-show | W9.1 | Done |
 | [W9.3](#w93-collect-balances) | Collect balances | W9.1, W13.6 | On hold |
+| [W9.4](#w94-work-without-a-signal) | Work without a signal | W9.2 | Pending |
+| [W9.5](#w95-trip-report) | Trip report | W9.2 | Pending |
 
 **Stage 10: Agents**
 
@@ -252,6 +274,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W11.5](#w115-email-history) | Email history | W11.1 | Partly done |
 | [W11.6](#w116-support-requests) | Support requests | W11.1, W7.2 | Partly done |
 | [W11.7](#w117-web-chat) | Web chat | W11.6 | Done |
+| [W11.8](#w118-text-messages-and-whatsapp) | Text messages and WhatsApp | W11.1, OQ-014 | Pending |
 
 **Stage 12: Content and reports**
 
@@ -263,6 +286,10 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W12.4](#w124-sales-reports) | Sales reports | W12.3, W13.6 | On hold |
 | [W12.5](#w125-reviews) | Reviews | W7.2, W11.1 | Done |
 | [W12.6](#w126-about-page-and-common-questions) | About page and common questions | W6.1 | Done |
+| [W12.7](#w127-today-page) | Today page | W5.8, W4.4 | Pending |
+| [W12.8](#w128-costs-and-profit) | Costs and profit | W12.3 | Pending |
+| [W12.9](#w129-visits) | Visits | W6.1 | Pending |
+| [W12.10](#w1210-news-by-email) | News by email | W11.1 | Pending |
 
 **Stage 13: Payments**
 
@@ -276,6 +303,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W13.6](#w136-payment-history-and-balance) | Payment history and balance | W5.1 | On hold |
 | [W13.7](#w137-receipts-invoices-and-vat) | Receipts, invoices and VAT | W13.6 | On hold |
 | [W13.8](#w138-disputes-and-matching) | Disputes and matching | W13.1 | On hold |
+| [W13.9](#w139-gift-vouchers) | Gift vouchers | W13.2 | On hold |
 
 **Stage 14: Launch**
 
@@ -288,6 +316,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W14.5](#w145-protect-guest-details) | Protect guest details | W5.1 | Partly done |
 | [W14.6](#w146-privacy-policy-and-terms) | Privacy policy and terms | W14.5 | Pending |
 | [W14.7](#w147-speed-security-and-accessibility-review) | Speed, security and accessibility review | W6.7, Q4 | Done |
+
+**Stage 15: Growth**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W15.1](#w151-sell-through-other-travel-sites) | Sell through other travel sites | W6.4, W14.1 | Pending |
+| [W15.2](#w152-connect-other-programs) | Connect other programs | W14.1 | Pending |
+| [W15.3](#w153-more-languages) | More languages | W6.1 | Pending |
 
 ## 6. Work items
 
@@ -457,6 +493,32 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 **Scope:** Subscriptions, free trials and invoices for companies.
 
+#### W1.16 Tourkada's own website
+
+**Status:** Pending · **Depends on:** W14.1 · **Rules:** D-080
+
+**Scope:** The main address explains Tourkada to tour companies and lets them ask for a demonstration. Prices wait for OQ-011.
+
+- [ ] A company can ask for a demonstration, and the Tourkada team is told.
+- [ ] It claims nothing that isn't true yet.
+
+#### W1.17 Bring packages and bookings along
+
+**Status:** Pending · **Depends on:** W5.8 · **Rules:** D-080
+
+**Scope:** A company that starts reads its packages, coming departures and bookings in from a spreadsheet.
+
+- [ ] A mistake in the file is shown by line, and then nothing is saved.
+- [ ] A seat is never sold twice.
+
+#### W1.18 Help and news for companies
+
+**Status:** Pending · **Depends on:** W1.9 · **Rules:** D-080
+
+**Scope:** Short help pages for staff, and notices from the Tourkada team, such as planned maintenance.
+
+- [ ] Every staff page links to help about it.
+
 ### Stage 2: Staff and security
 
 #### W2.1 Sign-in and password links
@@ -565,6 +627,32 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] Changing a package never changes an existing booking (`a_manager_takes_a_booking_with_its_price_and_terms`).
 - [x] The cancellation fees are kept too (`a_booking_keeps_the_fees_it_was_sold_with`).
 
+#### W3.6 Places and kinds of trips
+
+**Status:** Pending · **Depends on:** W3.1, W6.2 · **Rules:** D-080
+
+**Scope:** A package has a place and kinds, such as Bohol, Diving or For families. Guests search by them.
+
+- [ ] Guests find trips by place, kind and number of days.
+- [ ] Only places and kinds with a trip on sale are offered.
+
+#### W3.7 Extras
+
+**Status:** Pending · **Depends on:** W3.2, W5.3, W6.5 · **Rules:** D-080, BR-11
+
+**Scope:** Things to add to a booking for a price, such as a kayak or a private boat, per guest or per booking.
+
+- [ ] A booking keeps the price of its extras.
+- [ ] Extras count in the total, the cancellation fee and the guest list.
+
+#### W3.8 Copy a package
+
+**Status:** Pending · **Depends on:** W3.1 · **Rules:** D-080
+
+**Scope:** Start a new package from one that exists.
+
+- [ ] The copy is a draft with its own web address, and changing it leaves the first one alone.
+
 ### Stage 4: Departures
 
 #### W4.1 Departures
@@ -623,6 +711,24 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] Every change is recorded with the names before and after.
 
 **Note:** Any active person of the company can run a departure, not only Field staff. The page that Field staff open on their phone is W9.1.
+
+#### W4.6 A price of its own for a date
+
+**Status:** Pending · **Depends on:** W3.2, W4.1 · **Rules:** D-080, BR-11
+
+**Scope:** A departure can cost more or less than its package, such as in Holy Week.
+
+- [ ] The booking site and new bookings use the price of the date.
+- [ ] Bookings that exist keep theirs.
+
+#### W4.7 Vans, boats and guides
+
+**Status:** Pending · **Depends on:** W4.5 · **Rules:** D-080
+
+**Scope:** A list of vehicles and boats with their seats, and who and what is on each departure.
+
+- [ ] Nothing and nobody is on two departures at the same time without a warning.
+- [ ] A departure with more guests than its vehicles have seats says so.
 
 ### Stage 5: Bookings by staff
 
@@ -707,6 +813,42 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] The history shows who, when, and the old and new values (`the_history_shows_who_did_what`). Personal details are only named (D-032).
 - [x] Search finds a booking by reference, name, email or phone (`search_finds_a_booking_by_reference_name_email_or_phone`).
 
+#### W5.9 Requests and office notes
+
+**Status:** Pending · **Depends on:** W5.1, W6.5 · **Rules:** D-080
+
+**Scope:** Guests write what the company should know, such as food, health or their hotel. The office keeps private notes on a booking.
+
+- [ ] Field staff see a guest's request, and a guest never sees an office note.
+- [ ] Both are deleted with the guest's details.
+
+#### W5.10 Customers
+
+**Status:** Pending · **Depends on:** W5.8 · **Rules:** D-080, D-067
+
+**Scope:** Everyone who booked, found by name, email or number, with their earlier and coming trips.
+
+- [ ] Someone who booked before is recognised.
+- [ ] A new booking can start with their details.
+
+#### W5.11 Pick-up
+
+**Status:** Pending · **Depends on:** W5.9, W4.1 · **Rules:** D-080
+
+**Scope:** A package can offer pick-up at places with their times. Guests choose one, and staff get a list in order.
+
+- [ ] The pick-up list shows who waits where, and when.
+- [ ] The reminder tells a guest their own place and time.
+
+#### W5.12 Rooms
+
+**Status:** Pending · **Depends on:** W5.7 · **Rules:** D-080
+
+**Scope:** Who shares a room on a trip with a night, with a list for the hotel.
+
+- [ ] Every guest is in one room or named as without one.
+- [ ] The list can be exported.
+
 ### Stage 6: Public booking site
 
 #### W6.1 Site design and shell
@@ -777,6 +919,49 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 **Note:** The email also goes to the company. Real delivery waits for an email service (OQ-001).
 
+#### W6.8 Ask for a private trip
+
+**Status:** Pending · **Depends on:** W6.3, W11.6 · **Rules:** D-080
+
+**Scope:** A family, school or office asks for a trip of their own. The office answers with an offer that can become a booking.
+
+- [ ] A request says who, when and how many, and reaches the office at once.
+- [ ] An accepted offer becomes a departure that only they can book.
+
+#### W6.9 Waiting list
+
+**Status:** Pending · **Depends on:** W6.4, W5.2 · **Rules:** D-080, BR-14
+
+**Scope:** A guest leaves an email address for a full date and is told when seats are free.
+
+- [ ] Freed seats are offered in the order people asked.
+- [ ] No seat is promised or held by waiting.
+
+#### W6.10 Promo codes
+
+**Status:** Pending · **Depends on:** W10.3 · **Rules:** D-080, BR-10, BR-10a
+
+**Scope:** A code of the company itself, without an agent, with dates and a limit on its use.
+
+- [ ] A code stops at its limit even when two people use it at once.
+- [ ] The larger discount still applies alone.
+
+#### W6.11 Booking button for another website
+
+**Status:** Pending · **Depends on:** W6.5 · **Rules:** D-080
+
+**Scope:** A company that has a website already adds a button that opens its trips here.
+
+- [ ] The button works on a plain web page and shows only that company.
+
+#### W6.12 Prices in other currencies
+
+**Status:** Pending · **Depends on:** W6.3 · **Rules:** D-080, BR-12, D-007
+
+**Scope:** A guide price in the guest's own currency. Depends on where daily rates come from.
+
+- [ ] The page says that the price in pesos counts.
+
 ### Stage 7: Manage My Booking
 
 #### W7.1 Find a booking
@@ -825,6 +1010,24 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 - [x] The fee shown is the same one staff see.
 - [x] The request can be withdrawn until it is decided.
+
+#### W7.6 Ticket and calendar
+
+**Status:** Pending · **Depends on:** W7.2, W9.2 · **Rules:** D-080
+
+**Scope:** A confirmed guest gets a ticket with a code to scan, to print or keep on the phone, and adds the trip to their calendar.
+
+- [ ] Field staff scan a ticket to mark an arrival.
+- [ ] A ticket of another company, date or a cancelled guest is refused, and says why.
+
+#### W7.7 Waiver
+
+**Status:** Pending · **Depends on:** W7.2 · **Rules:** D-080
+
+**Scope:** Guests read and sign the company's waiver on their phone before a trip that needs one.
+
+- [ ] The guest list shows who hasn't signed.
+- [ ] A signed waiver keeps the words that were signed and when.
 
 ### Stage 8: Changes and cancellations
 
@@ -919,6 +1122,23 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 **Status:** On hold · **Depends on:** W9.1, W13.6 · **Rules:** BR-15a, D-005
 
 **Scope:** Record money collected on arrival.
+
+#### W9.4 Work without a signal
+
+**Status:** Pending · **Depends on:** W9.2 · **Rules:** D-080
+
+**Scope:** The guest list and check-in keep working at sea or on a mountain, and send the marks later.
+
+- [ ] Marks made without a signal arrive once, in order.
+- [ ] Guest details leave the phone when the trip is completed or the person signs out.
+
+#### W9.5 Trip report
+
+**Status:** Pending · **Depends on:** W9.2 · **Rules:** D-080
+
+**Scope:** What field staff report after a trip: incidents, lost things and photos.
+
+- [ ] A Manager is told about an incident at once.
 
 ### Stage 10: Agents
 
@@ -1051,6 +1271,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 **Note:** The chat is the same conversation, read again every few seconds (D-065).
 
+#### W11.8 Text messages and WhatsApp
+
+**Status:** Pending · **Depends on:** W11.1, OQ-014 · **Rules:** D-080
+
+**Scope:** Reminders and date changes by text message, for guests who don't read email. Needs a paid service.
+
+- [ ] A guest who said no gets none.
+
 ### Stage 12: Content and reports
 
 #### W12.1 Blog
@@ -1110,6 +1338,39 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] An Admin writes both pages, and there is no page or link without text (`an_admin_writes_the_pages_that_visitors_read`).
 - [x] A page shows only its own company (`the_pages_of_another_company_stay_there`).
 
+#### W12.7 Today page
+
+**Status:** Pending · **Depends on:** W5.8, W4.4 · **Rules:** D-080
+
+**Scope:** The first page for Admins and Managers: today's trips, what waits for an answer, and departures that need a decision.
+
+- [ ] Every number opens the list it counts.
+- [ ] The page is empty of problems when there are none.
+
+#### W12.8 Costs and profit
+
+**Status:** Pending · **Depends on:** W12.3 · **Rules:** D-080
+
+**Scope:** What a departure costs, such as boats, food and guides, next to what its guests owe. Not payments.
+
+- [ ] The profit of a departure matches its list of costs and bookings.
+
+#### W12.9 Visits
+
+**Status:** Pending · **Depends on:** W6.1 · **Rules:** D-080, D-071
+
+**Scope:** How many people see a trip, start a booking and finish it. Without cookies and without other companies.
+
+- [ ] Nothing is kept that points to a person.
+
+#### W12.10 News by email
+
+**Status:** Pending · **Depends on:** W11.1 · **Rules:** D-080
+
+**Scope:** Offers to guests who agreed to get them.
+
+- [ ] Nobody gets one without having said yes, and one press stops them.
+
 ### Stage 13: Payments
 
 Everything here is on hold (D-005). The rules are agreed, but acceptance criteria are written when the owner reopens payments.
@@ -1161,6 +1422,14 @@ Everything here is on hold (D-005). The rules are agreed, but acceptance criteri
 **Status:** On hold · **Depends on:** W13.1
 
 **Scope:** Card disputes, and comparing our records with the provider's.
+
+#### W13.9 Gift vouchers
+
+**Status:** On hold · **Depends on:** W13.2 · **Rules:** D-005, D-080
+
+**Scope:** Someone buys a trip for someone else.
+
+- [ ] A voucher is used once.
 
 ### Stage 14: Launch
 
@@ -1233,6 +1502,32 @@ Everything here is on hold (D-005). The rules are agreed, but acceptance criteri
 - [x] Pages open quickly on a mid-range phone with slow mobile data. The home page shows its main content in 1.9 seconds and a tour in 2.3 (D-070, `tests/browser/speed.spec.ts`).
 
 **Note:** Accessibility is checked on every page by the browser tests (Q4). Someone should still try the public site with a screen reader before launch.
+
+### Stage 15: Growth
+
+#### W15.1 Sell through other travel sites
+
+**Status:** Pending · **Depends on:** W6.4, W14.1 · **Rules:** D-080
+
+**Scope:** Seats and bookings shared with sites such as Klook, Viator or GetYourGuide. Each needs an agreement.
+
+- [ ] A seat sold there is gone here.
+
+#### W15.2 Connect other programs
+
+**Status:** Pending · **Depends on:** W14.1 · **Rules:** D-080
+
+**Scope:** A documented way for a company's other programs to read and send bookings.
+
+- [ ] A key reaches only its own company, and can be taken back.
+
+#### W15.3 More languages
+
+**Status:** Pending · **Depends on:** W6.1 · **Rules:** D-080
+
+**Scope:** The booking site in more languages than English.
+
+- [ ] A guest chooses, and emails follow the choice.
 
 ## 7. Quality track
 

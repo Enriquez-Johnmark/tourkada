@@ -26,6 +26,7 @@ Questions only the owner, a lawyer or an accountant can answer. When one is answ
 | OQ-011 | What does each plan include, such as number of staff, packages or bookings? | Decide after the first client has used it for a month | W1.13 |
 | OQ-014 | Should WhatsApp send notifications, or is it only a contact detail? | Only a contact detail at first | W11.3 |
 | OQ-015 | Does a blog post need approval before it is published? | No | W12.1 |
+| OQ-024 | Do the client companies also sell flights, hotels, visas or trips abroad, as many travel agencies do? Tourkada is for companies that run their own trips. | No at first. Such sales need other suppliers, licences and passport details | — |
 
 ## On hold with payments (D-005)
 
