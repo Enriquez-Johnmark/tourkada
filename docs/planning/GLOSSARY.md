@@ -46,6 +46,8 @@ _Avoid_: trip date, slot, batch
 
 **Schedule**: A repeating pattern, such as every Monday, Wednesday and Friday, that creates departures.
 
+**Blackout date**: A day when nothing runs at a company, such as in Holy Week.
+
 **Capacity**: The most guests a departure can take.
 
 **Decision date**: The day the company decides whether a departure has enough guests to run.

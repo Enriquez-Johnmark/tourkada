@@ -40,6 +40,8 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
   - Scheduled or Confirmed → Cancelled, with a reason (D-027).
   - Scheduled or Confirmed → Moved, when its bookings have gone to another departure.
 - **BR-6b.** The package, date and time of a departure are fixed once it is Scheduled (D-026). Its capacity, minimum and decision date can still change until it is Completed, Cancelled or Moved.
+- **BR-6c.** A schedule creates a Scheduled departure on each of its days, for at most one year, and never twice for the same day. Changing or deleting it updates or removes only upcoming departures that are still Scheduled and have no bookings (D-028).
+- **BR-6d.** Nothing can be planned on a blackout date. Departures already on it stay until a Manager cancels them (D-028).
 - **BR-7.** Guests are told about every change to their date or itinerary, and it is recorded in the booking's history.
 - **BR-7a.** A date change needs an answer from each booking, through its lead guest, within 72 hours or by a deadline the Manager sets (**setting**, D-017). Seats on the new departure are held until then.
   - **Accept:** the booking moves at no extra cost.

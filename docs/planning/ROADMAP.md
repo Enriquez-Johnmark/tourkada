@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 17 done, 64 pending and 13 on hold.
+**Now:** 94 work items: 17 done, 1 partly done, 63 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -58,7 +58,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 1 | Companies | Many companies use one app without seeing each other | 7 of 15 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | 4 of 6 done |
 | 3 | Packages | A company describes what it sells | 3 of 5 done |
-| 4 | Departures | Tours get dates and seats | 1 of 5 done |
+| 4 | Departures | Tours get dates and seats | 1 of 5 done, 1 partly done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Pending |
 | 6 | Public booking site | Guests find a tour and book it | Pending |
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
@@ -171,7 +171,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
 | [W4.1](#w41-departures) | Departures | W3.3 | Done |
-| [W4.2](#w42-schedules-and-blackout-dates) | Schedules and blackout dates | W4.1 | Pending |
+| [W4.2](#w42-schedules-and-blackout-dates) | Schedules and blackout dates | W4.1 | Partly done |
 | [W4.3](#w43-calendar-and-list) | Calendar and list | W4.1 | Pending |
 | [W4.4](#w44-decision-date-alert) | Decision date alert | W4.1, W5.1, W11.1 | Pending |
 | [W4.5](#w45-assign-field-staff) | Assign field staff | W4.1 | Pending |
@@ -581,13 +581,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W4.2 Schedules and blackout dates
 
-**Status:** Pending · **Depends on:** W4.1
+**Status:** Partly done · **Depends on:** W4.1
 
 **Scope:** Repeating patterns, such as Monday, Wednesday and Friday, that create departures, and dates when nothing runs.
 
-- [ ] Running it twice never creates a departure twice.
-- [ ] Changing a schedule leaves departures with bookings alone.
-- [ ] A blackout date warns about departures already on it.
+- [x] Running it twice never creates a departure twice (`saving_a_schedule_again_never_creates_a_departure_twice`).
+- [x] Changing a schedule leaves confirmed, past and cancelled departures alone (`changing_a_schedule_leaves_decided_departures_alone`).
+- [ ] Changing a schedule leaves departures with bookings alone. Bookings come with W5.1.
+- [x] A blackout date warns about departures already on it (`new_blackout_dates_warn_about_departures_already_on_them`).
 
 #### W4.3 Calendar and list
 
