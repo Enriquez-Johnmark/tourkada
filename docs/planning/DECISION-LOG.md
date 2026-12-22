@@ -2,7 +2,7 @@
 
 Decisions are numbered once and never renumbered. A changed decision gets a new row, and the old one says which row replaced it.
 
-**Decided by:** "Owner" means the owner chose or confirmed it. "Built, to confirm" means it was needed to build something and the owner can still change it.
+**Decided by:** "Owner" means the owner chose or confirmed it. "Built, to confirm" means it was needed to build something and the owner can still change it. "Accepted in advance" means the owner agreed on 2026-12-22 to every recommended answer, so that work could go on, and can still change it.
 
 | ID | Date | Decision | Decided by | Why | Look again if |
 | --- | --- | --- | --- | --- | --- |
@@ -31,3 +31,5 @@ Decisions are numbered once and never renumbered. A changed decision gets a new 
 | D-023 | 2026-12-22 | Work goes straight to `main` in small commits, written and signed by the owner. | Owner | A simple history that is easy to read. | More people join the project |
 | D-024 | 2026-12-22 | Documents and agent skills follow the layout of the owner's Recordant project. | Owner | The owner and the agents already know it. | — |
 | D-025 | 2026-12-22 | A brand color is accepted only if white text on it is easy to read (4.5:1). | Built, to confirm | Buttons stay readable whatever color a company picks. | A company can't use its real color |
+| D-026 | 2026-12-22 | The package, date and time of a departure are fixed once it is scheduled. | Accepted in advance | A date change needs an answer from every booking (BR-7a), so it can't be a quiet edit. | Managers often fix mistakes before anyone has booked |
+| D-027 | 2026-12-22 | A departure can be scheduled only if its package is published, and cancelling one needs a reason. Only a draft can be deleted. | Accepted in advance | Guests can only book a published package, and they will ask why a trip was cancelled. | — |

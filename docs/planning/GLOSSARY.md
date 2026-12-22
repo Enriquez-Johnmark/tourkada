@@ -23,7 +23,7 @@ _Avoid_: deleted company
 **Staff**: The people who work at a company. Each has one role:
 
 - **Admin**: everything in the company, including staff, settings and the audit log.
-- **Manager**: packages, and later departures, bookings and cancellations.
+- **Manager**: packages and departures, and later bookings and cancellations.
 - **Field staff**: runs a departure on the day.
 
 **Agent**: Someone outside the company who books for their own customers and has credit with the company.
