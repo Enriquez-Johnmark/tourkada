@@ -68,6 +68,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/departures/{departure}/confirmation", Manager),
     ("POST", "/departures/{departure}/completion", Manager),
     ("POST", "/departures/{departure}/cancellation", Manager),
+    ("PUT", "/departures/{departure}/staff", Manager),
     ("GET", "/schedules", Manager),
     ("GET", "/schedules/create", Manager),
     ("POST", "/schedules", Manager),
@@ -308,7 +309,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let ana = User::factory().admin().create().await?;
     let other = neighbour_with_history().await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 7);
+    assert_eq!(before.len(), 8);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {

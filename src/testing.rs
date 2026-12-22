@@ -44,6 +44,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             .for_(Departure::tour_package, &package)
             .create()
             .await?;
+        departure.staff().attach(&admin).await?;
         let schedule = DepartureSchedule::factory()
             .for_(DepartureSchedule::tour_package, &package)
             .create()
