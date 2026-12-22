@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use app::actions::audit;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Departure, DepartureSchedule,
-    DepartureStatus, DiscountRequest, Guest, Role, TourPackage, User,
+    DepartureStatus, DiscountRequest, Guest, PackagePhoto, Role, TourPackage, User,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -53,6 +53,11 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "POST",
         "{company}.tourkada.test/invitations/{id}/{version}",
         Public("signed for one company: an_invitation_or_password_link_works_only_at_its_own_company"),
+    ),
+    (
+        "GET",
+        "/pictures/{file}",
+        Public("pictures for the public site, from this company's folder: a_picture_opens_only_at_its_own_company"),
     ),
     ("GET", "/login", Public("the sign-in form")),
     (
@@ -172,6 +177,10 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("DELETE", "/packages/{tour_package}/publication", Manager),
     ("POST", "/packages/{tour_package}/archive", Manager),
     ("DELETE", "/packages/{tour_package}/archive", Manager),
+    ("POST", "/packages/{tour_package}/photos", Manager),
+    ("PUT", "/package-photos/{package_photo}", Manager),
+    ("DELETE", "/package-photos/{package_photo}", Manager),
+    ("PUT", "/package-photos/{package_photo}/position", Manager),
     ("GET", "/staff", StaffManager),
     ("GET", "/staff/create", StaffManager),
     ("POST", "/staff", StaffManager),
@@ -187,6 +196,8 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/setup", Admin),
     ("GET", "/settings", Admin),
     ("PUT", "/settings", Admin),
+    ("POST", "/settings/logo", Admin),
+    ("DELETE", "/settings/logo", Admin),
     ("GET", "/settings/support", Admin),
     ("POST", "/settings/support", Admin),
     ("DELETE", "/settings/support", Admin),
@@ -270,6 +281,7 @@ struct Records<'a> {
     company: &'a Company,
     user: &'a User,
     package: &'a TourPackage,
+    photo: &'a PackagePhoto,
     departure: &'a Departure,
     schedule: &'a DepartureSchedule,
     blackout: &'a BlackoutDate,
@@ -286,6 +298,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{company}", &records.company.id.to_string())
         .replace("{user}", &records.user.id.to_string())
         .replace("{tour_package}", &records.package.id.to_string())
+        .replace("{package_photo}", &records.photo.id.to_string())
         .replace("{departure}", &records.departure.id.to_string())
         .replace("{departure_schedule}", &records.schedule.id.to_string())
         .replace("{blackout_date}", &records.blackout.id.to_string())
@@ -349,6 +362,10 @@ async fn fill_with_new_records(uri: &str, person: Option<&User>) -> laravel::Res
                 .create()
                 .await?,
             booking: &booking,
+            photo: &PackagePhoto::factory()
+                .for_(PackagePhoto::tour_package, &package)
+                .create()
+                .await?,
             package: &package,
         },
     ))
@@ -456,7 +473,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = neighbour_with_history().await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 14);
+    assert_eq!(before.len(), 15);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -469,6 +486,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 company: &other.company,
                 user: &other.admin,
                 package: &other.package,
+                photo: &other.photo,
                 departure: &other.departure,
                 schedule: &other.schedule,
                 blackout: &other.blackout,

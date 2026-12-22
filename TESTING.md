@@ -37,6 +37,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/two_step.rs` | Two-step sign-in: codes, recovery codes, resets and who must use it |
 | `tests/staff.rs` | Invitations, suspension, removal and limits on Admins |
 | `tests/packages.rs` | Prices, downpayment rules, required details and package states |
+| `tests/pictures.rs` | Logos and photos: what is accepted, how it is redrawn, and that it opens only at its own company |
 | `tests/departures.rs` | Dates in Philippine time, seats, and the only status changes that are possible |
 | `tests/data_exports.rs` | The download of everything a company owns, and its link |
 | `tests/departure_calendar.rs` | The calendar and the list show the same departures and numbers |

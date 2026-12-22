@@ -18,6 +18,12 @@ import {
 
 // Nothing here uses the mouse, so these also prove that each task can be done with the keyboard only.
 
+/** One blue dot. */
+const PICTURE = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPj/HwADBwIAMCbHYQAAAABJRU5ErkJggg==',
+    'base64',
+);
+
 const suffix = () => test.info().project.name;
 
 test.describe('the Tourkada team', () => {
@@ -94,6 +100,15 @@ test.describe('a Manager', () => {
         await press(page.getByRole('button', { name: 'Save as draft' }));
 
         await expect(page.getByRole('heading', { name: title })).toBeVisible();
+
+        await page
+            .getByLabel('Add a photo')
+            .setInputFiles({ name: 'falls.png', mimeType: 'image/png', buffer: PICTURE });
+        await type(page.getByLabel('What it shows'), 'Cambugahay Falls');
+        await press(page.getByRole('button', { name: 'Add photo' }));
+        await expect(page.getByRole('img', { name: 'Cambugahay Falls' })).toBeVisible();
+        await check(page);
+
         await confirm(page.getByRole('button', { name: 'Publish' }), 'Publish');
         await expect(page.getByText('Published', { exact: true })).toBeVisible();
     });
