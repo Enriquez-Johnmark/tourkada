@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 68 done, 5 partly done, 8 pending and 13 on hold.
+**Now:** 94 work items: 69 done, 4 partly done, 8 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -60,7 +60,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | Done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
-| 6 | Public booking site | Guests find a tour and book it | 6 of 7 done, 1 partly done |
+| 6 | Public booking site | Guests find a tour and book it | Done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
@@ -193,7 +193,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W6.1](#w61-site-design-and-shell) | Site design and shell | W1.6, W3.4 | Partly done |
+| [W6.1](#w61-site-design-and-shell) | Site design and shell | W1.6, W3.4 | Done |
 | [W6.2](#w62-find-a-tour) | Find a tour | W6.1, W4.1 | Done |
 | [W6.3](#w63-tour-pages) | Tour pages | W6.1 | Done |
 | [W6.4](#w64-live-availability) | Live availability | W6.2, W5.2 | Done |
@@ -709,14 +709,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W6.1 Site design and shell
 
-**Status:** Partly done · **Depends on:** W1.6, W3.4
+**Status:** Done · **Depends on:** W1.6, W3.4
 
 **Scope:** The look of a company's public site, with its logo, color, contact details and accreditation number.
 
-- [ ] The owner approves the design before the other pages are built.
+- [x] The owner approves the design (approved on 2026-12-22, after the other pages were built).
 - [x] It passes the accessibility checks with several brand colors (six, in `tests/browser/pages.spec.ts`).
 
-**Note:** Built ahead of the approval, because the owner accepted recommendations in advance. The owner asked for a more modern site after seeing the first design, so it was drawn again (D-077). `DESIGN.md` describes it. The approval is still open.
+**Note:** The owner asked for a more modern site after seeing the first design, so it was drawn again (D-077). `DESIGN.md` describes it.
 
 #### W6.2 Find a tour
 
