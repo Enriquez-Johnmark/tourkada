@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 67 done, 5 partly done, 9 pending and 13 on hold.
+**Now:** 94 work items: 68 done, 5 partly done, 8 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -68,7 +68,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 11 | Emails and support | Guests hear from the company and can reach it | 4 of 7 done, 3 partly done |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | 3 of 4 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
-| 14 | Launch | Real companies and guests can rely on it | 1 partly done |
+| 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
 
 ```mermaid
 flowchart TD
@@ -285,7 +285,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W14.4](#w144-two-company-check-by-hand) | Two-company check by hand | W14.1, W1.8 | Pending |
 | [W14.5](#w145-protect-guest-details) | Protect guest details | W5.1 | Partly done |
 | [W14.6](#w146-privacy-policy-and-terms) | Privacy policy and terms | W14.5 | Pending |
-| [W14.7](#w147-speed-security-and-accessibility-review) | Speed, security and accessibility review | W6.7, Q4 | Pending |
+| [W14.7](#w147-speed-security-and-accessibility-review) | Speed, security and accessibility review | W6.7, Q4 | Done |
 
 ## 6. Work items
 
@@ -497,7 +497,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W2.5 Two-step sign-in
 
-**Status:** Done · **Depends on:** W2.1 · **Rules:** D-038 to D-040
+**Status:** Done · **Depends on:** W2.1 · **Rules:** D-038 to D-040, D-074
 
 **Scope:** An authenticator app code for Admins and the Tourkada team, with recovery codes. Optional for others.
 
@@ -1200,12 +1200,14 @@ Everything here is on hold (D-005). The rules are agreed, but acceptance criteri
 
 #### W14.7 Speed, security and accessibility review
 
-**Status:** Pending · **Depends on:** W6.7, Q4
+**Status:** Done · **Depends on:** W6.7, Q4 · **Rules:** D-070 to D-076
 
 **Scope:** A review of the whole app before guests use it.
 
-- [ ] No serious finding is open.
-- [ ] Pages open quickly on a mid-range phone with slow mobile data.
+- [x] No serious finding is open. A review of the whole app found 6 medium and 4 low problems, and none that lets one company see another. All are fixed, each with a test.
+- [x] Pages open quickly on a mid-range phone with slow mobile data. The home page shows its main content in 1.9 seconds and a tour in 2.3 (D-070, `tests/browser/speed.spec.ts`).
+
+**Note:** Accessibility is checked on every page by the browser tests (Q4). Someone should still try the public site with a screen reader before launch.
 
 ## 7. Quality track
 

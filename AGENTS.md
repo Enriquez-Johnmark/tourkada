@@ -20,6 +20,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/mail.rs`: emails. Their templates are in `resources/views/mail/`.
 - `src/config/`: configuration structs.
 - `src/console/`: console commands, such as `platform:admin` and `platform:reset-two-step`.
+- `src/connection.rs`: what a limit counts as one visitor's connection. Never use `request.ip()` for that.
 - `src/csv.rs`: spreadsheet files, safe from formulas typed by guests.
 - `src/pictures.rs`: uploaded pictures, redrawn and kept in a folder per company. Upload through it, never straight to storage.
 - `src/readable_code.rs`: random codes that people copy by hand, such as booking references.
@@ -56,6 +57,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
 - The booking site is open to everyone, so never send it what the office keeps to itself, such as why a trip was cancelled. Book there only through `actions::online_bookings`.
 - Email a guest only through `actions::guest_emails::queue`, which keeps a copy with the booking and tries again when it fails. Say in `still_true` when a new kind is out of date. Only a one-time code and the notice about a changed address go out without a copy.
+- Every public form that sends an email or takes a seat needs a limit, per connection and per booking or address.
 - A private note never reaches a customer. The customer's pages read only the kinds of message they may see, and only an answer is ever emailed.
 - A new public page needs a title, a description and a place in `public/search_engines.rs`. Any other page stays inside a route group with `Robots::None`.
 - Pages load nothing from another address, and an inline script never runs (`src/http/middleware/browser.rs`).

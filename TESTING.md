@@ -27,12 +27,12 @@ A test is worth having only if it fails when the behavior breaks.
 
 | File | Covers |
 | --- | --- |
-| `tests/support.rs` | Visits by the Tourkada team that a company allowed |
+| `tests/support.rs` | Visits by the Tourkada team that a company allowed, and how they end |
 | `tests/team.rs` | The Tourkada team managing itself |
 | `tests/tenancy.rs` | Companies can't reach each other through sessions, addresses, links or the database |
 | `tests/isolation.rs` | Every route, opened with another company's records, as each role and signed out |
 | `tests/companies.rs` | The Tourkada team's site, new companies, suspension, settings and the front door |
-| `tests/access.rs` | Sign-in, blocked guesses, password links and which role opens which page |
+| `tests/access.rs` | Sign-in, blocked guesses, limits per connection, password links and which role opens which page |
 | `tests/account.rs` | Your own name and password |
 | `tests/two_step.rs` | Two-step sign-in: codes, recovery codes, resets and who must use it |
 | `tests/staff.rs` | Invitations, suspension, removal and limits on Admins |
@@ -41,7 +41,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/messages.rs` | Conversations with customers: who may open one, answers and private notes, emails, and the chat |
 | `tests/blog.rs` | Blog posts: drafts, scheduled posts, categories and tags |
 | `tests/search_engines.rs` | Titles, descriptions, the sitemap, and pages that stay out of search results |
-| `tests/my_booking.rs` | A customer's own booking: finding it, the emailed code, corrected details, added guests, another date and cancelling |
+| `tests/my_booking.rs` | A customer's own booking: finding it, the emailed code, corrected details, added guests, another date, cancelling and limits |
 | `tests/booking_site.rs` | The public site: which trips and dates appear, booking without an account, the terms, false bookings and affiliate codes |
 | `tests/date_changes.rs` | Moving or cancelling a departure: held seats, answers by link or phone, refunds without a fee, and silence |
 | `tests/departure_alerts.rs` | One email to the Managers when a trip is below its minimum on its decision date |

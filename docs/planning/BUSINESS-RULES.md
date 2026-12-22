@@ -16,7 +16,8 @@ The rule numbers come from the first specification, so they have gaps.
 - **BR-1c.** For each guest, checkout asks for full name, birthday, address, nationality, email, contact number and WhatsApp number. It also asks for one emergency contact per booking. Only the lead guest needs an address, email and contact number (D-057). Names are entered as on the guest's passport or ID, and a guest may have only one name. A booking a Manager takes needs only the lead guest's name and an email address or contact number to start (D-034).
 
 - **BR-1d.** The booking site takes bookings only after an Admin turned that on. A customer accepts the terms and fees shown, and the booking keeps them with the time they were accepted (D-056).
-- **BR-1e.** An online booking is for up to 10 guests. One email address can have 3 unconfirmed ones (D-057).
+- **BR-1e.** An online booking is for up to 10 guests. One email address can have 3 unconfirmed ones (D-057), and one connection can hold 10 seats of a departure in a day (D-072).
+- **BR-1f.** A customer can change the lead guest's email 3 times a day, and send 10 requests an hour to move or cancel (D-073).
 
 ## Seats
 
