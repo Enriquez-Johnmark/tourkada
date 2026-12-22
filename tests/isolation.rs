@@ -22,12 +22,14 @@ enum Access {
     SignedIn,
     Manager,
     Admin,
+    /// A company's Admins, and the Tourkada team for itself.
+    StaffManager,
     /// A company's Admins, and the Tourkada team for its own history.
     Auditor,
     Platform,
 }
 
-use Access::{Admin, Auditor, Manager, Platform, Public, SignedIn};
+use Access::{Admin, Auditor, Manager, Platform, Public, SignedIn, StaffManager};
 
 const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "tourkada.test/", Public("the front door, before any company")),
@@ -124,18 +126,18 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("DELETE", "/packages/{tour_package}/publication", Manager),
     ("POST", "/packages/{tour_package}/archive", Manager),
     ("DELETE", "/packages/{tour_package}/archive", Manager),
-    ("GET", "/staff", Admin),
-    ("GET", "/staff/create", Admin),
-    ("POST", "/staff", Admin),
-    ("GET", "/staff/{user}/edit", Admin),
-    ("PUT", "/staff/{user}", Admin),
-    ("DELETE", "/staff/{user}", Admin),
-    ("POST", "/staff/{user}/suspension", Admin),
-    ("DELETE", "/staff/{user}/suspension", Admin),
-    ("POST", "/staff/{user}/invitation", Admin),
-    ("POST", "/staff/{user}/password-reset", Admin),
-    ("DELETE", "/staff/{user}/sessions", Admin),
-    ("DELETE", "/staff/{user}/two-step", Admin),
+    ("GET", "/staff", StaffManager),
+    ("GET", "/staff/create", StaffManager),
+    ("POST", "/staff", StaffManager),
+    ("GET", "/staff/{user}/edit", StaffManager),
+    ("PUT", "/staff/{user}", StaffManager),
+    ("DELETE", "/staff/{user}", StaffManager),
+    ("POST", "/staff/{user}/suspension", StaffManager),
+    ("DELETE", "/staff/{user}/suspension", StaffManager),
+    ("POST", "/staff/{user}/invitation", StaffManager),
+    ("POST", "/staff/{user}/password-reset", StaffManager),
+    ("DELETE", "/staff/{user}/sessions", StaffManager),
+    ("DELETE", "/staff/{user}/two-step", StaffManager),
     ("GET", "/setup", Admin),
     ("GET", "/settings", Admin),
     ("PUT", "/settings", Admin),
@@ -168,7 +170,7 @@ async fn everyone() -> laravel::Result<[Person; 4]> {
         Person {
             user: User::factory().admin().create().await?,
             site: "",
-            allowed: &[SignedIn, Manager, Admin, Auditor],
+            allowed: &[SignedIn, Manager, Admin, StaffManager, Auditor],
         },
         Person {
             user: User::factory().create().await?,
@@ -183,7 +185,7 @@ async fn everyone() -> laravel::Result<[Person; 4]> {
         Person {
             user: platform,
             site: PLATFORM,
-            allowed: &[SignedIn, Auditor, Platform],
+            allowed: &[SignedIn, StaffManager, Auditor, Platform],
         },
     ])
 }

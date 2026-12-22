@@ -215,9 +215,9 @@ async fn only_the_platform_team_manages_companies(app: Application) -> laravel::
         .await
         .assert_forbidden();
 
-    // The platform team doesn't get a company's staff or packages through this...
+    // The platform team doesn't get a company's packages or settings through this. `tests/team.rs` covers staff...
     let owner = owner().await?;
-    for path in ["/staff", "/packages", "/settings"] {
+    for path in ["/packages", "/settings", "/setup"] {
         app.get(format!("{PLATFORM}{path}"))
             .acting_as(&owner)
             .await
