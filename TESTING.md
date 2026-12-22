@@ -38,6 +38,8 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/staff.rs` | Invitations, suspension, removal and limits on Admins |
 | `tests/packages.rs` | Prices, downpayment rules, required details and package states |
 | `tests/pictures.rs` | Logos and photos: what is accepted, how it is redrawn, and that it opens only at its own company |
+| `tests/blog.rs` | Blog posts: drafts, scheduled posts, categories and tags |
+| `tests/search_engines.rs` | Titles, descriptions, the sitemap, and pages that stay out of search results |
 | `tests/my_booking.rs` | A customer's own booking: finding it, the emailed code, corrected details, added guests, another date and cancelling |
 | `tests/booking_site.rs` | The public site: which trips and dates appear, booking without an account, the terms, false bookings and affiliate codes |
 | `tests/date_changes.rs` | Moving or cancelling a departure: held seats, answers by link or phone, refunds without a fee, and silence |

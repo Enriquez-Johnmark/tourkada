@@ -21,6 +21,8 @@ Payments are on hold. The [roadmap](docs/planning/ROADMAP.md) shows what comes n
 - Staff for each departure, with a warning when someone already runs a trip on those days.
 - Schedules that create departures on chosen days of the week, and blackout dates when nothing runs.
 - A public booking site in the company's own color, with its trips, dates and seats left. Customers book without an account, and the company confirms.
+- Customers find their own booking with its reference, and correct details, add guests, or ask for another date or to cancel.
+- A blog, and details that help search engines find trips and posts.
 - Bookings, guests, seat holds, cancellations with fees, date changes, check-in and reports.
 - Agents with affiliate codes, discount requests and referral points.
 - Emails to guests, with a copy kept on the booking.

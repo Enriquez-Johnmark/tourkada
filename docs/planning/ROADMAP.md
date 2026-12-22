@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 64 done, 3 partly done, 14 pending and 13 on hold.
+**Now:** 94 work items: 66 done, 3 partly done, 12 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -66,7 +66,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 3 of 7 done, 2 partly done |
-| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 1 of 4 done, 1 on hold |
+| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 3 of 4 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
 | 14 | Launch | Real companies and guests can rely on it | Pending |
 
@@ -257,8 +257,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W12.1](#w121-blog) | Blog | W6.1 | Pending |
-| [W12.2](#w122-search-engines) | Search engines | W6.3 | Pending |
+| [W12.1](#w121-blog) | Blog | W6.1 | Done |
+| [W12.2](#w122-search-engines) | Search engines | W6.3 | Done |
 | [W12.3](#w123-reports) | Reports | W5.8 | Done |
 | [W12.4](#w124-sales-reports) | Sales reports | W12.3, W13.6 | On hold |
 
@@ -1048,20 +1048,24 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W12.1 Blog
 
-**Status:** Pending · **Depends on:** W6.1 · **Rules:** OQ-015
+**Status:** Done · **Depends on:** W6.1 · **Rules:** OQ-015
 
 **Scope:** Posts with drafts, scheduling, categories and tags.
 
-- [ ] A scheduled post appears on time.
-- [ ] A post can't contain harmful code.
+- [x] A scheduled post appears on time (`a_scheduled_post_appears_on_time`).
+- [x] A post can't contain harmful code (the browser test "writes a post, and nothing harmful in it runs").
+
+**Note:** A post is written in Markdown (D-062). Its page and the list are at `/blog`, and staff write at `/posts`.
 
 #### W12.2 Search engines
 
-**Status:** Pending · **Depends on:** W6.3
+**Status:** Done · **Depends on:** W6.3
 
 **Scope:** Titles, descriptions, a sitemap and structured data for each company.
 
-- [ ] The portal and booking pages stay out of search results.
+- [x] The portal and booking pages stay out of search results (`portal_and_booking_pages_stay_out_of_search_results`).
+
+**Note:** `robots.txt` names each company's `sitemap.xml` (D-063). Submitting it to Google Search Console waits for a live address (W14.1).
 
 #### W12.3 Reports
 
