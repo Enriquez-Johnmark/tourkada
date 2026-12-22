@@ -42,7 +42,7 @@ pub async fn store(
     }
 
     actions::bookings::add_guest(
-        &agent,
+        Some(&agent),
         booking.id,
         NewGuest {
             rate_name: form.rate_name,
@@ -76,7 +76,7 @@ pub async fn update(
 
     // A Manager decides about prices...
     form.rate_name = guest.rate_name.clone();
-    save(&agent, &booking, &guest, form).await?;
+    save(Some(&agent), booking.id, guest.id, &form).await?;
     inertia::flash("toast", "Changes saved.")?;
 
     Ok(redirect!(bookings::show, &booking))

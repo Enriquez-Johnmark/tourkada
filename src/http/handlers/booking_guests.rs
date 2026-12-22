@@ -81,7 +81,7 @@ pub async fn store(
     }
 
     actions::bookings::add_guest(
-        &actor,
+        Some(&actor),
         booking.id,
         NewGuest {
             rate_name: form.rate_name,
@@ -137,23 +137,24 @@ pub async fn update(
     guest: Guest,
     Valid(form): Valid<GuestForm>,
 ) -> laravel::Result<Redirect> {
-    save(&actor, &booking, &guest, form).await?;
+    save(Some(&actor), booking.id, guest.id, &form).await?;
     inertia::flash("toast", "Changes saved.")?;
 
     Ok(redirect!(bookings::show, &booking))
 }
 
-pub async fn save(actor: &User, booking: &Booking, guest: &Guest, form: GuestForm) -> laravel::Result<()> {
+/// Nobody is the actor when the customer changes it themselves.
+pub async fn save(actor: Option<&User>, booking_id: u64, guest_id: u64, form: &GuestForm) -> laravel::Result<()> {
     if form.first_name.is_some() && form.last_name.is_none() {
         invalid!(last_name => ONE_NAME);
     }
 
     db::transaction(async |_| {
-        let (_, booking) = actions::bookings::lock(booking.id).await?;
+        let (_, booking) = actions::bookings::lock(booking_id).await?;
         let before = booking
             .guests
             .iter()
-            .find(|other| other.id == guest.id)
+            .find(|other| other.id == guest_id)
             .cloned()
             .or_abort(404)?;
 
@@ -175,12 +176,12 @@ pub async fn save(actor: &User, booking: &Booking, guest: &Guest, form: GuestFor
         let mut after = before.clone();
         update!(after {
             price_centavos: rate.price_centavos,
-            ..&form
+            ..form
         })
         .await?;
 
         match changes(&before, &after) {
-            Some((old, new)) => audit::changed(Some(actor), AuditAction::GuestUpdated, &booking, Some(old), new).await,
+            Some((old, new)) => audit::changed(actor, AuditAction::GuestUpdated, &booking, Some(old), new).await,
             None => Ok(()),
         }
     })

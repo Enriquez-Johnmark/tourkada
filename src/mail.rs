@@ -5,6 +5,7 @@ use laravel::time::civil::{Date, Time};
 use laravel::url;
 use laravel::view::{ViewData, data, view};
 
+use crate::actions::booking_codes;
 use crate::http::handlers::{date_changes, invitations};
 use crate::models::{DateChangeAnswer, Departure, Guest, GuestEmail, GuestEmailKind, User};
 use crate::{philippine_time, tenancy};
@@ -230,6 +231,58 @@ impl Mailable for GuestMail {
     }
 }
 
+/// The code that opens a booking for the person who can read its lead guest's email.
+pub struct BookingCode {
+    sender: Sender,
+    reference: String,
+    pub code: String,
+}
+
+impl BookingCode {
+    pub async fn new(reference: &str, code: String) -> laravel::Result<Self> {
+        Ok(Self {
+            sender: Sender::company().await?,
+            reference: reference.to_owned(),
+            code,
+        })
+    }
+}
+
+impl Mailable for BookingCode {
+    fn build(&self) -> laravel::Result<Message> {
+        Ok(self.sender.message(
+            format!("{} is your code for {}", self.code, self.sender.name),
+            "mail.booking-code",
+            data! { code => self.code, reference => self.reference, minutes => booking_codes::MINUTES },
+        ))
+    }
+}
+
+/// Tells the old address of a lead guest that the booking has a new one.
+pub struct AddressChanged {
+    sender: Sender,
+    reference: String,
+}
+
+impl AddressChanged {
+    pub async fn new(reference: &str) -> laravel::Result<Self> {
+        Ok(Self {
+            sender: Sender::company().await?,
+            reference: reference.to_owned(),
+        })
+    }
+}
+
+impl Mailable for AddressChanged {
+    fn build(&self) -> laravel::Result<Message> {
+        Ok(self.sender.message(
+            format!("Booking {} has a new email address", self.reference),
+            "mail.address-changed",
+            data! { reference => self.reference },
+        ))
+    }
+}
+
 /// Something the office has to do, with a link to each thing.
 pub struct StaffAlert {
     sender: Sender,
@@ -292,7 +345,7 @@ fn clock(time: &str) -> laravel::Result<String> {
     Ok(Time::strptime("%H:%M", time)?.strftime("%-I:%M %p").to_string())
 }
 
-fn pesos(centavos: i64) -> String {
+pub fn pesos(centavos: i64) -> String {
     let whole = (centavos / 100).to_string();
     let mut grouped = String::new();
 

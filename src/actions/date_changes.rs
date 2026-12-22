@@ -7,7 +7,7 @@ use serde_json::json;
 
 use crate::actions::audit::{self, Auditable};
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{bookings, departures, seats};
+use crate::actions::{bookings, departures, move_requests, seats};
 use crate::mail::{long_day, long_moment};
 use crate::models::{
     Answer, AuditAction, Booking, DateChange, DateChangeAnswer, DateChangeStatus, Departure, DepartureStatus, Guest,
@@ -352,7 +352,7 @@ pub async fn withdraw(actor: &User, id: u64) -> laravel::Result<()> {
 }
 
 /// A booking that nobody is on any more has nothing to answer. Call it after cancelling guests.
-pub async fn settle(actor: &User, booking_id: u64) -> laravel::Result<()> {
+pub async fn settle(actor: Option<&User>, booking_id: u64) -> laravel::Result<()> {
     let Some(waiting) = waiting_for(booking_id).await? else {
         return Ok(());
     };
@@ -363,8 +363,8 @@ pub async fn settle(actor: &User, booking_id: u64) -> laravel::Result<()> {
 
     if is_empty {
         let change_id = waiting.date_change_id;
-        record(Some(actor), waiting, Answer::Cancelled).await?;
-        finish_if_answered(Some(actor), change_id).await?;
+        record(actor, waiting, Answer::Cancelled).await?;
+        finish_if_answered(actor, change_id).await?;
     }
 
     Ok(())
@@ -486,7 +486,8 @@ async fn move_booking(
     let mut moved = booking.clone();
     update!(moved { departure_id: to.id }).await?;
 
-    hold_until(std::slice::from_ref(booking), usual_hold(to)?).await?;
+    hold_usual_time(booking, to).await?;
+    move_requests::drop_pending(booking.id).await?;
 
     audit::changed(
         actor,
@@ -504,6 +505,12 @@ async fn move_booking(
         "Your booking has moved, at no extra cost. Here are the new details.",
     )
     .await
+}
+
+/// Hold the seats of guests nobody confirmed, after their booking moved to this departure. Needs the guests as they
+/// were before.
+pub async fn hold_usual_time(booking: &Booking, to: &Departure) -> laravel::Result<()> {
+    hold_until(std::slice::from_ref(booking), usual_hold(to)?).await
 }
 
 /// When a hold runs out that starts now.
@@ -636,7 +643,7 @@ async fn lock_two(first: u64, second: u64) -> laravel::Result<[Departure; 2]> {
 }
 
 /// Lock several departures, always from the lowest ID up, and load their packages.
-async fn lock(ids: &[Option<u64>]) -> laravel::Result<Vec<Departure>> {
+pub async fn lock(ids: &[Option<u64>]) -> laravel::Result<Vec<Departure>> {
     Departure::query()
         .with(Departure::tour_package)
         .filter(Departure::id.is_in(ids.iter().copied().flatten()))

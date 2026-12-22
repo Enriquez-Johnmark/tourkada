@@ -1,4 +1,5 @@
 pub mod audit;
+pub mod booking_codes;
 pub mod bookings;
 pub mod cancellation_requests;
 pub mod check_ins;
@@ -9,6 +10,8 @@ pub mod departure_alerts;
 pub mod departures;
 pub mod discounts;
 pub mod guest_emails;
+pub mod move_requests;
+pub mod office_alerts;
 pub mod online_bookings;
 pub mod package_photos;
 pub mod packages;

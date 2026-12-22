@@ -1,0 +1,7 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1>Your booking has a new email address</h1>
+    <p>Someone who entered the code we sent here changed the email address of booking {{ reference }}. From now on, we write to the new address.</p>
+    <p>If that wasn't you, reply to this email at once.</p>
+{% endblock %}

@@ -7,7 +7,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
-use crate::actions::{cancellation_requests, date_changes, departures, discounts, seats};
+use crate::actions::{cancellation_requests, date_changes, departures, discounts, move_requests, seats};
 use crate::models::{
     AuditAction, Booking, BookingSource, Departure, DepartureStatus, Guest, Rate, SeatState, User, rates_of,
 };
@@ -153,7 +153,7 @@ pub struct Details {
     pub emergency_contact_number: Option<String>,
 }
 
-pub async fn change_details(actor: &User, id: u64, details: Details) -> laravel::Result<()> {
+pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> laravel::Result<()> {
     db::transaction(async |_| {
         let (_, before) = lock(id).await?;
         let mut after = before.clone();
@@ -181,7 +181,7 @@ pub async fn change_details(actor: &User, id: u64, details: Details) -> laravel:
             return Ok(());
         }
 
-        audit::changed(Some(actor), AuditAction::BookingUpdated, &after, Some(old), new).await
+        audit::changed(actor, AuditAction::BookingUpdated, &after, Some(old), new).await
     })
     .await
 }
@@ -201,7 +201,7 @@ pub async fn confirm(actor: &User, id: u64, over_capacity_reason: Option<&str>) 
         }
 
         record_seats(
-            actor,
+            Some(actor),
             AuditAction::BookingConfirmed,
             booking,
             json!({ "status": SeatState::Confirmed, "guests_confirmed": waiting.len() }),
@@ -235,7 +235,7 @@ pub async fn hold(
         }
 
         record_seats(
-            actor,
+            Some(actor),
             AuditAction::BookingHeld,
             booking,
             json!({ "held_until": timing.held_until }),
@@ -246,7 +246,7 @@ pub async fn hold(
     .await
 }
 
-pub async fn add_guest(actor: &User, id: u64, new: NewGuest) -> laravel::Result<Guest> {
+pub async fn add_guest(actor: Option<&User>, id: u64, new: NewGuest) -> laravel::Result<Guest> {
     db::transaction(async |_| {
         let (departure, booking) = lock(id).await?;
         refuse_closed(&departure)?;
@@ -294,7 +294,7 @@ pub async fn add_guest(actor: &User, id: u64, new: NewGuest) -> laravel::Result<
 /// Cancel these guests, or everyone left on the booking. Their seats are free at once, and the fee counts from the day
 /// they asked.
 pub async fn cancel(
-    actor: &User,
+    actor: Option<&User>,
     id: u64,
     guest_ids: Option<&[u64]>,
     asked_on: Date,
@@ -350,7 +350,7 @@ pub async fn cancel(
             owed.push((guest, fee));
         }
 
-        release(Some(actor), &booking, &owed, asked_on, reason).await?;
+        release(actor, &booking, &owed, asked_on, reason).await?;
         date_changes::settle(actor, booking.id).await
     })
     .await
@@ -415,6 +415,10 @@ async fn release(
         }),
     )
     .await?;
+
+    if owed.len() == left {
+        move_requests::drop_pending(booking.id).await?;
+    }
 
     cancellation_requests::settle(actor, booking.id).await
 }
@@ -577,7 +581,7 @@ fn expired(guests: &[Guest]) -> usize {
 
 /// Record a change to a booking's seats, and why it went over the capacity if it did.
 async fn record_seats(
-    actor: &User,
+    actor: Option<&User>,
     action: AuditAction,
     mut booking: Booking,
     mut after: Value,
@@ -591,7 +595,7 @@ async fn record_seats(
         after["over_capacity_reason"] = reason.into();
     }
 
-    audit::changed(Some(actor), action, &booking, None, after).await
+    audit::changed(actor, action, &booking, None, after).await
 }
 
 /// References are random, so one that is already taken is rare, but the company's bookings must never share one.

@@ -11,6 +11,9 @@ use crate::models::{
 
 pub const IP_ADDRESS: &str = "audit_ip_address";
 
+/// Set on the pages for customers, who have no account to name.
+pub const CUSTOMER: &str = "audit_customer";
+
 /// A record whose changes are kept in the audit log.
 pub trait Auditable: Serialize {
     const AREA: AuditArea;
@@ -205,7 +208,7 @@ async fn write<S: Auditable>(
 ) -> laravel::Result<()> {
     create!(AuditLog {
         actor_id: actor.map(|actor| actor.id),
-        actor_name: actor.map(actor_name),
+        actor_name: actor.map(actor_name).or_else(customer_name),
         area: S::AREA,
         action: action,
         subject_id: subject.audit_id(),
@@ -217,6 +220,12 @@ async fn write<S: Auditable>(
     .await?;
 
     Ok(())
+}
+
+fn customer_name() -> Option<String> {
+    context::get_hidden::<bool>(CUSTOMER)
+        .unwrap_or_default()
+        .then(|| "The customer".to_owned())
 }
 
 /// A company reading its own history should see at once that a change was made by Tourkada.

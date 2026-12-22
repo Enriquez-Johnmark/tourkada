@@ -1,9 +1,11 @@
+use laravel::context;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::{ValidRequest, invalid};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::actions::audit;
 use crate::actions::date_changes::{self, Choice};
 use crate::models::{Answer, Booking, DateChangeAnswer, Departure};
 use crate::tenancy;
@@ -91,6 +93,7 @@ pub async fn update(
     Params((_, id)): Params<(String, u64)>,
     input: ValidRequest<AnswerForm>,
 ) -> laravel::Result<Redirect> {
+    context::add_hidden(audit::CUSTOMER, true);
     date_changes::answer(None, id, input.choice()?).await?;
 
     Ok(Redirect::to(input.request().full_url()))

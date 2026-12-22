@@ -18,7 +18,7 @@ pub async fn store(
     booking: Booking,
     Valid(form): Valid<CancellationRequestForm>,
 ) -> laravel::Result<Redirect> {
-    actions::cancellation_requests::ask(&agent, booking.id, &form.guest_ids, &form.reason).await?;
+    actions::cancellation_requests::ask(Some(&agent), booking.id, &form.guest_ids, &form.reason).await?;
     inertia::flash(
         "toast",
         "The company has your request. The seats stay booked until they answer.",
@@ -28,7 +28,7 @@ pub async fn store(
 }
 
 pub async fn destroy(Authenticated(agent): Authenticated<User>, booking: Booking) -> laravel::Result<Redirect> {
-    actions::cancellation_requests::withdraw(&agent, booking.id).await?;
+    actions::cancellation_requests::withdraw(Some(&agent), booking.id).await?;
     inertia::flash("toast", "Request withdrawn. The booking stays as it was.")?;
 
     Ok(Redirect::back())

@@ -20,7 +20,7 @@ pub async fn store(
     booking: Booking,
     Valid(form): Valid<CancellationForm>,
 ) -> laravel::Result<Redirect> {
-    actions::bookings::cancel(&actor, booking.id, None, form.asked_on, &form.reason).await?;
+    actions::bookings::cancel(Some(&actor), booking.id, None, form.asked_on, &form.reason).await?;
     inertia::flash("toast", "Booking cancelled. Its seats are free.")?;
 
     Ok(Redirect::back())

@@ -1,7 +1,6 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use laravel::db;
-use laravel::mail;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
@@ -9,8 +8,8 @@ use serde_json::json;
 
 use crate::actions::bookings::{self, NewBooking, Seats};
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{departures, discounts};
-use crate::mail::{StaffAlert, long_day, long_moment};
+use crate::actions::{departures, discounts, office_alerts};
+use crate::mail::long_moment;
 use crate::models::{
     Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, SeatState, TourPackage, rates_of,
 };
@@ -106,7 +105,8 @@ pub async fn create(departure_id: u64, new: OnlineBooking) -> laravel::Result<Bo
             Some(code) => discounts::active_code(code).await?.map(|code| code.code),
             None => None,
         };
-        let mut booking = bookings::create(
+        // Boxed, because one large transaction inside another can overflow the stack...
+        let mut booking = Box::pin(bookings::create(
             None,
             departure.id,
             NewBooking {
@@ -121,7 +121,7 @@ pub async fn create(departure_id: u64, new: OnlineBooking) -> laravel::Result<Bo
                 seats: Seats::Hold(None),
                 over_capacity_reason: None,
             },
-        )
+        ))
         .await?;
         let guests = booking.guests().order_by(Guest::id.asc()).get().await?;
 
@@ -141,14 +141,14 @@ pub async fn create(departure_id: u64, new: OnlineBooking) -> laravel::Result<Bo
             invalid!(status => "The total just changed. Check it, then send your booking.");
         }
 
-        send_emails(&company, &departure, &booking).await?;
+        send_emails(&departure, &booking).await?;
 
         Ok(booking)
     })
     .await
 }
 
-async fn send_emails(company: &Company, departure: &Departure, booking: &Booking) -> laravel::Result<()> {
+async fn send_emails(departure: &Departure, booking: &Booking) -> laravel::Result<()> {
     let held_until = booking
         .guests
         .iter()
@@ -167,31 +167,16 @@ async fn send_emails(company: &Company, departure: &Departure, booking: &Booking
     };
     guest_emails::queue(None, booking, email).await?;
 
-    let Some(office) = &company.contact_email else {
-        return Ok(());
-    };
-    let count = booking.guests.len();
-    let item = format!(
-        "{}: {}, {}, {count} guest{}",
-        booking.reference,
-        departure.tour_package.title,
-        long_day(departure.departs_on),
-        if count == 1 { "" } else { "s" }
-    );
-
-    mail::to(office.as_str())
-        .queue(
-            StaffAlert::about(
-                &format!("New online booking {}", booking.reference),
-                &format!(
-                    "Someone booked on your site. Confirm the booking before {}, or its seats are free again.",
-                    long_moment(held_until)?
-                ),
-                &[(item, format!("/bookings/{}", booking.id))],
-            )
-            .await?,
-        )
-        .await
+    office_alerts::send(
+        booking,
+        departure,
+        &format!("New online booking {}", booking.reference),
+        &format!(
+            "Someone booked on your site. Confirm the booking before {}, or its seats are free again.",
+            long_moment(held_until)?
+        ),
+    )
+    .await
 }
 
 /// Online bookings of this address that hold seats and wait for the company.

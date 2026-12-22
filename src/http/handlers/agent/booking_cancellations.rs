@@ -30,7 +30,14 @@ pub async fn store(
         let today = philippine_time::today()?;
 
         // Boxed, because one large transaction inside another can overflow the stack...
-        Box::pin(actions::bookings::cancel(&agent, booking.id, None, today, &form.reason)).await
+        Box::pin(actions::bookings::cancel(
+            Some(&agent),
+            booking.id,
+            None,
+            today,
+            &form.reason,
+        ))
+        .await
     })
     .await?;
     inertia::flash("toast", "Booking cancelled. The seats are free.")?;

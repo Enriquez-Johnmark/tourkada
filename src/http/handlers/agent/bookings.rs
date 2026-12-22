@@ -170,7 +170,7 @@ pub async fn update(
     Valid(form): Valid<EmergencyContactForm>,
 ) -> laravel::Result<Redirect> {
     actions::bookings::change_details(
-        &agent,
+        Some(&agent),
         booking.id,
         Details {
             source: booking.source,
