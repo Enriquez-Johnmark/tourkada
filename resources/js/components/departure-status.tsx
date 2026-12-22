@@ -12,7 +12,11 @@ export function DepartureStatusBadge({ status }: { status: DepartureStatus }) {
         case 'completed':
             return <Badge variant="secondary">Completed</Badge>;
         case 'cancelled':
-            return <Badge variant="destructive">Cancelled</Badge>;
+            return (
+                <Badge variant="outline" className="border-destructive/50 text-destructive">
+                    Cancelled
+                </Badge>
+            );
         case 'moved':
             return <Badge variant="outline">Moved</Badge>;
     }
