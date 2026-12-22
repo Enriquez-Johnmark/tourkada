@@ -1,33 +1,10 @@
 use app::models::{AuditLog, Company, TourPackage, User};
 use app::tenancy::{self, Tenant};
+use app::testing::isla_verde;
 use laravel::db;
-use laravel::model::create;
 use laravel::testing::prelude::*;
 
 const OTHER_SITE: &str = "http://isla-verde.tourkada.test";
-
-struct Neighbour {
-    company: Company,
-    admin: User,
-    package: TourPackage,
-}
-
-/// A second company, with an Admin who also works at Red Carabao under the same email address.
-async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
-    let company = create!(Company::factory() { name: "Isla Verde", slug: "isla-verde" }).await?;
-
-    tenancy::within(Tenant::Company(company.id), async || {
-        let admin = create!(User::factory().admin() { email: email, password: "another-password" }).await?;
-        let package = create!(TourPackage::factory() { title: "Isla Verde Dive", slug: "same-address" }).await?;
-
-        Ok(Neighbour {
-            company,
-            admin,
-            package,
-        })
-    })
-    .await
-}
 
 #[laravel::test]
 async fn the_same_email_is_a_separate_account_at_each_company(app: Application) -> laravel::Result<()> {
