@@ -77,6 +77,21 @@ export interface TourPackage {
     seo_description: string | null;
 }
 
+export type DepartureStatus = 'draft' | 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'moved';
+
+export interface Departure {
+    id: number;
+    tour_package_id: number;
+    status: DepartureStatus;
+    departs_on: string;
+    departure_time: string;
+    min_pax: number;
+    capacity: number;
+    decision_on: string;
+    cancellation_reason: string | null;
+    tour_package: TourPackage;
+}
+
 export interface Paginated<T> {
     data: T[];
     total: number;

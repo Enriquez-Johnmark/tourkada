@@ -29,6 +29,33 @@ export function formatDateTime(timestamp: string): string {
     return philippineTime.format(new Date(timestamp));
 }
 
+const calendarDay = new Intl.DateTimeFormat('en-PH', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+});
+
+const clockTime = new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+
+/** Show a calendar day such as "2027-01-05". It is already a day in the Philippines, so no time zone applies. */
+export function formatDay(day: string): string {
+    return calendarDay.format(new Date(`${day}T00:00:00Z`));
+}
+
+/** Show a time of day such as "08:00". */
+export function formatTime(time: string): string {
+    return clockTime.format(new Date(`2000-01-01T${time}:00Z`));
+}
+
+export function daysBefore(day: string, days: number): string {
+    const date = new Date(`${day}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() - days);
+
+    return date.toISOString().slice(0, 10);
+}
+
 /** Read an amount such as "2,500.50" as whole centavos, or null when it isn't one. */
 export function parsePesos(text: string): number | null {
     const match = /^(\d+)(?:\.(\d{0,2}))?$/.exec(text.replace(/[,\s₱]/g, ''));
