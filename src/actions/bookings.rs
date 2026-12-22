@@ -7,7 +7,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
-use crate::actions::{departures, discounts, seats};
+use crate::actions::{cancellation_requests, departures, discounts, seats};
 use crate::models::{
     AuditAction, Booking, BookingSource, Departure, DepartureStatus, Guest, Rate, SeatState, User, rates_of,
 };
@@ -291,9 +291,15 @@ pub async fn add_guest(actor: &User, id: u64, new: NewGuest) -> laravel::Result<
     .await
 }
 
-/// Cancel one guest, or everyone left on the booking. Their seats are free at once, and the fee counts from the day
+/// Cancel these guests, or everyone left on the booking. Their seats are free at once, and the fee counts from the day
 /// they asked.
-pub async fn cancel(actor: &User, id: u64, guest_id: Option<u64>, asked_on: Date, reason: &str) -> laravel::Result<()> {
+pub async fn cancel(
+    actor: &User,
+    id: u64,
+    guest_ids: Option<&[u64]>,
+    asked_on: Date,
+    reason: &str,
+) -> laravel::Result<()> {
     db::transaction(async |_| {
         let (departure, booking) = lock(id).await?;
 
@@ -320,7 +326,7 @@ pub async fn cancel(actor: &User, id: u64, guest_id: Option<u64>, asked_on: Date
         let leaving: Vec<&Guest> = left
             .iter()
             .copied()
-            .filter(|guest| guest_id.is_none_or(|id| guest.id == id))
+            .filter(|guest| guest_ids.is_none_or(|ids| ids.contains(&guest.id)))
             .collect();
 
         if leaving.is_empty() {
@@ -367,7 +373,9 @@ pub async fn cancel(actor: &User, id: u64, guest_id: Option<u64>, asked_on: Date
                 "cancellation_reason": reason,
             }),
         )
-        .await
+        .await?;
+
+        cancellation_requests::settle(actor, booking.id).await
     })
     .await
 }

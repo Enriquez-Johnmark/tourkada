@@ -1,0 +1,173 @@
+use laravel::db;
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::validation::invalid;
+use serde_json::json;
+
+use crate::actions::bookings::guest_label;
+use crate::actions::{audit, bookings};
+use crate::models::{AuditAction, Booking, CancellationRequest, CancellationRequestStatus, User};
+use crate::philippine_time;
+
+/// Ask the company to cancel these guests, or everyone. Seats and prices stay the same until it decides.
+pub async fn ask(actor: &User, booking_id: u64, guest_ids: &[u64], reason: &str) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let (departure, booking) = bookings::lock(booking_id).await?;
+
+        if !departure.takes_bookings()? {
+            invalid!(status => "This trip can't be cancelled any more.");
+        }
+
+        if pending(booking.id).await?.is_some() {
+            invalid!(status => "You already asked to cancel. Wait until the company answers, or withdraw your request.");
+        }
+
+        let staying: Vec<_> = booking
+            .guests
+            .iter()
+            .filter(|guest| guest.cancelled_at.is_none())
+            .collect();
+        let leaving: Vec<_> = staying
+            .iter()
+            .filter(|guest| guest_ids.contains(&guest.id))
+            .collect();
+
+        if leaving.is_empty() || leaving.len() < guest_ids.len() {
+            invalid!(guest_ids => "Choose guests who are still coming.");
+        }
+
+        let is_everyone = leaving.len() == staying.len();
+        create!(CancellationRequest {
+            booking_id: booking.id,
+            guest_ids: (!is_everyone).then(|| guest_ids.to_vec()),
+            requested_by: actor.id,
+            asked_on: philippine_time::today()?,
+            reason: reason,
+        })
+        .await?;
+
+        let names: Vec<String> = leaving.iter().map(|guest| guest_label(guest)).collect();
+        audit::changed(
+            Some(actor),
+            AuditAction::CancellationRequested,
+            &booking,
+            None,
+            json!({ "guests": names, "cancellation_reason": reason }),
+        )
+        .await
+    })
+    .await
+}
+
+/// Take back a request that nobody answered yet.
+pub async fn withdraw(actor: &User, booking_id: u64) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let (_, booking) = bookings::lock(booking_id).await?;
+        let Some(request) = pending(booking.id).await? else {
+            invalid!(status => "The company already answered this request.");
+        };
+        decide(actor, request, CancellationRequestStatus::Withdrawn, None).await?;
+
+        audit::changed(
+            Some(actor),
+            AuditAction::CancellationWithdrawn,
+            &booking,
+            None,
+            json!({}),
+        )
+        .await
+    })
+    .await
+}
+
+/// Cancel the guests as asked. The fee counts from the day of the request.
+pub async fn accept(actor: &User, id: u64) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let (booking, request) = lock_pending(id).await?;
+        let leaving: Vec<u64> = request.leaving(&booking.guests).iter().map(|guest| guest.id).collect();
+
+        // Boxed, because one large transaction inside another can overflow the stack...
+        Box::pin(bookings::cancel(
+            actor,
+            booking.id,
+            Some(&leaving),
+            request.asked_on,
+            &request.reason,
+        ))
+        .await
+    })
+    .await
+}
+
+/// Only for a duplicate or a mistake, because guests may always cancel.
+pub async fn dismiss(actor: &User, id: u64, reason: &str) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let (booking, request) = lock_pending(id).await?;
+        decide(actor, request, CancellationRequestStatus::Dismissed, Some(reason)).await?;
+
+        audit::changed(
+            Some(actor),
+            AuditAction::CancellationDismissed,
+            &booking,
+            None,
+            json!({ "reason": reason }),
+        )
+        .await
+    })
+    .await
+}
+
+/// A request has its answer once everyone in it is cancelled, however that happened.
+pub async fn settle(actor: &User, booking_id: u64) -> laravel::Result<()> {
+    let Some(request) = pending(booking_id).await? else {
+        return Ok(());
+    };
+    let booking = Booking::query()
+        .with(Booking::guests)
+        .filter(Booking::id.eq(booking_id))
+        .first_or_fail()
+        .await?;
+
+    if request.leaving(&booking.guests).is_empty() {
+        decide(actor, request, CancellationRequestStatus::Accepted, None).await?;
+    }
+
+    Ok(())
+}
+
+async fn decide(
+    actor: &User,
+    mut request: CancellationRequest,
+    status: CancellationRequestStatus,
+    dismissal_reason: Option<&str>,
+) -> laravel::Result<()> {
+    update!(request {
+        status: status,
+        dismissal_reason: dismissal_reason,
+        decided_by: actor.id,
+        decided_at: laravel::now(),
+    })
+    .await
+}
+
+async fn pending(booking_id: u64) -> laravel::Result<Option<CancellationRequest>> {
+    CancellationRequest::query()
+        .filter(
+            CancellationRequest::booking_id.eq(booking_id)
+                & CancellationRequest::status.eq(CancellationRequestStatus::Pending),
+        )
+        .first()
+        .await
+}
+
+async fn lock_pending(id: u64) -> laravel::Result<(Booking, CancellationRequest)> {
+    let booking_id = CancellationRequest::find(id).await?.or_abort(404)?.booking_id;
+    let (_, booking) = bookings::lock(booking_id).await?;
+    let request = CancellationRequest::find(id).await?.or_abort(404)?;
+
+    if request.status != CancellationRequestStatus::Pending {
+        invalid!(status => "This request already has an answer.");
+    }
+
+    Ok((booking, request))
+}

@@ -6,8 +6,8 @@ use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{
-    AffiliateCode, Departure, DepartureStatus, Discount, DiscountRequest, FeeStep, Guest, SeatState, TourPackage, User,
-    cancellation_fee,
+    AffiliateCode, CancellationRequest, Departure, DepartureStatus, Discount, DiscountRequest, FeeStep, Guest,
+    SeatState, TourPackage, User, cancellation_fee,
 };
 use crate::readable_code;
 
@@ -73,6 +73,8 @@ pub struct Booking {
     pub guests: HasMany<Guest>,
     #[has_many]
     pub discount_requests: HasMany<DiscountRequest>,
+    #[has_many]
+    pub cancellation_requests: HasMany<CancellationRequest>,
 }
 
 impl Booking {

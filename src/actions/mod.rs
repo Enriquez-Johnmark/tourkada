@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod bookings;
+pub mod cancellation_requests;
 pub mod check_ins;
 pub mod companies;
 pub mod data_exports;

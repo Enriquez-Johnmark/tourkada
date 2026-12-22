@@ -6,8 +6,8 @@ use laravel::testing::prelude::*;
 
 use crate::actions::two_step;
 use crate::models::{
-    AffiliateCode, BlackoutDate, Booking, Company, Departure, DepartureSchedule, DepartureStatus, DiscountRequest,
-    Guest, TourPackage, User,
+    AffiliateCode, BlackoutDate, Booking, CancellationRequest, Company, Departure, DepartureSchedule, DepartureStatus,
+    DiscountRequest, Guest, TourPackage, User,
 };
 use crate::tenancy::{self, Tenant};
 
@@ -37,6 +37,7 @@ pub struct Neighbour {
     pub guest: Guest,
     pub code: AffiliateCode,
     pub discount_request: DiscountRequest,
+    pub cancellation_request: CancellationRequest,
 }
 
 /// Create the second company. Give its Admin the email address of someone at Red Carabao to test shared addresses.
@@ -79,6 +80,8 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         let code = create!(AffiliateCode::factory() { agent: &agent }).await?;
         let discount_request = create!(DiscountRequest::factory() { booking: &booking, agent: &agent }).await?;
 
+        let cancellation_request = create!(CancellationRequest::factory() { booking: &booking }).await?;
+
         Ok(Neighbour {
             company,
             admin,
@@ -91,6 +94,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             guest,
             code,
             discount_request,
+            cancellation_request,
         })
     })
     .await
