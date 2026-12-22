@@ -16,7 +16,7 @@ import {
     Users,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Brand } from '@/components/brand';
+import { Brand, SiteName } from '@/components/brand';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, roleNames } from '@/lib/format';
 import type { SharedProps } from '@/types';
@@ -36,7 +36,7 @@ const sections: [RegExp, string][] = [
 
 export function PortalLayout({ title, actions, children }: Props) {
     const { props, url, flash } = usePage<SharedProps>();
-    const { site, auth, support } = props;
+    const { auth, support } = props;
     const links = [
         { href: '/setup', label: 'Setup', icon: ListChecks, visible: auth?.needs_setup },
         { href: '/companies', label: 'Companies', icon: Building2, visible: auth?.can.manage_companies },
@@ -57,8 +57,8 @@ export function PortalLayout({ title, actions, children }: Props) {
         <div className="min-h-svh md:grid print:block md:grid-cols-[14rem_minmax(0,1fr)]">
             <Brand />
             <aside className="flex min-w-0 print:hidden flex-wrap items-center gap-x-4 gap-y-2 border-b bg-card px-4 py-3 md:sticky md:top-0 md:h-svh md:flex-col md:items-stretch md:gap-6 md:border-r md:border-b-0 md:p-4">
-                <Link href="/" className="font-semibold text-primary md:px-2">
-                    {site.name}
+                <Link href="/" className="min-w-0 font-semibold text-primary md:px-2">
+                    <SiteName />
                 </Link>
                 {links.length > 0 && (
                     <nav

@@ -2,17 +2,19 @@ import { usePage } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/confirm-button';
 import { FieldError } from '@/components/field';
 import { PackageForm } from '@/components/package-form';
+import { PackagePhotos } from '@/components/package-photos';
 import { PackageStatusBadge } from '@/components/package-status';
 import { PortalLayout } from '@/layouts/portal-layout';
-import type { FeeStep, SharedProps, TourPackage } from '@/types';
+import type { FeeStep, PackagePhoto, SharedProps, TourPackage } from '@/types';
 
 interface Props {
     package: TourPackage;
     missing: string[];
     company_fees: FeeStep[];
+    photos: PackagePhoto[];
 }
 
-export default function Edit({ package: tour, missing, company_fees }: Props) {
+export default function Edit({ package: tour, missing, company_fees, photos }: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const path = `/packages/${tour.id}`;
 
@@ -65,6 +67,7 @@ export default function Edit({ package: tour, missing, company_fees }: Props) {
                     Before you can publish, add {missing.join(', ')}.
                 </p>
             )}
+            <PackagePhotos packageId={tour.id} photos={photos} />
             <PackageForm key={tour.id} tour={tour} companyFees={company_fees} />
         </PortalLayout>
     );

@@ -1,18 +1,18 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::head::{Head, Robots};
-use laravel::http::middleware::{Throttle, ValidateSignature};
+use laravel::http::middleware::{CacheHeaders, Throttle, ValidateSignature};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
     account_passwords, accounts, affiliate_codes, agent, audit_logs, blackout_dates, booking_cancellations,
     booking_confirmations, booking_guests, booking_holds, bookings, cancellation_acceptances, cancellation_dismissals,
-    check_ins, companies, company_admins, company_closures, company_suspensions, data_exports, departure_bookings,
-    departure_calendars, departure_cancellations, departure_completions, departure_confirmations,
+    check_ins, companies, company_admins, company_closures, company_logos, company_suspensions, data_exports,
+    departure_bookings, departure_calendars, departure_cancellations, departure_completions, departure_confirmations,
     departure_publications, departure_staff, departures, discount_approvals, discount_refusals, front_door,
     guest_cancellations, guest_lists, home, invitations, lead_guests, no_show_overrides, package_archives,
-    package_publications, packages, passwords, recovery_codes, reports, schedules, sessions, settings, setup, staff,
-    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
-    support_visits, two_step, two_step_challenges,
+    package_photo_positions, package_photos, package_publications, packages, passwords, pictures, recovery_codes,
+    reports, schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions,
+    staff_suspensions, staff_two_step, support_access, support_visits, two_step, two_step_challenges,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_staff, require_manager,
@@ -43,6 +43,11 @@ pub fn routes(route: &mut Router, domain: &str) {
                     route.post("/invitations/{id}/{version}", invitations::update);
                     route.get("/support-visits/{id}/{version}", support_visits::show);
                 });
+
+            // A new picture gets a new name, so a browser never needs to ask again...
+            route
+                .get("/pictures/{file}", pictures::show)
+                .middleware(CacheHeaders::new().private().max_age(365.days()).immutable());
 
             portal(route, domain);
         });
@@ -301,6 +306,13 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.delete("/packages/{tour_package}/publication", package_publications::destroy);
             route.post("/packages/{tour_package}/archive", package_archives::store);
             route.delete("/packages/{tour_package}/archive", package_archives::destroy);
+            route.post("/packages/{tour_package}/photos", package_photos::store);
+            route.put("/package-photos/{package_photo}", package_photos::update);
+            route.delete("/package-photos/{package_photo}", package_photos::destroy);
+            route.put(
+                "/package-photos/{package_photo}/position",
+                package_photo_positions::update,
+            );
         });
 
         route.middleware(require_staff_manager).group(|route| {
@@ -330,6 +342,8 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/settings", settings::edit)
                 .with_head(Head::new().title("Settings"));
             route.put("/settings", settings::update);
+            route.post("/settings/logo", company_logos::store);
+            route.delete("/settings/logo", company_logos::destroy);
             route
                 .get("/settings/support", support_access::show)
                 .with_head(Head::new().title("Support access"));

@@ -9,3 +9,18 @@ export function Brand() {
         <style>{`:root { --primary: ${color}; --primary-foreground: #fff; --ring: ${color}; }`}</style>
     ) : null;
 }
+
+/** The company's logo, or its name until it has one. */
+export function SiteName() {
+    const { site } = usePage<SharedProps>().props;
+
+    return site.logo ? (
+        <img
+            src={`/pictures/${site.logo}`}
+            alt={site.name}
+            className="h-10 w-auto max-w-full object-contain object-left"
+        />
+    ) : (
+        site.name
+    );
+}

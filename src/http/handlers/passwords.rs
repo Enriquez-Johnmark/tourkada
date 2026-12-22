@@ -56,14 +56,7 @@ pub async fn send_link(passwords: &Passwords<User>, email: &str) -> laravel::Res
             let url = route!(edit, token = &token, email = email)?;
             let name = user.name.clone();
 
-            mail::to(&user)
-                .queue(PasswordLink {
-                    company: sender.name,
-                    name,
-                    url,
-                    from: sender.from,
-                })
-                .await
+            mail::to(&user).queue(PasswordLink { sender, name, url }).await
         })
         .await?;
 

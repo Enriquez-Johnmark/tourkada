@@ -11,6 +11,7 @@ name = "app"
 
 [dependencies]
 hmac = "0.13"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 laravel-rust = { version = "=0.4.0", features = ["database-postgres", "redis", "sqs"] }
 mimalloc = "0.1"
 qrcode = { version = "0.15", default-features = false, features = ["svg"] }
@@ -28,3 +29,7 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# Pictures take seconds to redraw without this.
+[profile.dev.package.image]
+opt-level = 3

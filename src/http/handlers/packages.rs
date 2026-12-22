@@ -4,7 +4,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Rule, Rules, invalid};
 
-use crate::actions::{self, audit};
+use crate::actions::{self, audit, package_photos};
 use crate::models::{
     AuditAction, DownpaymentType, ExtraRate, FeeStep, ItineraryDay, PackageStatus, PortalPolicy, TourPackage, User,
 };
@@ -153,10 +153,11 @@ pub async fn store(
 pub async fn edit(package: TourPackage) -> laravel::Result<Page> {
     let missing = package.missing_for_publication();
     let company = tenancy::company().await?;
+    let photos = package_photos::all(package.id).await?;
 
     Ok(inertia::render(
         "packages/Edit",
-        props! { "package" => package, "missing" => missing, "company_fees" => company.cancellation_fees },
+        props! { "package" => package, "photos" => photos, "missing" => missing, "company_fees" => company.cancellation_fees },
     ))
 }
 

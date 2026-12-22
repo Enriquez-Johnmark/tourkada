@@ -1,7 +1,7 @@
 use laravel::mail::{Address, Mailable, Message};
 use laravel::prelude::*;
 use laravel::url;
-use laravel::view::{data, view};
+use laravel::view::{ViewData, data, view};
 
 use crate::http::handlers::invitations;
 use crate::models::User;
@@ -14,8 +14,9 @@ pub struct Sender {
     pub name: String,
     /// The first part of the web address that links in the email open.
     label: String,
-    pub from: Address,
+    from: Address,
     reply_to: Option<String>,
+    logo: Option<String>,
 }
 
 impl Sender {
@@ -28,6 +29,7 @@ impl Sender {
                 label: tenancy::PLATFORM_LABEL.to_owned(),
                 from: config.mail.from.clone(),
                 reply_to: None,
+                logo: None,
             });
         }
 
@@ -35,19 +37,38 @@ impl Sender {
 
         Ok(Self {
             from: company.sender(),
+            logo: company
+                .logo
+                .map(|file| format!("{}/pictures/{file}", tenancy::company_url(&company.slug))),
             name: company.name,
             label: company.slug,
             reply_to: company.contact_email,
         })
     }
+
+    /// An email with the sender's name, logo and address for replies. Every email starts here.
+    fn message(&self, subject: String, template: &str, mut data: ViewData) -> Message {
+        data.insert("app_name", &self.name);
+        data.insert("app_url", tenancy::company_url(&self.label));
+        data.insert("mail_logo", &self.logo);
+        data.insert("company", &self.name);
+
+        let message = Message::new()
+            .from(self.from.clone())
+            .subject(subject)
+            .view(view(template, data));
+
+        match &self.reply_to {
+            Some(address) => message.reply_to(address),
+            None => message,
+        }
+    }
 }
 
 pub struct StaffInvitation {
-    pub company: String,
-    pub name: String,
+    sender: Sender,
+    name: String,
     pub url: String,
-    pub from: Address,
-    pub reply_to: Option<String>,
 }
 
 impl StaffInvitation {
@@ -55,52 +76,40 @@ impl StaffInvitation {
         let sender = Sender::to(user).await?;
 
         Ok(Self {
-            company: sender.name,
             name: user.name.clone(),
             url: url::temporary_signed_route(
                 invitations::show,
                 INVITATION_HOURS.hours(),
                 (&sender.label, user.id, user.access_version),
             )?,
-            from: sender.from,
-            reply_to: sender.reply_to,
+            sender,
         })
     }
 }
 
 impl Mailable for StaffInvitation {
     fn build(&self) -> laravel::Result<Message> {
-        let message = Message::new()
-            .from(self.from.clone())
-            .subject(format!("You're invited to {}", self.company))
-            .view(view(
-                "mail.staff-invitation",
-                data! { app_name => self.company, company => self.company, name => self.name, url => self.url, hours => INVITATION_HOURS },
-            ));
-
-        Ok(match &self.reply_to {
-            Some(address) => message.reply_to(address),
-            None => message,
-        })
+        Ok(self.sender.message(
+            format!("You're invited to {}", self.sender.name),
+            "mail.staff-invitation",
+            data! { name => self.name, url => self.url, hours => INVITATION_HOURS },
+        ))
     }
 }
 
 /// The company's own version of the password email, so staff recognize who sent it.
 pub struct PasswordLink {
-    pub company: String,
+    pub sender: Sender,
     pub name: String,
     pub url: String,
-    pub from: Address,
 }
 
 impl Mailable for PasswordLink {
     fn build(&self) -> laravel::Result<Message> {
-        Ok(Message::new()
-            .from(self.from.clone())
-            .subject(format!("Choose a new {} password", self.company))
-            .view(view(
-                "mail.password-link",
-                data! { app_name => self.company, company => self.company, name => self.name, url => self.url },
-            )))
+        Ok(self.sender.message(
+            format!("Choose a new {} password", self.sender.name),
+            "mail.password-link",
+            data! { name => self.name, url => self.url },
+        ))
     }
 }

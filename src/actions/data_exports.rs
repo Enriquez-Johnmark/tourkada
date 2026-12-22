@@ -2,15 +2,16 @@ use std::io::{Cursor, Write};
 
 use laravel::db;
 use serde_json::{Map, Value};
-use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipWriter};
 
-use crate::csv;
+use crate::models::PackagePhoto;
+use crate::{csv, pictures, tenancy};
 
 /// What the company's file holds. The row policies choose the rows, so every query must run inside the company.
 ///
 /// Sign-in secrets are left out by naming the columns of `users`. Every other table is copied whole.
-const FILES: [(&str, &str); 13] = [
+const FILES: [(&str, &str); 14] = [
     (
         "company.csv",
         "SELECT row_to_json(t)::text AS row FROM companies t WHERE id = current_company_id()",
@@ -25,6 +26,10 @@ const FILES: [(&str, &str); 13] = [
     (
         "packages.csv",
         "SELECT row_to_json(t)::text AS row FROM tour_packages t ORDER BY id",
+    ),
+    (
+        "package-photos.csv",
+        "SELECT row_to_json(t)::text AS row FROM package_photos t ORDER BY tour_package_id, position",
     ),
     (
         "schedules.csv",
@@ -68,7 +73,7 @@ const FILES: [(&str, &str); 13] = [
     ),
 ];
 
-/// Everything the current company owns, as one zip file of spreadsheets.
+/// Everything the current company owns, as one zip file of spreadsheets and pictures.
 pub async fn zip() -> laravel::Result<Vec<u8>> {
     let mut archive = ZipWriter::new(Cursor::new(Vec::new()));
 
@@ -83,7 +88,25 @@ pub async fn zip() -> laravel::Result<Vec<u8>> {
         archive.write_all(csv::file(&sheet(&rows)).as_bytes())?;
     }
 
+    for file in pictures().await? {
+        if let Some(contents) = pictures::read(&file).await? {
+            // Pictures are already compressed...
+            let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+            archive.start_file(format!("pictures/{file}"), options)?;
+            archive.write_all(&contents)?;
+        }
+    }
+
     Ok(archive.finish()?.into_inner())
+}
+
+/// The logo, and the largest copy of each photo.
+async fn pictures() -> laravel::Result<Vec<String>> {
+    let logo = tenancy::company().await?.logo;
+    let photos = PackagePhoto::query().order_by(PackagePhoto::id.asc()).get().await?;
+    let photos = photos.iter().filter_map(|photo| photo.files().pop());
+
+    Ok(logo.into_iter().chain(photos).collect())
 }
 
 fn sheet(rows: &[Map<String, Value>]) -> String {

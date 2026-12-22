@@ -36,15 +36,15 @@ impl inertia::Middleware for HandleInertiaRequests {
 
         let is_platform = matches!(site, Some(Site::Platform));
         let mut support_until = None;
-        let (site_name, brand_color) = match site {
+        let (site_name, brand_color, logo) = match site {
             Some(Site::Company(_)) => {
                 // Read again, because this request may have just changed it...
                 let company = tenancy::company().await?;
                 support_until = support::open_until(&company);
 
-                (company.name, company.brand_color)
+                (company.name, company.brand_color, company.logo)
             }
-            _ => (laravel::config().app.name.clone(), None),
+            _ => (laravel::config().app.name.clone(), None, None),
         };
 
         // Everyone who can see the bookings may know that someone else can see them too...
@@ -56,7 +56,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         };
 
         Ok(props! {
-            site => json!({ "name": site_name, "brand_color": brand_color, "is_platform": is_platform }),
+            site => json!({ "name": site_name, "brand_color": brand_color, "logo": logo, "is_platform": is_platform }),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             auth => auth,
             support => support,

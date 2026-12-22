@@ -43,6 +43,10 @@ export const actionNames: Record<string, string> = {
     package_unpublished: 'unpublished',
     package_archived: 'archived',
     package_restored: 'restored',
+    package_photo_added: 'added a photo to',
+    package_photo_described: 'described a photo of',
+    package_photo_moved: 'moved a photo of',
+    package_photo_removed: 'removed a photo from',
     departure_created: 'created',
     departure_updated: 'edited',
     departure_scheduled: 'scheduled',
@@ -190,6 +194,10 @@ function displayValue(field: string, value: unknown): string {
 
     if (field === 'source' && typeof value === 'string') {
         return sourceNames[value as BookingSource] ?? value;
+    }
+
+    if (field === 'logo') {
+        return 'Picture';
     }
 
     if (field === 'mark') {

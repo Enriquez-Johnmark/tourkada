@@ -15,7 +15,7 @@ export interface Auth {
 
 export interface SharedProps {
     [key: string]: unknown;
-    site: { name: string; brand_color: string | null; is_platform: boolean };
+    site: { name: string; brand_color: string | null; logo: string | null; is_platform: boolean };
     status: string | null;
     auth: Auth | null;
     /** Set while Tourkada may open this company's account, for people who can see its bookings. */
@@ -40,6 +40,7 @@ export interface Company {
     address: string | null;
     dot_accreditation: string | null;
     brand_color: string | null;
+    logo: string | null;
     email_sender_name: string | null;
     booking_terms: string | null;
     cancellation_policy: string | null;
@@ -87,6 +88,15 @@ export interface TourPackage {
     decision_days: number;
     seo_title: string | null;
     seo_description: string | null;
+}
+
+export interface PackagePhoto {
+    id: number;
+    /** The start of its file names. See `lib/pictures.ts`. */
+    name: string;
+    width: number;
+    height: number;
+    description: string;
 }
 
 export type DepartureStatus = 'draft' | 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'moved';

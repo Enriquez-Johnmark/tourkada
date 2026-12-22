@@ -1,4 +1,5 @@
 import { Link, useForm } from '@inertiajs/react';
+import { ConfirmButton } from '@/components/confirm-button';
 import { FeeTable, feeError } from '@/components/fee-table';
 import { Field } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
@@ -7,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { focusFirstError } from '@/lib/forms';
+import { pictureTypes } from '@/lib/pictures';
 import type { Company } from '@/types';
 
 const defaultColor = '#0f5c63';
@@ -46,6 +48,7 @@ export default function Edit({ company, url }: { company: Company; url: string }
                 </>
             }
         >
+            <LogoForm logo={company.logo} />
             <form
                 className="grid gap-10"
                 onSubmit={(event) => {
@@ -148,5 +151,55 @@ export default function Edit({ company, url }: { company: Company; url: string }
                 />
             </form>
         </PortalLayout>
+    );
+}
+
+/** Saved on its own, because a picture is sent as soon as it's chosen. */
+function LogoForm({ logo }: { logo: string | null }) {
+    const form = useForm<{ logo: File | null }>({ logo: null });
+
+    return (
+        <Section title="Logo">
+            {logo && (
+                <div className="flex flex-wrap items-center gap-4">
+                    <img
+                        src={`/pictures/${logo}`}
+                        alt="Your logo"
+                        className="h-16 w-auto max-w-full rounded-md border bg-white object-contain p-2"
+                    />
+                    <ConfirmButton
+                        label="Remove"
+                        title="Remove your logo?"
+                        description="Your company name takes its place."
+                        href="/settings/logo"
+                        method="delete"
+                    />
+                </div>
+            )}
+            <Field
+                id="logo"
+                label={logo ? 'Replace it' : 'Add your logo'}
+                hint="A PNG, JPEG or WebP picture of up to 5 MB. It appears here, on your emails and on your booking site."
+                error={form.errors.logo}
+            >
+                <Input
+                    id="logo"
+                    type="file"
+                    accept={pictureTypes}
+                    disabled={form.processing}
+                    aria-invalid={form.errors.logo ? true : undefined}
+                    className="max-w-sm"
+                    onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = '';
+
+                        if (file) {
+                            form.transform(() => ({ logo: file }));
+                            form.post('/settings/logo', { preserveScroll: true });
+                        }
+                    }}
+                />
+            </Field>
+        </Section>
     );
 }
