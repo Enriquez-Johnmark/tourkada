@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 31 done, 1 partly done, 49 pending and 13 on hold.
+**Now:** 94 work items: 32 done, 1 partly done, 48 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -56,7 +56,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | --- | --- | --- | --- |
 | 0 | Foundation | The project runs, is checked and is written down | Done |
 | 1 | Companies | Many companies use one app without seeing each other | 7 of 15 done, 1 on hold |
-| 2 | Staff and security | The right people can get in, and every change is known | 5 of 6 done |
+| 2 | Staff and security | The right people can get in, and every change is known | Done |
 | 3 | Packages | A company describes what it sells | 3 of 5 done, 1 partly done |
 | 4 | Departures | Tours get dates and seats | 4 of 5 done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
@@ -153,7 +153,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W2.2](#w22-roles) | Roles | W2.1 | Done |
 | [W2.3](#w23-manage-staff) | Manage staff | W2.2 | Done |
 | [W2.4](#w24-audit-log) | Audit log | W2.1 | Done |
-| [W2.5](#w25-two-step-sign-in) | Two-step sign-in | W2.1 | Pending |
+| [W2.5](#w25-two-step-sign-in) | Two-step sign-in | W2.1 | Done |
 | [W2.6](#w26-change-your-own-password) | Change your own password | W2.1 | Done |
 
 **Stage 3: Packages**
@@ -497,13 +497,13 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W2.5 Two-step sign-in
 
-**Status:** Pending · **Depends on:** W2.1
+**Status:** Done · **Depends on:** W2.1 · **Rules:** D-038 to D-040
 
 **Scope:** An authenticator app code for Admins and the Tourkada team, with recovery codes. Optional for others.
 
-- [ ] An Admin can't skip it.
-- [ ] A code works once.
-- [ ] Another Admin can reset it for someone who lost their phone, and that is recorded.
+- [x] An Admin can't skip it (`an_admin_cannot_skip_setting_it_up`).
+- [x] A code works once (`a_code_works_once`), and so does each recovery code.
+- [x] Another Admin can reset it for someone who lost their phone, and that is recorded (`another_admin_resets_it_for_someone_who_lost_their_phone`).
 
 #### W2.6 Change your own password
 
