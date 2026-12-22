@@ -143,6 +143,13 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/setup", Admin),
     ("GET", "/settings", Admin),
     ("PUT", "/settings", Admin),
+    ("GET", "/settings/export", Admin),
+    ("POST", "/settings/export", Admin),
+    (
+        "GET",
+        "{company}.tourkada.test/settings/export/download",
+        Public("Needs an Admin and a signed link: the_link_is_only_for_an_admin_of_that_company_and_expires"),
+    ),
     ("GET", "/audit-log", Auditor),
     ("GET", "/companies", Platform),
     ("GET", "/companies/create", Platform),
