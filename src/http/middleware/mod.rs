@@ -1,8 +1,10 @@
+mod browser;
 mod handle_inertia_requests;
 mod my_booking;
 mod site;
 mod staff_access;
 
+pub use browser::browser_rules;
 pub use handle_inertia_requests::HandleInertiaRequests;
 pub use my_booking::require_verified_booking;
 pub use site::{enter_site, require_company_site, require_open_site};

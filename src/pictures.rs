@@ -8,6 +8,7 @@ use image::imageops::FilterType;
 use image::metadata::Orientation;
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, Rgba, RgbaImage};
 use laravel::db;
+use laravel::head::Link;
 use laravel::http::UploadedFile;
 use laravel::storage::{self, Bytes, NotFound};
 use laravel::task;
@@ -67,6 +68,23 @@ pub fn files(name: &str, width: i32) -> Vec<String> {
     widths(width.unsigned_abs())
         .map(|width| format!("{name}-{width}.jpg"))
         .collect()
+}
+
+/// Ask for the page's main picture at once, instead of after the scripts have drawn the page. `sizes` must match the
+/// `sizes` of that picture in the page, or the browser may load another copy as well.
+pub fn preload(name: &str, width: i32, sizes: &str) -> Link {
+    let copies: Vec<String> = files(name, width)
+        .iter()
+        .zip(widths(width.unsigned_abs()))
+        .map(|(file, width)| format!("/pictures/{file} {width}w"))
+        .collect();
+    let first = format!("/pictures/{}", files(name, width)[0]);
+
+    Link::new("preload", first)
+        .attr("as", "image")
+        .attr("imagesrcset", copies.join(", "))
+        .attr("imagesizes", sizes)
+        .attr("fetchpriority", "high")
 }
 
 /// Where one of the current company's pictures is kept. A name can't lead out of the company's folder.

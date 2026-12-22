@@ -148,6 +148,14 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
         .contains(&Availability::Open);
     head::merge(about_tour(&company, &package, photos.first(), can_go));
 
+    if let Some(photo) = photos.first() {
+        let sizes = match photos.len() {
+            1 => "(min-width: 1152px) 68rem, 92vw",
+            _ => "(min-width: 1152px) 45rem, 92vw",
+        };
+        head::merge(Head::new().link(pictures::preload(&photo.name, photo.width, sizes)));
+    }
+
     Ok(inertia::render(
         "public/Tour",
         props! {

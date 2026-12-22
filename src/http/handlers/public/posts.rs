@@ -106,6 +106,14 @@ fn about_post(company: &Company, post: &Post) -> Head {
         article = article.description(summary);
     }
 
+    if let Some(cover) = &post.cover {
+        head = head.link(pictures::preload(
+            &cover.name,
+            cover.width,
+            "(min-width: 1152px) 68rem, 92vw",
+        ));
+    }
+
     if let Some(cover) = &post.cover
         && let Some(file) = pictures::files(&cover.name, cover.width).pop()
     {
