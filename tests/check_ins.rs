@@ -1,0 +1,279 @@
+use app::models::{AuditAction, AuditLog, Booking, Departure, DepartureStatus, Guest, User};
+use app::testing::red_carabao;
+use laravel::model::create;
+use laravel::testing::TestResponse;
+use laravel::testing::prelude::*;
+use laravel::time::civil::date;
+use laravel::time::{Timestamp, ToSpan};
+
+struct Trip {
+    manager: User,
+    guide: User,
+    departure: Departure,
+    booking: Booking,
+    guest: Guest,
+}
+
+/// A trip on 1 February 2027 at 8 in the morning. Each test starts at 7, when guests gather.
+async fn trip(app: &Application) -> laravel::Result<Trip> {
+    red_carabao().await?;
+    app.travel_to("2027-01-31T23:00:00Z".parse::<Timestamp>()?);
+
+    let guide = User::factory().field_staff().create().await?;
+    let departure = create!(Departure::factory().status(DepartureStatus::Confirmed) {
+        departs_on: date(2027, 2, 1),
+        decision_on: date(2027, 1, 25),
+    })
+    .await?;
+    departure.staff().attach(&guide).await?;
+    let booking = create!(Booking::factory() {
+        departure: &departure,
+        emergency_contact_name: "Rosa",
+        emergency_contact_number: "+63 917 555 0144",
+    })
+    .await?;
+    let guest = create!(Guest::factory().lead().confirmed() {
+        booking: &booking,
+        first_name: "Jose",
+        last_name: "Santos",
+        birthday: date(1984, 6, 12),
+        address: "12 Mabini Street",
+        nationality: "PH",
+        email: "jose@example.com",
+        price_centavos: 876_543,
+    })
+    .await?;
+
+    Ok(Trip {
+        manager: User::factory().create().await?,
+        guide,
+        departure,
+        booking,
+        guest,
+    })
+}
+
+async fn mark(app: &Application, user: &User, guest: &Guest, mark: Option<&str>) -> TestResponse {
+    app.put(format!("/guests/{}/check-in", guest.id))
+        .json(json!({ "mark": mark }))
+        .acting_as(user)
+        .await
+}
+
+async fn history(booking: &Booking) -> laravel::Result<Vec<AuditAction>> {
+    Ok(AuditLog::query()
+        .filter(AuditLog::subject_id.eq(booking.id))
+        .order_by(AuditLog::id.asc())
+        .get()
+        .await?
+        .into_iter()
+        .map(|entry| entry.action)
+        .collect())
+}
+
+#[laravel::test]
+async fn field_staff_see_only_the_trips_they_run(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    let stranger = User::factory().field_staff().create().await?;
+    let page = format!("/departures/{}/check-in", trip.departure.id);
+    let home = async |user: &User| app.get("/").acting_as(user).await;
+
+    home(&trip.guide)
+        .await
+        .assert_inertia()
+        .has_count("departures", 1)
+        .equals("departures.0.id", trip.departure.id);
+    home(&stranger).await.assert_inertia().has_count("departures", 0);
+
+    app.get(&page).acting_as(&trip.guide).await.assert_ok();
+    app.get(&page).acting_as(&trip.manager).await.assert_ok();
+    app.get(&page).acting_as(&stranger).await.assert_forbidden();
+    mark(&app, &stranger, &trip.guest, Some("arrived"))
+        .await
+        .assert_forbidden();
+    assert_eq!(Guest::find_or_fail(trip.guest.id).await?.mark(), None);
+
+    // Once the trip is completed, its guests' numbers are no longer on the guide's phone...
+    app.travel(2.hours());
+    app.post(format!("/departures/{}/completion", trip.departure.id))
+        .acting_as(&trip.manager)
+        .await
+        .assert_redirect();
+    home(&trip.guide).await.assert_inertia().has_count("departures", 0);
+    app.get(&page).acting_as(&trip.guide).await.assert_forbidden();
+    app.get(&page).acting_as(&trip.manager).await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guide_never_receives_details_that_stay_in_the_office(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    let page = app
+        .get(format!("/departures/{}/check-in", trip.departure.id))
+        .acting_as(&trip.guide)
+        .await;
+
+    for needed in ["Jose Santos", "+63 917 555 0101", "Rosa", "+63 917 555 0144"] {
+        assert!(page.text().contains(needed), "{needed} is missing");
+    }
+
+    for private in ["1984-06-12", "12 Mabini Street", "jose@example.com", "876543", "\"PH\""] {
+        assert!(!page.text().contains(private), "{private} was sent to the guide");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_mark_can_be_undone_until_the_departure_is_completed(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    let current = async || Guest::find_or_fail(trip.guest.id).await;
+
+    mark(&app, &trip.guide, &trip.guest, Some("no_show"))
+        .await
+        .assert_redirect();
+    assert!(current().await?.no_show_at.is_some());
+
+    // They were only late...
+    mark(&app, &trip.guide, &trip.guest, Some("arrived"))
+        .await
+        .assert_redirect();
+    let guest = current().await?;
+    assert!(guest.arrived_at.is_some() && guest.no_show_at.is_none());
+
+    mark(&app, &trip.guide, &trip.guest, None).await.assert_redirect();
+    assert_eq!(current().await?.mark(), None);
+    assert_eq!(
+        history(&trip.booking).await?,
+        [
+            AuditAction::GuestNoShow,
+            AuditAction::GuestArrived,
+            AuditAction::GuestMarkRemoved
+        ]
+    );
+
+    app.travel(2.hours());
+    app.post(format!("/departures/{}/completion", trip.departure.id))
+        .acting_as(&trip.manager)
+        .await
+        .assert_redirect();
+    mark(&app, &trip.manager, &trip.guest, Some("arrived"))
+        .await
+        .assert_invalid(&["mark"]);
+    assert_eq!(current().await?.mark(), None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn marking_the_same_guest_from_two_phones_is_fine(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+
+    mark(&app, &trip.guide, &trip.guest, Some("arrived"))
+        .await
+        .assert_redirect();
+    let first = Guest::find_or_fail(trip.guest.id).await?.arrived_at;
+    app.travel(1.minute());
+    mark(&app, &trip.manager, &trip.guest, Some("arrived"))
+        .await
+        .assert_redirect();
+
+    assert_eq!(Guest::find_or_fail(trip.guest.id).await?.arrived_at, first);
+    assert_eq!(history(&trip.booking).await?, [AuditAction::GuestArrived]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_confirmed_guests_are_marked_and_only_from_the_day_of_the_trip(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    let held = Guest::factory().for_(Guest::booking, &trip.booking).create().await?;
+    let cancelled = Guest::factory()
+        .confirmed()
+        .cancelled()
+        .for_(Guest::booking, &trip.booking)
+        .create()
+        .await?;
+
+    for guest in [&held, &cancelled] {
+        mark(&app, &trip.guide, guest, Some("arrived"))
+            .await
+            .assert_invalid(&["mark"]);
+    }
+
+    app.get(format!("/departures/{}/check-in", trip.departure.id))
+        .acting_as(&trip.guide)
+        .await
+        .assert_inertia()
+        .has_count("bookings.0.guests", 1)
+        .equals("is_open", true);
+
+    // It is still 31 January in the Philippines...
+    app.travel_to("2027-01-31T15:59:00Z".parse::<Timestamp>()?);
+    mark(&app, &trip.guide, &trip.guest, Some("arrived"))
+        .await
+        .assert_invalid(&["mark"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_manager_overrides_a_no_show_with_a_reason(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    let send = async |user: &User, reason: &str| {
+        app.post(format!("/guests/{}/no-show-override", trip.guest.id))
+            .json(json!({ "reason": reason }))
+            .acting_as(user)
+            .await
+    };
+
+    send(&trip.manager, "Hospital").await.assert_invalid(&["status"]);
+    mark(&app, &trip.guide, &trip.guest, Some("no_show"))
+        .await
+        .assert_redirect();
+    send(&trip.guide, "Hospital").await.assert_forbidden();
+    send(&trip.manager, "").await.assert_invalid(&["reason"]);
+
+    // The guest may explain only after the trip is over...
+    app.travel(2.hours());
+    app.post(format!("/departures/{}/completion", trip.departure.id))
+        .acting_as(&trip.manager)
+        .await
+        .assert_redirect();
+    send(&trip.manager, "Hospital").await.assert_redirect();
+
+    let guest = Guest::find_or_fail(trip.guest.id).await?;
+    assert_eq!(guest.no_show_override_reason.as_deref(), Some("Hospital"));
+    let entry = AuditLog::query()
+        .filter(AuditLog::action.eq(AuditAction::NoShowOverridden))
+        .first_or_fail()
+        .await?;
+    assert_eq!(
+        entry.after,
+        Some(json!({ "guest": "Jose Santos", "reason": "Hospital" }))
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn arriving_late_ends_an_override(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+
+    mark(&app, &trip.guide, &trip.guest, Some("no_show"))
+        .await
+        .assert_redirect();
+    app.post(format!("/guests/{}/no-show-override", trip.guest.id))
+        .json(json!({ "reason": "Traffic" }))
+        .acting_as(&trip.manager)
+        .await
+        .assert_redirect();
+    mark(&app, &trip.guide, &trip.guest, Some("arrived"))
+        .await
+        .assert_redirect();
+
+    assert_eq!(Guest::find_or_fail(trip.guest.id).await?.no_show_override_reason, None);
+
+    Ok(())
+}
