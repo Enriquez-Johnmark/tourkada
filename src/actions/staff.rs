@@ -1,0 +1,233 @@
+use laravel::auth::RememberToken;
+use laravel::db;
+use laravel::hash::Password;
+use laravel::mail;
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+use laravel::validation::invalid;
+
+use crate::actions::audit;
+use crate::mail::StaffInvitation;
+use crate::models::{AuditAction, Role, User};
+use crate::tenancy;
+
+pub struct Profile<'a> {
+    pub name: &'a str,
+    pub email: &'a str,
+    pub role: Role,
+}
+
+pub async fn invite(actor: &User, profile: Profile<'_>) -> laravel::Result<User> {
+    db::transaction(async |_| {
+        let user = create!(User {
+            name: profile.name,
+            email: profile.email,
+            role: profile.role,
+            // Nobody knows this password. The invitation asks the person to choose their own...
+            password: laravel::str::random(40),
+        })
+        .await?;
+
+        audit::created(Some(actor), AuditAction::StaffInvited, &user).await?;
+        send_invitation(&user).await?;
+
+        Ok(user)
+    })
+    .await
+}
+
+pub async fn resend_invitation(actor: &User, id: u64) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let mut user = lock(id).await?;
+
+        if user.has_accepted_invitation() {
+            invalid!(staff => "This person has already accepted their invitation.");
+        }
+
+        if user.suspended_at.is_some() {
+            invalid!(staff => "Reinstate this person before inviting them again.");
+        }
+
+        end_sessions(&mut user).await?;
+        audit::event(actor, AuditAction::StaffInvitationResent, &user).await?;
+
+        send_invitation(&user).await
+    })
+    .await
+}
+
+/// Set the person's first password. Fails when the invitation was used, replaced or cancelled.
+pub async fn accept_invitation(id: u64, version: i32, password: &Password) -> laravel::Result<User> {
+    db::transaction(async |_| {
+        let mut user = lock(id).await?;
+        laravel::abort_unless(is_invitation_open(&user, version), 403)?;
+
+        let before = user.clone();
+        update!(user {
+            password: password,
+            email_verified_at: laravel::now(),
+        })
+        .await?;
+
+        audit::updated(&before, AuditAction::InvitationAccepted, &before, &user).await?;
+
+        Ok(user)
+    })
+    .await
+}
+
+pub fn is_invitation_open(user: &User, version: i32) -> bool {
+    !user.has_accepted_invitation() && user.suspended_at.is_none() && user.access_version == version
+}
+
+pub async fn change(actor: &User, id: u64, profile: Profile<'_>) -> laravel::Result<User> {
+    db::transaction(async |_| {
+        let admins = lock_active_admins().await?;
+        let before = lock(id).await?;
+
+        if before.is_admin() && profile.role != Role::Admin {
+            guard_admin_loss(actor, &before, &admins, "role", "change your own role")?;
+        }
+
+        let mut user = before.clone();
+        update!(user {
+            name: profile.name,
+            email: profile.email,
+            role: profile.role,
+        })
+        .await?;
+
+        // An invitation sent to a mistyped address must stop working once the address is corrected...
+        if before.email != user.email {
+            end_sessions(&mut user).await?;
+        }
+
+        audit::updated(actor, AuditAction::StaffUpdated, &before, &user).await?;
+
+        Ok(user)
+    })
+    .await
+}
+
+pub async fn suspend(actor: &User, id: u64) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let admins = lock_active_admins().await?;
+        let before = lock(id).await?;
+        guard_admin_loss(actor, &before, &admins, "staff", "suspend your own account")?;
+
+        if before.suspended_at.is_some() {
+            return Ok(());
+        }
+
+        let mut user = before.clone();
+        update!(user {
+            suspended_at: laravel::now()
+        })
+        .await?;
+        end_sessions(&mut user).await?;
+
+        audit::updated(actor, AuditAction::StaffSuspended, &before, &user).await
+    })
+    .await
+}
+
+pub async fn reinstate(actor: &User, id: u64) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let before = lock(id).await?;
+        let mut user = before.clone();
+        update!(user {
+            suspended_at: None::<Timestamp>
+        })
+        .await?;
+
+        audit::updated(actor, AuditAction::StaffReinstated, &before, &user).await
+    })
+    .await
+}
+
+pub async fn sign_out_everywhere(actor: &User, id: u64) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let mut user = lock(id).await?;
+        end_sessions(&mut user).await?;
+
+        audit::event(actor, AuditAction::StaffSignedOut, &user).await
+    })
+    .await
+}
+
+pub async fn delete(actor: &User, id: u64) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let admins = lock_active_admins().await?;
+        let user = lock(id).await?;
+        guard_admin_loss(actor, &user, &admins, "staff", "delete your own account")?;
+
+        audit::deleted(actor, AuditAction::StaffDeleted, &user).await?;
+        user.delete().await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// Locking every active Admin in the same order stops two Admins from removing each other at the same moment.
+async fn lock_active_admins() -> laravel::Result<Vec<u64>> {
+    let admins = User::query()
+        .filter(User::role.eq(Role::Admin))
+        .filter(User::email_verified_at.is_not_null())
+        .filter(User::suspended_at.is_null())
+        .order_by(User::id.asc())
+        .lock_for_update()
+        .get()
+        .await?;
+
+    Ok(admins.into_iter().map(|admin| admin.id).collect())
+}
+
+fn guard_admin_loss(
+    actor: &User,
+    target: &User,
+    admins: &[u64],
+    field: &'static str,
+    own_action: &str,
+) -> laravel::Result<()> {
+    if actor.id == target.id {
+        invalid!(field.to_owned() => format!("You can't {own_action}. Ask another Admin."));
+    }
+
+    // The actor may have lost Admin access while this request waited for the lock...
+    laravel::abort_unless(admins.contains(&actor.id), 403)?;
+
+    if admins == [target.id] {
+        invalid!(field.to_owned() => "This is the last active Admin.");
+    }
+
+    Ok(())
+}
+
+async fn end_sessions(user: &mut User) -> laravel::Result<()> {
+    update!(user {
+        access_version += 1,
+        remember_token: None::<RememberToken>,
+    })
+    .await?;
+
+    Ok(())
+}
+
+async fn send_invitation(user: &User) -> laravel::Result<()> {
+    mail::to(user)
+        .queue(StaffInvitation::new(&tenancy::company().await?, user)?)
+        .await?;
+
+    Ok(())
+}
+
+async fn lock(id: u64) -> laravel::Result<User> {
+    User::query()
+        .filter(User::id.eq(id))
+        .lock_for_update()
+        .first()
+        .await?
+        .or_abort(404)
+}
