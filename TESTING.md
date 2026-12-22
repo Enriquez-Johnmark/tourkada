@@ -27,6 +27,7 @@ A test is worth having only if it fails when the behavior breaks.
 
 | File | Covers |
 | --- | --- |
+| `tests/support.rs` | Visits by the Tourkada team that a company allowed |
 | `tests/team.rs` | The Tourkada team managing itself |
 | `tests/tenancy.rs` | Companies can't reach each other through sessions, addresses, links or the database |
 | `tests/isolation.rs` | Every route, opened with another company's records, as each role and signed out |

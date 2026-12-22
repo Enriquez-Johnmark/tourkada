@@ -30,11 +30,18 @@ enum Access {
     /// A company's Admins, and the Tourkada team for its own history.
     Auditor,
     Platform,
+    /// Everyone but a visiting team member.
+    OwnAccount,
 }
 
-use Access::{Admin, Agent, Auditor, Manager, Platform, Public, SignedIn, StaffManager};
+use Access::{Admin, Agent, Auditor, Manager, OwnAccount, Platform, Public, SignedIn, StaffManager};
 
 const ROUTES: &[(&str, &str, Access)] = &[
+    (
+        "GET",
+        "{company}.tourkada.test/support-visits/{id}/{version}",
+        Public("signed for one company, and used once: a_visit_link_works_once_and_only_at_its_company"),
+    ),
     ("GET", "tourkada.test/", Public("the front door, before any company")),
     ("POST", "tourkada.test/", Public("sends people to a company's address")),
     (
@@ -71,13 +78,13 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/{fallback}", Public("answers 404")),
     ("GET", "/", SignedIn),
     ("POST", "/logout", SignedIn),
-    ("GET", "/account", SignedIn),
-    ("PUT", "/account", SignedIn),
-    ("PUT", "/account/password", SignedIn),
-    ("GET", "/account/two-step", SignedIn),
-    ("POST", "/account/two-step", SignedIn),
-    ("DELETE", "/account/two-step", SignedIn),
-    ("POST", "/account/recovery-codes", SignedIn),
+    ("GET", "/account", OwnAccount),
+    ("PUT", "/account", OwnAccount),
+    ("PUT", "/account/password", OwnAccount),
+    ("GET", "/account/two-step", OwnAccount),
+    ("POST", "/account/two-step", OwnAccount),
+    ("DELETE", "/account/two-step", OwnAccount),
+    ("POST", "/account/recovery-codes", OwnAccount),
     ("GET", "/agent/bookings", Agent),
     ("GET", "/agent/referrals", Agent),
     ("GET", "/agent/bookings/create", Agent),
@@ -180,6 +187,9 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/setup", Admin),
     ("GET", "/settings", Admin),
     ("PUT", "/settings", Admin),
+    ("GET", "/settings/support", Admin),
+    ("POST", "/settings/support", Admin),
+    ("DELETE", "/settings/support", Admin),
     ("GET", "/settings/export", Admin),
     ("POST", "/settings/export", Admin),
     (
@@ -193,6 +203,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/companies", Platform),
     ("GET", "/companies/{company}", Platform),
     ("POST", "/companies/{company}/admins", Platform),
+    ("POST", "/companies/{company}/support-visits", Platform),
     ("POST", "/companies/{company}/suspension", Platform),
     ("DELETE", "/companies/{company}/suspension", Platform),
     ("POST", "/companies/{company}/closure", Platform),
@@ -206,7 +217,7 @@ struct Person {
     allowed: &'static [Access],
 }
 
-async fn everyone() -> laravel::Result<[Person; 5]> {
+async fn everyone() -> laravel::Result<[Person; 6]> {
     let platform = tenancy::within(Tenant::Platform, async || {
         User::factory().platform_admin().create().await
     })
@@ -216,27 +227,32 @@ async fn everyone() -> laravel::Result<[Person; 5]> {
         Person {
             user: User::factory().admin().create().await?,
             site: "",
-            allowed: &[SignedIn, Manager, Admin, StaffManager, Auditor],
+            allowed: &[SignedIn, OwnAccount, Manager, Admin, StaffManager, Auditor],
         },
         Person {
             user: User::factory().create().await?,
+            site: "",
+            allowed: &[SignedIn, OwnAccount, Manager],
+        },
+        Person {
+            user: User::factory().support().create().await?,
             site: "",
             allowed: &[SignedIn, Manager],
         },
         Person {
             user: User::factory().field_staff().create().await?,
             site: "",
-            allowed: &[SignedIn],
+            allowed: &[SignedIn, OwnAccount],
         },
         Person {
             user: User::factory().agent().create().await?,
             site: "",
-            allowed: &[SignedIn, Agent],
+            allowed: &[SignedIn, OwnAccount, Agent],
         },
         Person {
             user: platform,
             site: PLATFORM,
-            allowed: &[SignedIn, StaffManager, Auditor, Platform],
+            allowed: &[SignedIn, OwnAccount, StaffManager, Auditor, Platform],
         },
     ])
 }
