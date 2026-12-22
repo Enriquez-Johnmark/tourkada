@@ -33,7 +33,9 @@
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
     },
     "devDependencies": {
+        "@playwright/test": "1.63.0",
         "@types/node": "^22.13.5",
+        "axe-core": "4.14.1",
         "concurrently": "^10.0.6",
         "laravel-vite-plugin": "^3.2.0",
         "nodemon": "3.1.11",

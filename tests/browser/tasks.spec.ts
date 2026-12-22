@@ -1,0 +1,114 @@
+import { readFileSync } from 'node:fs';
+import {
+    check,
+    choose,
+    code,
+    COMPANY,
+    confirm,
+    emailedLink,
+    expect,
+    press,
+    session,
+    site,
+    tabTo,
+    TEAM,
+    test,
+    type,
+} from './support';
+
+// Nothing here uses the mouse, so these also prove that each task can be done with the keyboard only.
+
+const suffix = () => test.info().project.name;
+
+test.describe('the Tourkada team', () => {
+    test.use({ storageState: session('owner') });
+
+    test('adds a company', async ({ page }) => {
+        await page.goto(`${TEAM}/companies`);
+        await press(page.getByRole('link', { name: 'Add a company' }));
+        await type(page.getByLabel('Company name'), `Amihan ${suffix()}`);
+        await expect(page.getByLabel('Web address')).toHaveValue(`amihan-${suffix()}`);
+        await type(page.getByLabel('Name', { exact: true }), 'Amy');
+        await type(page.getByLabel('Email'), 'amy@example.com');
+        await press(page.getByRole('button', { name: 'Add company and send invitation' }));
+
+        await expect(page.getByRole('heading', { name: `Amihan ${suffix()}` })).toBeVisible();
+        await expect(page.getByRole('link', { name: site(`amihan-${suffix()}`) })).toBeVisible();
+        await check(page);
+
+        await page.context().clearCookies();
+        await page.goto(emailedLink('/invitations/'));
+        await check(page);
+        await type(page.getByLabel('New password', { exact: true }), 'a-long-sunny-password');
+        await type(page.getByLabel('Repeat new password'), 'a-long-sunny-password');
+        await press(page.getByRole('button', { name: 'Save and sign in' }));
+        await expect(page.getByRole('heading', { name: 'Two-step sign-in' })).toBeVisible();
+    });
+
+    test('pauses a company', async ({ page }) => {
+        await page.goto(`${TEAM}/companies`);
+        await press(page.getByRole('link', { name: `Amihan ${suffix()}` }));
+        await confirm(page.getByRole('button', { name: 'Suspend' }), 'Suspend');
+        await expect(page.getByRole('button', { name: 'Reinstate' })).toBeVisible();
+
+        await page.goto(`${site(`amihan-${suffix()}`)}/login`);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await check(page);
+    });
+});
+
+test('signs in with a code', async ({ page }) => {
+    await page.goto(`${COMPANY}/login`);
+    await type(page.getByLabel('Email'), 'admin@example.com');
+    await type(page.getByLabel('Password'), 'password');
+    await press(page.getByRole('button', { name: 'Sign in' }));
+    await expect(page).toHaveURL(`${COMPANY}/two-step`);
+    await check(page);
+
+    // Each code works once, and the other screen size may have just used this one...
+    await expect(async () => {
+        await page.getByLabel('Code').fill(code(readFileSync('test-results/admin.key', 'utf8'), 1));
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(`${COMPANY}/setup`, { timeout: 2_000 });
+    }).toPass({ intervals: [5_000], timeout: 50_000 });
+});
+
+test.describe('a Manager', () => {
+    test.use({ storageState: session('manager') });
+
+    test('publishes a package', async ({ page }) => {
+        const title = `Siquijor by ${suffix()}`;
+        await page.goto(`${COMPANY}/packages`);
+        await press(page.getByRole('link', { name: 'New package' }));
+        await type(page.getByLabel('Title', { exact: true }).first(), title);
+        await type(page.getByLabel('Summary'), 'Waterfalls, old churches and a quiet beach.');
+        await press(page.getByRole('button', { name: 'Add a day' }));
+        await type(page.getByLabel('Title', { exact: true }).nth(1), 'Around the island');
+        await type(page.getByLabel('What happens'), 'We leave the port at 8 and are back before dark.');
+        await type(page.getByLabel('Included', { exact: true }), 'Van\nLunch');
+        await type(page.getByLabel('Meeting point'), 'Siquijor Port');
+        await tabTo(page.getByLabel('Departure time'));
+        await page.keyboard.type('0800AM');
+        await type(page.getByLabel('Price per person'), '1800');
+        await type(page.getByLabel('Maximum guests'), '12');
+        await press(page.getByRole('button', { name: 'Save as draft' }));
+
+        await expect(page.getByRole('heading', { name: title })).toBeVisible();
+        await confirm(page.getByRole('button', { name: 'Publish' }), 'Publish');
+        await expect(page.getByText('Published', { exact: true })).toBeVisible();
+    });
+
+    test('takes a booking', async ({ page }) => {
+        await page.goto(`${COMPANY}/bookings`);
+        await press(page.getByRole('link', { name: 'New booking' }));
+        await press(page.getByRole('link', { name: /Bohol Countryside Day Tour/ }).first());
+        await type(page.getByLabel('Last name'), `Reyes ${suffix()}`);
+        await type(page.getByLabel('Contact number'), '+63 917 555 0133');
+        await choose(page.getByLabel('Where it came from'), 'Phone call');
+        await press(page.getByRole('button', { name: 'Hold seats' }));
+
+        await expect(page.getByRole('heading', { name: /^Booking [A-Z0-9]{8}$/ })).toBeVisible();
+        await expect(page.getByText(`Reyes ${suffix()}`).first()).toBeVisible();
+        await check(page);
+    });
+});
