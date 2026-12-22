@@ -10,6 +10,7 @@ mod discount;
 mod discount_request;
 mod fee_step;
 mod guest;
+mod package_photo;
 mod tour_package;
 mod user;
 
@@ -25,5 +26,6 @@ pub use discount::{Discount, DiscountKind};
 pub use discount_request::{DiscountRequest, DiscountRequestFactory, DiscountRequestStatus};
 pub use fee_step::{FeeStep, cancellation_fee};
 pub use guest::{Guest, GuestFactory, Mark, SeatState};
+pub use package_photo::{PackagePhoto, PackagePhotoFactory};
 pub use tour_package::{DownpaymentType, ExtraRate, ItineraryDay, PackageStatus, TourPackage, TourPackageFactory};
 pub use user::{PortalPolicy, Role, User, UserFactory};

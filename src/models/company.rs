@@ -32,6 +32,8 @@ pub struct Company {
     pub dot_accreditation: Option<String>,
     pub brand_color: Option<String>,
     pub email_sender_name: Option<String>,
+    /// The file's name in the company's folder of pictures.
+    pub logo: Option<String>,
     pub booking_terms: Option<String>,
     pub cancellation_policy: Option<String>,
     #[default]
