@@ -1,6 +1,7 @@
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use laravel::validation::invalid;
 use serde_json::{Value, json};
@@ -10,6 +11,7 @@ use crate::actions::{departures, seats};
 use crate::models::{
     AuditAction, Booking, BookingSource, Departure, DepartureStatus, Guest, Rate, SeatState, User, rates_of,
 };
+use crate::philippine_time;
 use crate::tenancy;
 
 /// How long an unconfirmed booking keeps its seats, unless the Manager sets another deadline.
@@ -50,7 +52,8 @@ pub async fn create(actor: &User, departure_id: u64, new: NewBooking) -> laravel
         let departure = departures::lock(departure_id).await?;
         refuse_closed(&departure)?;
 
-        let rates = rates_of(&departure.tour_package);
+        let package = &departure.tour_package;
+        let rates = rates_of(package);
         let mut chosen = Vec::new();
 
         for name in &new.rate_names {
@@ -73,6 +76,8 @@ pub async fn create(actor: &User, departure_id: u64, new: NewBooking) -> laravel
             rates: rates.clone(),
             booking_terms: company.booking_terms,
             cancellation_policy: company.cancellation_policy,
+            cancellation_fees: package.cancellation_fees.clone().unwrap_or(company.cancellation_fees),
+            non_refundable_centavos: package.non_refundable_centavos,
             over_capacity_reason: reason,
             created_by: actor.id,
         })
@@ -229,10 +234,19 @@ pub async fn add_guest(actor: &User, id: u64, new: NewGuest) -> laravel::Result<
     .await
 }
 
-/// Cancel one guest, or everyone left on the booking. Their seats are free at once.
-pub async fn cancel(actor: &User, id: u64, guest_id: Option<u64>, reason: &str) -> laravel::Result<()> {
+/// Cancel one guest, or everyone left on the booking. Their seats are free at once, and the fee counts from the day
+/// they asked.
+pub async fn cancel(actor: &User, id: u64, guest_id: Option<u64>, asked_on: Date, reason: &str) -> laravel::Result<()> {
     db::transaction(async |_| {
         let (departure, booking) = lock(id).await?;
+
+        if asked_on > philippine_time::today()? {
+            invalid!(asked_on => "This day hasn't come yet.");
+        }
+
+        if asked_on < philippine_time::day_of(booking.created_at)? {
+            invalid!(asked_on => "This is before the booking was made.");
+        }
 
         if departure.status.is_final() {
             invalid!(status => format!(
@@ -268,11 +282,18 @@ pub async fn cancel(actor: &User, id: u64, guest_id: Option<u64>, reason: &str) 
         };
         let names: Vec<String> = leaving.iter().map(|guest| guest_label(guest)).collect();
 
+        let mut total = 0;
+
         for guest in &leaving {
+            let fee = booking.fee_for(guest, departure.departs_on, asked_on)?;
+            total += fee;
+
             let mut guest = Guest::clone(guest);
             update!(guest {
                 cancelled_at: now,
-                cancellation_reason: reason
+                cancellation_reason: reason,
+                cancellation_asked_on: asked_on,
+                cancellation_fee_centavos: fee,
             })
             .await?;
         }
@@ -282,7 +303,12 @@ pub async fn cancel(actor: &User, id: u64, guest_id: Option<u64>, reason: &str) 
             action,
             &booking,
             None,
-            json!({ "guests": names, "cancellation_reason": reason }),
+            json!({
+                "guests": names,
+                "asked_on": asked_on,
+                "cancellation_fee_centavos": total,
+                "cancellation_reason": reason,
+            }),
         )
         .await
     })

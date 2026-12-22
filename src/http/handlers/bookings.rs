@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
@@ -49,6 +51,12 @@ pub fn philippine_moment(text: &str) -> laravel::Result<Timestamp> {
     let (day, time) = text.split_once('T').unwrap_or((text, ""));
 
     philippine_time::moment(day.parse()?, time)
+}
+
+/// The day that the page works out the cancellation fees for.
+#[laravel::query]
+pub struct Asking {
+    asked_on: Option<Date>,
 }
 
 #[laravel::query]
@@ -133,12 +141,15 @@ pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<
     ))
 }
 
-pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
+pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel::Result<Page> {
     booking
         .load((Booking::guests, Booking::departure.with(Departure::tour_package)))
         .await?;
 
     let now = laravel::now().timestamp();
+    let today = philippine_time::today()?;
+    let departs_on = booking.departure.departs_on;
+    let asked_on = asking.asked_on.unwrap_or(today);
     let mut guests: Vec<&Guest> = booking.guests.iter().collect();
     guests.sort_by_key(|guest| (guest.cancelled_at.is_some(), !guest.is_lead, guest.id));
 
@@ -148,9 +159,20 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
             let mut fields = serde_json::to_value(guest)?;
             fields["state"] = serde_json::to_value(guest.state_at(now))?;
 
+            // A no-show counts as cancelling on the day of the trip...
+            if guest.no_show_at.is_some() && guest.no_show_override_reason.is_none() {
+                fields["no_show_fee_centavos"] = booking.fee_for(guest, departs_on, departs_on)?.into();
+            }
+
             Ok(fields)
         })
         .collect::<laravel::Result<Vec<Value>>>()?;
+    let fees = booking
+        .guests
+        .iter()
+        .filter(|guest| guest.cancelled_at.is_none())
+        .map(|guest| Ok((guest.id.to_string(), booking.fee_for(guest, departs_on, asked_on)?)))
+        .collect::<laravel::Result<BTreeMap<String, i64>>>()?;
     let history = AuditLog::query()
         .filter(AuditLog::area.eq(AuditArea::Booking) & AuditLog::subject_id.eq(booking.id))
         .order_by(AuditLog::id.desc())
@@ -168,6 +190,9 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
             "can_hold" => cutoff > now,
             "cutoff" => cutoff,
             "history" => history,
+            "today" => today,
+            "booked_on" => philippine_time::day_of(booking.created_at)?,
+            "fees" => fees,
             "booking" => booking.without_relations(),
             "departure" => &*booking.departure,
         },

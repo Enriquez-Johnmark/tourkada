@@ -6,8 +6,10 @@ use laravel::validation::{Rule, Rules, invalid};
 
 use crate::actions::{self, audit};
 use crate::models::{
-    AuditAction, DownpaymentType, ExtraRate, ItineraryDay, PackageStatus, PortalPolicy, TourPackage, User,
+    AuditAction, DownpaymentType, ExtraRate, FeeStep, ItineraryDay, PackageStatus, PortalPolicy, TourPackage, User,
 };
+use crate::rules::FeeTable;
+use crate::tenancy;
 
 #[laravel::query]
 pub struct PackageFilters {
@@ -68,6 +70,8 @@ pub struct PackageForm {
     downpayment_centavos: Option<i64>,
     #[validate(required, min_value(0), lte(base_price_centavos), label = "non-refundable amount")]
     non_refundable_centavos: i64,
+    #[validate(max_items(8), FeeTable)]
+    cancellation_fees: Option<Vec<FeeStep>>,
     #[validate(required, min_value(1), max_value(1000), label = "minimum guests")]
     min_pax: i32,
     #[validate(required, gte(min_pax), max_value(1000), label = "maximum guests")]
@@ -120,8 +124,13 @@ pub async fn index(Query(filters): Query<PackageFilters>) -> laravel::Result<Pag
     ))
 }
 
-pub async fn create() -> Page {
-    inertia::render("packages/Create", props! {})
+pub async fn create() -> laravel::Result<Page> {
+    let company = tenancy::company().await?;
+
+    Ok(inertia::render(
+        "packages/Create",
+        props! { "company_fees" => company.cancellation_fees },
+    ))
 }
 
 pub async fn store(
@@ -141,10 +150,14 @@ pub async fn store(
     Ok(redirect!(edit, &package))
 }
 
-pub async fn edit(package: TourPackage) -> Page {
+pub async fn edit(package: TourPackage) -> laravel::Result<Page> {
     let missing = package.missing_for_publication();
+    let company = tenancy::company().await?;
 
-    inertia::render("packages/Edit", props! { "package" => package, "missing" => missing })
+    Ok(inertia::render(
+        "packages/Edit",
+        props! { "package" => package, "missing" => missing, "company_fees" => company.cancellation_fees },
+    ))
 }
 
 pub async fn update(

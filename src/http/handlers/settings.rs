@@ -5,7 +5,8 @@ use laravel::prelude::*;
 use laravel::validation::{Field, RuleError, ValidationRule};
 
 use crate::actions::{self, audit};
-use crate::models::{AuditAction, Company, PortalPolicy, User};
+use crate::models::{AuditAction, Company, FeeStep, PortalPolicy, User};
+use crate::rules::FeeTable;
 use crate::tenancy;
 
 #[laravel::input(fills = Company)]
@@ -31,6 +32,8 @@ pub struct SettingsForm {
     booking_terms: Option<String>,
     #[validate(max_length(20000))]
     cancellation_policy: Option<String>,
+    #[validate(required, max_items(8), FeeTable)]
+    cancellation_fees: Vec<FeeStep>,
 }
 
 /// White text sits on the brand color and the color is used for text on white, so it can't be pale.
