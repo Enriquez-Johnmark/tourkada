@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 27 done, 1 partly done, 53 pending and 13 on hold.
+**Now:** 94 work items: 28 done, 1 partly done, 52 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -58,7 +58,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 1 | Companies | Many companies use one app without seeing each other | 7 of 15 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | 4 of 6 done |
 | 3 | Packages | A company describes what it sells | 3 of 5 done, 1 partly done |
-| 4 | Departures | Tours get dates and seats | 3 of 5 done |
+| 4 | Departures | Tours get dates and seats | 4 of 5 done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
 | 6 | Public booking site | Guests find a tour and book it | Pending |
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
@@ -172,7 +172,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | --- | --- | --- | --- |
 | [W4.1](#w41-departures) | Departures | W3.3 | Done |
 | [W4.2](#w42-schedules-and-blackout-dates) | Schedules and blackout dates | W4.1 | Done |
-| [W4.3](#w43-calendar-and-list) | Calendar and list | W4.1 | Pending |
+| [W4.3](#w43-calendar-and-list) | Calendar and list | W4.1 | Done |
 | [W4.4](#w44-decision-date-alert) | Decision date alert | W4.1, W5.1, W11.1 | Pending |
 | [W4.5](#w45-assign-field-staff) | Assign field staff | W4.1 | Done |
 
@@ -593,12 +593,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W4.3 Calendar and list
 
-**Status:** Pending · **Depends on:** W4.1
+**Status:** Done · **Depends on:** W4.1
 
 **Scope:** Month and list views with filters, showing booked, minimum and maximum guests.
 
-- [ ] Both views show the same numbers.
-- [ ] The calendar works at 390px wide and with the keyboard.
+- [x] Both views show the same numbers (`both_views_show_the_same_numbers`).
+- [x] The calendar works at 390px wide and with the keyboard. On a phone it lists the busy days instead of a grid.
 
 #### W4.4 Decision date alert
 
