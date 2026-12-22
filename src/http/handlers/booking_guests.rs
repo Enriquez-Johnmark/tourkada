@@ -2,14 +2,13 @@ use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
-use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::bookings::{NO_RATE, NewGuest, find_rate, guest_label};
 use crate::actions::{self, audit, seats};
 use crate::http::handlers::bookings::{self, SeatStatus};
-use crate::models::{AuditAction, Booking, Departure, Guest, PortalPolicy, User};
+use crate::models::{AuditAction, BirthDate, Booking, Departure, Guest, PortalPolicy, User};
 use crate::rules::{Birthday, COUNTRIES, Country, PhoneNumber};
 
 #[laravel::input]
@@ -37,7 +36,7 @@ pub struct GuestForm {
     #[validate(max_length(100))]
     pub last_name: Option<String>,
     #[validate(Birthday)]
-    pub birthday: Option<Date>,
+    pub birthday: Option<BirthDate>,
     #[validate(max_length(500))]
     pub address: Option<String>,
     #[validate(Country)]
@@ -115,8 +114,8 @@ pub fn edit_page(booking: &Booking, guest: &Guest, base: &str, can_change_price:
                 "is_lead": guest.is_lead,
                 "first_name": guest.first_name,
                 "last_name": guest.last_name,
-                "birthday": guest.birthday,
-                "address": guest.address,
+                "birthday": guest.birthday.as_deref(),
+                "address": guest.address.as_deref(),
                 "nationality": guest.nationality,
                 "email": guest.email,
                 "contact_number": guest.contact_number,
@@ -179,6 +178,14 @@ pub async fn save(actor: Option<&User>, booking_id: u64, guest_id: u64, form: &G
             ..form
         })
         .await?;
+
+        if booking.guest_details_deleted_at.is_some() {
+            let mut booking = booking.clone();
+            update!(booking {
+                guest_details_deleted_at: None::<laravel::time::Timestamp>
+            })
+            .await?;
+        }
 
         match changes(&before, &after) {
             Some((old, new)) => audit::changed(actor, AuditAction::GuestUpdated, &booking, Some(old), new).await,

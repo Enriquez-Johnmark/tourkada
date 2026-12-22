@@ -36,6 +36,8 @@ pub struct SettingsForm {
     cancellation_fees: Vec<FeeStep>,
     #[serde(default)]
     takes_online_bookings: bool,
+    #[validate(min_value(12), max_value(120), label = "time")]
+    guest_details_months: Option<i32>,
 }
 
 /// Customers accept the terms before they book, and the office hears about each booking by email.

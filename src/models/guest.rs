@@ -1,4 +1,5 @@
-use laravel::db::Condition;
+use laravel::crypt::Encrypted;
+use laravel::db::{Condition, Json};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
@@ -26,6 +27,11 @@ pub enum Mark {
     NoShow,
 }
 
+/// A day of birth, as its own type because only text, lists and our own types can be encrypted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Json)]
+#[serde(transparent)]
+pub struct BirthDate(pub Date);
+
 /// A person who travels. A booking made on the phone may have guests whose names come later.
 #[model]
 pub struct Guest {
@@ -36,8 +42,11 @@ pub struct Guest {
     pub first_name: Option<String>,
     /// A guest with one name has it here.
     pub last_name: Option<String>,
-    pub birthday: Option<Date>,
-    pub address: Option<String>,
+    /// Encrypted, like the address, so nobody can search for it.
+    #[serde(skip)]
+    pub birthday: Option<Encrypted<BirthDate>>,
+    #[serde(skip)]
+    pub address: Option<Encrypted<String>>,
     /// A two-letter country code, such as PH.
     pub nationality: Option<String>,
     pub email: Option<String>,

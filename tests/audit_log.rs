@@ -35,6 +35,8 @@ async fn the_database_refuses_to_rewrite_history(_app: Application) -> laravel::
     for statement in [
         "UPDATE audit_logs SET actor_name = 'Someone else'",
         "DELETE FROM audit_logs",
+        // Deleting a guest only clears details, never who did what...
+        "UPDATE audit_logs SET actor_name = set_config('app.forgets_guests', 'on', true)",
     ] {
         let attempt = db::transaction(async |tx| tx.query(statement).statement().await).await;
 

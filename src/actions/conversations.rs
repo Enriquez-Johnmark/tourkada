@@ -206,6 +206,17 @@ pub async fn reopen(actor: &User, id: u64) -> laravel::Result<()> {
     .await
 }
 
+/// Remove a conversation and everything written in it, notes too.
+pub async fn delete(actor: Option<&User>, id: u64) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let conversation = lock(id).await?;
+        conversation.clone().delete().await?;
+
+        audit::changed(actor, AuditAction::ConversationDeleted, &conversation, None, json!({})).await
+    })
+    .await
+}
+
 /// Try an answer that wasn't delivered again.
 pub async fn retry(message: &ConversationMessage) -> laravel::Result<()> {
     if message.email_status != Some(GuestEmailStatus::Failed) {

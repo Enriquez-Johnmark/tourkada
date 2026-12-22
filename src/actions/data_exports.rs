@@ -1,6 +1,6 @@
 use std::io::{Cursor, Write};
 
-use laravel::db;
+use laravel::{crypt, db};
 use serde_json::{Map, Value};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
@@ -101,16 +101,36 @@ const FILES: [(&str, &str); 21] = [
     ),
 ];
 
+/// Columns that the database keeps encrypted. The company gets its own records in plain text.
+const ENCRYPTED: [(&str, &str); 4] = [
+    ("bookings.csv", "emergency_contact_name"),
+    ("bookings.csv", "emergency_contact_number"),
+    ("guests.csv", "birthday"),
+    ("guests.csv", "address"),
+];
+
 /// Everything the current company owns, as one zip file of spreadsheets and pictures.
 pub async fn zip() -> laravel::Result<Vec<u8>> {
     let mut archive = ZipWriter::new(Cursor::new(Vec::new()));
 
     for (name, sql) in FILES {
         let rows = db::transaction(async |tx| tx.query(sql).select().await).await?;
-        let rows = rows
+        let mut rows = rows
             .iter()
             .map(|row| Ok(serde_json::from_str(&row.try_get::<String>("row")?)?))
             .collect::<laravel::Result<Vec<Map<String, Value>>>>()?;
+
+        for (_, column) in ENCRYPTED.iter().filter(|(file, _)| *file == name) {
+            for row in &mut rows {
+                if let Some(Value::String(text)) = row.get(*column) {
+                    let text = match *column {
+                        "birthday" => crypt::decrypt(text)?,
+                        _ => crypt::decrypt_string(text)?,
+                    };
+                    row.insert((*column).to_owned(), text.into());
+                }
+            }
+        }
 
         archive.start_file(name, SimpleFileOptions::default())?;
         archive.write_all(csv::file(&sheet(&rows)).as_bytes())?;

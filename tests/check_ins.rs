@@ -1,4 +1,4 @@
-use app::models::{AuditAction, AuditLog, Booking, Departure, DepartureStatus, Guest, User};
+use app::models::{AuditAction, AuditLog, BirthDate, Booking, Departure, DepartureStatus, Guest, User};
 use app::testing::red_carabao;
 use laravel::model::create;
 use laravel::testing::TestResponse;
@@ -36,7 +36,7 @@ async fn trip(app: &Application) -> laravel::Result<Trip> {
         booking: &booking,
         first_name: "Jose",
         last_name: "Santos",
-        birthday: date(1984, 6, 12),
+        birthday: BirthDate(date(1984, 6, 12)),
         address: "12 Mabini Street",
         nationality: "PH",
         email: "jose@example.com",

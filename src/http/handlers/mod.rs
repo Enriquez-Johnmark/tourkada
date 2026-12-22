@@ -43,6 +43,7 @@ pub mod discount_approvals;
 pub mod discount_refusals;
 pub mod front_door;
 pub mod guest_cancellations;
+pub mod guest_details;
 pub mod guest_email_retries;
 pub mod guest_emails;
 pub mod guest_lists;

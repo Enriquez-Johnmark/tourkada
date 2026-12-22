@@ -161,6 +161,8 @@ pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> 
             source: details.source,
             emergency_contact_name: details.emergency_contact_name,
             emergency_contact_number: details.emergency_contact_number,
+            // Someone typed new details, so there is something to delete again...
+            guest_details_deleted_at: None::<Timestamp>,
         })
         .await?;
 

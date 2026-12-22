@@ -1,0 +1,448 @@
+use app::actions::audit;
+use app::jobs::DeleteOldGuestDetails;
+use app::models::{
+    AuditAction, AuditLog, BirthDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
+    Departure, DepartureStatus, DiscountRequest, Guest, GuestEmail, GuestEmailStatus, MessageKind, MoveRequest, User,
+};
+use app::tenancy::{self, Tenant};
+use app::testing::{isla_verde, red_carabao};
+use laravel::db;
+use laravel::model::{create, update};
+use laravel::testing::TestResponse;
+use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+use laravel::time::civil::{Date, date};
+use serde_json::json;
+
+const PAGE: &str = "/settings/guest-details";
+
+struct Office {
+    company: Company,
+    ana: User,
+}
+
+async fn office(app: &Application) -> laravel::Result<Office> {
+    let company = red_carabao().await?;
+    app.travel_to("2027-06-01T02:00:00Z".parse::<Timestamp>()?);
+
+    Ok(Office {
+        company,
+        ana: User::factory().admin().create().await?,
+    })
+}
+
+struct Trip {
+    booking: Booking,
+    lead: Guest,
+    friend: Guest,
+}
+
+/// A booking for Hannah and her friend Leo, who has his own address.
+async fn trip(departs_on: Date) -> laravel::Result<Trip> {
+    let departure = create!(Departure::factory().status(DepartureStatus::Confirmed) {
+        departs_on: departs_on,
+        decision_on: departs_on,
+    })
+    .await?;
+    let booking = create!(Booking::factory() {
+        departure: &departure,
+        emergency_contact_name: "Rosa Weiss",
+        emergency_contact_number: "+49 151 0000001",
+    })
+    .await?;
+    let lead = create!(Guest::factory().lead().confirmed() {
+        booking: &booking,
+        first_name: "Hannah",
+        last_name: "Weiss",
+        email: "Hannah@Example.com",
+        birthday: BirthDate(date(1984, 6, 12)),
+        address: "12 Mabini Street",
+        contact_number: "+49 151 0000002",
+        whatsapp_number: "+49 151 0000003",
+        nationality: "DE",
+        price_centavos: 150_000,
+    })
+    .await?;
+    let friend = create!(Guest::factory().confirmed() {
+        booking: &booking,
+        first_name: "Leo",
+        last_name: "Braun",
+        email: "leo@example.com",
+    })
+    .await?;
+
+    Ok(Trip { booking, lead, friend })
+}
+
+async fn conversation(reference: &str, email: &str) -> laravel::Result<Conversation> {
+    let conversation = create!(Conversation::factory() {
+        name: "Hannah Weiss",
+        email: email,
+        subject: "Can we bring a dog?",
+        booking_reference: reference,
+    })
+    .await?;
+    create!(ConversationMessage::factory() { conversation: &conversation, body: "She is small.", kind: MessageKind::Customer, email_status: None::<GuestEmailStatus> }).await?;
+    create!(ConversationMessage::factory() {
+        conversation: &conversation,
+        kind: MessageKind::Note,
+        email_status: None::<GuestEmailStatus>,
+        body: "Sounds difficult",
+    })
+    .await?;
+
+    Ok(conversation)
+}
+
+async fn delete(app: &Application, user: &User, search: &str) -> TestResponse {
+    app.delete(PAGE).acting_as(user).json(json!({ "search": search })).await
+}
+
+/// Every table as text, the way someone with the database would read it.
+async fn everything() -> laravel::Result<String> {
+    let rows = db::transaction(async |tx| {
+        tx.query(
+            "SELECT concat(
+                (SELECT json_agg(t) FROM guests t), (SELECT json_agg(t) FROM bookings t),
+                (SELECT json_agg(t) FROM guest_emails t), (SELECT json_agg(t) FROM conversations t),
+                (SELECT json_agg(t) FROM conversation_messages t), (SELECT json_agg(t) FROM cancellation_requests t),
+                (SELECT json_agg(t) FROM move_requests t), (SELECT json_agg(t) FROM discount_requests t),
+                (SELECT json_agg(t) FROM audit_logs t)
+             ) AS text",
+        )
+        .select()
+        .await
+    })
+    .await?;
+
+    rows[0].try_get("text")
+}
+
+#[laravel::test]
+async fn the_database_keeps_the_most_private_details_encrypted(app: Application) -> laravel::Result<()> {
+    office(&app).await?;
+    let Trip { booking, lead, .. } = trip(date(2027, 7, 1)).await?;
+
+    let text = everything().await?;
+    for private in ["1984-06-12", "Mabini", "Rosa", "0000001"] {
+        assert!(!text.contains(private), "{private}");
+    }
+
+    let lead = Guest::find_or_fail(lead.id).await?;
+    assert_eq!(lead.birthday.as_deref(), Some(&BirthDate(date(1984, 6, 12))));
+    assert_eq!(lead.address.as_deref().map(String::as_str), Some("12 Mabini Street"));
+    let booking = Booking::find_or_fail(booking.id).await?;
+    assert_eq!(
+        booking.emergency_contact_name.as_deref().map(String::as_str),
+        Some("Rosa Weiss")
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_admin_finds_and_downloads_what_is_kept_about_a_guest(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    let Trip { booking, .. } = trip(date(2027, 5, 1)).await?;
+    create!(GuestEmail::factory() { booking: &booking, subject: "See you soon" }).await?;
+    let theirs = conversation(&booking.reference, "hannah@example.com").await?;
+    let stranger = conversation(&booking.reference, "someone@example.com").await?;
+    let page = async |search: &str| app.get(format!("{PAGE}?search={search}")).acting_as(&office.ana).await;
+
+    app.get(PAGE)
+        .acting_as(&office.ana)
+        .await
+        .assert_inertia()
+        .component("settings/GuestDetails")
+        .has_count("bookings", 0)
+        .has_count("conversations", 0);
+
+    page("hannah@example.com")
+        .await
+        .assert_inertia()
+        .has_count("bookings", 1)
+        .equals("bookings.0.guests", json!(["Hannah Weiss", "Leo Braun"]))
+        .has_count("conversations", 1);
+    // A friend finds only their own details...
+    page("leo@example.com")
+        .await
+        .assert_inertia()
+        .equals("bookings.0.guests", json!(["Leo Braun"]))
+        .has_count("conversations", 0);
+    // Someone else may have typed this reference, so their conversation isn't part of it...
+    page(&booking.reference.to_lowercase())
+        .await
+        .assert_inertia()
+        .has_count("conversations", 1)
+        .equals("conversations.0.id", theirs.id);
+    page("nobody@example.com")
+        .await
+        .assert_inertia()
+        .has_count("bookings", 0);
+
+    let sheet = app
+        .get(format!("{PAGE}/download?search=hannah@example.com"))
+        .acting_as(&office.ana)
+        .await
+        .assert_ok()
+        .text();
+    for kept in [
+        "1984-06-12",
+        "12 Mabini Street",
+        "Rosa Weiss",
+        "PHP 1500.00",
+        "See you soon",
+        "She is small.",
+        "Leo Braun",
+    ] {
+        assert!(sheet.contains(kept), "{kept}");
+    }
+    assert!(!sheet.contains("Sounds difficult"));
+    assert!(!sheet.contains(&stranger.reference));
+
+    let friend = app
+        .get(format!("{PAGE}/download?search=leo@example.com"))
+        .acting_as(&office.ana)
+        .await
+        .text();
+    assert!(friend.contains("Leo Braun"));
+    for private in ["Hannah", "Rosa", "See you soon"] {
+        assert!(!friend.contains(private), "{private}");
+    }
+
+    let recorded = AuditLog::query()
+        .filter(AuditLog::action.eq(AuditAction::GuestDetailsExported))
+        .count()
+        .await?;
+    assert_eq!(recorded, 3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_leaves_the_booking_but_nothing_about_the_guests(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    let Trip { booking, lead, .. } = trip(date(2027, 5, 1)).await?;
+    let agent = User::factory().agent().create().await?;
+    create!(GuestEmail::factory() { booking: &booking, message: "Dear Hannah" }).await?;
+    create!(CancellationRequest::factory() { booking: &booking, reason: "Hannah is ill" }).await?;
+    create!(MoveRequest::factory() { booking: &booking, note: "Hannah works then" }).await?;
+    create!(DiscountRequest::factory() { booking: &booking, agent: &agent, reason: "Hannah is a friend" }).await?;
+    conversation(&booking.reference, "hannah@example.com").await?;
+
+    // Change a name and cancel a guest, so the history holds a name and a reason...
+    app.put(format!("/bookings/{}/guests/{}", booking.id, lead.id))
+        .acting_as(&office.ana)
+        .json(json!({ "first_name": "Hanna", "last_name": "Weiss", "email": "hannah@example.com" }))
+        .await
+        .assert_valid(&[]);
+    assert!(everything().await?.contains("Hanna Weiss"));
+
+    delete(&app, &office.ana, "hannah@example.com")
+        .await
+        .assert_redirect_to(PAGE);
+
+    let text = everything().await?;
+    for private in [
+        "Hanna",
+        "Weiss",
+        "Leo",
+        "Braun",
+        "hannah@",
+        "leo@",
+        "0000002",
+        "0000003",
+        "bring a dog",
+        "small",
+        "difficult",
+    ] {
+        assert!(!text.contains(private), "{private}");
+    }
+
+    let booking = Booking::find_or_fail(booking.id).await?;
+    let lead = Guest::find_or_fail(lead.id).await?;
+    assert!(booking.guest_details_deleted_at.is_some());
+    assert!(booking.emergency_contact_name.is_none() && booking.emergency_contact_number.is_none());
+    assert!(lead.birthday.is_none() && lead.address.is_none());
+    assert!(lead.confirmed_at.is_some());
+    let entry = AuditLog::query()
+        .filter(AuditLog::action.eq(AuditAction::GuestDetailsDeleted))
+        .sole()
+        .await?;
+    assert_eq!(entry.after, Some(json!({ "guests": 2 })));
+
+    // The booking still opens, and there is nothing left to delete...
+    app.get(format!("/bookings/{}", booking.id))
+        .acting_as(&office.ana)
+        .await
+        .assert_ok();
+    delete(&app, &office.ana, &booking.reference)
+        .await
+        .assert_invalid(&["search"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_friend_is_deleted_without_the_others(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    let Trip { booking, lead, friend } = trip(date(2027, 5, 1)).await?;
+    create!(GuestEmail::factory() { booking: &booking }).await?;
+
+    delete(&app, &office.ana, "LEO@example.com").await.assert_valid(&[]);
+
+    assert_eq!(Guest::find_or_fail(friend.id).await?.name(), None);
+    assert_eq!(
+        Guest::find_or_fail(lead.id).await?.name().as_deref(),
+        Some("Hannah Weiss")
+    );
+    let booking = Booking::find_or_fail(booking.id).await?;
+    assert!(booking.guest_details_deleted_at.is_none() && booking.emergency_contact_name.is_some());
+    assert_eq!(GuestEmail::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_trip_to_come_keeps_its_details_until_it_is_cancelled(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    // The trip leaves today, so it isn't over...
+    let Trip { booking, lead, .. } = trip(date(2027, 6, 1)).await?;
+
+    delete(&app, &office.ana, "hannah@example.com")
+        .await
+        .assert_invalid(&["search"]);
+    assert!(Guest::find_or_fail(lead.id).await?.first_name.is_some());
+
+    for mut guest in Guest::query().filter(Guest::booking_id.eq(booking.id)).get().await? {
+        update!(guest {
+            confirmed_at: None::<Timestamp>,
+            cancelled_at: laravel::now(),
+            cancellation_reason: "Hannah is ill",
+        })
+        .await?;
+    }
+    delete(&app, &office.ana, "hannah@example.com").await.assert_valid(&[]);
+    assert!(!everything().await?.contains("Hannah"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn details_go_by_themselves_once_the_company_chose_a_time(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    let old = trip(date(2026, 5, 31)).await?;
+    let newer = trip(date(2026, 6, 1)).await?;
+    let mut talk = conversation(&old.booking.reference, "hannah@example.com").await?;
+    update!(talk {
+        last_message_at: "2026-05-01T02:00:00Z".parse::<Timestamp>()?
+    })
+    .await?;
+    let recent = conversation(&newer.booking.reference, "hannah@example.com").await?;
+    let fresh = async |guest: &Guest| Guest::find_or_fail(guest.id).await;
+
+    app.job(DeleteOldGuestDetails).await.assert_succeeded();
+    assert!(fresh(&old.lead).await?.first_name.is_some());
+
+    let mut company = office.company;
+    update!(company {
+        guest_details_months: 12
+    })
+    .await?;
+    app.job(DeleteOldGuestDetails).await.assert_succeeded();
+
+    assert!(fresh(&old.lead).await?.first_name.is_none());
+    assert!(fresh(&newer.lead).await?.first_name.is_some());
+    let left: Vec<u64> = Conversation::query().get().await?.iter().map(|talk| talk.id).collect();
+    assert_eq!(left, [recent.id]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn another_company_is_never_searched_or_deleted(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    let other = isla_verde("liza@example.com").await?;
+    let mut company = office.company.clone();
+    update!(company {
+        guest_details_months: 12
+    })
+    .await?;
+
+    app.get(format!("{PAGE}?search={}", other.booking.reference))
+        .acting_as(&office.ana)
+        .await
+        .assert_inertia()
+        .has_count("bookings", 0)
+        .has_count("conversations", 0);
+    delete(&app, &office.ana, &other.booking.reference)
+        .await
+        .assert_invalid(&["search"]);
+
+    app.travel_to("2047-06-01T02:00:00Z".parse::<Timestamp>()?);
+    app.job(DeleteOldGuestDetails).await.assert_succeeded();
+    assert!(Guest::find_or_fail(other.guest.id).await?.first_name.is_some());
+    assert_eq!(Conversation::query().count().await?, 1);
+
+    // Not even the function that clears the history reaches another company...
+    let booking = i64::try_from(other.booking.id)?;
+    tenancy::within(Tenant::Company(other.company.id), async || {
+        audit::changed(
+            None,
+            AuditAction::GuestAdded,
+            &other.booking,
+            None,
+            json!({ "guest": "Isla" }),
+        )
+        .await
+    })
+    .await?;
+    let forget = async |company| {
+        tenancy::within(Tenant::Company(company), async || {
+            db::transaction(async |tx| {
+                tx.query("SELECT forget_guests_in_history($1)")
+                    .bind(booking)
+                    .statement()
+                    .await
+            })
+            .await
+        })
+        .await?;
+
+        Ok::<_, laravel::Error>(everything().await?.contains("Isla\""))
+    };
+    assert!(forget(office.company.id).await?);
+    assert!(!forget(other.company.id).await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_time_to_keep_details_is_between_one_and_ten_years(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    let save = async |months| {
+        app.put("/settings")
+            .acting_as(&office.ana)
+            .json(json!({
+                "name": "Red Carabao",
+                "cancellation_fees": [{ "days_before": 0, "percent": 100 }],
+                "guest_details_months": months,
+            }))
+            .await
+    };
+
+    save(json!(6)).await.assert_invalid(&["guest_details_months"]);
+    save(json!(121)).await.assert_invalid(&["guest_details_months"]);
+    save(json!(24)).await.assert_valid(&[]);
+    assert_eq!(
+        Company::find_or_fail(office.company.id).await?.guest_details_months,
+        Some(24)
+    );
+    save(json!(null)).await.assert_valid(&[]);
+    assert_eq!(
+        Company::find_or_fail(office.company.id).await?.guest_details_months,
+        None
+    );
+
+    Ok(())
+}

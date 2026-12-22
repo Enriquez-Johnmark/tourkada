@@ -4,8 +4,8 @@ use laravel::time::ToSpan;
 use laravel::time::civil::date;
 
 use crate::models::{
-    AffiliateCode, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure, DepartureSchedule,
-    DepartureStatus, ExtraRate, Guest, ItineraryDay, MessageKind, Post, Role, TourPackage, User,
+    AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure,
+    DepartureSchedule, DepartureStatus, ExtraRate, Guest, ItineraryDay, MessageKind, Post, Role, TourPackage, User,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -191,7 +191,7 @@ async fn sample_bookings(departure: &Departure) -> laravel::Result<()> {
         booking: &family,
         first_name: "Jose",
         last_name: "Santos",
-        birthday: date(1984, 6, 12),
+        birthday: BirthDate(date(1984, 6, 12)),
         nationality: "PH",
         address: "12 Mabini Street, Cebu City",
         email: "jose@example.com",
@@ -202,7 +202,7 @@ async fn sample_bookings(departure: &Departure) -> laravel::Result<()> {
         booking: &family,
         first_name: "Mika",
         last_name: "Santos",
-        birthday: date(2016, 2, 3),
+        birthday: BirthDate(date(2016, 2, 3)),
         nationality: "PH",
     })
     .await?;

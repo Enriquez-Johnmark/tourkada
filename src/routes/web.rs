@@ -11,7 +11,7 @@ use crate::http::handlers::{
     conversation_resolutions, conversations, data_exports, date_change_answers, date_changes, departure_bookings,
     departure_calendars, departure_cancellations, departure_completions, departure_confirmation_emails,
     departure_confirmations, departure_date_changes, departure_emails, departure_messages, departure_publications,
-    departure_staff, departures, discount_approvals, discount_refusals, front_door, guest_cancellations,
+    departure_staff, departures, discount_approvals, discount_refusals, front_door, guest_cancellations, guest_details,
     guest_email_retries, guest_emails, guest_lists, home, invitations, lead_guests, move_approvals, move_refusals,
     no_show_overrides, package_archives, package_photo_positions, package_photos, package_publications, packages,
     passwords, pictures, post_covers, post_publications, posts, public, recovery_codes, reports, schedules, sessions,
@@ -470,6 +470,11 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .with_head(Head::new().title("Support access"));
             route.post("/settings/support", support_access::store);
             route.delete("/settings/support", support_access::destroy);
+            route
+                .get("/settings/guest-details", guest_details::show)
+                .with_head(Head::new().title("Find a guest's details"));
+            route.delete("/settings/guest-details", guest_details::destroy);
+            route.get("/settings/guest-details/download", guest_details::download);
             route
                 .get("/settings/export", data_exports::show)
                 .with_head(Head::new().title("Download your data"));

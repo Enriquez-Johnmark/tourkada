@@ -278,7 +278,10 @@ async fn personal_details_stay_out_of_the_history(app: Application) -> laravel::
         .assert_redirect();
 
     let saved = reload(&booking).await?;
-    assert_eq!(saved.emergency_contact_name.as_deref(), Some("Lola Nena"));
+    assert_eq!(
+        saved.emergency_contact_name.as_deref().map(String::as_str),
+        Some("Lola Nena")
+    );
 
     let entries = AuditLog::query().order_by(AuditLog::id.asc()).get().await?;
     let history = serde_json::to_string(&entries)?;

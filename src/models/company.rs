@@ -41,6 +41,8 @@ pub struct Company {
     /// Whether customers can book on the company's site. Until then it only shows the trips.
     #[default]
     pub takes_online_bookings: bool,
+    /// Guests' details are deleted this long after their trip. Kept until someone deletes them when empty.
+    pub guest_details_months: Option<i32>,
     /// Until when the Tourkada team may start a visit.
     #[serde(skip)]
     pub support_allowed_until: Option<Timestamp>,

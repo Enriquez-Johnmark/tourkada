@@ -235,6 +235,9 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
         .get()
         .await?;
     let cutoff = booking.departure.booking_cutoff()?;
+    let mut details = json!(booking.without_relations());
+    details["emergency_contact_name"] = json!(booking.emergency_contact_name.as_deref());
+    details["emergency_contact_number"] = json!(booking.emergency_contact_number.as_deref());
 
     Ok(inertia::render(
         "bookings/Show",
@@ -259,7 +262,7 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
             "move_requests" => move_requests(&booking).await?,
             "agent" => booking.agent.as_ref().map(|agent| &agent.name),
             "question" => question.as_ref().map(question_of),
-            "booking" => booking.without_relations(),
+            "booking" => details,
             "departure" => &*booking.departure,
         },
     ))

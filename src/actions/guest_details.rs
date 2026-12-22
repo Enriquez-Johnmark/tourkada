@@ -1,0 +1,318 @@
+use laravel::db::{self, Condition};
+use laravel::model::update;
+use laravel::prelude::*;
+
+use laravel::time::civil::Date;
+use serde_json::json;
+
+use crate::actions::bookings::{guest_label, lock};
+use crate::actions::{audit, conversations};
+use crate::http::handlers::public::my_bookings::tidy;
+use crate::models::{
+    AuditAction, BirthDate, Booking, CancellationRequest, Conversation, ConversationMessage, Departure,
+    DepartureStatus, DiscountRequest, Guest, GuestEmail, MessageKind, MoveRequest, SeatState, User,
+};
+use crate::{csv, philippine_time};
+
+/// What stands where a person's own words were, in columns that can't be empty.
+const DELETED: &str = "Deleted with the guest's details";
+
+/// Everything that belongs to one person.
+#[derive(Default)]
+pub struct Found {
+    /// Each has its guests, departure and package.
+    pub bookings: Vec<Booking>,
+    pub conversations: Vec<Conversation>,
+}
+
+#[derive(Default)]
+pub struct Deleted {
+    pub bookings: usize,
+    pub conversations: usize,
+    /// Bookings that still need their details, because the trip isn't over.
+    pub kept: usize,
+}
+
+/// Find a person by their email address, or by the reference of one booking.
+pub async fn find(search: &str) -> laravel::Result<Found> {
+    let search = search.trim();
+
+    if search.is_empty() {
+        return Ok(Found::default());
+    }
+
+    let (whose, written) = if let Some(email) = email_in(search) {
+        (
+            Booking::guests.exists_where(Condition::from(db::raw!("lower(guests.email) = {email}"))),
+            Condition::from(db::raw!("lower(email) = {email}")),
+        )
+    } else {
+        let reference = tidy(search);
+
+        (
+            Booking::reference.eq(&reference),
+            // Anyone can type a reference, so the address has to fit too...
+            Condition::from(db::raw!(
+                "booking_reference = {reference} AND EXISTS (
+                     SELECT 1 FROM guests JOIN bookings ON bookings.id = guests.booking_id
+                     WHERE bookings.reference = {reference} AND lower(guests.email) = lower(conversations.email))"
+            )),
+        )
+    };
+
+    Ok(Found {
+        bookings: Booking::query()
+            .with((Booking::guests, Booking::departure.with(Departure::tour_package)))
+            .filter(whose)
+            .order_by(Booking::id.asc())
+            .get()
+            .await?,
+        conversations: Conversation::query()
+            .filter(written)
+            .order_by(Conversation::id.asc())
+            .get()
+            .await?,
+    })
+}
+
+/// The guests on a booking whose details belong to whoever was searched for. The lead guest gave everyone's details, so
+/// theirs stand for the whole booking. Anyone else has only their own.
+pub fn guests_of<'a>(booking: &'a Booking, search: &str) -> Vec<&'a Guest> {
+    let email = email_in(search);
+    let is_email = |guest: &Guest| guest.email.as_ref().map(|text| text.to_lowercase()) == email;
+    let is_everyone = email.is_none() || booking.guests.iter().any(|guest| guest.is_lead && is_email(guest));
+
+    booking
+        .guests
+        .iter()
+        .filter(|guest| is_everyone || is_email(guest))
+        .collect()
+}
+
+/// Whether nobody needs the details to run the trip any more. Needs the guests, the departure and its package.
+pub fn is_over(booking: &Booking) -> laravel::Result<bool> {
+    let departure = &booking.departure;
+
+    Ok(matches!(booking.state(), SeatState::Cancelled | SeatState::Expired)
+        || departure.status == DepartureStatus::Completed
+        || departure.last_day() < philippine_time::today()?)
+}
+
+/// Remove a person from everything the company keeps, except the money and dates of their bookings.
+pub async fn delete(actor: &User, search: &str) -> laravel::Result<Deleted> {
+    let found = find(search).await?;
+    let mut deleted = Deleted::default();
+
+    for booking in &found.bookings {
+        if booking.guest_details_deleted_at.is_some() {
+            continue;
+        }
+
+        if is_over(booking)? {
+            let guests: Vec<u64> = guests_of(booking, search).iter().map(|guest| guest.id).collect();
+            forget(Some(actor), booking.id, &guests).await?;
+            deleted.bookings += 1;
+        } else {
+            deleted.kept += 1;
+        }
+    }
+
+    for conversation in &found.conversations {
+        conversations::delete(Some(actor), conversation.id).await?;
+        deleted.conversations += 1;
+    }
+
+    Ok(deleted)
+}
+
+/// Remove the details of guests whose trip was before this day, and conversations that ended before it.
+pub async fn delete_before(day: Date) -> laravel::Result<()> {
+    let bookings = Booking::query()
+        .with((Booking::guests, Booking::departure.with(Departure::tour_package)))
+        .filter(
+            Booking::guest_details_deleted_at.is_null()
+                & Booking::departure.exists_where(Departure::departs_on.lt(day)),
+        )
+        .order_by(Booking::id.asc())
+        .get()
+        .await?;
+
+    for booking in &bookings {
+        if is_over(booking)? {
+            let guests: Vec<u64> = booking.guests.iter().map(|guest| guest.id).collect();
+            forget(None, booking.id, &guests).await?;
+        }
+    }
+
+    let start = philippine_time::moment(day, "00:00")?;
+    let conversations = Conversation::query()
+        .filter(Conversation::last_message_at.lt(start))
+        .order_by(Conversation::id.asc())
+        .get()
+        .await?;
+
+    for conversation in &conversations {
+        conversations::delete(None, conversation.id).await?;
+    }
+
+    Ok(())
+}
+
+async fn forget(actor: Option<&User>, id: u64, guest_ids: &[u64]) -> laravel::Result<()> {
+    db::transaction(async |tx| {
+        let (_, mut booking) = lock(id).await?;
+        let is_everyone = booking.guests.iter().all(|guest| guest_ids.contains(&guest.id));
+
+        for mut guest in booking.guests.iter().cloned() {
+            if !guest_ids.contains(&guest.id) {
+                continue;
+            }
+
+            let reasons = (
+                guest.cancellation_reason.is_some(),
+                guest.no_show_override_reason.is_some(),
+            );
+            // The nationality stays, because on its own it names nobody and reports count it...
+            update!(guest {
+                first_name: None::<String>,
+                last_name: None::<String>,
+                birthday: None::<BirthDate>,
+                address: None::<String>,
+                email: None::<String>,
+                contact_number: None::<String>,
+                whatsapp_number: None::<String>,
+                cancellation_reason: reasons.0.then_some(DELETED),
+                no_show_override_reason: reasons.1.then_some(DELETED),
+            })
+            .await?;
+        }
+
+        if is_everyone {
+            update!(booking {
+                emergency_contact_name: None::<String>,
+                emergency_contact_number: None::<String>,
+                guest_details_deleted_at: laravel::now(),
+            })
+            .await?;
+            GuestEmail::query()
+                .filter(GuestEmail::booking_id.eq(id))
+                .delete()
+                .await?;
+            update!(CancellationRequest::query().filter(CancellationRequest::booking_id.eq(id)) { reason: DELETED })
+                .await?;
+            update!(DiscountRequest::query().filter(DiscountRequest::booking_id.eq(id)) { reason: DELETED }).await?;
+            update!(MoveRequest::query().filter(MoveRequest::booking_id.eq(id)) { note: None::<String> }).await?;
+        }
+
+        tx.query("SELECT forget_guests_in_history($1)")
+            .bind(i64::try_from(id)?)
+            .statement()
+            .await?;
+
+        audit::changed(
+            actor,
+            AuditAction::GuestDetailsDeleted,
+            &booking,
+            None,
+            json!({ "guests": guest_ids.len() }),
+        )
+        .await
+    })
+    .await
+}
+
+/// Everything the company keeps about a person, for a guest who asks for a copy. Private notes stay in the office.
+pub async fn sheet(actor: &User, search: &str) -> laravel::Result<String> {
+    let found = find(search).await?;
+    let mut rows = csv::row(["About", "Detail", "Value"]);
+    let mut add = |about: &str, detail: &str, value: Option<&str>| {
+        if let Some(value) = value {
+            rows.push_str(&csv::row([about, detail, value]));
+        }
+    };
+
+    for booking in &found.bookings {
+        let about = format!("Booking {}", booking.reference);
+        audit::changed(Some(actor), AuditAction::GuestDetailsExported, booking, None, json!({})).await?;
+        let guests = guests_of(booking, search);
+        let is_everyone = guests.len() == booking.guests.len();
+        add(&about, "Trip", Some(&booking.departure.tour_package.title));
+        add(&about, "Date", Some(&booking.departure.departs_on.to_string()));
+        add(
+            &about,
+            "Booked on",
+            Some(&philippine_time::day_of(booking.created_at)?.to_string()),
+        );
+
+        for guest in guests {
+            let about = format!("{about}, {}", guest_label(guest));
+            let birthday = guest.birthday.as_deref().map(|day| day.0.to_string());
+            let price = format!("PHP {}.{:02}", guest.price_centavos / 100, guest.price_centavos % 100);
+            add(&about, "Name", guest.name().as_deref());
+            add(&about, "Birthday", birthday.as_deref());
+            add(&about, "Nationality", guest.nationality.as_deref());
+            add(&about, "Address", guest.address.as_deref().map(String::as_str));
+            add(&about, "Email", guest.email.as_deref());
+            add(&about, "Contact number", guest.contact_number.as_deref());
+            add(&about, "WhatsApp number", guest.whatsapp_number.as_deref());
+            add(&about, "Price", Some(&price));
+            add(&about, "Cancelled because", guest.cancellation_reason.as_deref());
+        }
+
+        if !is_everyone {
+            continue;
+        }
+
+        let contact = [&booking.emergency_contact_name, &booking.emergency_contact_number];
+        add(&about, "Emergency contact", contact[0].as_deref().map(String::as_str));
+        add(&about, "Emergency number", contact[1].as_deref().map(String::as_str));
+
+        for email in GuestEmail::query()
+            .filter(GuestEmail::booking_id.eq(booking.id))
+            .order_by(GuestEmail::id.asc())
+            .get()
+            .await?
+        {
+            let text = format!("{}\n\n{}", email.subject, email.message);
+            add(&about, &format!("Email to {}", email.recipient), Some(&text));
+        }
+    }
+
+    for conversation in &found.conversations {
+        let about = format!("Conversation {}", conversation.reference);
+        add(&about, "Name", Some(&conversation.name));
+        add(&about, "Email", Some(&conversation.email));
+        add(&about, "Subject", Some(&conversation.subject));
+
+        for message in ConversationMessage::query()
+            .filter(
+                ConversationMessage::conversation_id.eq(conversation.id)
+                    & ConversationMessage::kind.is_in([MessageKind::Customer, MessageKind::Answer]),
+            )
+            .order_by(ConversationMessage::id.asc())
+            .get()
+            .await?
+        {
+            let detail = match message.kind {
+                MessageKind::Customer => "They wrote",
+                _ => "We answered",
+            };
+            add(&about, detail, Some(&message.body));
+        }
+
+        audit::changed(
+            Some(actor),
+            AuditAction::GuestDetailsExported,
+            conversation,
+            None,
+            json!({}),
+        )
+        .await?;
+    }
+
+    Ok(rows)
+}
+
+fn email_in(search: &str) -> Option<String> {
+    search.contains('@').then(|| search.trim().to_lowercase())
+}

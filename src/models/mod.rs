@@ -36,7 +36,7 @@ pub use departure_schedule::{DepartureSchedule, DepartureScheduleFactory};
 pub use discount::{Discount, DiscountKind};
 pub use discount_request::{DiscountRequest, DiscountRequestFactory, DiscountRequestStatus};
 pub use fee_step::{FeeStep, cancellation_fee};
-pub use guest::{Guest, GuestFactory, Mark, SeatState};
+pub use guest::{BirthDate, Guest, GuestFactory, Mark, SeatState};
 pub use guest_email::{GuestEmail, GuestEmailFactory, GuestEmailKind, GuestEmailStatus};
 pub use move_request::{MoveRequest, MoveRequestFactory, MoveRequestStatus};
 pub use package_photo::{PackagePhoto, PackagePhotoFactory};

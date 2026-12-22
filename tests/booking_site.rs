@@ -1,7 +1,7 @@
 use app::mail::{GuestMail, StaffAlert};
 use app::models::{
-    AffiliateCode, Booking, BookingSource, Company, Departure, DepartureStatus, Discount, DiscountKind, ExtraRate,
-    Guest, PackageStatus, SeatState, TourPackage, User,
+    AffiliateCode, BirthDate, Booking, BookingSource, Company, Departure, DepartureStatus, Discount, DiscountKind,
+    ExtraRate, Guest, PackageStatus, SeatState, TourPackage, User,
 };
 use app::testing::{isla_verde, red_carabao};
 use laravel::mail::{self, MailFake};
@@ -259,14 +259,17 @@ async fn a_customer_books_without_an_account(app: Application) -> laravel::Resul
     assert_eq!(booking.created_by, None);
     assert_eq!(booking.booking_terms.as_deref(), Some("Bring a valid ID."));
     assert_eq!(booking.terms_accepted_at, Some("2027-01-01T01:00:00Z".parse()?));
-    assert_eq!(booking.emergency_contact_name.as_deref(), Some("Rosa Santos"));
+    assert_eq!(
+        booking.emergency_contact_name.as_deref().map(String::as_str),
+        Some("Rosa Santos")
+    );
     assert_eq!(booking.total(), 550_000);
 
     let guests = booking.guests.iter().collect::<Vec<&Guest>>();
     assert_eq!(guests.len(), 2);
     assert!(guests[0].is_lead);
     assert_eq!(guests[0].email.as_deref(), Some("maya@example.com"));
-    assert_eq!(guests[0].birthday, Some(date(1990, 5, 4)));
+    assert_eq!(guests[0].birthday.as_deref(), Some(&BirthDate(date(1990, 5, 4))));
     assert_eq!(guests[1].rate_name.as_deref(), Some("Child"));
     assert_eq!(guests[1].name().as_deref(), Some("Santos"));
     assert_eq!(guests[1].held_until, Some("2027-01-02T01:00:00Z".parse()?));

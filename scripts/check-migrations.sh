@@ -29,10 +29,10 @@ if [[ $(admin -At -c "SELECT count(*) FROM pg_roles WHERE rolname = 'tourkada_ap
   admin -c "GRANT tourkada_app TO $OWNER"
 fi
 
-# Without a key, sample data that only works with a secret fails here instead of locking someone out.
+# The migrations themselves must not need a key. The sample guests do, because their birthdays are encrypted.
 export DATABASE_URL=$OWNER_URL APP_ENV=local APP_KEY=
 cargo run --locked --quiet -- migrate
-cargo run --locked --quiet -- db:seed
+APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" cargo run --locked --quiet -- db:seed
 
 owner() { psql -X -q -At -v ON_ERROR_STOP=1 "$OWNER_URL" "$@"; }
 
@@ -50,5 +50,21 @@ company=$(psql -X -At "${ADMIN_URL%/*}/$OWNER" -c "SELECT min(company_id) FROM u
 staff=$(owner -c "BEGIN" -c "SET LOCAL ROLE tourkada_app" -c "SET LOCAL app.tenant = '$company'" \
               -c "SELECT count(*) FROM users" -c "COMMIT")
 [[ "$staff" -gt 0 ]] || { echo "The sample company has no staff after seeding." >&2; exit 1; }
+
+# Nobody could sign in to a sample account that asks for a code from someone else's authenticator app.
+locked=$(psql -X -At "${ADMIN_URL%/*}/$OWNER" -c "SELECT count(*) FROM users WHERE two_step_confirmed_at IS NOT NULL")
+[[ "$locked" == 0 ]] || { echo "$locked sample accounts ask for a code nobody has." >&2; exit 1; }
+
+# Only this function may change the history, and it has to work for an owner who doesn't skip row policies.
+as_company() {
+  owner -c "BEGIN" -c "SET LOCAL ROLE tourkada_app" -c "SET LOCAL app.tenant = '$company'" "$@" -c "COMMIT" 2>&1
+}
+history="INSERT INTO audit_logs (area, action, subject_id, subject_label, after, created_at)
+         VALUES ('booking', 'guest_added', 1, 'Planted', '{\"guest\": \"Planted Guest\"}', now())"
+left=$(as_company -c "$history" -c "SELECT forget_guests_in_history(1)" \
+                  -c "SELECT count(*) FROM audit_logs WHERE after ->> 'guest' = 'Planted Guest'" || true)
+[[ "$left" =~ (^|$'\n')0($|$'\n') ]] || { echo "Deleting a guest from the history doesn't work: $left" >&2; exit 1; }
+refused=$(as_company -c "SET LOCAL app.forgets_guests = 'on'" -c "UPDATE audit_logs SET after = NULL" || true)
+[[ "$refused" == *"permission denied"* ]] || { echo "The app may rewrite its history: $refused" >&2; exit 1; }
 
 echo "Migrations and sample data work as an ordinary user, and $(wc -w <<<"$tables") company tables hide their rows."

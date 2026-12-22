@@ -260,7 +260,10 @@ async fn an_agent_keeps_details_up_to_date_but_not_prices(app: Application) -> l
     let contact = json!({ "emergency_contact_name": "Lola", "emergency_contact_number": "+63 917 555 0199" });
     send(&app, &office.pilar, "PUT", &path, contact).await.assert_redirect();
     let booking = latest_booking().await?;
-    assert_eq!(booking.emergency_contact_name.as_deref(), Some("Lola"));
+    assert_eq!(
+        booking.emergency_contact_name.as_deref().map(String::as_str),
+        Some("Lola")
+    );
     assert_eq!(booking.source, BookingSource::Agent);
 
     let entry = AuditLog::query()

@@ -11,7 +11,7 @@ use crate::actions::guest_emails::{self, NewEmail};
 use crate::actions::{departures, discounts, office_alerts};
 use crate::mail::long_moment;
 use crate::models::{
-    Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, SeatState, TourPackage, rates_of,
+    BirthDate, Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, SeatState, TourPackage, rates_of,
 };
 use crate::tenancy;
 
@@ -29,7 +29,7 @@ pub struct GuestDetails {
     #[validate(required, max_length(100), label = "last name")]
     pub last_name: String,
     #[validate(required, crate::rules::Birthday, label = "birthday")]
-    pub birthday: laravel::time::civil::Date,
+    pub birthday: BirthDate,
     #[validate(required, crate::rules::Country, label = "nationality")]
     pub nationality: String,
     #[validate(max_length(500), label = "address")]

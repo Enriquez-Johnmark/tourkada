@@ -30,7 +30,7 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
                         "is_lead": guest.is_lead,
                         "state": guest.state_at(now),
                         "rate_name": guest.rate_name,
-                        "birthday": guest.birthday,
+                        "birthday": guest.birthday.as_deref(),
                         "nationality": guest.nationality,
                         "contact_number": guest.contact_number,
                         "whatsapp_number": guest.whatsapp_number,
@@ -42,8 +42,8 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
                 json!({
                     "id": booking.id,
                     "reference": booking.reference,
-                    "emergency_contact_name": booking.emergency_contact_name,
-                    "emergency_contact_number": booking.emergency_contact_number,
+                    "emergency_contact_name": booking.emergency_contact_name.as_deref(),
+                    "emergency_contact_number": booking.emergency_contact_number.as_deref(),
                     "guests": guests,
                 })
             })
@@ -90,7 +90,7 @@ pub async fn export(
 
     for booking in &bookings_on(&departure).await? {
         for guest in coming(booking, filters.held) {
-            let birthday = guest.birthday.map(|day| day.to_string());
+            let birthday = guest.birthday.as_ref().map(|day| day.0.to_string());
             rows.push_str(&csv::row([
                 booking.reference.as_str(),
                 &guest.name().unwrap_or_default(),
@@ -105,9 +105,17 @@ pub async fn export(
                 guest.email.as_deref().unwrap_or_default(),
                 guest.contact_number.as_deref().unwrap_or_default(),
                 guest.whatsapp_number.as_deref().unwrap_or_default(),
-                guest.address.as_deref().unwrap_or_default(),
-                booking.emergency_contact_name.as_deref().unwrap_or_default(),
-                booking.emergency_contact_number.as_deref().unwrap_or_default(),
+                guest.address.as_deref().map(String::as_str).unwrap_or_default(),
+                booking
+                    .emergency_contact_name
+                    .as_deref()
+                    .map(String::as_str)
+                    .unwrap_or_default(),
+                booking
+                    .emergency_contact_number
+                    .as_deref()
+                    .map(String::as_str)
+                    .unwrap_or_default(),
             ]));
             count += 1;
         }

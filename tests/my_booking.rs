@@ -594,7 +594,10 @@ async fn guests_correct_their_details(app: Application) -> laravel::Result<()> {
         .await
         .assert_valid(&[]);
     let booking = site.now().await?;
-    assert_eq!(booking.emergency_contact_name.as_deref(), Some("Rosa Santos"));
+    assert_eq!(
+        booking.emergency_contact_name.as_deref().map(String::as_str),
+        Some("Rosa Santos")
+    );
     assert_eq!(booking.source, BookingSource::Website);
 
     // Nothing changes after the trip has left...

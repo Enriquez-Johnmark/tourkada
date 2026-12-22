@@ -1,3 +1,4 @@
+use laravel::crypt::Encrypted;
 use laravel::db::{Condition, Json};
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
@@ -39,8 +40,10 @@ pub struct Booking {
     pub departure_id: u64,
     pub reference: String,
     pub source: BookingSource,
-    pub emergency_contact_name: Option<String>,
-    pub emergency_contact_number: Option<String>,
+    #[serde(skip)]
+    pub emergency_contact_name: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub emergency_contact_number: Option<Encrypted<String>>,
     /// The prices, terms, policy and fees it was sold with.
     pub rates: Json<Vec<Rate>>,
     pub booking_terms: Option<String>,
@@ -64,6 +67,8 @@ pub struct Booking {
     pub approved_discount: Option<Json<Discount>>,
     /// What the agent earned. Null until the trip has run.
     pub agent_points: Option<i64>,
+    /// When everyone's details were deleted. What stays is the money, the dates and the reference.
+    pub guest_details_deleted_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

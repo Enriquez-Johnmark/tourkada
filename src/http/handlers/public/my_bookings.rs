@@ -296,12 +296,12 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
                 "price_centavos": guest.price_centavos,
                 "discount_centavos": booking.discount_on(guest.price_centavos),
                 "cancellation_fee_centavos": guest.cancellation_fee_centavos,
-                "birthday": guest.birthday,
+                "birthday": guest.birthday.as_deref(),
                 "nationality": guest.nationality,
                 "email": guest.email,
                 "contact_number": guest.contact_number,
                 "whatsapp_number": guest.whatsapp_number,
-                "address": guest.address,
+                "address": guest.address.as_deref(),
             })
         })
         .collect();
@@ -313,8 +313,8 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
     Ok(json!({
         "guests": guests,
         "total_centavos": booking.total(),
-        "emergency_contact_name": booking.emergency_contact_name,
-        "emergency_contact_number": booking.emergency_contact_number,
+        "emergency_contact_name": booking.emergency_contact_name.as_deref(),
+        "emergency_contact_number": booking.emergency_contact_number.as_deref(),
         "can_change": can_change,
         "can_add": is_open && departure.booking_cutoff()? > now,
         "can_move": is_open && !date_changes::active_guests(booking).is_empty(),

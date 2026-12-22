@@ -33,8 +33,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
             (!guests.is_empty()).then(|| {
                 json!({
                     "reference": booking.reference,
-                    "emergency_contact_name": booking.emergency_contact_name,
-                    "emergency_contact_number": booking.emergency_contact_number,
+                    "emergency_contact_name": booking.emergency_contact_name.as_deref(),
+                    "emergency_contact_number": booking.emergency_contact_number.as_deref(),
                     "guests": guests,
                 })
             })

@@ -399,6 +399,9 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/settings/support", Admin),
     ("POST", "/settings/support", Admin),
     ("DELETE", "/settings/support", Admin),
+    ("GET", "/settings/guest-details", Admin),
+    ("DELETE", "/settings/guest-details", Admin),
+    ("GET", "/settings/guest-details/download", Admin),
     ("GET", "/settings/export", Admin),
     ("POST", "/settings/export", Admin),
     (
@@ -685,7 +688,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     red_carabao().await?;
     let ana = User::factory().admin().create().await?;
     let pia = User::factory().agent().create().await?;
-    let other = neighbour_with_history().await?;
+    let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
     assert_eq!(before.len(), 22);
 
@@ -722,7 +725,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
         assert_eq!(response.status(), 404, "{method} {uri} with another company's ID");
 
         // The same request works with our own ID, so the 404 is about whose record it is...
-        let ours = fill_with_new_records(method, uri, Some(person)).await?;
+        let ours = Box::pin(fill_with_new_records(method, uri, Some(person))).await?;
         let response = send(&app, method, &ours, Some(person)).await;
         assert!(
             response.status().is_success() || response.status().is_redirection(),
@@ -741,7 +744,7 @@ async fn no_page_shows_another_companys_records(app: Application) -> laravel::Re
     red_carabao().await?;
     let ana = User::factory().admin().create().await?;
     let pia = User::factory().agent().create().await?;
-    let other = neighbour_with_history().await?;
+    let other = Box::pin(neighbour_with_history()).await?;
     let day = other.departure.departs_on;
 
     for (method, uri, access) in private_routes() {
@@ -757,7 +760,15 @@ async fn no_page_shows_another_companys_records(app: Application) -> laravel::Re
 
         // Search too: a badly joined filter can bring back what the plain list hides. Reports need the day of the
         // other company's departure, and pages without a period ignore it...
-        for search in ["", "&search=Verde"] {
+        let by_reference = format!("&search={}", other.booking.reference);
+        let searches = if uri.starts_with("/settings/guest-details") {
+            // Finds one person at a time, and nobody without their address or reference...
+            vec![by_reference.as_str()]
+        } else {
+            vec!["", "&search=Verde"]
+        };
+
+        for search in searches {
             let query = format!("?from={day}&to={day}{search}");
             let page = send(&app, method, &format!("{uri}{query}"), Some(person)).await;
             assert!(
@@ -803,8 +814,12 @@ async fn opens_only_what_it_may(app: Application, role: Role) -> laravel::Result
     let person = person(role).await?;
 
     for (method, uri, access) in private_routes() {
-        let path =
-            fill_with_new_records(method, uri, Some(&person.user).filter(|user| user.role == Role::Agent)).await?;
+        let path = Box::pin(fill_with_new_records(
+            method,
+            uri,
+            Some(&person.user).filter(|user| user.role == Role::Agent),
+        ))
+        .await?;
         let is_allowed = person.allowed.contains(&access);
         // Reading everything is slow, and matters only when nothing may change...
         let before = if is_allowed {
@@ -833,7 +848,7 @@ async fn nothing_private_opens_without_signing_in(app: Application) -> laravel::
 
     for (method, uri, _) in private_routes() {
         for site in ["http://red-carabao.tourkada.test", PLATFORM] {
-            let path = fill_with_new_records(method, uri, None).await?;
+            let path = Box::pin(fill_with_new_records(method, uri, None)).await?;
             let response = send(&app, method, &format!("{site}{path}"), None).await;
             let location = response.header("location").unwrap_or_default();
 
