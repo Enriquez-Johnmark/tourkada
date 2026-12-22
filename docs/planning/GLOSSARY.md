@@ -84,6 +84,9 @@ _Avoid_: OTP, PIN
 
 **Date-change proposal**: The company asks the guests of a departure to move to another date. Each booking answers for itself.
 
+**Move request**: A customer asks to go on another date. Nothing changes until a Manager approves.
+_Avoid_: date change (that is the company's own proposal)
+
 **Cancellation request**: A customer asks to cancel some or all guests.
 
 **Cancellation fee**: The part of the price a customer still owes after cancelling. It depends on the days left before the departure.

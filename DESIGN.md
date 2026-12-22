@@ -146,4 +146,5 @@ The site is a woven mat, a *banig*. The company's color fills the top of every p
 - **Motion.** The strands slide into place once when the first page opens, and stay still for people who ask for less motion. Nothing else moves.
 - **Controls** are at least 44px high. Forms use the phone's own date and country pickers.
 - **Date tiles** always say the weekday, the day and the seats left. A date that can't be booked says why instead of disappearing.
+- **Task pages** (`components/site-page.tsx`) have a short title on the company's color, and one column of work on white. What a customer can do next sits in one tinted panel beside it.
 - **Words.** Say trip, guest and seats. Say plainly that nothing is paid on the site and that the company confirms.

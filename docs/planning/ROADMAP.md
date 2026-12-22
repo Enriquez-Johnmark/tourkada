@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 59 done, 3 partly done, 19 pending and 13 on hold.
+**Now:** 94 work items: 64 done, 3 partly done, 14 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -61,7 +61,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 4 | Departures | Tours get dates and seats | Done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
 | 6 | Public booking site | Guests find a tour and book it | 6 of 7 done, 1 partly done |
-| 7 | Manage My Booking | Guests help themselves without an account | Pending |
+| 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
@@ -205,11 +205,11 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W7.1](#w71-find-a-booking) | Find a booking | W6.5 | Pending |
-| [W7.2](#w72-one-time-code) | One-time code | W7.1, W11.1 | Pending |
-| [W7.3](#w73-change-guest-details) | Change guest details | W7.2 | Pending |
-| [W7.4](#w74-ask-for-another-date) | Ask for another date | W7.2 | Pending |
-| [W7.5](#w75-ask-to-cancel) | Ask to cancel | W7.2, W8.4 | Pending |
+| [W7.1](#w71-find-a-booking) | Find a booking | W6.5 | Done |
+| [W7.2](#w72-one-time-code) | One-time code | W7.1, W11.1 | Done |
+| [W7.3](#w73-change-guest-details) | Change guest details | W7.2 | Done |
+| [W7.4](#w74-ask-for-another-date) | Ask for another date | W7.2 | Done |
+| [W7.5](#w75-ask-to-cancel) | Ask to cancel | W7.2, W8.4 | Done |
 
 **Stage 8: Changes and cancellations**
 
@@ -780,48 +780,50 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W7.1 Find a booking
 
-**Status:** Pending · **Depends on:** W6.5 · **Rules:** BR-1, BR-1b
+**Status:** Done · **Depends on:** W6.5 · **Rules:** BR-1, BR-1b
 
 **Scope:** Open a limited view with the reference and last name.
 
-- [ ] Names are masked and other personal details are hidden.
-- [ ] Repeated tries are blocked.
-- [ ] A failed try never says which part was wrong.
+- [x] Names are masked and other personal details are hidden.
+- [x] Repeated tries are blocked.
+- [x] A failed try never says which part was wrong.
 
 #### W7.2 One-time code
 
-**Status:** Pending · **Depends on:** W7.1, W11.1 · **Rules:** BR-1a
+**Status:** Done · **Depends on:** W7.1, W11.1 · **Rules:** BR-1a
 
 **Scope:** A code by email before details are shown or changed.
 
-- [ ] It works for 10 minutes and locks after 5 wrong tries.
-- [ ] A new code cancels the earlier one.
+- [x] It works for 10 minutes and locks after 5 wrong tries.
+- [x] A new code cancels the earlier one.
 
 #### W7.3 Change guest details
 
-**Status:** Pending · **Depends on:** W7.2 · **Rules:** BR-1a
+**Status:** Done · **Depends on:** W7.2 · **Rules:** BR-1a
 
 **Scope:** Correct names and contact details, or add a guest.
 
-- [ ] Changing the lead guest's email needs a code sent to the old address.
-- [ ] Added guests follow the seat hold rules.
+- [x] Changing the lead guest's email needs a code sent to the old address.
+- [x] Added guests follow the seat hold rules.
+
+**Note:** Paying for an added guest is W13.5, on hold.
 
 #### W7.4 Ask for another date
 
-**Status:** Pending · **Depends on:** W7.2 · **Rules:** BR-7c, D-019
+**Status:** Done · **Depends on:** W7.2 · **Rules:** BR-7c, D-019
 
 **Scope:** Choose another departure and see the price difference.
 
-- [ ] Nothing moves until a Manager approves.
+- [x] Nothing moves until a Manager approves.
 
 #### W7.5 Ask to cancel
 
-**Status:** Pending · **Depends on:** W7.2, W8.4 · **Rules:** BR-2 to BR-2f, D-010
+**Status:** Done · **Depends on:** W7.2, W8.4 · **Rules:** BR-2 to BR-2f, D-010
 
 **Scope:** See the days left and the fee, then ask with a reason.
 
-- [ ] The fee shown is the same one staff see.
-- [ ] The request can be withdrawn until it is decided.
+- [x] The fee shown is the same one staff see.
+- [x] The request can be withdrawn until it is decided.
 
 ### Stage 8: Changes and cancellations
 
@@ -879,7 +881,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] Seats are released when it is decided (`seats_are_released_when_a_manager_accepts`).
 - [x] Dismissing needs a reason (`dismissing_needs_a_reason_and_keeps_the_booking`).
 
-**Note:** Agents send requests now. Guests will from their own page (W7.5).
+**Note:** Agents send requests, and so do guests from their own page (W7.5).
 
 #### W8.6 Refunds
 

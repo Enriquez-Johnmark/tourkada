@@ -10,9 +10,9 @@ The rule numbers come from the first specification, so they have gaps.
 
 ## Customers
 
-- **BR-1.** Customers don't need an account. The booking reference and a guest's last name open a limited view of the booking. Personal details and changes also need a one-time code sent to the lead guest's email.
+- **BR-1.** Customers don't need an account. The booking reference and a guest's last name open a limited view of the booking. Personal details and changes also need a one-time code sent to the lead guest's email, which opens them for one hour (D-058).
 - **BR-1a.** A one-time code has 6 digits, works for 10 minutes and locks after 5 wrong tries. Changing the lead guest's email needs a code sent to the old address. If the customer can't reach it, a Manager checks who they are and makes the change.
-- **BR-1b.** Failed look-ups never say which detail was wrong.
+- **BR-1b.** Failed look-ups never say which detail was wrong, and each connection and booking allows only so many tries (D-058).
 - **BR-1c.** For each guest, checkout asks for full name, birthday, address, nationality, email, contact number and WhatsApp number. It also asks for one emergency contact per booking. Only the lead guest needs an address, email and contact number (D-057). Names are entered as on the guest's passport or ID, and a guest may have only one name. A booking a Manager takes needs only the lead guest's name and an email address or contact number to start (D-034).
 
 - **BR-1d.** The booking site takes bookings only after an Admin turned that on. A customer accepts the terms and fees shown, and the booking keeps them with the time they were accepted (D-056).
@@ -30,7 +30,7 @@ The rule numbers come from the first specification, so they have gaps.
 - **BR-14e.** Every guest has a seat of their own: Held, Confirmed, Expired or Cancelled. The booking shows the first of Confirmed, Held, Expired and Cancelled that any of its guests has (D-031).
 - **BR-14f.** An expired booking can be confirmed or held again only while its seats are free. A cancelled one can't come back (D-031).
 - **BR-14g.** After the booking cutoff, a Manager can still add bookings and guests until the trip leaves, but only confirmed ones (D-033).
-- **BR-3.** Guests can be added until the booking cutoff if seats are free. An added guest holds a seat until confirmed. The other guests are not affected.
+- **BR-3.** Guests can be added until the booking cutoff if seats are free. An added guest holds a seat until confirmed. The other guests are not affected. A customer can do this too, up to 10 guests on the booking (D-059).
 
 ### While payments are on hold
 
@@ -55,11 +55,11 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
   - **No answer:** the Manager is alerted to contact the guest. A booking is never moved without an answer. If there is still none by the original date, it is cancelled with a full refund.
 - **BR-7b.** The Manager may withdraw a proposal before anyone has moved.
 - **BR-7d.** While guests are asked to move, the departure keeps its status but takes no bookings, and a guest who leaves pays no fee. After the last answer it is Moved if anyone went to another date, or else Cancelled. If the offered date is cancelled too, the guests choose again (D-053).
-- **BR-7c.** A customer may ask to move their own booking. A Manager approves it if seats are free, and the price difference changes the total (D-019).
+- **BR-7c.** A customer may ask to move their own booking. A Manager approves it if seats are free, and the price difference changes the total (D-019). The total is the one the customer saw when they asked, or stays the same for a rate the package no longer has. No seat is held on the new date before that (D-060).
 
 ## Cancellations
 
-- **BR-2.** A customer may cancel some guests or the whole booking at any time before departure. The Manager decides how much is refunded, not whether the customer may cancel (D-010). A request can be dismissed only as a duplicate or a mistake, with a reason.
+- **BR-2.** A customer may cancel some guests or the whole booking at any time before departure. The Manager decides how much is refunded, not whether the customer may cancel (D-010). A request can be dismissed only as a duplicate or a mistake, with a reason. A booking that nobody confirmed is cancelled at once, without a request (D-061).
 - **BR-2b.** The cancellation fee depends on the calendar days left, in Philippine time (**setting**, D-021):
 
   | Days before departure | Fee |
@@ -72,7 +72,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-2c.** The fee is a share of the price of the cancelled guests, not of what was paid so far (D-011). A package may also set a minimum non-refundable amount. The higher of the two applies, but never more than the price.
 - **BR-2d.** When the company cancels, for any reason including weather, the guest chooses a full refund or a free move. No fee applies.
 - **BR-2e.** Seats are released when the Manager records the decision. The customer may withdraw the request until then. The remaining guests keep their booking.
-- **BR-2f.** Days are counted from the day the customer asked. If a customer moved to a later date first, the refund can't be better than it was on the day they moved.
+- **BR-2f.** Days are counted from the day the customer asked. If a customer moved to a later date first, cancelling can't cost less than it did on the day they asked to move (D-060).
 - **BR-2h.** Only a confirmed seat has a fee. Each booking keeps the fee table and minimum it was sold with, from its package if that has its own, or else from the company (D-041).
 - **BR-2g.** Refund amounts, approval and payout are on hold. The suggested refund is the amount paid minus the new total, never less than zero.
 
