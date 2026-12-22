@@ -18,6 +18,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/mail.rs`: emails. Their templates are in `resources/views/mail/`.
 - `src/config/`: configuration structs.
 - `src/console/`: console commands, such as `platform:admin` and `platform:reset-two-step`.
+- `src/csv.rs`: spreadsheet files, safe from formulas typed by guests.
 - `src/readable_code.rs`: random codes that people copy by hand, such as booking references.
 - `src/rules.rs`: validation rules used by several forms, such as phone numbers and countries.
 - `src/testing.rs`: the test application and the company most tests use.

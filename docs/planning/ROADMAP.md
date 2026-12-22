@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 35 done, 46 pending and 13 on hold.
+**Now:** 94 work items: 36 done, 45 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -66,7 +66,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | Pending, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | Pending |
-| 12 | Content and reports | Guests find the company, and the company sees how it is doing | Pending, 1 on hold |
+| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 1 of 4 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
 | 14 | Launch | Real companies and guests can rely on it | Pending |
 
@@ -259,7 +259,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | --- | --- | --- | --- |
 | [W12.1](#w121-blog) | Blog | W6.1 | Pending |
 | [W12.2](#w122-search-engines) | Search engines | W6.3 | Pending |
-| [W12.3](#w123-reports) | Reports | W5.8 | Pending |
+| [W12.3](#w123-reports) | Reports | W5.8 | Done |
 | [W12.4](#w124-sales-reports) | Sales reports | W12.3, W13.6 | On hold |
 
 **Stage 13: Payments**
@@ -1048,11 +1048,11 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W12.3 Reports
 
-**Status:** Pending · **Depends on:** W5.8 · **Rules:** OQ-016
+**Status:** Done · **Depends on:** W5.8 · **Rules:** D-043
 
-**Scope:** Bookings, seats filled, cancellations and agents, with an export.
+**Scope:** Bookings, seats filled and cancellations, with an export. What each agent brought in comes with W10.5.
 
-- [ ] The totals match the lists they come from.
+- [x] The totals match the lists they come from (`the_totals_match_the_departures_and_bookings_they_come_from`).
 
 #### W12.4 Sales reports
 

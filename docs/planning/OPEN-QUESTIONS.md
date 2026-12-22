@@ -29,7 +29,6 @@ Questions only the owner, a lawyer or an accountant can answer. When one is answ
 | OQ-013 | How are agent points earned and used, and do agents also earn commission? | — | W10.5 |
 | OQ-014 | Should WhatsApp send notifications, or is it only a contact detail? | Only a contact detail at first | W11.3 |
 | OQ-015 | Does a blog post need approval before it is published? | No | W12.1 |
-| OQ-016 | Which reports and exports do Admins and Managers need? | — | W12.3 |
 
 ## On hold with payments (D-005)
 
