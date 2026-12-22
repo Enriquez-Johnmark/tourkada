@@ -13,7 +13,8 @@ use crate::actions::bookings::{Details, Seats};
 use crate::actions::seats::Taken;
 use crate::actions::{self, seats};
 use crate::models::{
-    AuditArea, AuditLog, Booking, BookingSource, Departure, DepartureStatus, Guest, PortalPolicy, SeatState, User,
+    AffiliateCode, AuditArea, AuditLog, Booking, BookingSource, Departure, DepartureStatus, DiscountRequest,
+    DiscountRequestStatus, Guest, PortalPolicy, SeatState, User,
 };
 use crate::philippine_time;
 use crate::rules::PhoneNumber;
@@ -27,6 +28,8 @@ pub enum Show {
     Confirmed,
     Expired,
     Cancelled,
+    /// An agent waits for an answer about a discount.
+    DiscountRequested,
 }
 
 /// What a Manager chooses for the seats of a new booking or guest.
@@ -96,6 +99,10 @@ pub async fn index(Query(filters): Query<BookingFilters>) -> laravel::Result<Pag
         Show::Held => query.filter(Booking::in_state(SeatState::Held)),
         Show::Confirmed => query.filter(Booking::in_state(SeatState::Confirmed)),
         Show::Expired => query.filter(Booking::in_state(SeatState::Expired)),
+        Show::DiscountRequested => query.filter(
+            Booking::with_guests_left()
+                & Booking::discount_requests.exists_where(DiscountRequest::status.eq(DiscountRequestStatus::Pending)),
+        ),
         Show::Cancelled => query.filter(Booking::in_state(SeatState::Cancelled)),
     };
 
@@ -174,6 +181,7 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
         .load((
             Booking::guests,
             Booking::agent,
+            Booking::affiliate_code.with(AffiliateCode::agent),
             Booking::departure.with(Departure::tour_package),
         ))
         .await?;
@@ -190,6 +198,7 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
         .map(|guest| {
             let mut fields = serde_json::to_value(guest)?;
             fields["state"] = serde_json::to_value(guest.state_at(now))?;
+            fields["discount_centavos"] = booking.discount_on(guest.price_centavos).into();
 
             // A no-show counts as cancelling on the day of the trip...
             if guest.no_show_at.is_some() && guest.no_show_override_reason.is_none() {
@@ -225,6 +234,10 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
             "today" => today,
             "booked_on" => philippine_time::day_of(booking.created_at)?,
             "fees" => fees,
+            "code" => booking.affiliate_code.as_ref().map(|code| {
+                json!({ "id": code.id, "code": code.code, "agent": code.agent.name })
+            }),
+            "requests" => discount_requests(&booking).await?,
             "agent" => booking.agent.as_ref().map(|agent| &agent.name),
             "booking" => booking.without_relations(),
             "departure" => &*booking.departure,
@@ -268,6 +281,31 @@ pub fn summary(booking: &Booking) -> Value {
         "departs_on": booking.departure.departs_on,
         "departure_time": booking.departure.departure_time,
     })
+}
+
+/// What agents asked for on this booking, newest first.
+pub async fn discount_requests(booking: &Booking) -> laravel::Result<Vec<Value>> {
+    let requests = DiscountRequest::query()
+        .with(DiscountRequest::agent)
+        .filter(DiscountRequest::booking_id.eq(booking.id))
+        .order_by(DiscountRequest::id.desc())
+        .get()
+        .await?;
+
+    Ok(requests
+        .iter()
+        .map(|request| {
+            json!({
+                "id": request.id,
+                "agent": request.agent.name,
+                "discount": request.discount,
+                "reason": request.reason,
+                "status": request.status,
+                "refusal_reason": request.refusal_reason,
+                "created_at": request.created_at,
+            })
+        })
+        .collect())
 }
 
 /// Bookings whose reference, or one of whose guests' name, email or phone number, contains the text.

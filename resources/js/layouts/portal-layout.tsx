@@ -11,6 +11,7 @@ import {
     LogOut,
     Map,
     Settings,
+    Tag,
     Ticket,
     Users,
 } from 'lucide-react';
@@ -43,6 +44,7 @@ export function PortalLayout({ title, actions, children }: Props) {
         { href: '/bookings', label: 'Bookings', icon: Ticket, visible: auth?.can.manage_packages },
         { href: '/departures', label: 'Departures', icon: CalendarDays, visible: auth?.can.manage_packages },
         { href: '/packages', label: 'Packages', icon: Map, visible: auth?.can.manage_packages },
+        { href: '/affiliate-codes', label: 'Affiliate codes', icon: Tag, visible: auth?.can.manage_packages },
         { href: '/reports', label: 'Reports', icon: ChartNoAxesColumn, visible: auth?.can.manage_packages },
         { href: '/staff', label: 'Staff', icon: Users, visible: auth?.can.manage_staff },
         { href: '/audit-log', label: 'Audit log', icon: History, visible: auth?.can.view_audit_log },

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
 import type { Paginated, SeatState } from '@/types';
 
-type Show = 'all' | SeatState;
+type Show = 'all' | 'discount_requested' | SeatState;
 
 const states = [
     { value: 'all', label: 'All' },
@@ -15,6 +15,7 @@ const states = [
     { value: 'confirmed', label: 'Confirmed' },
     { value: 'expired', label: 'Expired' },
     { value: 'cancelled', label: 'Cancelled' },
+    { value: 'discount_requested', label: 'Discount requests' },
 ];
 
 const emptyText: Record<Show, string> = {
@@ -23,6 +24,7 @@ const emptyText: Record<Show, string> = {
     confirmed: 'No confirmed bookings yet.',
     expired: 'No hold has run out.',
     cancelled: 'No bookings were cancelled.',
+    discount_requested: 'No agent is waiting for an answer about a discount.',
 };
 
 interface Props {

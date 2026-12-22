@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { guestName, missingDetails } from '@/components/booking-guests';
 import { BookingStatusBadge } from '@/components/booking-status';
+import { DiscountFields, discountData, discountToSend } from '@/components/discount-fields';
+import { Discounts, GuestPrice } from '@/components/discounts';
 import { EmergencyContact } from '@/components/emergency-contact';
-import { FieldError } from '@/components/field';
+import { Field, FieldError } from '@/components/field';
 import { Section } from '@/components/form-section';
 import { Notice } from '@/components/notice';
 import { ReasonButton } from '@/components/reason-button';
@@ -10,22 +13,25 @@ import { SoldWith } from '@/components/sold-with';
 import { TripCard } from '@/components/trip-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDateTime, formatPesos, plural, rateName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Booking as FullBooking, Guest, SeatState, SharedProps, Trip } from '@/types';
+import type { Booking as FullBooking, DiscountRequest, Guest, SeatState, SharedProps, Trip } from '@/types';
 
 type AgentBooking = Pick<
     FullBooking,
     | 'id'
     | 'reference'
+    | 'code_discount'
+    | 'approved_discount'
     | 'emergency_contact_name'
     | 'emergency_contact_number'
     | 'booking_terms'
     | 'cancellation_policy'
     | 'cancellation_fees'
     | 'non_refundable_centavos'
->;
+> & { affiliate_code: string | null };
 
 type AgentGuest = Omit<
     Guest,
@@ -36,17 +42,18 @@ interface Props {
     booking: AgentBooking;
     departure: Trip;
     guests: AgentGuest[];
+    requests: DiscountRequest[];
     state: SeatState;
     can_edit: boolean;
     can_add: boolean;
     can_cancel: boolean;
 }
 
-export default function Booking({ booking, departure, guests, state, can_edit, can_add, can_cancel }: Props) {
+export default function Booking({ booking, departure, guests, requests, state, can_edit, can_add, can_cancel }: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const path = `/agent/bookings/${booking.id}`;
     const staying = guests.filter((guest) => guest.state !== 'cancelled');
-    const total = staying.reduce((sum, guest) => sum + guest.price_centavos, 0);
+    const total = staying.reduce((sum, guest) => sum + guest.price_centavos - guest.discount_centavos, 0);
 
     return (
         <PortalLayout
@@ -114,7 +121,8 @@ export default function Booking({ booking, departure, guests, state, can_edit, c
                                         <BookingStatusBadge state={guest.state} />
                                     </p>
                                     <p className="text-muted-foreground tabular-nums">
-                                        {rateName(guest.rate_name)}, {formatPesos(guest.price_centavos)}
+                                        {rateName(guest.rate_name)},{' '}
+                                        <GuestPrice price={guest.price_centavos} discount={guest.discount_centavos} />
                                     </p>
                                     {guest.state === 'held' && guest.held_until && (
                                         <p>Seat held until {formatDateTime(guest.held_until)}</p>
@@ -141,6 +149,24 @@ export default function Booking({ booking, departure, guests, state, can_edit, c
                     })}
                 </ul>
             </section>
+            {(can_edit || requests.length > 0) && (
+                <Section title="Discount">
+                    <Discounts
+                        given={[
+                            ...(booking.affiliate_code
+                                ? [{ from: `Code ${booking.affiliate_code}`, discount: booking.code_discount }]
+                                : []),
+                            ...(booking.approved_discount
+                                ? [{ from: 'Approved by the company', discount: booking.approved_discount }]
+                                : []),
+                        ]}
+                        requests={requests}
+                    />
+                    {can_edit && !requests.some((request) => request.status === 'pending') && (
+                        <AskForDiscount bookingId={booking.id} />
+                    )}
+                </Section>
+            )}
             {can_edit && <EmergencyContactForm booking={booking} />}
             <SoldWith booking={booking} />
         </PortalLayout>
@@ -172,6 +198,68 @@ function EmergencyContactForm({ booking }: { booking: AgentBooking }) {
                     </Button>
                 </div>
             </Section>
+        </form>
+    );
+}
+
+function AskForDiscount({ bookingId }: { bookingId: number }) {
+    const [isOpen, setIsOpen] = useState(false);
+    const form = useForm({ ...discountData(null, 'percent'), reason: '' });
+    const { data, setData } = form;
+    const errors = form.errors as Record<string, string | undefined>;
+
+    form.transform((data) => ({ ...discountToSend(data), reason: data.reason }));
+
+    if (!isOpen) {
+        return (
+            <div>
+                <Button type="button" variant="outline" onClick={() => setIsOpen(true)}>
+                    Ask for a discount
+                </Button>
+            </div>
+        );
+    }
+
+    return (
+        <form
+            className="grid gap-5"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.post(`/agent/bookings/${bookingId}/discount-requests`, {
+                    preserveScroll: true,
+                    onError: focusFirstError,
+                    onSuccess: () => {
+                        form.reset();
+                        setIsOpen(false);
+                    },
+                });
+            }}
+        >
+            <DiscountFields data={data} onChange={(changes) => setData({ ...data, ...changes })} errors={errors} />
+            <Field
+                id="reason"
+                label="Reason"
+                hint="The company reads this before it decides. The price stays the same until then."
+                error={errors.reason}
+            >
+                <Textarea
+                    id="reason"
+                    rows={2}
+                    maxLength={500}
+                    required
+                    aria-invalid={errors.reason ? true : undefined}
+                    value={data.reason}
+                    onChange={(event) => setData('reason', event.target.value)}
+                />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+                <Button type="submit" disabled={form.processing}>
+                    Send request
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
+                    Never mind
+                </Button>
+            </div>
         </form>
     );
 }

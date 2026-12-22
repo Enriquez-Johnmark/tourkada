@@ -3,19 +3,22 @@ import { type BookingGuest, BookingGuests } from '@/components/booking-guests';
 import { BookingStatusBadge } from '@/components/booking-status';
 import { CancelButton, type CancellationFees } from '@/components/cancel-button';
 import { actionNames, Changes, type Fields } from '@/components/changes';
+import { ConfirmButton } from '@/components/confirm-button';
+import { Discounts } from '@/components/discounts';
 import { EmergencyContact } from '@/components/emergency-contact';
 import { Field, FieldError } from '@/components/field';
 import { Section } from '@/components/form-section';
 import { Notice } from '@/components/notice';
+import { ReasonButton } from '@/components/reason-button';
 import { SeatDialog } from '@/components/seat-dialog';
 import { SeatsLeft } from '@/components/seats-left';
 import { SoldWith } from '@/components/sold-with';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDateTime, formatDay, formatPesos, formatTime, plural, sourceNames } from '@/lib/format';
+import { formatDateTime, formatDay, formatDiscount, formatPesos, formatTime, plural, sourceNames } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Booking, BookingSource, Departure, SeatState, SharedProps, Taken } from '@/types';
+import type { Booking, BookingSource, Departure, DiscountRequest, SeatState, SharedProps, Taken } from '@/types';
 
 interface Entry {
     id: number;
@@ -38,6 +41,8 @@ interface Props extends CancellationFees {
     history: Entry[];
     /** The agent who brought it. */
     agent: string | null;
+    code: { id: number; code: string; agent: string } | null;
+    requests: DiscountRequest[];
 }
 
 export default function Show({
@@ -51,6 +56,8 @@ export default function Show({
     cutoff,
     history,
     agent,
+    code,
+    requests,
     fees,
     today,
     booked_on,
@@ -60,7 +67,7 @@ export default function Show({
     const expired = staying.filter((guest) => guest.state === 'expired').length;
     const isWaiting = staying.some((guest) => guest.state !== 'confirmed');
     const isFinal = ['completed', 'cancelled', 'moved'].includes(departure.status);
-    const total = staying.reduce((sum, guest) => sum + guest.price_centavos, 0);
+    const total = staying.reduce((sum, guest) => sum + guest.price_centavos - guest.discount_centavos, 0);
     const dialog = {
         booking,
         needsSeats: expired,
@@ -145,6 +152,41 @@ export default function Show({
                     cancellation={{ fees, today, booked_on }}
                 />
             </section>
+            {(code || requests.length > 0) && (
+                <Section title="Discounts">
+                    <Discounts
+                        given={[
+                            ...(code
+                                ? [{ from: `Code ${code.code} of ${code.agent}`, discount: booking.code_discount }]
+                                : []),
+                            ...(booking.approved_discount
+                                ? [{ from: 'Approved for the agent', discount: booking.approved_discount }]
+                                : []),
+                        ]}
+                        requests={requests}
+                        actions={(request) =>
+                            state !== 'cancelled' && (
+                                <div className="flex flex-wrap gap-2">
+                                    <ConfirmButton
+                                        label="Approve"
+                                        title={`Give ${formatDiscount(request.discount)} on this booking?`}
+                                        description="It comes off each guest's price. If the booking has another discount, only the larger one applies."
+                                        href={`/discount-requests/${request.id}/approval`}
+                                    />
+                                    <ReasonButton
+                                        label="Refuse"
+                                        title="Refuse this discount?"
+                                        description="The price stays the same."
+                                        hint="The agent sees this."
+                                        keep="Go back"
+                                        href={`/discount-requests/${request.id}/refusal`}
+                                    />
+                                </div>
+                            )
+                        }
+                    />
+                </Section>
+            )}
             <BookingDetails booking={booking} />
             <SoldWith booking={booking} />
             <section className="grid gap-3">

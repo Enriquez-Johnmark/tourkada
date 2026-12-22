@@ -1,5 +1,6 @@
 pub mod account_passwords;
 pub mod accounts;
+pub mod affiliate_codes;
 pub mod agent;
 pub mod audit_logs;
 pub mod blackout_dates;
@@ -22,6 +23,8 @@ pub mod departure_confirmations;
 pub mod departure_publications;
 pub mod departure_staff;
 pub mod departures;
+pub mod discount_approvals;
+pub mod discount_refusals;
 pub mod front_door;
 pub mod guest_cancellations;
 pub mod guest_lists;

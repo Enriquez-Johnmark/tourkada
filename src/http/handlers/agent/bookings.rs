@@ -73,7 +73,11 @@ pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<
 /// It leaves out what the office keeps to itself, such as why a Manager went over capacity.
 pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
     booking
-        .load((Booking::guests, Booking::departure.with(Departure::tour_package)))
+        .load((
+            Booking::guests,
+            Booking::affiliate_code,
+            Booking::departure.with(Departure::tour_package),
+        ))
         .await?;
 
     let now = laravel::now().timestamp();
@@ -98,6 +102,7 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
                 "whatsapp_number": guest.whatsapp_number,
                 "rate_name": guest.rate_name,
                 "price_centavos": guest.price_centavos,
+                "discount_centavos": booking.discount_on(guest.price_centavos),
                 "held_until": guest.held_until,
                 "state": guest.state_at(now),
                 "cancelled_at": guest.cancelled_at,
@@ -110,6 +115,7 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
         "agent/Booking",
         props! {
             "guests" => guests,
+            "requests" => bookings::discount_requests(&booking).await?,
             "state" => state,
             "can_edit" => is_upcoming && state != SeatState::Cancelled,
             "can_add" => is_upcoming && state != SeatState::Cancelled && departure.booking_cutoff()? > now,
@@ -118,6 +124,9 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
             "booking" => json!({
                 "id": booking.id,
                 "reference": booking.reference,
+                "affiliate_code": booking.affiliate_code.as_ref().map(|code| &code.code),
+                "code_discount": booking.code_discount,
+                "approved_discount": booking.approved_discount,
                 "emergency_contact_name": booking.emergency_contact_name,
                 "emergency_contact_number": booking.emergency_contact_number,
                 "booking_terms": booking.booking_terms,

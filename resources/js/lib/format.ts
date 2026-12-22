@@ -1,4 +1,4 @@
-import type { BookingSource, Role } from '@/types';
+import type { BookingSource, Discount, Role } from '@/types';
 
 const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 
@@ -36,6 +36,10 @@ export function plural(count: number, one: string, many = `${one}s`): string {
 
 export function formatPesos(centavos: number): string {
     return pesos.format(centavos / 100);
+}
+
+export function formatDiscount({ kind, amount }: Discount): string {
+    return kind === 'percent' ? `${amount}% off` : `${formatPesos(amount)} off`;
 }
 
 const philippineDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' });

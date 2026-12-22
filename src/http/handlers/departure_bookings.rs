@@ -27,6 +27,8 @@ pub struct NewBookingForm {
     email: Option<String>,
     #[validate(max_length(40), PhoneNumber)]
     contact_number: Option<String>,
+    #[validate(max_length(20), label = "affiliate code")]
+    affiliate_code: Option<String>,
     #[validate(required)]
     status: SeatStatus,
     #[validate(date_format("%Y-%m-%dT%H:%M"), label = "deadline")]
@@ -87,6 +89,7 @@ pub async fn store(
         NewBooking {
             source: form.source,
             agent_id: None,
+            affiliate_code: form.affiliate_code,
             rate_names: rate_names(&form.seats)?,
             first_name: form.first_name,
             last_name: form.last_name,
@@ -98,10 +101,15 @@ pub async fn store(
     )
     .await?;
 
+    let about_code = if booking.affiliate_code_id.is_some() && booking.code_discount.is_none() {
+        " The code gives no discount today, but the agent gets the referral."
+    } else {
+        ""
+    };
     inertia::flash(
         "toast",
         format!(
-            "Booking {} created. Add the other guests' details when you have them.",
+            "Booking {} created. Add the other guests' details when you have them.{about_code}",
             booking.reference
         ),
     )?;

@@ -1,23 +1,27 @@
 import { Link, useForm } from '@inertiajs/react';
-import { FieldError } from '@/components/field';
+import { Field, FieldError } from '@/components/field';
 import { SaveBar, Section } from '@/components/form-section';
 import { emptyGuests, GuestCounts, LeadGuest, type NewGuests } from '@/components/new-booking-fields';
 import { leftText } from '@/components/seats-left';
 import { TripCard } from '@/components/trip-card';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PortalLayout } from '@/layouts/portal-layout';
+import { formatDiscount } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Rate, Trip } from '@/types';
+import type { Discount, Rate, Trip } from '@/types';
 
 interface Props {
     departure: Trip;
     rates: Rate[];
     seats_left: number;
     is_open: boolean;
+    /** The agent's own codes, with what they give today. */
+    codes: { code: string; discount: Discount | null }[];
 }
 
-export default function NewBooking({ departure, rates, seats_left, is_open }: Props) {
-    const form = useForm<NewGuests>(emptyGuests(rates));
+export default function NewBooking({ departure, rates, seats_left, is_open, codes }: Props) {
+    const form = useForm<NewGuests & { affiliate_code: string }>({ ...emptyGuests(rates), affiliate_code: '' });
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
 
@@ -60,6 +64,28 @@ export default function NewBooking({ departure, rates, seats_left, is_open }: Pr
                         <FieldError message={errors.seats} />
                     </Section>
                     <LeadGuest data={data} onChange={(changes) => setData({ ...data, ...changes })} errors={errors} />
+                    {codes.length > 0 && (
+                        <Section title="Discount">
+                            <Field id="affiliate_code" label="Your code (optional)" error={errors.affiliate_code}>
+                                <Select
+                                    value={data.affiliate_code || 'none'}
+                                    onValueChange={(code) => setData('affiliate_code', code === 'none' ? '' : code)}
+                                >
+                                    <SelectTrigger id="affiliate_code" className="w-full sm:max-w-64">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="none">No code</SelectItem>
+                                        {codes.map(({ code, discount }) => (
+                                            <SelectItem key={code} value={code}>
+                                                {code}, {discount ? formatDiscount(discount) : 'no discount'}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </Field>
+                        </Section>
+                    )}
                     <p className="max-w-prose text-sm text-muted-foreground">
                         The seats are held for 24 hours at most. If the company doesn't confirm the booking in that
                         time, they are freed.

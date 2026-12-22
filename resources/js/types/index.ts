@@ -145,6 +145,8 @@ export interface Booking {
     cancellation_fees: FeeStep[];
     non_refundable_centavos: number;
     over_capacity_reason: string | null;
+    code_discount: Discount | null;
+    approved_discount: Discount | null;
     created_at: string;
 }
 
@@ -161,6 +163,8 @@ export interface Guest {
     whatsapp_number: string | null;
     rate_name: string | null;
     price_centavos: number;
+    /** The larger discount, which comes off the price. */
+    discount_centavos: number;
     held_until: string | null;
     confirmed_at: string | null;
     cancelled_at: string | null;
@@ -169,6 +173,32 @@ export interface Guest {
     arrived_at: string | null;
     no_show_at: string | null;
     no_show_override_reason: string | null;
+}
+
+/** Comes off the price of each guest. An amount is in centavos. */
+export interface Discount {
+    kind: 'percent' | 'fixed';
+    amount: number;
+}
+
+export interface AffiliateCode {
+    id: number;
+    code: string;
+    discount: Discount | null;
+    starts_on: string | null;
+    ends_on: string | null;
+    is_active: boolean;
+    agent: { id: number; name: string };
+}
+
+export interface DiscountRequest {
+    id: number;
+    agent: string;
+    discount: Discount;
+    reason: string;
+    status: 'pending' | 'approved' | 'refused';
+    refusal_reason: string | null;
+    created_at: string;
 }
 
 /** What an agent sees of a departure. */

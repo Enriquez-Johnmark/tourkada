@@ -7,7 +7,7 @@ import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDateTime } from '@/lib/format';
 import type { Paginated, SharedProps } from '@/types';
 
-type Area = 'access' | 'staff' | 'package' | 'departure' | 'booking' | 'company';
+type Area = 'access' | 'staff' | 'package' | 'departure' | 'booking' | 'company' | 'agent';
 
 interface Entry {
     id: number;
@@ -34,6 +34,7 @@ const areaFilters = [
     { value: 'package', label: 'Packages' },
     { value: 'departure', label: 'Departures' },
     { value: 'booking', label: 'Bookings' },
+    { value: 'agent', label: 'Agents' },
     { value: 'company', label: 'Settings' },
 ];
 

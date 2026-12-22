@@ -1,11 +1,13 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use serde_json::{Value, json};
 
 use crate::actions::bookings::{NewBooking, Seats};
 use crate::actions::{self, seats};
 use crate::http::handlers::agent::bookings::{self, trip};
 use crate::http::handlers::departure_bookings::{SeatCount, rate_names};
-use crate::models::{BookingSource, Departure, PortalPolicy, User, rates_of};
+use crate::models::{AffiliateCode, BookingSource, Departure, PortalPolicy, User, rates_of};
+use crate::philippine_time;
 use crate::rules::PhoneNumber;
 
 #[laravel::input]
@@ -26,16 +28,29 @@ pub struct AgentBookingForm {
     email: Option<String>,
     #[validate(max_length(40), PhoneNumber)]
     contact_number: Option<String>,
+    #[validate(max_length(20), label = "affiliate code")]
+    affiliate_code: Option<String>,
 }
 
-pub async fn create(mut departure: Departure) -> laravel::Result<Page> {
+pub async fn create(Authenticated(agent): Authenticated<User>, mut departure: Departure) -> laravel::Result<Page> {
     departure.load(Departure::tour_package).await?;
     // One that isn't on sale is the company's own business...
     laravel::abort_unless(departure.takes_bookings()?, 404)?;
 
+    let today = philippine_time::today()?;
+    let codes: Vec<Value> = AffiliateCode::query()
+        .filter(AffiliateCode::agent_id.eq(agent.id) & AffiliateCode::is_active.eq(true))
+        .order_by(AffiliateCode::code.asc())
+        .get()
+        .await?
+        .iter()
+        .map(|code| json!({ "code": code.code, "discount": code.discount_on(today) }))
+        .collect();
+
     Ok(inertia::render(
         "agent/NewBooking",
         props! {
+            "codes" => codes,
             "rates" => rates_of(&departure.tour_package),
             "seats_left" => i64::from(departure.capacity) - seats::taken_on(&departure).await?.total(),
             "is_open" => departure.booking_cutoff()? > laravel::now().timestamp(),
@@ -56,6 +71,7 @@ pub async fn store(
         NewBooking {
             source: BookingSource::Agent,
             agent_id: Some(agent.id),
+            affiliate_code: form.affiliate_code,
             rate_names: rate_names(&form.seats)?,
             first_name: form.first_name,
             last_name: form.last_name,

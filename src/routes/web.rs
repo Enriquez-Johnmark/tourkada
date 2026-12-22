@@ -4,14 +4,14 @@ use laravel::http::middleware::{Throttle, ValidateSignature};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, accounts, agent, audit_logs, blackout_dates, booking_cancellations, booking_confirmations,
-    booking_guests, booking_holds, bookings, check_ins, companies, company_admins, company_closures,
-    company_suspensions, data_exports, departure_bookings, departure_calendars, departure_cancellations,
-    departure_completions, departure_confirmations, departure_publications, departure_staff, departures, front_door,
-    guest_cancellations, guest_lists, home, invitations, lead_guests, no_show_overrides, package_archives,
-    package_publications, packages, passwords, recovery_codes, reports, schedules, sessions, settings, setup, staff,
-    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, two_step,
-    two_step_challenges,
+    account_passwords, accounts, affiliate_codes, agent, audit_logs, blackout_dates, booking_cancellations,
+    booking_confirmations, booking_guests, booking_holds, bookings, check_ins, companies, company_admins,
+    company_closures, company_suspensions, data_exports, departure_bookings, departure_calendars,
+    departure_cancellations, departure_completions, departure_confirmations, departure_publications, departure_staff,
+    departures, discount_approvals, discount_refusals, front_door, guest_cancellations, guest_lists, home, invitations,
+    lead_guests, no_show_overrides, package_archives, package_publications, packages, passwords, recovery_codes,
+    reports, schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions,
+    staff_suspensions, staff_two_step, two_step, two_step_challenges,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_staff, require_manager,
@@ -130,6 +130,10 @@ fn company_and_team(route: &mut Router, domain: &str) {
                     .with_head(Head::new().title("Booking"));
                 route.put("/agent/bookings/{booking}", agent::bookings::update);
                 route.post(
+                    "/agent/bookings/{booking}/discount-requests",
+                    agent::discount_requests::store,
+                );
+                route.post(
                     "/agent/bookings/{booking}/cancellation",
                     agent::booking_cancellations::store,
                 );
@@ -214,6 +218,28 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 );
                 route.put("/bookings/{booking}/guests/{guest}/lead", lead_guests::update);
             });
+
+            route.post(
+                "/discount-requests/{discount_request}/approval",
+                discount_approvals::store,
+            );
+            route.post(
+                "/discount-requests/{discount_request}/refusal",
+                discount_refusals::store,
+            );
+
+            route
+                .get("/affiliate-codes", affiliate_codes::index)
+                .with_head(Head::new().title("Affiliate codes"));
+            route
+                .get("/affiliate-codes/create", affiliate_codes::create)
+                .with_head(Head::new().title("New code"));
+            route.post("/affiliate-codes", affiliate_codes::store);
+            route
+                .get("/affiliate-codes/{affiliate_code}/edit", affiliate_codes::edit)
+                .with_head(Head::new().title("Edit code"));
+            route.put("/affiliate-codes/{affiliate_code}", affiliate_codes::update);
+            route.delete("/affiliate-codes/{affiliate_code}", affiliate_codes::destroy);
 
             route
                 .get("/schedules", schedules::index)

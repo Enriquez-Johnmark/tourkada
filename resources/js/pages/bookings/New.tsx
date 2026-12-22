@@ -5,6 +5,7 @@ import { emptyGuests, GuestCounts, LeadGuest, type NewGuests } from '@/component
 import { OverCapacityReason, SeatFields, type SeatData } from '@/components/seat-fields';
 import { SeatsLeft } from '@/components/seats-left';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay, formatTime, sourceNames } from '@/lib/format';
@@ -21,6 +22,7 @@ interface Props {
 
 interface FormData extends SeatData, NewGuests {
     source: BookingSource | '';
+    affiliate_code: string;
 }
 
 /** Bookings from the site and from agents are not made here. */
@@ -29,6 +31,7 @@ const sources: BookingSource[] = ['walk_in', 'phone', 'social_media', 'email'];
 export default function New({ departure, rates, seats, is_open, can_hold }: Props) {
     const form = useForm<FormData>({
         source: '',
+        affiliate_code: '',
         ...emptyGuests(rates),
         status: can_hold ? 'held' : 'confirmed',
         hold_until: '',
@@ -113,6 +116,23 @@ export default function New({ departure, rates, seats, is_open, can_hold }: Prop
                                     ))}
                                 </SelectContent>
                             </Select>
+                        </Field>
+                        <Field
+                            id="affiliate_code"
+                            label="Affiliate code (optional)"
+                            hint="If an agent sent the guest. Its discount comes off the prices above."
+                            error={errors.affiliate_code}
+                        >
+                            <Input
+                                id="affiliate_code"
+                                maxLength={20}
+                                autoCapitalize="characters"
+                                autoComplete="off"
+                                className="uppercase sm:max-w-64"
+                                aria-invalid={errors.affiliate_code ? true : undefined}
+                                value={data.affiliate_code}
+                                onChange={(event) => setData('affiliate_code', event.target.value)}
+                            />
                         </Field>
                         <SeatFields
                             data={data}

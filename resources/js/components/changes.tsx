@@ -1,6 +1,14 @@
 import { describeFees } from '@/components/fee-table';
-import { formatDateTime, formatDay, formatPesos, formatTime, formatWeekdays, sourceNames } from '@/lib/format';
-import type { BookingSource } from '@/types';
+import {
+    formatDateTime,
+    formatDay,
+    formatDiscount,
+    formatPesos,
+    formatTime,
+    formatWeekdays,
+    sourceNames,
+} from '@/lib/format';
+import type { BookingSource, Discount } from '@/types';
 
 export type Fields = Record<string, unknown>;
 
@@ -60,6 +68,12 @@ export const actionNames: Record<string, string> = {
     booking_held: 'held the seats of',
     booking_confirmed: 'confirmed',
     booking_cancelled: 'cancelled',
+    discount_requested: 'asked for a discount on',
+    discount_approved: 'approved a discount on',
+    discount_refused: 'refused a discount on',
+    affiliate_code_created: 'created the code',
+    affiliate_code_updated: 'edited the code',
+    affiliate_code_deleted: 'deleted the code',
     guest_added: 'added a guest to',
     guest_updated: 'edited a guest of',
     guest_cancelled: 'cancelled a guest of',
@@ -84,6 +98,7 @@ const fieldNames: Record<string, string> = {
     held_until: 'Held until',
     total_centavos: 'Total',
     source: 'Came from',
+    is_active: 'Works',
 };
 
 export function Changes({ before, after }: { before: Fields | null; after: Fields | null }) {
@@ -147,6 +162,10 @@ function displayValue(field: string, value: unknown): string {
 
     if (field === 'cancellation_fees' && Array.isArray(value)) {
         return describeFees(value).join('\n');
+    }
+
+    if (field === 'discount') {
+        return formatDiscount(value as Discount);
     }
 
     if (field === 'weekdays' && Array.isArray(value)) {
