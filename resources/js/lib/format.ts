@@ -49,6 +49,28 @@ export function formatTime(time: string): string {
     return clockTime.format(new Date(`2000-01-01T${time}:00Z`));
 }
 
+const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/** The days of the week as schedules store them, from 1 for Monday to 7 for Sunday. */
+export const weekdays = weekdayNames.map((name, index) => ({ value: index + 1, name }));
+
+/** Show the days a schedule runs, such as "Mon, Wed, Fri". */
+export function formatWeekdays(days: number[]): string {
+    if (days.length === 7) {
+        return 'Every day';
+    }
+
+    return weekdays
+        .filter(({ value }) => days.includes(value))
+        .map(({ name }) => name.slice(0, 3))
+        .join(', ');
+}
+
+/** Show one or more days, such as "Mon, Jan 4, 2027" or "Mon, Jan 4, 2027 to Fri, Jan 8, 2027". */
+export function formatDays(first: string, last: string): string {
+    return first === last ? formatDay(first) : `${formatDay(first)} to ${formatDay(last)}`;
+}
+
 export function daysBefore(day: string, days: number): string {
     const date = new Date(`${day}T00:00:00Z`);
     date.setUTCDate(date.getUTCDate() - days);

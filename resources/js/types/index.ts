@@ -82,6 +82,7 @@ export type DepartureStatus = 'draft' | 'scheduled' | 'confirmed' | 'completed' 
 export interface Departure {
     id: number;
     tour_package_id: number;
+    departure_schedule_id: number | null;
     status: DepartureStatus;
     departs_on: string;
     departure_time: string;
@@ -90,6 +91,26 @@ export interface Departure {
     decision_on: string;
     cancellation_reason: string | null;
     tour_package: TourPackage;
+}
+
+export interface DepartureSchedule {
+    id: number;
+    tour_package_id: number;
+    weekdays: number[];
+    starts_on: string;
+    ends_on: string;
+    departure_time: string;
+    min_pax: number;
+    capacity: number;
+    decision_days: number;
+    tour_package: TourPackage;
+}
+
+export interface BlackoutDate {
+    id: number;
+    starts_on: string;
+    ends_on: string;
+    reason: string;
 }
 
 export interface Paginated<T> {
