@@ -42,6 +42,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/schedules.rs` | Departures created by a schedule, never twice, and blackout dates |
 | `tests/bookings.rs` | Taking, holding, confirming and cancelling bookings, their history and search |
 | `tests/guest_lists.rs` | Who is on a guest list, and that every export is recorded |
+| `tests/cancellation_fees.rs` | The fee table, its limits in Philippine time and what each booking keeps |
 | `tests/check_ins.rs` | What a guide sees and marks on the day, and overriding a no-show |
 | `tests/seat_races.rs` | Many people taking the last seat at the same moment. It commits to its own database, named like yours with `_races` at the end |
 | `tests/audit_log.rs` | History, its filters, and the database refusing to change it |

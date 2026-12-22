@@ -241,6 +241,8 @@ async fn an_admin_changes_the_companys_details(app: Application) -> laravel::Res
                 ("name", "Red Carabao Travel"),
                 ("contact_email", "hello@example.com"),
                 ("brand_color", color),
+                ("cancellation_fees[0][days_before]", "0"),
+                ("cancellation_fees[0][percent]", "100"),
             ])
             .acting_as(&admin)
     };

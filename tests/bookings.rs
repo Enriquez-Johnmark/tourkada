@@ -365,7 +365,7 @@ async fn a_hold_that_ran_out_frees_its_seats_at_once(app: Application) -> larave
         .post(
             &app,
             format!("/bookings/{}/cancellation", second.id),
-            json!({ "reason": "Sick" }),
+            json!({ "asked_on": "2027-01-02", "reason": "Sick" }),
         )
         .await
         .assert_redirect();
@@ -532,7 +532,7 @@ async fn cancelling_some_guests_leaves_the_rest_alone(app: Application) -> larav
     let mut guests: Vec<Guest> = booking.guests.iter().cloned().collect();
     guests.sort_by_key(|guest| guest.id);
     let cancel = |guest: &Guest| format!("/bookings/{}/guests/{}/cancellation", booking.id, guest.id);
-    let reason = json!({ "reason": "Sick" });
+    let reason = json!({ "asked_on": "2027-01-01", "reason": "Sick" });
 
     office
         .post(&app, cancel(&guests[1]), json!({}))
