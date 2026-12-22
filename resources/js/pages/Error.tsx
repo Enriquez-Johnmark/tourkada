@@ -16,7 +16,7 @@ export default function ErrorPage({ error }: Props) {
             <Brand />
             <div className="grid max-w-md justify-items-start gap-4">
                 <p className="text-sm font-medium text-primary">Error {error.status}</p>
-                <p className="text-lg">{messages[error.status] ?? error.message}</p>
+                <h1 className="text-lg">{messages[error.status] ?? error.message}</h1>
                 <Button asChild variant="outline">
                     {/* A plain link, because an unknown company's address leads to another site. */}
                     <a href="/">Go to the start page</a>

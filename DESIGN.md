@@ -12,7 +12,7 @@ colors:
   accent: "oklch(0.955 0.007 205)"
   destructive: "oklch(0.53 0.2 27)"
   border: "oklch(0.905 0.008 210)"
-  input: "oklch(0.84 0.01 210)"
+  input: "oklch(0.64 0.012 210)"
 typography:
   page-title:
     fontFamily: Instrument Sans
@@ -81,7 +81,7 @@ Light only for now.
 - **Foreground** is for text. **Muted foreground** is for hints, secondary lines and unselected navigation (at least 5:1).
 - **Secondary** marks the current item in navigation and filters, and neutral badges. **Accent** is the hover state.
 
-**Known gap:** `input`, the border of form fields, is only 1.6:1 against white. It should be 3:1 (Q4 in the roadmap).
+`input`, the border of form fields, is 3.2:1 against the page and 3.3:1 against white. It must stay at 3:1 or more.
 
 ### Named Rules
 
