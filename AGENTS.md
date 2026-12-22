@@ -56,6 +56,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
 - The booking site is open to everyone, so never send it what the office keeps to itself, such as why a trip was cancelled. Book there only through `actions::online_bookings`.
 - Email a guest only through `actions::guest_emails::queue`, which keeps a copy with the booking and tries again when it fails. Say in `still_true` when a new kind is out of date. Only a one-time code and the notice about a changed address go out without a copy.
+- A private note never reaches a customer. The customer's pages read only the kinds of message they may see, and only an answer is ever emailed.
 - A new public page needs a title, a description and a place in `public/search_engines.rs`. Any other page stays inside a route group with `Robots::None`.
 - Draw text that someone wrote in Markdown only with `components/post-text.tsx`.
 - Customers without an account change a booking only behind `require_verified_booking`, and handlers there take the booking from `my_bookings::verified`, never from the address. Pass no actor, and the audit log says "The customer".

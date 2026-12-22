@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 66 done, 3 partly done, 12 pending and 13 on hold.
+**Now:** 94 work items: 67 done, 4 partly done, 10 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -65,7 +65,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
-| 11 | Emails and support | Guests hear from the company and can reach it | 3 of 7 done, 2 partly done |
+| 11 | Emails and support | Guests hear from the company and can reach it | 4 of 7 done, 3 partly done |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | 3 of 4 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
 | 14 | Launch | Real companies and guests can rely on it | Pending |
@@ -250,8 +250,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W11.3](#w113-reminders-and-change-notices) | Reminders and change notices | W11.1, W5.1 | Done |
 | [W11.4](#w114-message-a-departure) | Message a departure | W11.1, W5.7 | Done |
 | [W11.5](#w115-email-history) | Email history | W11.1 | Partly done |
-| [W11.6](#w116-support-requests) | Support requests | W11.1, W7.2 | Pending |
-| [W11.7](#w117-web-chat) | Web chat | W11.6 | Pending |
+| [W11.6](#w116-support-requests) | Support requests | W11.1, W7.2 | Partly done |
+| [W11.7](#w117-web-chat) | Web chat | W11.6 | Done |
 
 **Stage 12: Content and reports**
 
@@ -1028,21 +1028,27 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W11.6 Support requests
 
-**Status:** Pending · **Depends on:** W11.1, W7.2
+**Status:** Partly done · **Depends on:** W11.1, W7.2
 
 **Scope:** A contact form that becomes a conversation, on the site and by email.
 
+- [x] The site has a contact form, and what someone sends becomes a conversation.
 - [ ] A reply by email reaches the same conversation.
-- [ ] Reopening one needs the emailed link or a one-time code.
-- [ ] Staff can assign, add private notes, resolve and reopen.
+- [x] Reopening one needs the emailed link or a one-time code.
+- [x] Staff can assign, add private notes, resolve and reopen.
+
+**Note:** Staff call it Messages, because support already means a visit by the Tourkada team (D-064). A reply by email needs an email service that also receives email (OQ-001). Until then every email has a button to the conversation, and a reply goes to the company's contact address.
 
 #### W11.7 Web chat
 
-**Status:** Pending · **Depends on:** W11.6
+**Status:** Done · **Depends on:** W11.6
 
 **Scope:** Live chat on the public site, kept in the same conversation.
 
-- [ ] When nobody is available, it becomes a support request.
+- [x] While someone has Messages open, the site offers a chat, and answers appear without opening the page again.
+- [x] When nobody is available, it becomes a support request.
+
+**Note:** The chat is the same conversation, read again every few seconds (D-065).
 
 ### Stage 12: Content and reports
 

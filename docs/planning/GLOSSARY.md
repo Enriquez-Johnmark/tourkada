@@ -84,6 +84,10 @@ _Avoid_: OTP, PIN
 
 **Date-change proposal**: The company asks the guests of a departure to move to another date. Each booking answers for itself.
 
+**Conversation**: A customer's question and everything written about it since, under one reference. Staff find it under Messages. It is open or resolved.
+
+**Private note**: Something staff write in a conversation that the customer never sees.
+
 **Post**: A story or tip on a company's blog. It is a draft, scheduled for a later time, or published.
 
 **Move request**: A customer asks to go on another date. Nothing changes until a Manager approves.
