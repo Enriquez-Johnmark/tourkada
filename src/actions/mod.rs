@@ -4,6 +4,7 @@ pub mod check_ins;
 pub mod companies;
 pub mod data_exports;
 pub mod departures;
+pub mod discounts;
 pub mod packages;
 pub mod schedules;
 pub mod seats;

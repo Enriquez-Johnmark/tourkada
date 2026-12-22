@@ -5,7 +5,10 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Departure, DepartureStatus, FeeStep, Guest, SeatState, TourPackage, User, cancellation_fee};
+use crate::models::{
+    AffiliateCode, Departure, DepartureStatus, Discount, DiscountRequest, FeeStep, Guest, SeatState, TourPackage, User,
+    cancellation_fee,
+};
 use crate::readable_code;
 
 const REFERENCE_LENGTH: usize = 8;
@@ -50,6 +53,11 @@ pub struct Booking {
     pub created_by: Option<u64>,
     /// The agent who brought it.
     pub agent_id: Option<u64>,
+    pub affiliate_code_id: Option<u64>,
+    /// What the code gave on the day it was used.
+    pub code_discount: Option<Json<Discount>>,
+    /// What a Manager approved for the agent.
+    pub approved_discount: Option<Json<Discount>>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -57,8 +65,12 @@ pub struct Booking {
     pub departure: BelongsTo<Departure>,
     #[belongs_to]
     pub agent: BelongsTo<Option<User>>,
+    #[belongs_to]
+    pub affiliate_code: BelongsTo<Option<AffiliateCode>>,
     #[has_many]
     pub guests: HasMany<Guest>,
+    #[has_many]
+    pub discount_requests: HasMany<DiscountRequest>,
 }
 
 impl Booking {
@@ -96,6 +108,25 @@ impl Booking {
         }
     }
 
+    /// What comes off a guest's price. Only the larger of two discounts applies.
+    pub fn discount_on(&self, price_centavos: i64) -> i64 {
+        [&self.code_discount, &self.approved_discount]
+            .into_iter()
+            .flatten()
+            .map(|discount| discount.off(price_centavos))
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// What the guests who are still coming pay. Needs the guests.
+    pub fn total(&self) -> i64 {
+        self.guests
+            .iter()
+            .filter(|guest| guest.cancelled_at.is_none())
+            .map(|guest| guest.price_centavos - self.discount_on(guest.price_centavos))
+            .sum()
+    }
+
     /// What this guest owes for cancelling on that day. A seat that was never confirmed costs nothing.
     pub fn fee_for(&self, guest: &Guest, departs_on: Date, asked_on: Date) -> laravel::Result<i64> {
         if guest.confirmed_at.is_none() {
@@ -107,7 +138,7 @@ impl Booking {
         Ok(cancellation_fee(
             &self.cancellation_fees,
             self.non_refundable_centavos,
-            guest.price_centavos,
+            guest.price_centavos - self.discount_on(guest.price_centavos),
             days,
         ))
     }

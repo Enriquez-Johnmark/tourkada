@@ -13,6 +13,7 @@ pub enum AuditArea {
     Departure,
     Booking,
     Company,
+    Agent,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -69,6 +70,12 @@ pub enum AuditAction {
     GuestMarkRemoved,
     NoShowOverridden,
     GuestListExported,
+    DiscountRequested,
+    DiscountApproved,
+    DiscountRefused,
+    AffiliateCodeCreated,
+    AffiliateCodeUpdated,
+    AffiliateCodeDeleted,
     ScheduleCreated,
     ScheduleUpdated,
     ScheduleDeleted,

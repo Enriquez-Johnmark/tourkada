@@ -7,7 +7,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
-use crate::actions::{departures, seats};
+use crate::actions::{departures, discounts, seats};
 use crate::models::{
     AuditAction, Booking, BookingSource, Departure, DepartureStatus, Guest, Rate, SeatState, User, rates_of,
 };
@@ -30,6 +30,8 @@ pub enum Seats {
 pub struct NewBooking {
     pub source: BookingSource,
     pub agent_id: Option<u64>,
+    /// The code the customer gave, if any.
+    pub affiliate_code: Option<String>,
     /// The rate of each guest, starting with the lead guest.
     pub rate_names: Vec<Option<String>>,
     pub first_name: Option<String>,
@@ -65,10 +67,14 @@ pub async fn create(actor: &User, departure_id: u64, new: NewBooking) -> laravel
             chosen.push(rate);
         }
 
+        let code = match &new.affiliate_code {
+            Some(code) => Some(discounts::find_code(code, actor).await?),
+            None => None,
+        };
+        let today = philippine_time::today()?;
         let timing = Timing::of(new.seats, &departure)?;
         let reason = seats::reserve(&departure, chosen.len(), new.over_capacity_reason.as_deref()).await?;
         let company = tenancy::company().await?;
-        let total: i64 = chosen.iter().map(|rate| rate.price_centavos).sum();
 
         let booking = create!(Booking {
             departure_id: departure.id,
@@ -82,6 +88,8 @@ pub async fn create(actor: &User, departure_id: u64, new: NewBooking) -> laravel
             over_capacity_reason: reason,
             created_by: actor.id,
             agent_id: new.agent_id,
+            affiliate_code_id: code.as_ref().map(|code| code.id),
+            code_discount: code.as_ref().and_then(|code| code.discount_on(today)),
         })
         .await?;
 
@@ -108,6 +116,11 @@ pub async fn create(actor: &User, departure_id: u64, new: NewBooking) -> laravel
             }
         }
 
+        let total: i64 = chosen
+            .iter()
+            .map(|rate| rate.price_centavos - booking.discount_on(rate.price_centavos))
+            .sum();
+
         audit::changed(
             Some(actor),
             AuditAction::BookingCreated,
@@ -118,6 +131,8 @@ pub async fn create(actor: &User, departure_id: u64, new: NewBooking) -> laravel
                 "source": new.source,
                 "lead_guest": full_name(new.first_name.as_deref(), Some(&new.last_name)),
                 "guests": chosen.len(),
+                "affiliate_code": code.as_ref().map(|code| &code.code),
+                "discount": booking.code_discount,
                 "total_centavos": total,
                 "status": timing.state(),
                 "held_until": timing.held_until,
