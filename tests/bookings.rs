@@ -672,6 +672,7 @@ async fn the_history_shows_who_did_what(app: Application) -> laravel::Result<()>
         .equals("history.1.action", "guest_updated")
         .equals("history.1.before.price_centavos", 250_000)
         .equals("history.1.after.price_centavos", 150_000)
+        .missing("history.0.ip_address")
         .equals("history.2.action", "booking_created");
 
     child["rate_name"] = json!("Senior");

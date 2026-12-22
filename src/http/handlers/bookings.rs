@@ -234,6 +234,20 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
         .order_by(AuditLog::id.desc())
         .get()
         .await?;
+    // Their internet addresses are for the audit log, which only an Admin opens...
+    let history: Vec<Value> = history
+        .iter()
+        .map(|entry| {
+            json!({
+                "id": entry.id,
+                "actor_name": entry.actor_name,
+                "action": entry.action,
+                "before": entry.before,
+                "after": entry.after,
+                "created_at": entry.created_at,
+            })
+        })
+        .collect();
     let cutoff = booking.departure.booking_cutoff()?;
     let mut details = json!(booking.without_relations());
     details["emergency_contact_name"] = json!(booking.emergency_contact_name.as_deref());
