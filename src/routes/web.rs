@@ -9,8 +9,8 @@ use crate::http::handlers::{
     company_suspensions, departure_bookings, departure_calendars, departure_cancellations, departure_completions,
     departure_confirmations, departure_publications, departure_staff, departures, front_door, guest_cancellations,
     guest_lists, home, invitations, lead_guests, no_show_overrides, package_archives, package_publications, packages,
-    passwords, recovery_codes, schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets,
-    staff_sessions, staff_suspensions, staff_two_step, two_step, two_step_challenges,
+    passwords, recovery_codes, reports, schedules, sessions, settings, setup, staff, staff_invitations,
+    staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, two_step, two_step_challenges,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_auditor, require_company_staff, require_manager, require_open_site,
@@ -125,6 +125,10 @@ fn company_and_team(route: &mut Router) {
             route.post("/departures/{departure}/completion", departure_completions::store);
             route.post("/departures/{departure}/cancellation", departure_cancellations::store);
             route.put("/departures/{departure}/staff", departure_staff::update);
+            route
+                .get("/reports", reports::show)
+                .with_head(Head::new().title("Reports"));
+            route.get("/reports/export", reports::export);
             route
                 .get("/departures/{departure}/guests", guest_lists::show)
                 .with_head(Head::new().title("Guest list"));

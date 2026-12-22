@@ -32,6 +32,7 @@ pub mod package_publications;
 pub mod packages;
 pub mod passwords;
 pub mod recovery_codes;
+pub mod reports;
 pub mod schedules;
 pub mod sessions;
 pub mod settings;

@@ -1,0 +1,212 @@
+import { Link, useForm } from '@inertiajs/react';
+import { DepartureStatusBadge } from '@/components/departure-status';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { PortalLayout } from '@/layouts/portal-layout';
+import { formatDay, formatDays, plural, sourceNames } from '@/lib/format';
+import type { BookingSource, DepartureStatus } from '@/types';
+
+interface Row {
+    id: number;
+    title: string;
+    departs_on: string;
+    status: DepartureStatus;
+    capacity: number;
+    confirmed: number;
+    held: number;
+    cancelled: number;
+    arrived: number;
+    no_shows: number;
+}
+
+interface Props {
+    from: string;
+    to: string;
+    today: string;
+    totals: Omit<Row, 'id' | 'title' | 'departs_on' | 'status' | 'arrived'> & {
+        departures: number;
+        called_off: number;
+    };
+    sources: { source: BookingSource; bookings: number; guests: number }[];
+    departures: Row[];
+}
+
+export default function Reports({ from, to, today, totals, sources, departures }: Props) {
+    const filled = totals.capacity === 0 ? 0 : Math.round((totals.confirmed / totals.capacity) * 100);
+    const facts: [string, string, string][] = [
+        [
+            'Departures',
+            String(totals.departures),
+            totals.called_off > 0 ? `${totals.called_off} more called off or moved` : 'None called off',
+        ],
+        ['Seats filled', `${filled}%`, `${totals.confirmed} confirmed of ${totals.capacity}`],
+        ['Seats on hold', String(totals.held), 'Not confirmed yet'],
+        ['Cancelled guests', String(totals.cancelled), plural(totals.no_shows, 'no-show')],
+    ];
+
+    return (
+        <PortalLayout
+            title="Reports"
+            actions={
+                departures.length > 0 && (
+                    <Button variant="outline" asChild>
+                        <a href={`/reports/export?from=${from}&to=${to}`}>Download for Excel</a>
+                    </Button>
+                )
+            }
+        >
+            <Period key={`${from}${to}`} from={from} to={to} today={today} />
+            <section className="grid gap-4">
+                <h2 className="text-lg font-semibold">{formatDays(from, to)}</h2>
+                {departures.length === 0 ? (
+                    <p className="text-muted-foreground">No departures were on sale for these days.</p>
+                ) : (
+                    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-lg border bg-card p-4 lg:grid-cols-4">
+                        {facts.map(([name, value, note]) => (
+                            <div key={name}>
+                                <dt className="text-sm text-muted-foreground">{name}</dt>
+                                <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+                                <dd className="text-sm text-muted-foreground">{note}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                )}
+            </section>
+            {departures.length > 0 && (
+                <section className="grid gap-3">
+                    <h2 className="font-semibold">Each departure</h2>
+                    <div className="rounded-lg border bg-card">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Departure</TableHead>
+                                    <TableHead className="text-right">Confirmed</TableHead>
+                                    <TableHead className="hidden text-right md:table-cell">Held</TableHead>
+                                    <TableHead className="hidden text-right md:table-cell">Cancelled</TableHead>
+                                    <TableHead className="hidden text-right md:table-cell">Arrived</TableHead>
+                                    <TableHead className="hidden text-right md:table-cell">No-shows</TableHead>
+                                    <TableHead className="hidden md:table-cell">Status</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {departures.map((row) => (
+                                    <TableRow key={row.id}>
+                                        <TableCell className="font-medium whitespace-normal">
+                                            <Link
+                                                href={`/departures/${row.id}/edit`}
+                                                className="underline-offset-4 hover:underline"
+                                            >
+                                                {row.title}
+                                            </Link>
+                                            <span className="block font-normal text-muted-foreground">
+                                                {formatDay(row.departs_on)}
+                                            </span>
+                                            <span className="mt-1 grid justify-items-start gap-1 font-normal text-muted-foreground md:hidden">
+                                                {row.held} held, {row.cancelled} cancelled, {row.arrived} arrived,{' '}
+                                                {plural(row.no_shows, 'no-show')}
+                                                <DepartureStatusBadge status={row.status} />
+                                            </span>
+                                        </TableCell>
+                                        <TableCell className="text-right tabular-nums">
+                                            {row.confirmed} of {row.capacity}
+                                        </TableCell>
+                                        <TableCell className="hidden text-right tabular-nums md:table-cell">
+                                            {row.held}
+                                        </TableCell>
+                                        <TableCell className="hidden text-right tabular-nums md:table-cell">
+                                            {row.cancelled}
+                                        </TableCell>
+                                        <TableCell className="hidden text-right tabular-nums md:table-cell">
+                                            {row.arrived}
+                                        </TableCell>
+                                        <TableCell className="hidden text-right tabular-nums md:table-cell">
+                                            {row.no_shows}
+                                        </TableCell>
+                                        <TableCell className="hidden md:table-cell">
+                                            <DepartureStatusBadge status={row.status} />
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        The totals above leave out departures that were called off or moved.
+                    </p>
+                </section>
+            )}
+            {sources.length > 0 && (
+                <section className="grid gap-3">
+                    <h2 className="font-semibold">Where confirmed bookings came from</h2>
+                    <div className="max-w-xl rounded-lg border bg-card">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Source</TableHead>
+                                    <TableHead className="text-right">Bookings</TableHead>
+                                    <TableHead className="text-right">Guests</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {sources.map((row) => (
+                                    <TableRow key={row.source}>
+                                        <TableCell>{sourceNames[row.source]}</TableCell>
+                                        <TableCell className="text-right tabular-nums">{row.bookings}</TableCell>
+                                        <TableCell className="text-right tabular-nums">{row.guests}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                </section>
+            )}
+        </PortalLayout>
+    );
+}
+
+function Period({ from, to, today }: Pick<Props, 'from' | 'to' | 'today'>) {
+    const form = useForm({ from, to });
+    const year = today.slice(0, 4);
+
+    return (
+        <form
+            className="flex flex-wrap items-end gap-3"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.get('/reports');
+            }}
+        >
+            <div className="grid gap-2">
+                <Label htmlFor="from">Leaving from</Label>
+                <Input
+                    id="from"
+                    type="date"
+                    required
+                    value={form.data.from}
+                    onChange={(event) => form.setData('from', event.target.value)}
+                />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="to">Until</Label>
+                <Input
+                    id="to"
+                    type="date"
+                    required
+                    value={form.data.to}
+                    onChange={(event) => form.setData('to', event.target.value)}
+                />
+            </div>
+            <Button type="submit" variant="outline">
+                Show
+            </Button>
+            <Button variant="ghost" asChild>
+                <Link href="/reports">This month</Link>
+            </Button>
+            <Button variant="ghost" asChild>
+                <Link href={`/reports?from=${year}-01-01&to=${year}-12-31`}>This year</Link>
+            </Button>
+        </form>
+    );
+}
