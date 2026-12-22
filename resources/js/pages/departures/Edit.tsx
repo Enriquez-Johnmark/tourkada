@@ -1,15 +1,17 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { CancelDeparture } from '@/components/cancel-departure';
+import { CancelButton } from '@/components/cancel-button';
 import { ConfirmButton } from '@/components/confirm-button';
 import { DepartureForm } from '@/components/departure-form';
 import { DepartureStaff, type StaffChoice } from '@/components/departure-staff';
 import { DepartureStatusBadge } from '@/components/departure-status';
 import { FieldError } from '@/components/field';
+import { SeatsLeft } from '@/components/seats-left';
+import { Button } from '@/components/ui/button';
 import type { PackageChoice } from '@/components/package-select';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDay, formatTime } from '@/lib/format';
-import type { Departure, SharedProps } from '@/types';
+import { formatDay, formatTime, plural } from '@/lib/format';
+import type { Departure, SharedProps, Taken } from '@/types';
 
 interface Props {
     departure: Departure;
@@ -17,13 +19,16 @@ interface Props {
     staff: StaffChoice[];
     today: string;
     has_left: boolean;
+    seats: Taken;
+    takes_bookings: boolean;
 }
 
-export default function Edit({ departure, packages, staff, today, has_left }: Props) {
+export default function Edit({ departure, packages, staff, today, has_left, seats, takes_bookings }: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const { status, tour_package: tour } = departure;
     const path = `/departures/${departure.id}`;
     const day = formatDay(departure.departs_on);
+    const taken = seats.confirmed + seats.held;
     const isOpen = status === 'scheduled' || status === 'confirmed';
 
     return (
@@ -70,7 +75,20 @@ export default function Edit({ departure, packages, staff, today, has_left }: Pr
                             variant="default"
                         />
                     )}
-                    {isOpen && <CancelDeparture id={departure.id} name={`the trip on ${day}`} />}
+                    {isOpen && (
+                        <CancelButton
+                            label="Cancel departure"
+                            title={`Cancel the trip on ${day}?`}
+                            description={
+                                taken > 0
+                                    ? `${plural(taken, 'seat is', 'seats are')} taken. Tell these guests yourself, because nothing is sent to them. This can't be undone.`
+                                    : "This can't be undone. The departure stays in your records under Cancelled."
+                            }
+                            hint="Such as weather, safety or too few guests."
+                            keep="Keep departure"
+                            href={`${path}/cancellation`}
+                        />
+                    )}
                 </>
             }
         >
@@ -88,6 +106,21 @@ export default function Edit({ departure, packages, staff, today, has_left }: Pr
                     </>
                 )}
             </p>
+            {status !== 'draft' && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border bg-card px-4 py-3">
+                    <SeatsLeft seats={seats} capacity={departure.capacity} />
+                    <div className="flex flex-wrap gap-2 sm:ml-auto">
+                        <Button variant="outline" asChild>
+                            <Link href={`${path}/guests`}>Guest list</Link>
+                        </Button>
+                        {takes_bookings && (
+                            <Button variant="outline" asChild>
+                                <Link href={`${path}/bookings/create`}>New booking</Link>
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            )}
             <FieldError message={errors.status} />
             {status === 'draft' && tour.status !== 'published' && (
                 <Notice>Before you can schedule this departure, publish its package.</Notice>

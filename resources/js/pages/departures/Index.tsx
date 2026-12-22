@@ -1,12 +1,13 @@
 import { Link } from '@inertiajs/react';
 import { DepartureStatusBadge } from '@/components/departure-status';
 import { FilterTabs } from '@/components/filter-tabs';
+import { SeatCount } from '@/components/seats-left';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay, formatTime } from '@/lib/format';
-import type { Departure, Paginated } from '@/types';
+import type { Departure, Paginated, Taken } from '@/types';
 
 type Period = 'upcoming' | 'past' | 'cancelled';
 
@@ -22,7 +23,13 @@ const emptyText: Record<Period, string> = {
     cancelled: 'No departures were cancelled.',
 };
 
-export default function Index({ departures, show }: { departures: Paginated<Departure>; show: Period }) {
+interface Props {
+    departures: Paginated<Departure>;
+    seats: Record<string, Taken>;
+    show: Period;
+}
+
+export default function Index({ departures, seats, show }: Props) {
     return (
         <PortalLayout
             title="Departures"
@@ -79,7 +86,7 @@ export default function Index({ departures, show }: { departures: Paginated<Depa
                                             <DepartureStatusBadge status={departure.status} />
                                         </TableCell>
                                         <TableCell className="text-right tabular-nums">
-                                            {departure.min_pax}–{departure.capacity}
+                                            <SeatCount seats={seats[departure.id]} departure={departure} />
                                         </TableCell>
                                         <TableCell className="hidden sm:table-cell">
                                             {formatDay(departure.decision_on)}
@@ -90,7 +97,7 @@ export default function Index({ departures, show }: { departures: Paginated<Depa
                         </Table>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        Times are Philippine time. Guests shows the minimum and the capacity.
+                        Times are Philippine time. Guests shows the seats taken, confirmed or held, out of the capacity.
                     </p>
                 </>
             )}
