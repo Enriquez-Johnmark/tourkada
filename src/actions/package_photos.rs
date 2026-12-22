@@ -49,6 +49,23 @@ pub async fn add(actor: &User, package_id: u64, photo: Photo, description: &str)
     .await
 }
 
+/// Give another package the same photos, in files of its own, so deleting one never empties the other.
+pub async fn copy(from: u64, to: u64) -> laravel::Result<()> {
+    for photo in all(from).await? {
+        let Some(name) = pictures::copy(&photo.name, photo.width).await? else {
+            continue;
+        };
+        create!(PackagePhoto {
+            tour_package_id: to,
+            name: name,
+            ..photo.replicate()
+        })
+        .await?;
+    }
+
+    Ok(())
+}
+
 pub async fn describe(actor: &User, photo: &PackagePhoto, description: &str) -> laravel::Result<()> {
     db::transaction(async |_| {
         let package = packages::lock(photo.tour_package_id).await?;

@@ -1,11 +1,12 @@
 use std::io::Cursor;
 
 use app::actions::{data_exports, package_photos};
-use app::models::{AuditAction, AuditLog, PackagePhoto, Post, TourPackage, User};
+use app::models::{AuditAction, AuditLog, PackagePhoto, PackageStatus, Post, TourPackage, User};
 use app::testing::{isla_verde, red_carabao};
 use app::{pictures, tenancy};
 use image::{ExtendedColorType, ImageEncoder, ImageFormat, ImageReader};
 use laravel::http::client::Attachment;
+use laravel::model::create;
 use laravel::storage;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -195,6 +196,51 @@ async fn photos_can_be_moved_described_and_removed(app: Application) -> laravel:
             AuditAction::PackagePhotoRemoved
         ]
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_copied_package_has_photos_of_its_own(app: Application) -> laravel::Result<()> {
+    red_carabao().await?;
+    let _disk = storage::fake("local")?;
+    let manager = User::factory().create().await?;
+    let package = create!(TourPackage::factory().published() { title: "Bohol", slug: "bohol" }).await?;
+    upload(&app, &manager, &package, Attachment::fake_image("boat.png", 600, 300))
+        .await
+        .assert_redirect();
+
+    for address in ["bohol-copy", "bohol-copy-2"] {
+        app.post(format!("/packages/{}/copies", package.id))
+            .acting_as(&manager)
+            .await
+            .assert_redirect();
+        let copy = TourPackage::query()
+            .filter(TourPackage::slug.eq(address))
+            .sole()
+            .await?;
+        assert_eq!(
+            (copy.title.as_str(), copy.status),
+            ("Copy of Bohol", PackageStatus::Draft)
+        );
+        assert!(copy.published_at.is_none() && copy.itinerary == package.itinerary);
+        let photo = PackagePhoto::query()
+            .filter(PackagePhoto::tour_package_id.eq(copy.id))
+            .sole()
+            .await?;
+
+        // Removing the photo of the copy leaves the first package's picture alone...
+        app.delete(format!("/package-photos/{}", photo.id))
+            .acting_as(&manager)
+            .await
+            .assert_redirect();
+    }
+
+    let photo = PackagePhoto::query().sole().await?;
+    assert_eq!(photo.tour_package_id, package.id);
+    for file in photo.files() {
+        app.get(format!("/pictures/{file}")).await.assert_ok();
+    }
 
     Ok(())
 }

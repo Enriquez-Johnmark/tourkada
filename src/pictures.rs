@@ -51,6 +51,20 @@ pub async fn store_photo(file: &UploadedFile) -> laravel::Result<Option<Photo>> 
     Ok(Some(photo))
 }
 
+/// Copy a photo's files, and return the name of the copies. `None` when a file is gone.
+pub async fn copy(name: &str, width: i32) -> laravel::Result<Option<String>> {
+    let copy = laravel::str::random(40);
+
+    for (from, to) in files(name, width).iter().zip(files(&copy, width)) {
+        match storage::copy(&path(from).await?, &path(&to).await?).await {
+            Err(error) if error.is::<NotFound>() => return Ok(None),
+            copied => copied?,
+        }
+    }
+
+    Ok(Some(copy))
+}
+
 /// Keep a logo in the current company's folder, and return its file name.
 pub async fn store_logo(file: &UploadedFile) -> laravel::Result<Option<String>> {
     let bytes = file.bytes().await?;

@@ -44,6 +44,12 @@ export default function Edit({ package: tour, missing, company_fees, photos, aff
                             method="delete"
                         />
                     )}
+                    <ConfirmButton
+                        label="Copy"
+                        title={`Copy ${tour.title}?`}
+                        description="You get a draft with the same details and photos. This package stays as it is."
+                        href={`${path}/copies`}
+                    />
                     {tour.status === 'archived' ? (
                         <ConfirmButton
                             label="Restore"
