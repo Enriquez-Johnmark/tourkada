@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 49 done, 2 partly done, 30 pending and 13 on hold.
+**Now:** 94 work items: 53 done, 2 partly done, 26 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -58,11 +58,11 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 1 | Companies | Many companies use one app without seeing each other | 11 of 15 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
 | 3 | Packages | A company describes what it sells | Done |
-| 4 | Departures | Tours get dates and seats | 4 of 5 done |
+| 4 | Departures | Tours get dates and seats | Done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
 | 6 | Public booking site | Guests find a tour and book it | Pending |
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
-| 8 | Changes and cancellations | Plans change without losing guests | 2 of 6 done, 1 on hold |
+| 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 3 of 7 done, 2 partly done |
@@ -173,7 +173,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W4.1](#w41-departures) | Departures | W3.3 | Done |
 | [W4.2](#w42-schedules-and-blackout-dates) | Schedules and blackout dates | W4.1 | Done |
 | [W4.3](#w43-calendar-and-list) | Calendar and list | W4.1 | Done |
-| [W4.4](#w44-decision-date-alert) | Decision date alert | W4.1, W5.1, W11.1 | Pending |
+| [W4.4](#w44-decision-date-alert) | Decision date alert | W4.1, W5.1, W11.1 | Done |
 | [W4.5](#w45-assign-field-staff) | Assign field staff | W4.1 | Done |
 
 **Stage 5: Bookings by staff**
@@ -215,9 +215,9 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W8.1](#w81-move-or-merge-a-departure) | Move or merge a departure | W5.1, W11.1 | Pending |
-| [W8.2](#w82-guests-answer-by-link) | Guests answer by link | W8.1 | Pending |
-| [W8.3](#w83-cancel-a-departure) | Cancel a departure | W5.6, W11.1 | Pending |
+| [W8.1](#w81-move-or-merge-a-departure) | Move or merge a departure | W5.1, W11.1 | Done |
+| [W8.2](#w82-guests-answer-by-link) | Guests answer by link | W8.1 | Done |
+| [W8.3](#w83-cancel-a-departure) | Cancel a departure | W5.6, W11.1 | Done |
 | [W8.4](#w84-cancellation-fees) | Cancellation fees | W3.5, W5.6 | Done |
 | [W8.5](#w85-cancellation-requests) | Cancellation requests | W8.4 | Done |
 | [W8.6](#w86-refunds) | Refunds | W8.5, W13.1 | On hold |
@@ -391,7 +391,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] A new route without an entry in the list fails the tests (`every_route_is_listed`).
 - [x] Every route with an ID answers 404 for another company's record, and that company's records stay unchanged (`another_companys_ids_answer_404_and_change_nothing`).
 - [x] No page or search shows another company's records (`no_page_shows_another_companys_records`).
-- [x] Every route answers 403 for a role that may not use it, and changes nothing (`each_role_opens_only_what_it_may`).
+- [x] Every route answers 403 for a role that may not use it, and changes nothing (`tests/isolation.rs`, one test for each role).
 - [x] Every private route sends someone who isn't signed in to the sign-in page (`nothing_private_opens_without_signing_in`).
 
 #### W1.9 Tourkada team page
@@ -578,7 +578,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] The package, date and time are fixed once a departure is scheduled (D-026).
 - [x] The database refuses a departure of another company's package.
 
-**Note:** "Moved" exists as a status, but nothing can set it until W8.1. Telling guests about a cancelled departure is W8.3.
+**Note:** Moving guests is W8.1, and telling them about a cancelled departure is W8.3.
 
 #### W4.2 Schedules and blackout dates
 
@@ -602,15 +602,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W4.4 Decision date alert
 
-**Status:** Pending · **Depends on:** W4.1, W5.1, W11.1 · **Rules:** BR-6, D-016
+**Status:** Done · **Depends on:** W4.1, W5.1, W11.1 · **Rules:** BR-6, D-016
 
 **Scope:** An alert when a departure hasn't reached its minimum on its decision date.
 
-- [ ] Only guests on confirmed bookings count.
-- [ ] The Manager gets one alert, not one each day.
-- [ ] The three choices are to run, move or cancel it.
+- [x] Only guests on confirmed bookings count (`managers_hear_once_about_a_trip_below_its_minimum`).
+- [x] The Manager gets one alert, not one each day.
+- [x] The three choices are to run, move or cancel it.
 
-**Note:** Moving and cancelling are built in Stage 8.
 
 #### W4.5 Assign field staff
 
@@ -672,7 +671,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 **Scope:** How a booking is confirmed while payments are on hold.
 
-- [x] Only a Manager or Admin can confirm (`each_role_opens_only_what_it_may`).
+- [x] Only a Manager or Admin can confirm (`tests/isolation.rs`, one test for each role).
 - [x] A booking whose hold ran out is confirmed only if seats are still free (`a_hold_that_ran_out_frees_its_seats_at_once`), or with a reason to go over capacity.
 
 #### W5.6 Change and cancel guests
@@ -824,32 +823,38 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W8.1 Move or merge a departure
 
-**Status:** Pending · **Depends on:** W5.1, W11.1 · **Rules:** BR-7 to BR-7b, D-017
+**Status:** Done · **Depends on:** W5.1, W11.1 · **Rules:** BR-7 to BR-7b, D-017
 
 **Scope:** Propose another date, or combine two departures, with a reason and a deadline.
 
-- [ ] The new departure has enough seats before anyone is asked.
-- [ ] Seats there are held until each booking answers.
-- [ ] A proposal can be withdrawn while nobody has moved.
+- [x] The new departure has enough seats before anyone is asked (`guests_are_asked_only_about_a_date_that_can_take_them`).
+- [x] Seats there are held until each booking answers (`guests_move_only_after_they_accept`).
+- [x] A proposal can be withdrawn while nobody has moved (`a_date_change_can_be_withdrawn_until_someone_moves`).
+
+**Note:** Two departures are combined by moving the guests of one to the other. Both must be of the same package.
 
 #### W8.2 Guests answer by link
 
-**Status:** Pending · **Depends on:** W8.1 · **Rules:** BR-7a, BR-2d
+**Status:** Done · **Depends on:** W8.1 · **Rules:** BR-7a, BR-2d
 
 **Scope:** Accept or decline from the email, and choose what happens after declining.
 
-- [ ] The link stops working once it is used.
-- [ ] No booking moves without an answer.
-- [ ] The Manager sees who accepted, declined or hasn't answered.
+- [x] The link stops working once it is used.
+- [x] No booking moves without an answer (`silence_is_reported_once_and_never_moves_a_booking`).
+- [x] The Manager sees who accepted, declined or hasn't answered.
+
+**Note:** Whoever has the link can answer, so its page shows no names or contact details.
 
 #### W8.3 Cancel a departure
 
-**Status:** Pending · **Depends on:** W5.6, W11.1 · **Rules:** BR-2d
+**Status:** Done · **Depends on:** W5.6, W11.1 · **Rules:** BR-2d
 
 **Scope:** Cancel a whole departure for weather, safety or too few guests.
 
-- [ ] Every guest is told, and it shows who couldn't be reached.
-- [ ] Each booking keeps its choice of a refund or a free move.
+- [x] Every guest is told, and it shows who couldn't be reached (`cancelling_a_departure_tells_everyone_and_leaves_them_the_choice`).
+- [x] Each booking keeps its choice of a refund or a free move.
+
+**Note:** Paying refunds back is W8.6, which is on hold.
 
 #### W8.4 Cancellation fees
 

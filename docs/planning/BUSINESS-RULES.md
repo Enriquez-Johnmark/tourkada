@@ -35,7 +35,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 
 ## Departures
 
-- **BR-6.** Each departure has a minimum number of guests and a decision date, 7 days before it by default (**setting**, D-016). Only guests on confirmed bookings count. If the minimum isn't met on that day, the Manager is alerted and then runs it anyway, moves its bookings, or cancels it.
+- **BR-6.** Each departure has a minimum number of guests and a decision date, 7 days before it by default (**setting**, D-016). Only guests on confirmed bookings count. If the minimum isn't met on that day, the Manager is alerted and then runs it anyway, moves its bookings, or cancels it. The alert is one email to every active Manager and Admin (D-054).
 - **BR-6a.** A departure is Draft, Scheduled, Confirmed or Completed, or else Cancelled or Moved. An open date-change proposal doesn't change its status. Only these changes are possible:
   - Draft → Scheduled, when its package is published and the date is still to come (D-027).
   - Scheduled → Confirmed, when the Manager decides that it will run.
@@ -51,6 +51,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
   - **Decline:** the guest chooses a full refund or another date.
   - **No answer:** the Manager is alerted to contact the guest. A booking is never moved without an answer. If there is still none by the original date, it is cancelled with a full refund.
 - **BR-7b.** The Manager may withdraw a proposal before anyone has moved.
+- **BR-7d.** While guests are asked to move, the departure keeps its status but takes no bookings, and a guest who leaves pays no fee. After the last answer it is Moved if anyone went to another date, or else Cancelled. If the offered date is cancelled too, the guests choose again (D-053).
 - **BR-7c.** A customer may ask to move their own booking. A Manager approves it if seats are free, and the price difference changes the total (D-019).
 
 ## Cancellations
