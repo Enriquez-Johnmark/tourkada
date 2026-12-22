@@ -446,3 +446,60 @@ async fn the_time_to_keep_details_is_between_one_and_ten_years(app: Application)
 
     Ok(())
 }
+
+#[laravel::test]
+async fn deleting_reaches_what_the_customer_and_the_office_typed_elsewhere(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    let departure =
+        create!(Departure::factory().status(DepartureStatus::Confirmed) { departs_on: date(2027, 6, 20), decision_on: date(2027, 6, 10), min_pax: 1, capacity: 1 })
+            .await?;
+    app.post(format!("/departures/{}/bookings", departure.id))
+        .acting_as(&office.ana)
+        .json(json!({
+            "source": "phone",
+            "seats": [{ "rate_name": null, "count": 2 }],
+            "contact_number": "+49 151 0000002",
+            "status": "confirmed",
+            "first_name": "Hannah",
+            "last_name": "Weiss",
+            "email": "hannah@example.com",
+            "over_capacity_reason": "Hannah brings a child",
+        }))
+        .await
+        .assert_valid(&[]);
+    let booking = Booking::query().sole().await?;
+    let agent = User::factory().agent().create().await?;
+    create!(CancellationRequest::factory() { booking: &booking, dismissal_reason: "Hannah called back" }).await?;
+    create!(MoveRequest::factory() { booking: &booking, refusal_reason: "Hannah can't" }).await?;
+    create!(DiscountRequest::factory() { booking: &booking, agent: &agent, refusal_reason: "Hannah pays" }).await?;
+    // What the customer did themselves came from their own connection...
+    laravel::context::add_hidden(audit::IP_ADDRESS, "203.0.113.7");
+    audit::changed(
+        None,
+        AuditAction::GuestUpdated,
+        &booking,
+        Some(json!({ "email": "hannah@example.com" })),
+        json!({ "email": "weiss@example.com" }),
+    )
+    .await?;
+    let text = everything().await?;
+    assert!(text.contains("203.0.113.7") && text.contains("Hannah brings a child"));
+
+    app.travel_to("2027-07-01T02:00:00Z".parse::<Timestamp>()?);
+    delete(&app, &office.ana, "hannah@example.com").await.assert_valid(&[]);
+
+    let text = everything().await?;
+    for private in ["Hannah", "hannah@", "Weiss", "weiss@", "203.0.113.7"] {
+        assert!(!text.contains(private), "{private}");
+    }
+
+    // Who on the staff did what, and from where, stays...
+    let created = AuditLog::query()
+        .filter(AuditLog::action.eq(AuditAction::BookingCreated))
+        .sole()
+        .await?;
+    assert_eq!(created.actor_id, Some(office.ana.id));
+    assert!(created.ip_address.is_some());
+
+    Ok(())
+}

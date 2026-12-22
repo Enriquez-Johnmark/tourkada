@@ -188,9 +188,11 @@ async fn forget(actor: Option<&User>, id: u64, guest_ids: &[u64]) -> laravel::Re
         }
 
         if is_everyone {
+            let reason = booking.over_capacity_reason.is_some().then_some(DELETED);
             update!(booking {
                 emergency_contact_name: None::<String>,
                 emergency_contact_number: None::<String>,
+                over_capacity_reason: reason,
                 guest_details_deleted_at: laravel::now(),
             })
             .await?;
@@ -198,6 +200,18 @@ async fn forget(actor: Option<&User>, id: u64, guest_ids: &[u64]) -> laravel::Re
                 .filter(GuestEmail::booking_id.eq(id))
                 .delete()
                 .await?;
+            update!(CancellationRequest::query().filter(CancellationRequest::booking_id.eq(id) & CancellationRequest::dismissal_reason.is_not_null()) {
+                dismissal_reason: DELETED,
+            })
+            .await?;
+            update!(DiscountRequest::query().filter(DiscountRequest::booking_id.eq(id) & DiscountRequest::refusal_reason.is_not_null()) {
+                refusal_reason: DELETED,
+            })
+            .await?;
+            update!(MoveRequest::query().filter(MoveRequest::booking_id.eq(id) & MoveRequest::refusal_reason.is_not_null()) {
+                refusal_reason: DELETED,
+            })
+            .await?;
             update!(CancellationRequest::query().filter(CancellationRequest::booking_id.eq(id)) { reason: DELETED })
                 .await?;
             update!(DiscountRequest::query().filter(DiscountRequest::booking_id.eq(id)) { reason: DELETED }).await?;
