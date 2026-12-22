@@ -22,6 +22,7 @@ export function TourPicture({ photo, title, sizes, eager, className }: Props) {
                     sizes={sizes}
                     alt={photo.description}
                     loading={eager ? 'eager' : 'lazy'}
+                    fetchPriority={eager ? 'high' : undefined}
                     className="size-full object-cover"
                 />
             ) : (

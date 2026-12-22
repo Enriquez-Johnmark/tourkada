@@ -54,7 +54,7 @@ function Menu() {
                         <span className="font-display text-xl font-bold">{site.name}</span>
                     )}
                 </Link>
-                <nav aria-label="Main" className="flex flex-wrap gap-x-6 text-[0.9375rem] font-medium">
+                <nav aria-label="Main" className="flex w-full flex-wrap gap-x-6 text-[0.9375rem] font-medium sm:w-auto">
                     <Link href="/" className={`${onBrand} flex min-h-11 items-center`}>
                         Trips
                     </Link>
