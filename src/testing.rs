@@ -2,7 +2,7 @@ use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 use laravel::model::create;
 
-use crate::models::{BlackoutDate, Company, Departure, DepartureSchedule, TourPackage, User};
+use crate::models::{BlackoutDate, Booking, Company, Departure, DepartureSchedule, Guest, TourPackage, User};
 use crate::tenancy::{self, Tenant};
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
@@ -26,6 +26,8 @@ pub struct Neighbour {
     pub departure: Departure,
     pub schedule: DepartureSchedule,
     pub blackout: BlackoutDate,
+    pub booking: Booking,
+    pub guest: Guest,
 }
 
 /// Create the second company. Give its Admin the email address of someone at Red Carabao to test shared addresses.
@@ -51,6 +53,17 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             .await?;
         let blackout = create!(BlackoutDate::factory() { reason: "Isla Verde Fiesta" }).await?;
 
+        let booking = create!(Booking::factory() {
+            departure: &departure,
+            emergency_contact_name: "Isla Verde Relative",
+        })
+        .await?;
+        let guest = create!(Guest::factory().lead().confirmed() {
+            booking: &booking,
+            last_name: "Isla Verde Guest",
+        })
+        .await?;
+
         Ok(Neighbour {
             company,
             admin,
@@ -58,33 +71,38 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             departure,
             schedule,
             blackout,
+            booking,
+            guest,
         })
     })
     .await
 }
 
 pub fn configure() -> ApplicationBuilder {
-    crate::configure()
-        .for_testing(env!("CARGO_MANIFEST_DIR"))
-        .with_envs([
-            ("APP_ENV", "testing"),
-            ("APP_NAME", "Tourkada"),
-            // Requests in tests go to this company unless they name another address...
-            ("APP_URL", "http://red-carabao.tourkada.test"),
-            ("APP_DOMAIN", "tourkada.test"),
-            ("APP_DEBUG", "true"),
-            ("BCRYPT_ROUNDS", "4"),
-            ("BROADCAST_CONNECTION", "discard"),
-            ("CACHE_STORE", "memory"),
-            ("FEATURE_STORE", "memory"),
-            ("INERTIA_SSR", "false"),
-            ("MAIL_MAILER", "log"),
-            ("OTEL_SDK_DISABLED", "true"),
-            ("QUEUE_CONNECTION", "sync"),
-            ("SEARCH_ENGINE", "database"),
-            ("SESSION_DRIVER", "memory"),
-            ("SMS_SENDER", "log"),
-            ("WORKFLOW_STORE", "memory"),
-        ])
-        .refresh_database()
+    configure_with_commits().refresh_database()
+}
+
+/// Settings for a test whose requests must run on several connections at once. Nothing is rolled back, so the test
+/// needs a database of its own.
+pub fn configure_with_commits() -> ApplicationBuilder {
+    crate::configure().for_testing(env!("CARGO_MANIFEST_DIR")).with_envs([
+        ("APP_ENV", "testing"),
+        ("APP_NAME", "Tourkada"),
+        // Requests in tests go to this company unless they name another address...
+        ("APP_URL", "http://red-carabao.tourkada.test"),
+        ("APP_DOMAIN", "tourkada.test"),
+        ("APP_DEBUG", "true"),
+        ("BCRYPT_ROUNDS", "4"),
+        ("BROADCAST_CONNECTION", "discard"),
+        ("CACHE_STORE", "memory"),
+        ("FEATURE_STORE", "memory"),
+        ("INERTIA_SSR", "false"),
+        ("MAIL_MAILER", "log"),
+        ("OTEL_SDK_DISABLED", "true"),
+        ("QUEUE_CONNECTION", "sync"),
+        ("SEARCH_ENGINE", "database"),
+        ("SESSION_DRIVER", "memory"),
+        ("SMS_SENDER", "log"),
+        ("WORKFLOW_STORE", "memory"),
+    ])
 }

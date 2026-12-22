@@ -1,0 +1,122 @@
+//! W5.2: a seat is never sold twice, checked with requests that really run at the same time. Every other test runs in one
+//! transaction, where requests can only take turns, so these commit to a database of their own.
+
+use app::actions::seats;
+use app::models::{Booking, Departure, DepartureStatus, Guest, User};
+use app::tenancy::{self, Tenant};
+use app::testing::{configure_with_commits, red_carabao};
+use laravel::model::create;
+use laravel::stream::{self, StreamExt};
+use laravel::testing::prelude::*;
+use laravel::{db, task};
+
+const PEOPLE: usize = 12;
+const ROUNDS: usize = 5;
+
+fn app_with_real_connections() -> Application {
+    let url = std::env::var("DATABASE_URL").ok().unwrap_or_else(|| {
+        let env = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/.env")).unwrap_or_default();
+
+        env.lines()
+            .find_map(|line| line.strip_prefix("DATABASE_URL="))
+            .expect("DATABASE_URL is set in the shell or in .env")
+            .to_owned()
+    });
+
+    configure_with_commits()
+        .with_env("DATABASE_URL", format!("{url}_races"))
+        .with_env("DB_MAX_CONNECTIONS", (PEOPLE * 2).to_string())
+        .create()
+}
+
+#[laravel::test(app = app_with_real_connections)]
+async fn many_people_taking_the_last_seat_never_sell_it_twice(app: Application) -> laravel::Result<()> {
+    app.command("migrate:fresh --force").await.assert_successful();
+
+    let company = db::transaction(async |_| red_carabao().await).await?;
+    let inside = Tenant::Company(company.id);
+    let manager = tenancy::within(inside, async || User::factory().create().await).await?;
+
+    for _ in 0..ROUNDS {
+        // Everyone books the last seat at once...
+        let trip = trip(inside).await?;
+        let sold = book_at_once(&app, &trip, &manager, PEOPLE).await;
+        assert_eq!(sold, 1);
+        assert_eq!(taken(inside, &trip).await?, 1);
+
+        // A hold runs out while its booking is being confirmed and others want the seat...
+        let trip = self::trip(inside).await?;
+        let booking = tenancy::within(inside, async || {
+            let booking = create!(Booking::factory() { departure: &trip }).await?;
+            Guest::factory()
+                .lead()
+                .expired()
+                .for_(Guest::booking, &booking)
+                .create()
+                .await?;
+
+            Ok(booking)
+        })
+        .await?;
+        let confirm = async {
+            app.post(format!("/bookings/{}/confirmation", booking.id))
+                .json(json!({}))
+                .acting_as(&manager)
+                .await;
+
+            tenancy::within(inside, async || {
+                Guest::query()
+                    .filter(Guest::booking_id.eq(booking.id) & Guest::confirmed_at.is_not_null())
+                    .exists()
+                    .await
+            })
+            .await
+        };
+        let (confirmed, sold) = task::join!(confirm, book_at_once(&app, &trip, &manager, PEOPLE - 1));
+        assert_eq!(sold + usize::from(confirmed?), 1);
+        assert_eq!(taken(inside, &trip).await?, 1);
+    }
+
+    Ok(())
+}
+
+async fn trip(inside: Tenant) -> laravel::Result<Departure> {
+    tenancy::within(inside, async || {
+        create!(Departure::factory().status(DepartureStatus::Scheduled) { min_pax: 1, capacity: 1 }).await
+    })
+    .await
+}
+
+async fn taken(inside: Tenant, trip: &Departure) -> laravel::Result<i64> {
+    tenancy::within(inside, async || Ok(seats::taken_on(trip).await?.total())).await
+}
+
+/// How many of these people got a seat.
+async fn book_at_once(app: &Application, trip: &Departure, manager: &User, people: usize) -> usize {
+    let answers: Vec<bool> = stream::iter((0..people).map(|_| book(app, trip, manager)))
+        .buffer_unordered(people)
+        .collect()
+        .await;
+
+    answers.into_iter().filter(|sold| *sold).count()
+}
+
+/// Whether this person got the seat.
+async fn book(app: &Application, trip: &Departure, manager: &User) -> bool {
+    let response = app
+        .post(format!("/departures/{}/bookings", trip.id))
+        .json(json!({
+            "source": "walk_in",
+            "seats": [{ "rate_name": null, "count": 1 }],
+            "last_name": "Reyes",
+            "contact_number": "+63 917 555 0101",
+            "status": "held",
+        }))
+        .acting_as(manager)
+        .await;
+    assert!(!response.status().is_server_error(), "{}", response.status());
+
+    response
+        .header("location")
+        .is_some_and(|location| location.contains("/bookings/"))
+}
