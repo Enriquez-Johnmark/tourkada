@@ -1,0 +1,73 @@
+import { Link } from '@inertiajs/react';
+import { cn } from 'cn';
+import { ChevronRight, Circle, CircleCheck } from 'lucide-react';
+import { PortalLayout } from '@/layouts/portal-layout';
+
+type Step = 'contact_details' | 'brand_color' | 'policies' | 'published_package';
+
+const steps: { id: Step; title: string; description: string; href: string }[] = [
+    {
+        id: 'published_package',
+        title: 'Publish your first tour package',
+        description: 'Add the itinerary, price and guest limits, then publish it.',
+        href: '/packages',
+    },
+    {
+        id: 'contact_details',
+        title: 'Add your contact details',
+        description: 'The email and phone number customers can reach you on.',
+        href: '/settings#contact_email',
+    },
+    {
+        id: 'policies',
+        title: 'Write your booking terms and cancellation policy',
+        description: 'Customers will accept these before they book.',
+        href: '/settings#booking_terms',
+    },
+    {
+        id: 'brand_color',
+        title: 'Choose your brand color',
+        description: 'It replaces the Tourkada color across your site.',
+        href: '/settings#brand_color',
+    },
+];
+
+export default function Setup({ missing }: { missing: Step[] }) {
+    return (
+        <PortalLayout title="Set up your company">
+            <p className="text-muted-foreground">
+                {missing.length === 0
+                    ? "You're all set. You can change any of these later."
+                    : `${steps.length - missing.length} of ${steps.length} done. Do these in any order.`}
+            </p>
+            <ul className="divide-y rounded-lg border bg-card">
+                {steps.map((step) => {
+                    const done = !missing.includes(step.id);
+                    const Icon = done ? CircleCheck : Circle;
+
+                    return (
+                        <li key={step.id}>
+                            <Link
+                                href={step.href}
+                                className="flex items-center gap-4 px-4 py-4 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            >
+                                <Icon
+                                    aria-hidden
+                                    className={cn('size-5 shrink-0', done ? 'text-primary' : 'text-muted-foreground')}
+                                />
+                                <span className="grid min-w-0 flex-1 gap-0.5">
+                                    <span className="font-medium">
+                                        {step.title}
+                                        {done && <span className="sr-only"> (done)</span>}
+                                    </span>
+                                    <span className="text-sm text-muted-foreground">{step.description}</span>
+                                </span>
+                                <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </PortalLayout>
+    );
+}
