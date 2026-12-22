@@ -1,0 +1,54 @@
+use laravel::prelude::*;
+use laravel::view::View;
+use serde_json::{Value, json};
+
+use crate::http::handlers::public::{posts, tours};
+use crate::models::{CompanyStatus, PackageStatus, Post, TourPackage};
+use crate::tenancy::{self, Site};
+
+/// Tell search engines where the list of pages is. Pages to leave out say so themselves, because a search engine
+/// that may not open a page can't read that.
+pub async fn robots(request: Request) -> laravel::Result<String> {
+    let mut text = "User-agent: *\nDisallow:\n".to_owned();
+
+    if let Some(Site::Company(company)) = request.extension::<Site>()
+        && company.status == CompanyStatus::Active
+    {
+        text += &format!("\nSitemap: {}/sitemap.xml\n", tenancy::company_url(&company.slug));
+    }
+
+    Ok(text)
+}
+
+/// Every page of the company's site that people should find.
+pub async fn sitemap() -> laravel::Result<View> {
+    let site = tenancy::company_url(&tenancy::company().await?.slug);
+    let packages = TourPackage::query()
+        .filter(TourPackage::status.eq(PackageStatus::Published))
+        .order_by(TourPackage::id.asc())
+        .get()
+        .await?;
+    let posts = Post::query()
+        .filter(Post::is_live())
+        .order_by(Post::id.asc())
+        .get()
+        .await?;
+    let mut pages: Vec<Value> = vec![json!({ "url": format!("{site}/") })];
+    pages.extend(
+        packages
+            .iter()
+            .map(|package| json!({ "url": format!("{site}{}", tours::path(package)), "changed": package.updated_at })),
+    );
+
+    if !posts.is_empty() {
+        pages.push(json!({ "url": format!("{site}/blog") }));
+    }
+
+    pages.extend(
+        posts
+            .iter()
+            .map(|post| json!({ "url": format!("{site}{}", posts::path(post)), "changed": post.updated_at })),
+    );
+
+    Ok(view("sitemap", data! { pages }).with_header("content-type", "application/xml"))
+}

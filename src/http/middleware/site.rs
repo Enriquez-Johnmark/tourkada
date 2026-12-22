@@ -1,4 +1,5 @@
 use laravel::context;
+use laravel::head::{self, Head};
 use laravel::http::{Next, middleware};
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
@@ -13,6 +14,16 @@ use crate::tenancy::{self, Site};
 pub async fn enter_site(mut request: Request, next: Next) -> laravel::Result<Response> {
     let site = Site::from_host(&request.host()).await?;
     let tenant = site.tenant();
+
+    if let Site::Company(company) = &site {
+        let name = company.name.replace('%', "");
+        head::merge(
+            Head::new()
+                .title_template(format!("%s · {name}"))
+                .og_site_name(&company.name),
+        );
+    }
+
     request.extensions_mut().insert(site);
 
     tenancy::within(tenant, async || Ok(next.run(request).await)).await

@@ -218,6 +218,51 @@ test.describe('a Manager', () => {
         await expect(page.getByText('Published', { exact: true })).toBeVisible();
     });
 
+    test('writes a post, and nothing harmful in it runs', async ({ page, browser }) => {
+        const title = `Rainy days by ${suffix()}`;
+        await page.goto(`${COMPANY}/posts`);
+        await press(page.getByRole('link', { name: 'New post' }));
+        await type(page.getByLabel('Title'), title);
+        await type(page.getByLabel('Summary'), 'What we do when it pours.');
+        await type(
+            page.getByLabel('Text', { exact: true }),
+            [
+                '# Stay dry',
+                '<script>window.harmed = 1</script>',
+                '<img src=x onerror="window.harmed = 2">',
+                '![a picture](https://tracker.example/pixel.png)',
+                '[free trip](javascript:window.harmed=3)',
+                '[our trips](/)',
+            ].join('\n\n'),
+        );
+        await press(page.getByRole('button', { name: 'See how the text looks' }));
+        await expect(page.getByRole('heading', { level: 2, name: 'Stay dry' })).toBeVisible();
+        await check(page);
+        await press(page.getByRole('button', { name: 'Save draft' }));
+        await expect(page.getByText('Draft', { exact: true })).toBeVisible();
+
+        await confirm(page.getByRole('button', { name: 'Publish now' }), 'Publish now');
+        await expect(page.getByRole('link', { name: 'See it on the site' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Publish now' })).toHaveCount(0);
+        await check(page);
+
+        const visitor = await browser.newPage();
+        const visited: string[] = [];
+        visitor.on('request', (request) => visited.push(request.url()));
+        await visitor.goto(`${COMPANY}/blog`);
+        await visitor.getByRole('link', { name: title }).click();
+        const text = visitor.locator('.post-text');
+        await expect(text.getByRole('heading', { level: 2, name: 'Stay dry' })).toBeVisible();
+        await expect(text.locator('script, img')).toHaveCount(0);
+        await expect(text.getByText('window.harmed = 1')).toBeVisible();
+        await text.getByText('free trip').click();
+        expect(await visitor.evaluate(() => (window as { harmed?: number }).harmed)).toBeUndefined();
+        expect(visited.filter((url) => url.includes('tracker.example'))).toEqual([]);
+        await text.getByRole('link', { name: 'our trips' }).click();
+        await expect(visitor.getByRole('heading', { level: 1, name: 'When do you want to go?' })).toBeVisible();
+        await visitor.close();
+    });
+
     test('moves guests, and one of them accepts by link', async ({ page }) => {
         // Everyone on the second trip goes to the one after the draft, and the next screen size moves them on...
         const row = suffix() === 'desktop' ? 1 : 2;

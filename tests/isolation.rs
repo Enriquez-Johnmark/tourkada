@@ -6,8 +6,8 @@ use std::collections::BTreeSet;
 use app::actions::audit;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, DateChange, DateChangeAnswer,
-    Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest, PackagePhoto, Role,
-    TourPackage, User,
+    Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest, PackagePhoto, Post,
+    Role, TourPackage, User,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -96,6 +96,26 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "GET",
         "/",
         Public("the company's published trips: the_site_shows_only_its_own_company"),
+    ),
+    (
+        "GET",
+        "/robots.txt",
+        Public("where the sitemap is: search_engines_find_every_public_page_and_nothing_else"),
+    ),
+    (
+        "GET",
+        "/sitemap.xml",
+        Public("addresses of public pages: search_engines_find_every_public_page_and_nothing_else"),
+    ),
+    (
+        "GET",
+        "/blog",
+        Public("posts on the site: the_blog_shows_only_its_own_company"),
+    ),
+    (
+        "GET",
+        "/blog/{slug}",
+        Public("one post on the site: the_blog_shows_only_its_own_company"),
     ),
     (
         "GET",
@@ -305,6 +325,16 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("PUT", "/package-photos/{package_photo}", Manager),
     ("DELETE", "/package-photos/{package_photo}", Manager),
     ("PUT", "/package-photos/{package_photo}/position", Manager),
+    ("GET", "/posts", Manager),
+    ("GET", "/posts/create", Manager),
+    ("POST", "/posts", Manager),
+    ("GET", "/posts/{post}/edit", Manager),
+    ("PUT", "/posts/{post}", Manager),
+    ("DELETE", "/posts/{post}", Manager),
+    ("POST", "/posts/{post}/publication", Manager),
+    ("DELETE", "/posts/{post}/publication", Manager),
+    ("POST", "/posts/{post}/cover", Manager),
+    ("DELETE", "/posts/{post}/cover", Manager),
     ("GET", "/staff", StaffManager),
     ("GET", "/staff/create", StaffManager),
     ("POST", "/staff", StaffManager),
@@ -391,6 +421,7 @@ struct Records<'a> {
     user: &'a User,
     package: &'a TourPackage,
     photo: &'a PackagePhoto,
+    post: &'a Post,
     departure: &'a Departure,
     schedule: &'a DepartureSchedule,
     blackout: &'a BlackoutDate,
@@ -411,6 +442,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{user}", &records.user.id.to_string())
         .replace("{tour_package}", &records.package.id.to_string())
         .replace("{package_photo}", &records.photo.id.to_string())
+        .replace("{post}", &records.post.id.to_string())
         .replace("{departure}", &records.departure.id.to_string())
         .replace("{departure_schedule}", &records.schedule.id.to_string())
         .replace("{blackout_date}", &records.blackout.id.to_string())
@@ -465,6 +497,7 @@ async fn fill_with_new_records(uri: &str, person: Option<&User>) -> laravel::Res
                 .for_(DepartureSchedule::tour_package, &package)
                 .create()
                 .await?,
+            post: &Post::factory().create().await?,
             blackout: &BlackoutDate::factory().create().await?,
             guest: &Guest::factory().lead().for_(Guest::booking, &booking).create().await?,
             code: &AffiliateCode::factory().create().await?,
@@ -595,7 +628,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = neighbour_with_history().await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 19);
+    assert_eq!(before.len(), 20);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -609,6 +642,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 user: &other.admin,
                 package: &other.package,
                 photo: &other.photo,
+                post: &other.post,
                 departure: &other.departure,
                 schedule: &other.schedule,
                 blackout: &other.blackout,

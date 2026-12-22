@@ -6,6 +6,9 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
         'manager',
         COMPANY,
         [
+            '/posts',
+            '/posts/create',
+            ['/posts', 'main table a'],
             '/packages',
             '/packages/create',
             ['/packages', 'a[href*="/edit"]'],
@@ -123,6 +126,21 @@ for (const color of ['#9b2c1f', '#0f5c63', '#1d3fa8', '#5b5b5b', '#7a5c00', '#c2
         await check(page);
     });
 }
+
+test('the blog', async ({ page }) => {
+    await page.goto(COMPANY);
+    await page.getByRole('link', { name: 'Blog' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Travel stories and tips' })).toBeVisible();
+    await check(page);
+
+    await page.getByRole('link', { name: 'What to bring when you go island hopping' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'In your bag' })).toBeVisible();
+    await check(page);
+
+    await page.getByRole('link', { name: 'Travel tips' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Travel tips' })).toBeVisible();
+    await check(page);
+});
 
 test('signed-out pages', async ({ page }) => {
     for (const path of ['/login', '/forgot-password']) {

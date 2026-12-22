@@ -13,9 +13,9 @@ use crate::http::handlers::{
     departure_staff, departures, discount_approvals, discount_refusals, front_door, guest_cancellations,
     guest_email_retries, guest_emails, guest_lists, home, invitations, lead_guests, move_approvals, move_refusals,
     no_show_overrides, package_archives, package_photo_positions, package_photos, package_publications, packages,
-    passwords, pictures, public, recovery_codes, reports, schedules, sessions, settings, setup, staff,
-    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
-    support_visits, two_step, two_step_challenges,
+    passwords, pictures, post_covers, post_publications, posts, public, recovery_codes, reports, schedules, sessions,
+    settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions,
+    staff_two_step, support_access, support_visits, two_step, two_step_challenges,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -30,6 +30,8 @@ pub fn routes(route: &mut Router, domain: &str) {
             .with_head(Head::new().title("Find your company"));
         route.post("/", front_door::store);
     });
+
+    route.get("/robots.txt", public::search_engines::robots);
 
     route
         .middleware((require_open_site, require_company_site))
@@ -70,6 +72,9 @@ pub fn routes(route: &mut Router, domain: &str) {
 fn public_site(route: &mut Router) {
     route.get("/", public::tours::index);
     route.get("/tours/{slug}", public::tours::show);
+    route.get("/sitemap.xml", public::search_engines::sitemap);
+    route.get("/blog", public::posts::index);
+    route.get("/blog/{slug}", public::posts::show);
 
     route.with_head(Head::new().robots(Robots::None)).group(|route| {
         route
@@ -390,6 +395,21 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 "/package-photos/{package_photo}/position",
                 package_photo_positions::update,
             );
+
+            route.get("/posts", posts::index).with_head(Head::new().title("Blog"));
+            route
+                .get("/posts/create", posts::create)
+                .with_head(Head::new().title("New post"));
+            route.post("/posts", posts::store);
+            route
+                .get("/posts/{post}/edit", posts::edit)
+                .with_head(Head::new().title("Edit post"));
+            route.put("/posts/{post}", posts::update);
+            route.delete("/posts/{post}", posts::destroy);
+            route.post("/posts/{post}/publication", post_publications::store);
+            route.delete("/posts/{post}/publication", post_publications::destroy);
+            route.post("/posts/{post}/cover", post_covers::store);
+            route.delete("/posts/{post}/cover", post_covers::destroy);
         });
 
         route.middleware(require_staff_manager).group(|route| {

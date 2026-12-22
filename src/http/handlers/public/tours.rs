@@ -1,5 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 
+use laravel::head::schema::{self, Breadcrumbs, Offer, Product, Thing};
+use laravel::head::{self, Head, OgImage, OgType};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::time::ToSpan;
@@ -9,8 +11,8 @@ use serde_json::{Value, json};
 
 use crate::actions::online_bookings::MAX_GUESTS;
 use crate::actions::seats;
-use crate::models::{Departure, DepartureStatus, PackagePhoto, PackageStatus, TourPackage, rates_of};
-use crate::{philippine_time, tenancy};
+use crate::models::{Company, Departure, DepartureStatus, PackagePhoto, PackageStatus, TourPackage, rates_of};
+use crate::{philippine_time, pictures, tenancy};
 
 /// How many of a tour's next dates a list shows.
 const DATES_IN_LIST: usize = 4;
@@ -102,13 +104,16 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
         })
         .collect();
 
+    let company = tenancy::company().await?;
+    head::merge(about_company(&company));
+
     Ok(inertia::render(
         "public/Tours",
         props! {
             "tours" => tours,
             "filters" => json!({ "date": filters.date.filter(|date| *date >= today), "guests": guests }),
             "today" => today,
-            "can_book" => tenancy::company().await?.takes_online_bookings,
+            "can_book" => company.takes_online_bookings,
         },
     ))
 }
@@ -135,12 +140,20 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
         .map(|departure| date(departure, left[&departure.id]))
         .collect::<laravel::Result<Vec<Value>>>()?;
 
+    let photos = photos_of([package.id]).await?.remove(&package.id).unwrap_or_default();
+    let can_go = departures
+        .iter()
+        .map(|departure| availability(departure, left[&departure.id]))
+        .collect::<laravel::Result<Vec<_>>>()?
+        .contains(&Availability::Open);
+    head::merge(about_tour(&company, &package, photos.first(), can_go));
+
     Ok(inertia::render(
         "public/Tour",
         props! {
             "is_offered" => is_offered,
             "dates" => dates,
-            "photos" => photos_of([package.id]).await?.remove(&package.id).unwrap_or_default(),
+            "photos" => photos,
             "can_book" => company.takes_online_bookings,
             "max_guests" => MAX_GUESTS,
             "terms" => json!({
@@ -164,6 +177,91 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
             }),
         },
     ))
+}
+
+/// The address of a tour's page.
+pub fn path(package: &TourPackage) -> String {
+    format!("/tours/{}", package.slug)
+}
+
+/// What search engines and shared links say about the company.
+fn about_company(company: &Company) -> Head {
+    let site = tenancy::company_url(&company.slug);
+    let mut agency = Thing::new("TravelAgency")
+        .set("name", &company.name)
+        .set("url", format!("{site}/"));
+
+    for (property, value) in [
+        ("telephone", &company.contact_phone),
+        ("email", &company.contact_email),
+        ("address", &company.address),
+    ] {
+        if let Some(value) = value {
+            agency = agency.set(property, value);
+        }
+    }
+
+    if let Some(logo) = &company.logo {
+        agency = agency.set("logo", format!("{site}/pictures/{logo}"));
+    }
+
+    Head::new()
+        .title("Trips you can book")
+        .description(format!(
+            "See the dates, prices and seats left on {} trips in the Philippines.",
+            company.name
+        ))
+        .canonical()
+        .og_type(OgType::Website)
+        .schema(agency)
+}
+
+fn about_tour(company: &Company, package: &TourPackage, photo: Option<&PackagePhoto>, can_go: bool) -> Head {
+    let site = tenancy::company_url(&company.slug);
+    let page = format!("{site}{}", path(package));
+    let mut head = Head::new()
+        .title(package.seo_title.as_ref().unwrap_or(&package.title))
+        .canonical()
+        .og_type(OgType::Website);
+    // Old links still work, but nobody should find a trip that isn't offered any more...
+    if package.status != PackageStatus::Published {
+        return head.hidden_from_robots();
+    }
+
+    let mut product = Product::new().name(&package.title).offers(
+        Offer::new()
+            .price(format!(
+                "{}.{:02}",
+                package.base_price_centavos / 100,
+                package.base_price_centavos % 100
+            ))
+            .currency("PHP")
+            .url(&page)
+            .availability(if can_go {
+                schema::Availability::InStock
+            } else {
+                schema::Availability::SoldOut
+            }),
+    );
+
+    if let Some(text) = package.seo_description.as_ref().or(package.summary.as_ref()) {
+        head = head.description(text);
+        product = product.description(text);
+    }
+
+    if let Some(photo) = photo
+        && let Some(file) = pictures::files(&photo.name, photo.width).pop()
+    {
+        let address = format!("{site}/pictures/{file}");
+        head = head.og_image(OgImage::new(&address).alt(&photo.description));
+        product = product.image(address);
+    }
+
+    head.schema(product).schema(
+        Breadcrumbs::new()
+            .item("Trips", format!("{site}/"))
+            .item(&package.title, page),
+    )
 }
 
 /// A departure as customers see it. Needs the package.

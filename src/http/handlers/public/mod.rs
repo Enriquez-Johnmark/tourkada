@@ -7,4 +7,6 @@ pub mod my_bookings;
 pub mod my_cancellations;
 pub mod my_guests;
 pub mod my_moves;
+pub mod posts;
+pub mod search_engines;
 pub mod tours;

@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::actions::support;
 use crate::http::handlers::setup;
-use crate::models::{PortalPolicy, User};
+use crate::models::{PortalPolicy, Post, User};
 use crate::tenancy::{self, Site};
 
 pub struct HandleInertiaRequests;
@@ -37,6 +37,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let is_platform = matches!(site, Some(Site::Platform));
         let mut support_until = None;
         let mut contact = json!(null);
+        let mut has_posts = false;
         let (site_name, brand_color, logo) = match site {
             Some(Site::Company(_)) => {
                 // Read again, because this request may have just changed it...
@@ -48,6 +49,8 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "address": company.address,
                     "dot_accreditation": company.dot_accreditation,
                 });
+
+                has_posts = Post::query().filter(Post::is_live()).exists().await?;
 
                 (company.name, company.brand_color, company.logo)
             }
@@ -69,6 +72,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "logo": logo,
                 "is_platform": is_platform,
                 "contact": contact,
+                "has_posts": has_posts,
             }),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             auth => auth,
