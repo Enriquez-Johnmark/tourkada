@@ -1,0 +1,102 @@
+use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
+use laravel::validation::{Rule, Rules};
+
+use crate::actions::staff::{self, Profile};
+use crate::models::{PortalPolicy, Role, User};
+
+#[laravel::query]
+pub struct StaffFilters {
+    #[default]
+    search: String,
+}
+
+#[laravel::input]
+#[validate(authorize(PortalPolicy::manage_staff), rules = Self::rules)]
+pub struct StaffForm {
+    #[validate(required, max_length(255))]
+    name: String,
+    #[transform(lowercase)]
+    #[validate(required, email, max_length(255))]
+    email: String,
+    #[validate(required, not_one_of([Role::PlatformAdmin]))]
+    role: Role,
+}
+
+impl StaffForm {
+    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        let unique = if request.method() == "POST" {
+            Rule::unique(User::email)
+        } else {
+            let user: User = request.bound().await?;
+            Rule::unique(User::email).ignore(user.id)
+        };
+
+        Ok(rules.field("email", [unique]))
+    }
+
+    fn profile(&self) -> Profile<'_> {
+        Profile {
+            name: &self.name,
+            email: &self.email,
+            role: self.role,
+        }
+    }
+}
+
+pub async fn index(Query(filters): Query<StaffFilters>) -> laravel::Result<Page> {
+    let search = filters.search.trim();
+    let mut query = User::query();
+
+    if !search.is_empty() {
+        query = query.filter(User::name.contains(search) | User::email.contains(search));
+    }
+
+    let staff = query
+        .order_by(User::name.asc())
+        .order_by(User::id.asc())
+        .paginate(25)
+        .await?
+        .with_query_string();
+
+    Ok(inertia::render(
+        "staff/Index",
+        props! { "staff" => staff, "search" => search },
+    ))
+}
+
+pub async fn create() -> Page {
+    inertia::render("staff/Create", props! {})
+}
+
+pub async fn store(
+    Authenticated(actor): Authenticated<User>,
+    Valid(form): Valid<StaffForm>,
+) -> laravel::Result<Redirect> {
+    let user = staff::invite(&actor, form.profile()).await?;
+    inertia::flash("toast", format!("Invitation sent to {}.", user.email))?;
+
+    Ok(redirect!(index))
+}
+
+pub async fn edit(user: User) -> Page {
+    inertia::render("staff/Edit", props! { "member" => user })
+}
+
+pub async fn update(
+    Authenticated(actor): Authenticated<User>,
+    user: User,
+    Valid(form): Valid<StaffForm>,
+) -> laravel::Result<Redirect> {
+    staff::change(&actor, user.id, form.profile()).await?;
+    inertia::flash("toast", "Changes saved.")?;
+
+    Ok(redirect!(edit, &user))
+}
+
+pub async fn destroy(Authenticated(actor): Authenticated<User>, user: User) -> laravel::Result<Redirect> {
+    staff::delete(&actor, user.id).await?;
+    inertia::flash("toast", format!("{}'s account was deleted.", user.name))?;
+
+    Ok(redirect!(index))
+}
