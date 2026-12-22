@@ -61,6 +61,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/", SignedIn),
     ("POST", "/logout", SignedIn),
     ("GET", "/departures", Manager),
+    ("GET", "/departures/calendar", Manager),
     ("GET", "/departures/create", Manager),
     ("POST", "/departures", Manager),
     ("GET", "/departures/{departure}/edit", Manager),
