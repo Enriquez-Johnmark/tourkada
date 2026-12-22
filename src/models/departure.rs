@@ -56,6 +56,8 @@ impl DepartureStatus {
 pub struct Departure {
     pub id: u64,
     pub tour_package_id: u64,
+    /// The schedule that created it, if one did.
+    pub departure_schedule_id: Option<u64>,
     #[default]
     pub status: DepartureStatus,
     /// The date in the Philippines.
