@@ -13,6 +13,9 @@ interface Props {
     children: ReactNode;
 }
 
+/** Pages without their own menu link, which belong to Departures. */
+const departurePages = /^\/(schedules|blackout-dates)/;
+
 export function PortalLayout({ title, actions, children }: Props) {
     const { props, url, flash } = usePage<SharedProps>();
     const { site, auth } = props;
@@ -25,6 +28,7 @@ export function PortalLayout({ title, actions, children }: Props) {
         { href: '/audit-log', label: 'Audit log', icon: History, visible: auth?.can.view_audit_log },
         { href: '/settings', label: 'Settings', icon: Settings, visible: auth?.can.manage_company },
     ].filter((link) => link.visible);
+    const section = departurePages.test(url) ? '/departures' : url;
 
     return (
         <div className="min-h-svh md:grid md:grid-cols-[14rem_minmax(0,1fr)]">
@@ -42,10 +46,10 @@ export function PortalLayout({ title, actions, children }: Props) {
                             <Link
                                 key={href}
                                 href={href}
-                                aria-current={url.startsWith(href) ? 'page' : undefined}
+                                aria-current={section.startsWith(href) ? 'page' : undefined}
                                 className={cn(
                                     'flex items-center gap-2 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground',
-                                    url.startsWith(href) && 'bg-secondary font-medium text-foreground',
+                                    section.startsWith(href) && 'bg-secondary font-medium text-foreground',
                                 )}
                             >
                                 <Icon aria-hidden className="size-4" />

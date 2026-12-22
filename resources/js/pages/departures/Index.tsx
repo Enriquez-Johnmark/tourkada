@@ -27,9 +27,17 @@ export default function Index({ departures, show }: { departures: Paginated<Depa
         <PortalLayout
             title="Departures"
             actions={
-                <Button asChild>
-                    <Link href="/departures/create">New departure</Link>
-                </Button>
+                <>
+                    <Button variant="outline" asChild>
+                        <Link href="/schedules">Schedules</Link>
+                    </Button>
+                    <Button variant="outline" asChild>
+                        <Link href="/blackout-dates">Blackout dates</Link>
+                    </Button>
+                    <Button asChild>
+                        <Link href="/departures/create">New departure</Link>
+                    </Button>
+                </>
             }
         >
             <FilterTabs

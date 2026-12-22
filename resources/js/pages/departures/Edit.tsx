@@ -1,10 +1,11 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { CancelDeparture } from '@/components/cancel-departure';
 import { ConfirmButton } from '@/components/confirm-button';
-import { DepartureForm, type PackageChoice } from '@/components/departure-form';
+import { DepartureForm } from '@/components/departure-form';
 import { DepartureStatusBadge } from '@/components/departure-status';
 import { FieldError } from '@/components/field';
+import type { PackageChoice } from '@/components/package-select';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay, formatTime } from '@/lib/format';
 import type { Departure, SharedProps } from '@/types';
@@ -73,6 +74,17 @@ export default function Edit({ departure, packages, today, has_left }: Props) {
         >
             <p className="text-muted-foreground">
                 {day}, {formatTime(departure.departure_time)} Philippine time
+                {departure.departure_schedule_id && (
+                    <>
+                        {'. Created by a '}
+                        <Link
+                            href={`/schedules/${departure.departure_schedule_id}/edit`}
+                            className="text-foreground underline underline-offset-4"
+                        >
+                            schedule
+                        </Link>
+                    </>
+                )}
             </p>
             <FieldError message={errors.status} />
             {status === 'draft' && tour.status !== 'published' && (
