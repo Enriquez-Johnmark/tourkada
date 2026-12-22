@@ -1,4 +1,4 @@
-export type Role = 'platform_admin' | 'admin' | 'manager' | 'field_staff' | 'agent';
+export type Role = 'platform_admin' | 'admin' | 'manager' | 'field_staff' | 'agent' | 'support';
 
 export interface Auth {
     user: { id: number; name: string; email: string; role: Role };
@@ -18,6 +18,8 @@ export interface SharedProps {
     site: { name: string; brand_color: string | null; is_platform: boolean };
     status: string | null;
     auth: Auth | null;
+    /** Set while Tourkada may open this company's account, for people who can see its bookings. */
+    support: { until: string; visitors: string[] } | null;
 }
 
 export type CompanyStatus = 'active' | 'suspended' | 'closed';

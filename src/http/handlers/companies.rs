@@ -3,8 +3,8 @@ use laravel::prelude::*;
 use laravel::validation::{Rule, Rules};
 use serde_json::json;
 
-use crate::actions;
 use crate::actions::staff::Profile;
+use crate::actions::{self, support};
 use crate::models::{Company, CompanyStatus, PortalPolicy, Role, User};
 use crate::tenancy::{self, Tenant};
 
@@ -127,6 +127,6 @@ pub async fn show(company: Company) -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "companies/Show",
-        props! { "url" => tenancy::company_url(&company.slug), "company" => company, "admins" => admins },
+        props! { "url" => tenancy::company_url(&company.slug), "support_until" => support::open_until(&company), "company" => company, "admins" => admins },
     ))
 }

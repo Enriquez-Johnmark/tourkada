@@ -18,7 +18,7 @@ import {
 import type { ReactNode } from 'react';
 import { Brand } from '@/components/brand';
 import { Button } from '@/components/ui/button';
-import { roleNames } from '@/lib/format';
+import { formatDateTime, roleNames } from '@/lib/format';
 import type { SharedProps } from '@/types';
 
 interface Props {
@@ -36,7 +36,7 @@ const sections: [RegExp, string][] = [
 
 export function PortalLayout({ title, actions, children }: Props) {
     const { props, url, flash } = usePage<SharedProps>();
-    const { site, auth } = props;
+    const { site, auth, support } = props;
     const links = [
         { href: '/setup', label: 'Setup', icon: ListChecks, visible: auth?.needs_setup },
         { href: '/companies', label: 'Companies', icon: Building2, visible: auth?.can.manage_companies },
@@ -56,7 +56,7 @@ export function PortalLayout({ title, actions, children }: Props) {
     return (
         <div className="min-h-svh md:grid print:block md:grid-cols-[14rem_minmax(0,1fr)]">
             <Brand />
-            <aside className="flex print:hidden flex-wrap items-center gap-x-4 gap-y-2 border-b bg-card px-4 py-3 md:sticky md:top-0 md:h-svh md:flex-col md:items-stretch md:gap-6 md:border-r md:border-b-0 md:p-4">
+            <aside className="flex min-w-0 print:hidden flex-wrap items-center gap-x-4 gap-y-2 border-b bg-card px-4 py-3 md:sticky md:top-0 md:h-svh md:flex-col md:items-stretch md:gap-6 md:border-r md:border-b-0 md:p-4">
                 <Link href="/" className="font-semibold text-primary md:px-2">
                     {site.name}
                 </Link>
@@ -84,7 +84,8 @@ export function PortalLayout({ title, actions, children }: Props) {
                 {auth && (
                     <div className="ml-auto flex items-center gap-2 md:mt-auto md:ml-0">
                         <Link
-                            href="/account"
+                            // A visiting team member has no account to edit here...
+                            href={auth.user.role === 'support' ? '/' : '/account'}
                             aria-current={url.startsWith('/account') ? 'page' : undefined}
                             className="flex size-11 min-w-0 items-center justify-center rounded-md hover:bg-accent aria-[current]:bg-secondary md:block md:size-auto md:flex-1 md:px-2 md:py-1.5"
                         >
@@ -110,6 +111,7 @@ export function PortalLayout({ title, actions, children }: Props) {
                         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
                         {actions && <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
                     </header>
+                    {support && <SupportNotice {...support} />}
                     {typeof flash.toast === 'string' && (
                         <p role="status" className="flex items-start gap-2 rounded-md border bg-card px-3 py-2 text-sm">
                             <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -120,5 +122,25 @@ export function PortalLayout({ title, actions, children }: Props) {
                 </div>
             </main>
         </div>
+    );
+}
+
+function SupportNotice({ until, visitors }: NonNullable<SharedProps['support']>) {
+    const { auth } = usePage<SharedProps>().props;
+    const end = formatDateTime(until);
+
+    return (
+        <p className="rounded-md border border-primary/40 bg-card px-3 py-2 text-sm print:hidden">
+            {auth?.user.role === 'support'
+                ? `You're visiting until ${end}. The company sees everything you change.`
+                : visitors.length > 0
+                  ? `${visitors.join(' and ')} can see and change your bookings until ${end}.`
+                  : `Tourkada support can open your account until ${end}.`}{' '}
+            {auth?.can.manage_company && (
+                <Link href="/settings/support" className="underline underline-offset-4">
+                    Support access
+                </Link>
+            )}
+        </p>
     );
 }

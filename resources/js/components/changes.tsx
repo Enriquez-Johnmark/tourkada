@@ -57,6 +57,9 @@ export const actionNames: Record<string, string> = {
     blackout_added: 'added blackout dates for',
     blackout_removed: 'removed blackout dates for',
     company_created: 'added',
+    support_allowed: 'opened support access to',
+    support_stopped: 'closed support access to',
+    support_visit_started: 'started a support visit to',
     company_data_exported: 'downloaded everything of',
     company_updated: 'changed the settings of',
     company_suspended: 'suspended',
@@ -102,6 +105,7 @@ const fieldNames: Record<string, string> = {
     held_until: 'Held until',
     total_centavos: 'Total',
     source: 'Came from',
+    until: 'Until',
     is_active: 'Works',
 };
 

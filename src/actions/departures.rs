@@ -109,7 +109,9 @@ pub async fn assign(actor: &User, id: u64, user_ids: &[u64]) -> laravel::Result<
         // Counting only this company's active staff refuses suspended people, agents and anyone else's IDs...
         let chosen = User::query()
             .filter(
-                User::id.is_in(user_ids.iter().copied()) & User::suspended_at.is_null() & User::role.ne(Role::Agent),
+                User::id.is_in(user_ids.iter().copied())
+                    & User::suspended_at.is_null()
+                    & User::role.is_in([Role::Admin, Role::Manager, Role::FieldStaff]),
             )
             .count()
             .await?;

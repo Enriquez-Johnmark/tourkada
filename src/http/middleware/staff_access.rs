@@ -5,7 +5,7 @@ use laravel::prelude::*;
 
 use crate::actions::audit;
 use crate::http::handlers::{sessions, two_step};
-use crate::models::{Booking, PortalPolicy, User};
+use crate::models::{Booking, PortalPolicy, Role, User};
 
 pub const ACCESS_VERSION: &str = "access_version";
 
@@ -53,6 +53,15 @@ pub async fn require_two_step(auth: Auth<User>, request: Request, next: Next) ->
     if user.must_use_two_step() && !user.has_two_step() {
         return Ok(redirect!(two_step::show).into_response());
     }
+
+    Ok(next.run(request).await)
+}
+
+/// Keep a visiting team member away from account pages, where they could take the name of someone at the company.
+#[middleware]
+pub async fn require_own_account(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    let user = auth.user().await?.or_abort(401)?;
+    laravel::abort_unless(user.role != Role::Support, 403)?;
 
     Ok(next.run(request).await)
 }

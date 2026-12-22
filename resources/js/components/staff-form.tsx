@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { roleNames } from '@/lib/format';
 import type { Role, SharedProps, StaffMember } from '@/types';
 
-type CompanyRole = Exclude<Role, 'platform_admin'>;
+type CompanyRole = Exclude<Role, 'platform_admin' | 'support'>;
 
 const roleHints: Record<CompanyRole, string> = {
     admin: 'Can do everything, including managing staff, company settings and reading the audit log.',

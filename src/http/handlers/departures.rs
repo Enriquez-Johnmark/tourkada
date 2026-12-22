@@ -283,7 +283,10 @@ async fn staff_choices(departure: &Departure) -> laravel::Result<Vec<Value>> {
         .collect();
     let assigned: Vec<u64> = departure.staff().get().await?.iter().map(|user| user.id).collect();
     let people = User::query()
-        .filter((User::suspended_at.is_null() & User::role.ne(Role::Agent)) | User::id.is_in(assigned.iter().copied()))
+        .filter(
+            (User::suspended_at.is_null() & User::role.is_in([Role::Admin, Role::Manager, Role::FieldStaff]))
+                | User::id.is_in(assigned.iter().copied()),
+        )
         .order_by(User::name.asc())
         .order_by(User::id.asc())
         .get()

@@ -11,12 +11,13 @@ use crate::http::handlers::{
     departure_publications, departure_staff, departures, discount_approvals, discount_refusals, front_door,
     guest_cancellations, guest_lists, home, invitations, lead_guests, no_show_overrides, package_archives,
     package_publications, packages, passwords, recovery_codes, reports, schedules, sessions, settings, setup, staff,
-    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, two_step,
-    two_step_challenges,
+    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
+    support_visits, two_step, two_step_challenges,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_staff, require_manager,
-    require_open_site, require_own_booking, require_platform_admin, require_staff_manager, require_two_step,
+    require_open_site, require_own_account, require_own_booking, require_platform_admin, require_staff_manager,
+    require_two_step,
 };
 
 pub fn routes(route: &mut Router, domain: &str) {
@@ -40,6 +41,7 @@ pub fn routes(route: &mut Router, domain: &str) {
                         .get("/invitations/{id}/{version}", invitations::show)
                         .with_head(Head::new().title("Accept your invitation"));
                     route.post("/invitations/{id}/{version}", invitations::update);
+                    route.get("/support-visits/{id}/{version}", support_visits::show);
                 });
 
             portal(route, domain);
@@ -70,10 +72,12 @@ fn portal(route: &mut Router, domain: &str) {
 
     route.middleware((Authenticate, end_revoked_sessions)).group(|route| {
         route.post("/logout", sessions::destroy);
-        route
-            .get("/account/two-step", two_step::show)
-            .with_head(Head::new().title("Two-step sign-in"));
-        route.post("/account/two-step", two_step::store);
+        route.middleware(require_own_account).group(|route| {
+            route
+                .get("/account/two-step", two_step::show)
+                .with_head(Head::new().title("Two-step sign-in"));
+            route.post("/account/two-step", two_step::store);
+        });
 
         route
             .middleware(require_two_step)
@@ -86,19 +90,21 @@ fn company_and_team(route: &mut Router, domain: &str) {
         route
             .get("/", home::show)
             .with_head(Head::new().title("Your departures"));
-        route
-            .get("/account", accounts::edit)
-            .with_head(Head::new().title("Your account"));
-        route.put("/account", accounts::update);
-        route
-            .put("/account/password", account_passwords::update)
-            .middleware(Throttle::per_minute(10).bucket("account-password"));
-        route
-            .delete("/account/two-step", two_step::destroy)
-            .middleware(Throttle::per_minute(10).bucket("account-password"));
-        route
-            .post("/account/recovery-codes", recovery_codes::store)
-            .middleware(Throttle::per_minute(10).bucket("account-password"));
+        route.middleware(require_own_account).group(|route| {
+            route
+                .get("/account", accounts::edit)
+                .with_head(Head::new().title("Your account"));
+            route.put("/account", accounts::update);
+            route
+                .put("/account/password", account_passwords::update)
+                .middleware(Throttle::per_minute(10).bucket("account-password"));
+            route
+                .delete("/account/two-step", two_step::destroy)
+                .middleware(Throttle::per_minute(10).bucket("account-password"));
+            route
+                .post("/account/recovery-codes", recovery_codes::store)
+                .middleware(Throttle::per_minute(10).bucket("account-password"));
+        });
 
         route.middleware(require_company_staff).group(|route| {
             route
@@ -325,6 +331,11 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .with_head(Head::new().title("Settings"));
             route.put("/settings", settings::update);
             route
+                .get("/settings/support", support_access::show)
+                .with_head(Head::new().title("Support access"));
+            route.post("/settings/support", support_access::store);
+            route.delete("/settings/support", support_access::destroy);
+            route
                 .get("/settings/export", data_exports::show)
                 .with_head(Head::new().title("Download your data"));
             route
@@ -356,6 +367,7 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/companies/{company}", companies::show)
                 .with_head(Head::new().title("Company"));
             route.post("/companies/{company}/admins", company_admins::store);
+            route.post("/companies/{company}/support-visits", support_visits::store);
             route.post("/companies/{company}/suspension", company_suspensions::store);
             route.delete("/companies/{company}/suspension", company_suspensions::destroy);
             route.post("/companies/{company}/closure", company_closures::store);

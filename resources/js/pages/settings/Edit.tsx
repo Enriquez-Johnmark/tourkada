@@ -36,9 +36,14 @@ export default function Edit({ company, url }: { company: Company; url: string }
         <PortalLayout
             title="Settings"
             actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings/export">Download your data</Link>
-                </Button>
+                <>
+                    <Button variant="outline" asChild>
+                        <Link href="/settings/support">Support access</Link>
+                    </Button>
+                    <Button variant="outline" asChild>
+                        <Link href="/settings/export">Download your data</Link>
+                    </Button>
+                </>
             }
         >
             <form

@@ -50,5 +50,7 @@ pub mod staff_password_resets;
 pub mod staff_sessions;
 pub mod staff_suspensions;
 pub mod staff_two_step;
+pub mod support_access;
+pub mod support_visits;
 pub mod two_step;
 pub mod two_step_challenges;

@@ -14,6 +14,7 @@ export const roleNames: Record<Role, string> = {
     manager: 'Manager',
     field_staff: 'Field staff',
     agent: 'Agent',
+    support: 'Tourkada support',
 };
 
 export const sourceNames: Record<BookingSource, string> = {

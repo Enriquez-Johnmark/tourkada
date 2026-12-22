@@ -11,4 +11,5 @@ pub mod points;
 pub mod schedules;
 pub mod seats;
 pub mod staff;
+pub mod support;
 pub mod two_step;

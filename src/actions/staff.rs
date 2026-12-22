@@ -278,7 +278,7 @@ async fn send_invitation(user: &User) -> laravel::Result<()> {
 
 async fn lock(id: u64) -> laravel::Result<User> {
     User::query()
-        .filter(User::id.eq(id))
+        .filter(User::id.eq(id) & User::role.ne(Role::Support))
         .lock_for_update()
         .first()
         .await?

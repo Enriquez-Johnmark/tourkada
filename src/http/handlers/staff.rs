@@ -36,7 +36,7 @@ impl StaffForm {
         // The site decides which roles exist: a company never has a team member, and the team has no other role...
         let role = match request.extension::<Site>() {
             Some(Site::Platform) => Rule::one_of([Role::PlatformAdmin]),
-            _ => Rule::not_one_of([Role::PlatformAdmin]),
+            _ => Rule::not_one_of([Role::PlatformAdmin, Role::Support]),
         };
 
         Ok(rules.field("email", [unique]).field("role", [role]))
@@ -53,7 +53,7 @@ impl StaffForm {
 
 pub async fn index(Query(filters): Query<StaffFilters>) -> laravel::Result<Page> {
     let search = filters.search.trim();
-    let mut query = User::query();
+    let mut query = User::query().filter(User::role.ne(Role::Support));
 
     if !search.is_empty() {
         query = query.filter(User::name.contains(search) | User::email.contains(search));
@@ -86,8 +86,10 @@ pub async fn store(
     Ok(redirect!(index))
 }
 
-pub async fn edit(user: User) -> Page {
-    inertia::render("staff/Edit", props! { "member" => user })
+pub async fn edit(user: User) -> laravel::Result<Page> {
+    laravel::abort_unless(user.role != Role::Support, 404)?;
+
+    Ok(inertia::render("staff/Edit", props! { "member" => user }))
 }
 
 pub async fn update(

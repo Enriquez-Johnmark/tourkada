@@ -6,17 +6,20 @@ import { Pair, Section } from '@/components/form-section';
 import { StaffStatus } from '@/components/staff-status';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatDateTime } from '@/lib/format';
 import type { Company, SharedProps, StaffMember } from '@/types';
 
 interface Props {
     company: Company;
     url: string;
+    /** When the company's permission for a support visit ends, if it gave one. */
+    support_until: string | null;
     admins: Omit<StaffMember, 'role'>[];
 }
 
-export default function Show({ company, url, admins }: Props) {
+export default function Show({ company, url, support_until, admins }: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const path = `/companies/${company.id}`;
 
@@ -55,6 +58,19 @@ export default function Show({ company, url, admins }: Props) {
                     </ul>
                     {company.status === 'active' && <InviteAdmin path={path} />}
                 </Section>
+
+                {company.status === 'active' && (
+                    <Section title="Support visit">
+                        {support_until ? (
+                            <StartVisit path={path} until={support_until} />
+                        ) : (
+                            <p className="max-w-prose text-sm text-muted-foreground">
+                                The company hasn't allowed a visit. Ask an Admin there to open Settings, then Support
+                                access.
+                            </p>
+                        )}
+                    </Section>
+                )}
 
                 <Section title="Access">
                     <FieldError message={errors.status} />
@@ -145,6 +161,40 @@ function InviteAdmin({ path }: { path: string }) {
             <div>
                 <Button type="submit" variant="outline" disabled={processing}>
                     Invite an Admin
+                </Button>
+            </div>
+        </form>
+    );
+}
+
+function StartVisit({ path, until }: { path: string; until: string }) {
+    const { data, setData, post, processing, errors } = useForm({ reason: '' });
+
+    return (
+        <form
+            className="grid gap-4"
+            onSubmit={(event) => {
+                event.preventDefault();
+                post(`${path}/support-visits`, { preserveScroll: true });
+            }}
+        >
+            <p className="max-w-prose text-sm text-muted-foreground">
+                The company allows a visit until {formatDateTime(until)} Philippine time. You can do what a Manager can.
+            </p>
+            <Field id="reason" label="Reason" hint="The company sees this in its audit log." error={errors.reason}>
+                <Textarea
+                    id="reason"
+                    rows={2}
+                    maxLength={500}
+                    required
+                    aria-invalid={errors.reason ? true : undefined}
+                    value={data.reason}
+                    onChange={(event) => setData('reason', event.target.value)}
+                />
+            </Field>
+            <div>
+                <Button type="submit" variant="outline" disabled={processing}>
+                    Start visit
                 </Button>
             </div>
         </form>
