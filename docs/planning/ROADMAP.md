@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 41 done, 40 pending and 13 on hold.
+**Now:** 94 work items: 42 done, 39 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -64,7 +64,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
 | 8 | Changes and cancellations | Plans change without losing guests | 1 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
-| 10 | Agents | Agents bring and manage their own customers | 4 of 6 done, 1 on hold |
+| 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | Pending |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | 1 of 4 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
@@ -238,7 +238,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W10.2](#w102-book-for-a-customer) | Book for a customer | W10.1, W5.3 | Done |
 | [W10.3](#w103-affiliate-codes) | Affiliate codes | W10.1 | Done |
 | [W10.4](#w104-discount-requests) | Discount requests | W10.2 | Done |
-| [W10.5](#w105-referrals-and-points) | Referrals and points | W10.3 | Pending |
+| [W10.5](#w105-referrals-and-points) | Referrals and points | W10.3 | Done |
 | [W10.6](#w106-agent-credit) | Agent credit | W10.2 | On hold |
 
 **Stage 11: Emails and support**
@@ -947,12 +947,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W10.5 Referrals and points
 
-**Status:** Pending · **Depends on:** W10.3 · **Rules:** BR-10b, D-014, OQ-013
+**Status:** Done · **Depends on:** W10.3 · **Rules:** BR-10b, D-014, D-048
 
 **Scope:** What each agent brought in, and their points.
 
-- [ ] Points are given once, when the departure is completed.
-- [ ] Cancelled bookings earn nothing.
+- [x] Points are given once, when the departure is completed (`points_are_given_once_when_the_departure_is_completed`).
+- [x] Cancelled bookings earn nothing (`guests_who_did_not_travel_earn_nothing`).
 
 #### W10.6 Agent credit
 
