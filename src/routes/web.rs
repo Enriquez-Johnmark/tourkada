@@ -4,10 +4,12 @@ use laravel::http::middleware::ValidateSignature;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    audit_logs, blackout_dates, companies, company_admins, company_closures, company_suspensions,
-    departure_cancellations, departure_completions, departure_confirmations, departure_publications, departure_staff,
-    departures, front_door, home, invitations, package_archives, package_publications, packages, passwords, schedules,
-    sessions, settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions,
+    audit_logs, blackout_dates, booking_cancellations, booking_confirmations, booking_guests, booking_holds, bookings,
+    companies, company_admins, company_closures, company_suspensions, departure_bookings, departure_cancellations,
+    departure_completions, departure_confirmations, departure_publications, departure_staff, departures, front_door,
+    guest_cancellations, guest_lists, home, invitations, lead_guests, package_archives, package_publications, packages,
+    passwords, schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions,
+    staff_suspensions,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_auditor, require_manager, require_open_site, require_platform_admin,
@@ -82,6 +84,44 @@ fn portal(route: &mut Router) {
             route.post("/departures/{departure}/completion", departure_completions::store);
             route.post("/departures/{departure}/cancellation", departure_cancellations::store);
             route.put("/departures/{departure}/staff", departure_staff::update);
+            route
+                .get("/departures/{departure}/guests", guest_lists::show)
+                .with_head(Head::new().title("Guest list"));
+            route.get("/departures/{departure}/guests/export", guest_lists::export);
+            route
+                .get("/departures/{departure}/bookings/create", departure_bookings::create)
+                .with_head(Head::new().title("New booking"));
+            route.post("/departures/{departure}/bookings", departure_bookings::store);
+
+            route
+                .get("/bookings", bookings::index)
+                .with_head(Head::new().title("Bookings"));
+            route
+                .get("/bookings/create", bookings::create)
+                .with_head(Head::new().title("New booking"));
+            route
+                .get("/bookings/{booking}", bookings::show)
+                .with_head(Head::new().title("Booking"));
+            route.put("/bookings/{booking}", bookings::update);
+            route.post("/bookings/{booking}/confirmation", booking_confirmations::store);
+            route.put("/bookings/{booking}/hold", booking_holds::update);
+            route.post("/bookings/{booking}/cancellation", booking_cancellations::store);
+            route
+                .get("/bookings/{booking}/guests/create", booking_guests::create)
+                .with_head(Head::new().title("Add a guest"));
+            route.post("/bookings/{booking}/guests", booking_guests::store);
+            // A guest answers only at the address of their own booking...
+            route.scope_bindings().group(|route| {
+                route
+                    .get("/bookings/{booking}/guests/{guest}/edit", booking_guests::edit)
+                    .with_head(Head::new().title("Edit guest"));
+                route.put("/bookings/{booking}/guests/{guest}", booking_guests::update);
+                route.post(
+                    "/bookings/{booking}/guests/{guest}/cancellation",
+                    guest_cancellations::store,
+                );
+                route.put("/bookings/{booking}/guests/{guest}/lead", lead_guests::update);
+            });
 
             route
                 .get("/schedules", schedules::index)
