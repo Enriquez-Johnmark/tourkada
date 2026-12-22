@@ -31,6 +31,10 @@ const details = [
     ['whatsapp_number', 'WhatsApp number'],
 ] as const;
 
+export function missingDetails(guest: Pick<Guest, (typeof details)[number][0]>): string[] {
+    return details.filter(([field]) => guest[field] === null).map(([, label]) => label);
+}
+
 export function BookingGuests({ bookingId, guests, isFinal, cancellation }: Props) {
     const staying = guests.filter((guest) => guest.state !== 'cancelled').length;
 
@@ -39,7 +43,7 @@ export function BookingGuests({ bookingId, guests, isFinal, cancellation }: Prop
             {guests.map((guest, index) => {
                 const path = `/bookings/${bookingId}/guests/${guest.id}`;
                 const name = guestName(guest) || `Guest ${index + 1}`;
-                const missing = details.filter(([field]) => guest[field] === null).map(([, label]) => label);
+                const missing = missingDetails(guest);
                 const isCancelled = guest.state === 'cancelled';
 
                 return (
@@ -142,6 +146,6 @@ export function BookingGuests({ bookingId, guests, isFinal, cancellation }: Prop
     );
 }
 
-function guestName(guest: Guest): string {
+export function guestName(guest: Pick<Guest, 'first_name' | 'last_name'>): string {
     return [guest.first_name, guest.last_name].filter(Boolean).join(' ');
 }

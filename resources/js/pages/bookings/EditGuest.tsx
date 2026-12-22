@@ -12,12 +12,6 @@ import { countryName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type { Booking, Guest } from '@/types';
 
-interface Props {
-    booking: Booking;
-    guest: Guest;
-    countries: string[];
-}
-
 const textFields = [
     'first_name',
     'last_name',
@@ -31,7 +25,16 @@ const textFields = [
 
 type TextField = (typeof textFields)[number];
 
-export default function EditGuest({ booking, guest, countries }: Props) {
+interface Props {
+    booking: Pick<Booking, 'id' | 'reference' | 'rates'>;
+    guest: Pick<Guest, 'id' | 'is_lead' | 'rate_name' | 'cancelled_at' | TextField>;
+    countries: string[];
+    /** Where the person's bookings live: Managers and agents have pages of their own. */
+    base: string;
+    can_change_price: boolean;
+}
+
+export default function EditGuest({ booking, guest, countries, base, can_change_price }: Props) {
     const form = useForm({
         ...(Object.fromEntries(textFields.map((name) => [name, guest[name] ?? ''])) as Record<TextField, string>),
         rate_name: guest.rate_name,
@@ -62,7 +65,7 @@ export default function EditGuest({ booking, guest, countries }: Props) {
             title={name || 'Guest without a name yet'}
             actions={
                 <Button variant="outline" asChild>
-                    <Link href={`/bookings/${booking.id}`}>Back to {booking.reference}</Link>
+                    <Link href={`${base}/${booking.id}`}>Back to {booking.reference}</Link>
                 </Button>
             }
         >
@@ -73,7 +76,7 @@ export default function EditGuest({ booking, guest, countries }: Props) {
                     className="grid gap-10"
                     onSubmit={(event) => {
                         event.preventDefault();
-                        form.put(`/bookings/${booking.id}/guests/${guest.id}`, {
+                        form.put(`${base}/${booking.id}/guests/${guest.id}`, {
                             preserveScroll: true,
                             onError: focusFirstError,
                         });
@@ -140,14 +143,16 @@ export default function EditGuest({ booking, guest, countries }: Props) {
                             <Input {...text('email')} type="email" className="sm:max-w-sm" maxLength={255} />
                         </Field>
                     </Section>
-                    <Section title="Price">
-                        <RateSelect
-                            rates={booking.rates}
-                            value={data.rate_name}
-                            onChange={(rate) => setData('rate_name', rate)}
-                            error={errors.rate_name}
-                        />
-                    </Section>
+                    {can_change_price && (
+                        <Section title="Price">
+                            <RateSelect
+                                rates={booking.rates}
+                                value={data.rate_name}
+                                onChange={(rate) => setData('rate_name', rate)}
+                                error={errors.rate_name}
+                            />
+                        </Section>
+                    )}
                     <SaveBar
                         label="Save"
                         processing={form.processing}

@@ -1,24 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { BookingStatusBadge } from '@/components/booking-status';
+import { type BookingRow, BookingTable } from '@/components/booking-table';
 import { FilterTabs } from '@/components/filter-tabs';
 import { Pagination } from '@/components/pagination';
 import { SearchForm } from '@/components/search-form';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDay, formatTime } from '@/lib/format';
 import type { Paginated, SeatState } from '@/types';
-
-interface BookingRow {
-    id: number;
-    reference: string;
-    state: SeatState;
-    lead_guest: string | null;
-    guests: number;
-    package: string;
-    departs_on: string;
-    departure_time: string;
-}
 
 type Show = 'all' | SeatState;
 
@@ -80,49 +67,7 @@ export default function Index({ bookings, show, search }: Props) {
             {bookings.data.length === 0 ? (
                 <p className="text-muted-foreground">{search ? 'No bookings match.' : emptyText[show]}</p>
             ) : (
-                <>
-                    <div className="rounded-lg border bg-card">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Booking</TableHead>
-                                    <TableHead className="hidden sm:table-cell">Departure</TableHead>
-                                    <TableHead className="text-right">Guests</TableHead>
-                                    <TableHead>Status</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {bookings.data.map((booking) => (
-                                    <TableRow key={booking.id}>
-                                        <TableCell className="whitespace-normal">
-                                            <Link
-                                                href={`/bookings/${booking.id}`}
-                                                className="font-medium underline-offset-4 hover:underline"
-                                            >
-                                                {booking.lead_guest ?? 'No name yet'}
-                                            </Link>
-                                            <p className="text-muted-foreground tabular-nums">{booking.reference}</p>
-                                            <p className="text-muted-foreground sm:hidden">
-                                                {booking.package}, {formatDay(booking.departs_on)}
-                                            </p>
-                                        </TableCell>
-                                        <TableCell className="hidden whitespace-normal sm:table-cell">
-                                            {booking.package}
-                                            <p className="text-muted-foreground">
-                                                {formatDay(booking.departs_on)}, {formatTime(booking.departure_time)}
-                                            </p>
-                                        </TableCell>
-                                        <TableCell className="text-right tabular-nums">{booking.guests}</TableCell>
-                                        <TableCell>
-                                            <BookingStatusBadge state={booking.state} />
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-                    <p className="text-sm text-muted-foreground">Times are Philippine time.</p>
-                </>
+                <BookingTable bookings={bookings.data} base="/bookings" />
             )}
             <Pagination page={bookings} />
         </PortalLayout>

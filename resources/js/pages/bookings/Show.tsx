@@ -1,16 +1,16 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
 import { type BookingGuest, BookingGuests } from '@/components/booking-guests';
 import { BookingStatusBadge } from '@/components/booking-status';
 import { CancelButton, type CancellationFees } from '@/components/cancel-button';
 import { actionNames, Changes, type Fields } from '@/components/changes';
-import { FeeList } from '@/components/fee-table';
+import { EmergencyContact } from '@/components/emergency-contact';
 import { Field, FieldError } from '@/components/field';
-import { Pair, Section } from '@/components/form-section';
+import { Section } from '@/components/form-section';
+import { Notice } from '@/components/notice';
 import { SeatDialog } from '@/components/seat-dialog';
 import { SeatsLeft } from '@/components/seats-left';
+import { SoldWith } from '@/components/sold-with';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDateTime, formatDay, formatPesos, formatTime, plural, sourceNames } from '@/lib/format';
@@ -36,6 +36,8 @@ interface Props extends CancellationFees {
     can_hold: boolean;
     cutoff: string;
     history: Entry[];
+    /** The agent who brought it. */
+    agent: string | null;
 }
 
 export default function Show({
@@ -48,6 +50,7 @@ export default function Show({
     can_hold,
     cutoff,
     history,
+    agent,
     fees,
     today,
     booked_on,
@@ -108,6 +111,7 @@ export default function Show({
             {booking.over_capacity_reason && (
                 <Notice>Went over capacity. Reason: {booking.over_capacity_reason}</Notice>
             )}
+            {agent && <Notice>Brought by {agent}, an agent.</Notice>}
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border bg-card px-4 py-3">
                 <p>
                     <Link
@@ -142,19 +146,7 @@ export default function Show({
                 />
             </section>
             <BookingDetails booking={booking} />
-            <Section title="Sold with">
-                <div className="grid gap-2">
-                    <h3 className="text-sm font-medium">Cancellation fees</h3>
-                    <FeeList steps={booking.cancellation_fees} />
-                    {booking.non_refundable_centavos > 0 && (
-                        <p className="text-sm text-muted-foreground">
-                            At least {formatPesos(booking.non_refundable_centavos)} for each guest.
-                        </p>
-                    )}
-                </div>
-                <Terms title="Booking terms" text={booking.booking_terms} />
-                <Terms title="Cancellation policy" text={booking.cancellation_policy} />
-            </Section>
+            <SoldWith booking={booking} />
             <section className="grid gap-3">
                 <h2 className="font-semibold">History</h2>
                 {history.length > 0 && (
@@ -200,37 +192,11 @@ function BookingDetails({ booking }: { booking: Booking }) {
             }}
         >
             <Section title="Booking details">
-                <Pair>
-                    <Field
-                        id="emergency_contact_name"
-                        label="Emergency contact"
-                        hint="Someone who isn't on the trip."
-                        error={errors.emergency_contact_name}
-                    >
-                        <Input
-                            id="emergency_contact_name"
-                            maxLength={150}
-                            aria-invalid={errors.emergency_contact_name ? true : undefined}
-                            value={data.emergency_contact_name}
-                            onChange={(event) => setData('emergency_contact_name', event.target.value)}
-                        />
-                    </Field>
-                    <Field
-                        id="emergency_contact_number"
-                        label="Emergency number"
-                        hint="With the country code."
-                        error={errors.emergency_contact_number}
-                    >
-                        <Input
-                            id="emergency_contact_number"
-                            type="tel"
-                            maxLength={40}
-                            aria-invalid={errors.emergency_contact_number ? true : undefined}
-                            value={data.emergency_contact_number}
-                            onChange={(event) => setData('emergency_contact_number', event.target.value)}
-                        />
-                    </Field>
-                </Pair>
+                <EmergencyContact
+                    data={data}
+                    onChange={(changes) => setData({ ...data, ...changes })}
+                    errors={errors}
+                />
                 <Field id="source" label="Where it came from" error={errors.source}>
                     <Select value={data.source} onValueChange={(source) => setData('source', source as BookingSource)}>
                         <SelectTrigger id="source" className="w-full sm:max-w-64">
@@ -253,17 +219,4 @@ function BookingDetails({ booking }: { booking: Booking }) {
             </Section>
         </form>
     );
-}
-
-function Terms({ title, text }: { title: string; text: string | null }) {
-    return text ? (
-        <details className="text-sm">
-            <summary className="w-fit cursor-pointer py-1 hover:underline">{title}</summary>
-            <p className="mt-2 break-words whitespace-pre-wrap text-muted-foreground">{text}</p>
-        </details>
-    ) : null;
-}
-
-function Notice({ children }: { children: ReactNode }) {
-    return <p className="rounded-md border bg-card px-3 py-2 text-sm">{children}</p>;
 }
