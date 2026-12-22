@@ -2,8 +2,12 @@ name: CI
 
 on:
     push:
-        branches: [main, master, 0.x]
+        branches: [main]
     pull_request:
+    schedule:
+        # Weekly, because new problems in packages are found even when nothing here changes.
+        - cron: '17 2 * * 1'
+    workflow_dispatch:
 
 permissions:
     contents: read
@@ -12,16 +16,25 @@ concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+    CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: 0
+    # Override .cargo/config.toml's shared local build-dir for rust-cache...
+    CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+
 jobs:
     rust:
         name: Rust
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
         services:
             postgres:
                 image: postgres:18-alpine
                 env:
                     POSTGRES_PASSWORD: password
                     POSTGRES_DB: laravel
+                    # Not UTC, so a time stored without its zone shows up as eight hours wrong...
+                    TZ: Asia/Manila
                 ports:
                     - 5432:5432
                 options: >-
@@ -30,38 +43,59 @@ jobs:
                     --health-timeout 5s
                     --health-retries 10
         env:
-            CARGO_TERM_COLOR: always
-            CARGO_INCREMENTAL: 0
-            # Override .cargo/config.toml's shared local build-dir for rust-cache...
-            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
             DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
         steps:
-            - uses: actions/checkout@v7
-
-            - uses: dtolnay/rust-toolchain@stable
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                  components: rustfmt, clippy
+                  persist-credentials: false
+
+            - name: Install the Rust version in rust-toolchain.toml
+              run: rustup show active-toolchain || rustup toolchain install
 
             - name: Check formatting
               run: cargo fmt --check
 
-            - uses: Swatinem/rust-cache@v2
+            - name: No test is switched off
+              run: scripts/check-ignored-tests.sh
+
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
               with:
                   cache-on-failure: true
 
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+
+            - name: Instructions and skills name things that exist
+              run: scripts/check-instructions.py
+
             - name: Lint
-              run: cargo clippy --all-targets -- -D warnings
+              run: cargo clippy --all-targets --locked -- -D warnings
+
+            # Before the tests, while the server has no roles yet, so the migrations have to create them...
+            - name: Migrate and seed as an ordinary database user
+              run: scripts/check-migrations.sh
+
+            - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+              with:
+                  tool: cargo-llvm-cov
 
             - name: Test
-              run: cargo test
+              run: cargo llvm-cov --locked --json --summary-only --output-path coverage.json
+
+            - name: Tests cover as much as before
+              run: scripts/check-coverage.py coverage.json
 
     frontend:
         name: Frontend
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
 
-            - uses: actions/setup-node@v7
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 24
                   cache: npm
@@ -77,3 +111,33 @@ jobs:
 
             - name: Build assets
               run: npm run build
+
+    security:
+        name: Packages and secrets
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  # The whole history, because a secret that was removed later is still public...
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+              with:
+                  tool: cargo-deny
+
+            - name: Rust packages (deny.toml)
+              run: cargo deny --locked check
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+
+            - name: Known problems in front-end packages
+              run: npm audit --audit-level=high
+
+            - name: Secrets in the history
+              uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
