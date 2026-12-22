@@ -4,7 +4,7 @@ use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 
 use crate::actions::audit;
-use crate::http::handlers::sessions;
+use crate::http::handlers::{sessions, two_step};
 use crate::models::{PortalPolicy, User};
 
 pub const ACCESS_VERSION: &str = "access_version";
@@ -41,6 +41,18 @@ pub async fn end_revoked_sessions(
     }
 
     session.put(ACCESS_VERSION, version);
+
+    Ok(next.run(request).await)
+}
+
+/// Send people whose role needs two-step sign-in to set it up before anything else.
+#[middleware]
+pub async fn require_two_step(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    let user = auth.user().await?.or_abort(401)?;
+
+    if user.must_use_two_step() && !user.has_two_step() {
+        return Ok(redirect!(two_step::show).into_response());
+    }
 
     Ok(next.run(request).await)
 }

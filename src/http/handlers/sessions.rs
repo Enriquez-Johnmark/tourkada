@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::Limit;
 use laravel::validation::invalid;
 
-use crate::http::handlers::home;
+use crate::http::handlers::{home, two_step_challenges};
 use crate::http::middleware::ACCESS_VERSION;
 use crate::models::User;
 
@@ -27,8 +27,15 @@ pub async fn create() -> Page {
 }
 
 pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Login>) -> laravel::Result<Redirect> {
+    // A "keep me signed in" cookie would skip the code, so it has to wait until the code is right...
+    let asks_for_code = User::query()
+        .filter(User::email.eq(&form.email))
+        .first()
+        .await?
+        .is_some_and(|user| user.has_two_step());
+
     auth.attempt(&form.email, &form.password)
-        .remember(form.remember)
+        .remember(form.remember && !asks_for_code)
         .throttle(Limit::per_minute(5))
         .await?;
 
@@ -37,6 +44,10 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Login>
     if user.suspended_at.is_some() {
         auth.logout_current_device().await?;
         invalid!(email => "This account is suspended. Please speak to an Admin.");
+    }
+
+    if user.has_two_step() {
+        return two_step_challenges::ask(&auth, &session, &user, form.remember).await;
     }
 
     session.put(ACCESS_VERSION, user.access_version);

@@ -1,7 +1,9 @@
 use laravel::auth::events::{LoggedIn, LoggedOut, LoginFailed, LoginThrottled, PasswordReset};
+use laravel::context;
 use laravel::event::{Event, listener};
 
 use crate::actions::audit;
+use crate::http::handlers::two_step_challenges::PASSED;
 use crate::models::{AuditAction, User};
 
 // These run inside the request's transaction, where the database knows which company the entry belongs to.
@@ -10,6 +12,8 @@ use crate::models::{AuditAction, User};
 pub async fn record_login(event: Event<LoggedIn<User>>) -> laravel::Result<()> {
     let action = if event.user.suspended_at.is_some() {
         AuditAction::LoginBlocked
+    } else if event.user.has_two_step() && !event.remember && context::get_hidden::<bool>(PASSED).is_none() {
+        AuditAction::TwoStepAsked
     } else {
         AuditAction::LoggedIn
     };

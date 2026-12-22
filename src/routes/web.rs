@@ -9,12 +9,12 @@ use crate::http::handlers::{
     company_suspensions, departure_bookings, departure_calendars, departure_cancellations, departure_completions,
     departure_confirmations, departure_publications, departure_staff, departures, front_door, guest_cancellations,
     guest_lists, home, invitations, lead_guests, no_show_overrides, package_archives, package_publications, packages,
-    passwords, schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions,
-    staff_suspensions,
+    passwords, recovery_codes, schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets,
+    staff_sessions, staff_suspensions, staff_two_step, two_step, two_step_challenges,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_auditor, require_company_staff, require_manager, require_open_site,
-    require_platform_admin,
+    require_platform_admin, require_two_step,
 };
 
 pub fn routes(route: &mut Router, domain: &str) {
@@ -53,6 +53,10 @@ fn portal(route: &mut Router) {
             .with_head(Head::new().title("Sign in"));
         route.post("/login", sessions::store);
         route
+            .get("/two-step", two_step_challenges::create)
+            .with_head(Head::new().title("Enter your code"));
+        route.post("/two-step", two_step_challenges::store);
+        route
             .get("/forgot-password", passwords::create)
             .with_head(Head::new().title("Forgot password"));
         route.post("/forgot-password", passwords::store);
@@ -63,16 +67,33 @@ fn portal(route: &mut Router) {
     });
 
     route.middleware((Authenticate, end_revoked_sessions)).group(|route| {
+        route.post("/logout", sessions::destroy);
+        route
+            .get("/account/two-step", two_step::show)
+            .with_head(Head::new().title("Two-step sign-in"));
+        route.post("/account/two-step", two_step::store);
+
+        route.middleware(require_two_step).group(company_and_team);
+    });
+}
+
+fn company_and_team(route: &mut Router) {
+    route.group(|route| {
         route
             .get("/", home::show)
             .with_head(Head::new().title("Your departures"));
-        route.post("/logout", sessions::destroy);
         route
             .get("/account", accounts::edit)
             .with_head(Head::new().title("Your account"));
         route.put("/account", accounts::update);
         route
             .put("/account/password", account_passwords::update)
+            .middleware(Throttle::per_minute(10).bucket("account-password"));
+        route
+            .delete("/account/two-step", two_step::destroy)
+            .middleware(Throttle::per_minute(10).bucket("account-password"));
+        route
+            .post("/account/recovery-codes", recovery_codes::store)
             .middleware(Throttle::per_minute(10).bucket("account-password"));
 
         route.middleware(require_company_staff).group(|route| {
@@ -195,6 +216,7 @@ fn portal(route: &mut Router) {
             route.post("/staff/{user}/invitation", staff_invitations::store);
             route.post("/staff/{user}/password-reset", staff_password_resets::store);
             route.delete("/staff/{user}/sessions", staff_sessions::destroy);
+            route.delete("/staff/{user}/two-step", staff_two_step::destroy);
 
             route
                 .get("/setup", setup::show)
