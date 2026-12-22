@@ -1,6 +1,5 @@
 use app::mail::{PasswordLink, StaffInvitation};
 use app::models::{Role, User};
-use app::tenancy;
 use laravel::mail;
 use laravel::testing::prelude::*;
 
@@ -62,7 +61,7 @@ async fn an_invited_person_chooses_a_password_and_can_use_the_link_once(app: App
 async fn an_invitation_expires_after_three_days(app: Application) -> laravel::Result<()> {
     app::testing::red_carabao().await?;
     let user = User::factory().invited().create().await?;
-    let url = StaffInvitation::new(&tenancy::company().await?, &user)?.url;
+    let url = StaffInvitation::to(&user).await?.url;
 
     app.travel(71.hours());
     app.get(&url).await.assert_ok();
@@ -79,7 +78,7 @@ async fn correcting_an_address_or_resending_cancels_the_earlier_link(app: Applic
     let mail = mail::fake();
     let admin = User::factory().admin().create().await?;
     let user = User::factory().invited().create().await?;
-    let first = StaffInvitation::new(&tenancy::company().await?, &user)?.url;
+    let first = StaffInvitation::to(&user).await?.url;
 
     app.put(format!("/staff/{}", user.id))
         .form([("name", "Liza"), ("email", "right@example.com"), ("role", "manager")])

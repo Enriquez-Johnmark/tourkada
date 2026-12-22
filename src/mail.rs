@@ -4,9 +4,43 @@ use laravel::url;
 use laravel::view::{data, view};
 
 use crate::http::handlers::invitations;
-use crate::models::{Company, User};
+use crate::models::User;
+use crate::tenancy;
 
 const INVITATION_HOURS: i64 = 72;
+
+/// Whose name an email carries: the person's company, or Tourkada for its own team.
+pub struct Sender {
+    pub name: String,
+    /// The first part of the web address that links in the email open.
+    label: String,
+    pub from: Address,
+    reply_to: Option<String>,
+}
+
+impl Sender {
+    pub async fn to(user: &User) -> laravel::Result<Self> {
+        if user.is_platform_admin() {
+            let config = laravel::config();
+
+            return Ok(Self {
+                name: config.app.name.clone(),
+                label: tenancy::PLATFORM_LABEL.to_owned(),
+                from: config.mail.from.clone(),
+                reply_to: None,
+            });
+        }
+
+        let company = tenancy::company().await?;
+
+        Ok(Self {
+            from: company.sender(),
+            name: company.name,
+            label: company.slug,
+            reply_to: company.contact_email,
+        })
+    }
+}
 
 pub struct StaffInvitation {
     pub company: String,
@@ -17,17 +51,19 @@ pub struct StaffInvitation {
 }
 
 impl StaffInvitation {
-    pub fn new(company: &Company, user: &User) -> laravel::Result<Self> {
+    pub async fn to(user: &User) -> laravel::Result<Self> {
+        let sender = Sender::to(user).await?;
+
         Ok(Self {
-            company: company.name.clone(),
+            company: sender.name,
             name: user.name.clone(),
             url: url::temporary_signed_route(
                 invitations::show,
                 INVITATION_HOURS.hours(),
-                (&company.slug, user.id, user.access_version),
+                (&sender.label, user.id, user.access_version),
             )?,
-            from: company.sender(),
-            reply_to: company.contact_email.clone(),
+            from: sender.from,
+            reply_to: sender.reply_to,
         })
     }
 }

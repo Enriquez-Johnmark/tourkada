@@ -93,10 +93,10 @@ async fn an_admin_cannot_reach_another_companys_records(app: Application) -> lar
 
 #[laravel::test]
 async fn an_invitation_or_password_link_works_only_at_its_own_company(app: Application) -> laravel::Result<()> {
-    let company = app::testing::red_carabao().await?;
+    app::testing::red_carabao().await?;
     let user = User::factory().invited().create().await?;
     isla_verde("someone@example.com").await?;
-    let url = app::mail::StaffInvitation::new(&company, &user)?.url;
+    let url = app::mail::StaffInvitation::to(&user).await?.url;
 
     app.get(url.replace("http://red-carabao.tourkada.test", OTHER_SITE))
         .await

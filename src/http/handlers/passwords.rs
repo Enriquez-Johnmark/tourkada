@@ -6,9 +6,8 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::http::handlers::sessions;
-use crate::mail::PasswordLink;
+use crate::mail::{PasswordLink, Sender};
 use crate::models::User;
-use crate::tenancy;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -53,23 +52,16 @@ pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ForgotPassword
 pub async fn send_link(passwords: &Passwords<User>, email: &str) -> laravel::Result<()> {
     passwords
         .send_reset_link_with(email, async |user, token| {
-            let (company, from) = if user.is_platform_admin() {
-                let config = laravel::config();
-                (config.app.name.clone(), config.mail.from.clone())
-            } else {
-                let company = tenancy::company().await?;
-                let from = company.sender();
-                (company.name, from)
-            };
+            let sender = Sender::to(&user).await?;
             let url = route!(edit, token = &token, email = email)?;
             let name = user.name.clone();
 
             mail::to(&user)
                 .queue(PasswordLink {
-                    company,
+                    company: sender.name,
                     name,
                     url,
-                    from,
+                    from: sender.from,
                 })
                 .await
         })

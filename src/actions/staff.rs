@@ -10,7 +10,6 @@ use laravel::validation::invalid;
 use crate::actions::{audit, two_step};
 use crate::mail::StaffInvitation;
 use crate::models::{AuditAction, Role, User};
-use crate::tenancy;
 
 pub struct Profile<'a> {
     pub name: &'a str,
@@ -172,7 +171,7 @@ pub async fn sign_out_everywhere(actor: &User, id: u64) -> laravel::Result<()> {
 pub async fn reset_two_step(actor: &User, id: u64) -> laravel::Result<()> {
     db::transaction(async |_| {
         if actor.id == id {
-            invalid!(staff => "You can't reset your own two-step sign-in. Ask another Admin.");
+            invalid!(staff => format!("You can't reset your own two-step sign-in. Ask {}.", someone_else(actor)));
         }
 
         let mut user = lock(id).await?;
@@ -203,10 +202,11 @@ pub async fn delete(actor: &User, id: u64) -> laravel::Result<()> {
     .await
 }
 
-/// Locking every active Admin in the same order stops two Admins from removing each other at the same moment.
+/// The active people who manage staff here: a company's Admins, or the Tourkada team on its own site. Locking all of
+/// them in the same order stops two from removing each other at the same moment.
 async fn lock_active_admins() -> laravel::Result<Vec<u64>> {
     let admins = User::query()
-        .filter(User::role.eq(Role::Admin))
+        .filter(User::role.is_in([Role::Admin, Role::PlatformAdmin]))
         .filter(User::email_verified_at.is_not_null())
         .filter(User::suspended_at.is_null())
         .order_by(User::id.asc())
@@ -225,17 +225,25 @@ fn guard_admin_loss(
     own_action: &str,
 ) -> laravel::Result<()> {
     if actor.id == target.id {
-        invalid!(field.to_owned() => format!("You can't {own_action}. Ask another Admin."));
+        invalid!(field.to_owned() => format!("You can't {own_action}. Ask {}.", someone_else(actor)));
     }
 
     // The actor may have lost Admin access while this request waited for the lock...
     laravel::abort_unless(admins.contains(&actor.id), 403)?;
 
     if admins == [target.id] {
-        invalid!(field.to_owned() => "This is the last active Admin.");
+        invalid!(field.to_owned() => "Nobody else here can manage staff.");
     }
 
     Ok(())
+}
+
+fn someone_else(actor: &User) -> &'static str {
+    if actor.is_platform_admin() {
+        "someone else on the team"
+    } else {
+        "another Admin"
+    }
 }
 
 async fn end_sessions(user: &mut User) -> laravel::Result<()> {
@@ -249,9 +257,7 @@ async fn end_sessions(user: &mut User) -> laravel::Result<()> {
 }
 
 async fn send_invitation(user: &User) -> laravel::Result<()> {
-    mail::to(user)
-        .queue(StaffInvitation::new(&tenancy::company().await?, user)?)
-        .await?;
+    mail::to(user).queue(StaffInvitation::to(user).await?).await?;
 
     Ok(())
 }
