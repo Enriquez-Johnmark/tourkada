@@ -1,11 +1,16 @@
+use std::borrow::Cow;
+
 use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::validation::invalid;
+use serde::Serialize;
+use serde_json::{Value, json};
 
-use crate::actions::{audit, packages};
-use crate::models::{AuditAction, BlackoutDate, Departure, DepartureStatus, PackageStatus, User};
+use crate::actions::audit::{self, Auditable};
+use crate::actions::packages;
+use crate::models::{AuditAction, AuditArea, BlackoutDate, Departure, DepartureStatus, PackageStatus, User};
 
 pub async fn schedule(actor: &User, id: u64) -> laravel::Result<Departure> {
     transition(
@@ -66,6 +71,72 @@ pub async fn delete_draft(actor: &User, id: u64) -> laravel::Result<()> {
         Ok(())
     })
     .await
+}
+
+/// Who runs a departure, as the audit log keeps it.
+#[derive(Serialize)]
+struct Crew {
+    departure: Departure,
+    staff: Vec<String>,
+}
+
+impl Auditable for Crew {
+    const AREA: AuditArea = AuditArea::Departure;
+
+    fn audit_id(&self) -> u64 {
+        self.departure.id
+    }
+
+    fn audit_label(&self) -> Cow<'_, str> {
+        self.departure.audit_label()
+    }
+
+    fn audit_fields(&self) -> serde_json::Result<Value> {
+        Ok(json!({ "staff": self.staff }))
+    }
+}
+
+/// Choose who runs a departure. Two trips at once for one person are allowed, because the page warns about them.
+pub async fn assign(actor: &User, id: u64, user_ids: &[u64]) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let departure = lock(id).await?;
+
+        if departure.status.is_final() {
+            invalid!(user_ids => format!("This departure is {}, so its staff can't change.", departure.status.word()));
+        }
+
+        // Counting only this company's active staff refuses suspended people and anyone else's IDs...
+        let chosen = User::query()
+            .filter(User::id.is_in(user_ids.iter().copied()) & User::suspended_at.is_null())
+            .count()
+            .await?;
+
+        if chosen != u64::try_from(user_ids.len())? {
+            invalid!(user_ids => "Someone you chose was suspended or removed. Check the list and save again.");
+        }
+
+        let before = crew(&departure).await?;
+        departure.staff().sync(user_ids).await?;
+        let after = crew(&departure).await?;
+
+        audit::updated(actor, AuditAction::DepartureStaffChanged, &before, &after).await
+    })
+    .await
+}
+
+async fn crew(departure: &Departure) -> laravel::Result<Crew> {
+    let staff = departure
+        .staff()
+        .query()
+        .order_by(User::name.asc())
+        .order_by(User::id.asc())
+        .get()
+        .await?;
+
+    Ok(Crew {
+        departure: departure.clone(),
+        staff: staff.into_iter().map(|user| user.name).collect(),
+    })
 }
 
 /// Lock a departure and load its package, until the surrounding transaction ends.

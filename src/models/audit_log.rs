@@ -45,6 +45,7 @@ pub enum AuditAction {
     DepartureCompleted,
     DepartureCancelled,
     DepartureDeleted,
+    DepartureStaffChanged,
     ScheduleCreated,
     ScheduleUpdated,
     ScheduleDeleted,
