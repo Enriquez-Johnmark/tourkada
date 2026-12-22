@@ -1,4 +1,5 @@
 use laravel::auth::{Authenticatable, RememberToken, policy};
+use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
@@ -34,6 +35,15 @@ pub struct User {
     pub access_version: i32,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    /// What the person's authenticator app makes codes from.
+    #[serde(skip)]
+    pub two_step_secret: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub recovery_codes: Option<Encrypted<Vec<String>>>,
+    pub two_step_confirmed_at: Option<Timestamp>,
+    /// The 30-second step of the last code they used, so that no code works twice.
+    #[serde(skip)]
+    pub two_step_used: Option<i64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -49,6 +59,15 @@ impl User {
 
     pub fn is_active(&self) -> bool {
         self.email_verified_at.is_some() && self.suspended_at.is_none()
+    }
+
+    pub fn has_two_step(&self) -> bool {
+        self.two_step_confirmed_at.is_some()
+    }
+
+    /// Admins and the Tourkada team can reach everything, so a password alone isn't enough.
+    pub fn must_use_two_step(&self) -> bool {
+        matches!(self.role, Role::Admin | Role::PlatformAdmin)
     }
 
     pub fn has_accepted_invitation(&self) -> bool {
@@ -109,12 +128,26 @@ impl UserFactory {
     }
 
     pub fn admin(self) -> Self {
-        self.state(|user, _| user.role(Role::Admin))
+        self.with_two_step().state(|user, _| user.role(Role::Admin))
     }
 
     /// Create this inside `tenancy::within(Tenant::Platform, ..)`.
     pub fn platform_admin(self) -> Self {
-        self.state(|user, _| user.role(Role::PlatformAdmin))
+        self.with_two_step().state(|user, _| user.role(Role::PlatformAdmin))
+    }
+
+    pub fn with_two_step(self) -> Self {
+        self.state(|user, _| {
+            user.two_step_secret("a-secret-only-for-tests")
+                .two_step_confirmed_at(laravel::now())
+        })
+    }
+
+    pub fn without_two_step(self) -> Self {
+        self.state(|user, _| {
+            user.two_step_secret(None::<Encrypted<String>>)
+                .two_step_confirmed_at(None::<Timestamp>)
+        })
     }
 
     pub fn field_staff(self) -> Self {
