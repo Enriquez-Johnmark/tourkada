@@ -1,0 +1,178 @@
+import { Link } from '@inertiajs/react';
+import { ChevronRight } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { leftText } from '@/components/seats-left';
+import { PortalLayout } from '@/layouts/portal-layout';
+import { formatDay, formatTime, plural } from '@/lib/format';
+import type { Taken } from '@/types';
+
+interface Trip {
+    id: number;
+    title: string;
+    meeting_point: string | null;
+    departs_on: string;
+    last_day: string;
+    departure_time: string;
+    decision_on: string;
+    min_pax: number;
+    capacity: number;
+    seats: Taken;
+    staff: string[];
+}
+
+interface Task {
+    href: string;
+    text: string;
+    detail?: string;
+}
+
+interface Props {
+    today: string;
+    now: (Trip & { unmarked: number })[];
+    coming: Trip[];
+    /** Below their minimum when the day to decide has come. */
+    undecided: Trip[];
+    /** Trips that ended and nobody completed. */
+    unfinished: Trip[];
+    more_unfinished: number;
+    waiting: { messages: number; requests: number; held: number; failed_emails: number };
+}
+
+export default function Today({ today, now, coming, undecided, unfinished, more_unfinished, waiting }: Props) {
+    const everything: (Task | false)[] = [
+        ...undecided.map((trip) => ({
+            href: `/departures/${trip.id}/edit`,
+            text: `Decide whether ${trip.title} on ${formatDay(trip.departs_on)} runs`,
+            detail: `${trip.seats.confirmed} of at least ${plural(trip.min_pax, 'guest')} confirmed`,
+        })),
+        waiting.messages > 0 && {
+            href: '/messages',
+            text: `Answer ${plural(waiting.messages, 'message')}`,
+        },
+        waiting.requests > 0 && {
+            href: '/bookings?show=requests',
+            text: `Answer requests on ${plural(waiting.requests, 'booking')}`,
+            detail: 'To cancel, to move or for a discount',
+        },
+        waiting.held > 0 && {
+            href: '/bookings?show=held',
+            text: `Confirm ${plural(waiting.held, 'booking')} or let the seats go`,
+        },
+        waiting.failed_emails > 0 && {
+            href: '/emails?show=failed',
+            text: `Look at ${plural(waiting.failed_emails, 'email')} that didn't arrive`,
+        },
+        ...unfinished.map((trip) => ({
+            href: `/departures/${trip.id}/edit`,
+            text: `Complete ${trip.title} of ${formatDay(trip.departs_on)}`,
+        })),
+        more_unfinished > 0 && {
+            href: '/departures?show=past',
+            text: `Complete ${plural(more_unfinished, 'more trip')} that ended`,
+        },
+    ];
+    const tasks = everything.filter((task) => task !== false);
+
+    return (
+        <PortalLayout title={formatDay(today)}>
+            <Part title="Trips today">
+                {now.length === 0 ? (
+                    <p className="text-muted-foreground">No trips today.</p>
+                ) : (
+                    <List>
+                        {now.map((trip) => (
+                            <Row key={trip.id} href={`/departures/${trip.id}/check-in`}>
+                                <span className="font-semibold">{trip.title}</span>
+                                <span>
+                                    {trip.departs_on === today
+                                        ? formatTime(trip.departure_time)
+                                        : `Until ${formatDay(trip.last_day)}`}
+                                    {trip.meeting_point && `, ${trip.meeting_point}`}
+                                </span>
+                                <span className="text-sm">
+                                    {plural(trip.seats.confirmed, 'guest')}
+                                    {trip.unmarked > 0 && `, ${trip.unmarked} not marked yet`}
+                                    {'. '}
+                                    <Staff names={trip.staff} />
+                                </span>
+                            </Row>
+                        ))}
+                    </List>
+                )}
+            </Part>
+            <Part title="Waiting for you">
+                {tasks.length === 0 ? (
+                    <p className="text-muted-foreground">Nothing waits for you.</p>
+                ) : (
+                    <List>
+                        {tasks.map((task) => (
+                            <Row key={task.href} href={task.href}>
+                                <span className="font-medium">{task.text}</span>
+                                {task.detail && <span className="text-sm text-muted-foreground">{task.detail}</span>}
+                            </Row>
+                        ))}
+                    </List>
+                )}
+            </Part>
+            <Part title="Next 7 days">
+                {coming.length === 0 ? (
+                    <p className="text-muted-foreground">
+                        No trips on sale.{' '}
+                        <Link href="/departures/create" className="underline underline-offset-4">
+                            Add a departure
+                        </Link>
+                    </p>
+                ) : (
+                    <List>
+                        {coming.map((trip) => (
+                            <Row key={trip.id} href={`/departures/${trip.id}/edit`}>
+                                <span className="font-medium">{trip.title}</span>
+                                <span>
+                                    {formatDay(trip.departs_on)}, {formatTime(trip.departure_time)}
+                                </span>
+                                <span className="text-sm tabular-nums">
+                                    {plural(trip.seats.confirmed, 'guest')} confirmed, {trip.seats.held} held,{' '}
+                                    {leftText(trip.capacity - trip.seats.confirmed - trip.seats.held).toLowerCase()}
+                                    {'. '}
+                                    <Staff names={trip.staff} />
+                                </span>
+                            </Row>
+                        ))}
+                    </List>
+                )}
+            </Part>
+            <p className="text-sm text-muted-foreground">Times are Philippine time.</p>
+        </PortalLayout>
+    );
+}
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <section className="grid gap-3">
+            <h2 className="font-semibold">{title}</h2>
+            {children}
+        </section>
+    );
+}
+
+function List({ children }: { children: ReactNode }) {
+    return <ul className="divide-y rounded-lg border bg-card">{children}</ul>;
+}
+
+function Row({ href, children }: { href: string; children: ReactNode }) {
+    return (
+        <li>
+            <Link
+                href={href}
+                className="flex min-h-14 items-center justify-between gap-4 px-4 py-3 hover:bg-accent focus-visible:-outline-offset-2"
+            >
+                <span className="grid gap-0.5">{children}</span>
+                <ChevronRight aria-hidden className="size-5 shrink-0" />
+            </Link>
+        </li>
+    );
+}
+
+function Staff({ names }: { names: string[] }) {
+    return names.length > 0 ? `Run by ${names.join(' and ')}` : <strong>Nobody runs it yet</strong>;
+}

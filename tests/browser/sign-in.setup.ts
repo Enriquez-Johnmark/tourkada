@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { check, code, COMPANY, expect, press, session, TEAM, test, type } from './support';
 
 for (const [person, home] of [
-    ['manager', '/packages'],
+    ['manager', '/portal'],
     ['field', '/portal'],
     ['agent', '/agent/bookings'],
 ]) {

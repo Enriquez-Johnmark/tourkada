@@ -383,6 +383,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/packages", Manager),
     ("GET", "/packages/{tour_package}/edit", Manager),
     ("PUT", "/packages/{tour_package}", Manager),
+    ("POST", "/packages/{tour_package}/copies", Manager),
     ("POST", "/packages/{tour_package}/publication", Manager),
     ("DELETE", "/packages/{tour_package}/publication", Manager),
     ("POST", "/packages/{tour_package}/archive", Manager),

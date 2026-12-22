@@ -14,6 +14,7 @@ import {
     Newspaper,
     Settings,
     Star,
+    Sun,
     Tag,
     Ticket,
     Users,
@@ -41,6 +42,7 @@ export function PortalLayout({ title, actions, children }: Props) {
     const { props, url, flash } = usePage<SharedProps>();
     const { auth, support } = props;
     const links = [
+        { href: '/portal', label: 'Today', icon: Sun, visible: auth?.can.manage_packages },
         { href: '/setup', label: 'Setup', icon: ListChecks, visible: auth?.needs_setup },
         { href: '/companies', label: 'Companies', icon: Building2, visible: auth?.can.manage_companies },
         { href: '/agent/bookings', label: 'Bookings', icon: Ticket, visible: auth?.can.book_as_agent },

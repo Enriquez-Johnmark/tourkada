@@ -46,7 +46,8 @@ async fn each_role_opens_only_its_own_pages(app: Application) -> laravel::Result
     app.get("/portal")
         .acting_as(&manager)
         .await
-        .assert_redirect_to("/packages");
+        .assert_inertia()
+        .component("Today");
     app.get("/portal")
         .acting_as(&field_staff)
         .await

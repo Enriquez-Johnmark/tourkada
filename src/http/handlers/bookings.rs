@@ -9,7 +9,7 @@ use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::actions::bookings::{Details, Seats, guest_label};
+use crate::actions::bookings::{Details, OfficeDetails, Seats, guest_label};
 use crate::actions::seats::Taken;
 use crate::actions::{self, seats};
 use crate::http::handlers::date_changes::question as question_of;
@@ -87,6 +87,10 @@ pub struct BookingForm {
     emergency_contact_name: Option<String>,
     #[validate(max_length(40), PhoneNumber)]
     emergency_contact_number: Option<String>,
+    #[validate(max_length(1000), label = "request")]
+    guest_request: Option<String>,
+    #[validate(max_length(2000), label = "note")]
+    office_note: Option<String>,
 }
 
 pub async fn index(Query(filters): Query<BookingFilters>) -> laravel::Result<Page> {
@@ -252,6 +256,8 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
     let mut details = json!(booking.without_relations());
     details["emergency_contact_name"] = json!(booking.emergency_contact_name.as_deref());
     details["emergency_contact_number"] = json!(booking.emergency_contact_number.as_deref());
+    details["guest_request"] = json!(booking.guest_request.as_deref());
+    details["office_note"] = json!(booking.office_note.as_deref());
 
     Ok(inertia::render(
         "bookings/Show",
@@ -291,9 +297,13 @@ pub async fn update(
         Some(&actor),
         booking.id,
         Details {
-            source: form.source,
             emergency_contact_name: form.emergency_contact_name,
             emergency_contact_number: form.emergency_contact_number,
+            guest_request: form.guest_request,
+            office: Some(OfficeDetails {
+                source: form.source,
+                note: form.office_note,
+            }),
         },
     )
     .await?;
@@ -320,7 +330,8 @@ pub fn summary(booking: &Booking) -> Value {
     })
 }
 
-fn needs_answer() -> Condition {
+/// Someone waits for an answer about a cancellation, a move or a discount.
+pub fn needs_answer() -> Condition {
     Booking::with_guests_left()
         & (Booking::cancellation_requests
             .exists_where(CancellationRequest::status.eq(CancellationRequestStatus::Pending))

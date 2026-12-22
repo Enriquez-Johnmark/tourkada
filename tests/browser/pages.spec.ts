@@ -6,6 +6,7 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
         'manager',
         COMPANY,
         [
+            '/portal',
             '/messages',
             ['/messages', 'main table a'],
             '/guest-reviews',
