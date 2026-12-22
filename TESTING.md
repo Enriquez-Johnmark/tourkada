@@ -19,6 +19,8 @@ A test is worth having only if it fails when the behavior breaks.
 - Tests connect as a database superuser, who skips row-level security. To prove that the database refuses something, go through HTTP or `tenancy::within`.
 - Requests go to `http://red-carabao.tourkada.test` unless the test gives another full address.
 - `app::testing::red_carabao()` creates that company. Records the test creates afterwards belong to it.
+- `app::testing::isla_verde()` creates a second company with an Admin and a package.
+- Every new route needs a line in `ROUTES` in `tests/isolation.rs`, saying who may use it.
 - `acting_as` skips the sign-in lookup. To test a session at another company's address, sign in through the form and use `with_cookies_from`.
 
 ## The files
@@ -26,6 +28,7 @@ A test is worth having only if it fails when the behavior breaks.
 | File | Covers |
 | --- | --- |
 | `tests/tenancy.rs` | Companies can't reach each other through sessions, addresses, links or the database |
+| `tests/isolation.rs` | Every route, opened with another company's records, as each role and signed out |
 | `tests/companies.rs` | The Tourkada team's site, new companies, suspension, settings and the front door |
 | `tests/access.rs` | Sign-in, blocked guesses, password links and which role opens which page |
 | `tests/staff.rs` | Invitations, suspension, removal and limits on Admins |

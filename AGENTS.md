@@ -39,7 +39,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Store money as whole centavos in `i64` columns named `*_centavos`. Prices are in Philippine pesos only.
 - Show dates and times in Philippine time (`Asia/Manila`).
 - Write an audit entry with `actions::audit` in the same transaction as every change to staff or business data.
-- New portal routes go inside the `require_manager`, `require_admin` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check.
+- New portal routes go inside the `require_manager`, `require_admin` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check. Add each new route to `ROUTES` in `tests/isolation.rs`.
 - Booking, seat, cancellation and agent rules are in `docs/planning/BUSINESS-RULES.md`. Never invent one: if it isn't there, ask the owner.
 
 ## Conventions

@@ -46,7 +46,8 @@ A listener that waits for the commit also runs outside the company, so use `#[li
 ## Tests
 
 - Tests connect as a database superuser, who skips row policies. Prove a refusal through HTTP or inside `tenancy::within`, never with a plain query in the test.
-- `app::testing::red_carabao()` creates the company most tests use.
+- `app::testing::red_carabao()` creates the company most tests use, and `isla_verde()` the second one.
+- Add each new route to `ROUTES` in `tests/isolation.rs` with who may use it. The tests there then try another company's IDs, every role and no sign-in. Use `Public` only for a route that is safe without signing in, and give the reason.
 - Test each new feature with two companies. Company B's IDs must give company A a 404, and B's rows must not appear in A's lists.
 - To test a session at another address, sign in through the form and use `with_cookies_from`. `acting_as` skips the lookup that would reject it.
 - Remove the guard once to see the new test fail, then put it back.
