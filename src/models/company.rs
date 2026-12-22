@@ -36,6 +36,9 @@ pub struct Company {
     pub cancellation_policy: Option<String>,
     #[default]
     pub cancellation_fees: Json<Vec<FeeStep>>,
+    /// Until when the Tourkada team may start a visit.
+    #[serde(skip)]
+    pub support_allowed_until: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

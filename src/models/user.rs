@@ -4,7 +4,7 @@ use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
-use laravel::time::Timestamp;
+use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -17,6 +17,8 @@ pub enum Role {
     FieldStaff,
     /// Someone outside the company who books for their own customers.
     Agent,
+    /// Someone of the Tourkada team during a visit that an Admin allowed. They can do what a Manager can.
+    Support,
 }
 
 #[model]
@@ -31,6 +33,8 @@ pub struct User {
     pub password: PasswordHash,
     pub role: Role,
     pub suspended_at: Option<Timestamp>,
+    /// When a visit by the Tourkada team ends. Null for everyone else.
+    pub support_until: Option<Timestamp>,
     /// Raising this signs the person out everywhere and cancels their unused invitations.
     #[default]
     #[serde(skip)]
@@ -60,7 +64,11 @@ impl User {
     }
 
     pub fn is_active(&self) -> bool {
-        self.email_verified_at.is_some() && self.suspended_at.is_none()
+        self.email_verified_at.is_some()
+            && self.suspended_at.is_none()
+            && self
+                .support_until
+                .is_none_or(|until| until > laravel::now().timestamp())
     }
 
     pub fn has_two_step(&self) -> bool {
@@ -108,7 +116,11 @@ impl PortalPolicy {
 
     /// Everyone who works at a company may run trips. `CheckInPolicy` decides which ones.
     pub fn run_trips(user: &User) -> bool {
-        user.is_active() && matches!(user.role, Role::Admin | Role::Manager | Role::FieldStaff)
+        user.is_active()
+            && matches!(
+                user.role,
+                Role::Admin | Role::Manager | Role::Support | Role::FieldStaff
+            )
     }
 
     pub fn book_as_agent(user: &User) -> bool {
@@ -117,11 +129,11 @@ impl PortalPolicy {
 
     /// Managers do this for everyone. `require_own_booking` keeps agents to their own guests.
     pub fn edit_guests(user: &User) -> bool {
-        user.is_active() && matches!(user.role, Role::Admin | Role::Manager | Role::Agent)
+        user.is_active() && matches!(user.role, Role::Admin | Role::Manager | Role::Support | Role::Agent)
     }
 
     pub fn manage_packages(user: &User) -> bool {
-        user.is_active() && matches!(user.role, Role::Admin | Role::Manager)
+        user.is_active() && matches!(user.role, Role::Admin | Role::Manager | Role::Support)
     }
 }
 
@@ -168,6 +180,13 @@ impl UserFactory {
 
     pub fn agent(self) -> Self {
         self.state(|user, _| user.role(Role::Agent))
+    }
+
+    pub fn support(self) -> Self {
+        self.state(|user, _| {
+            user.role(Role::Support)
+                .support_until(laravel::now().timestamp() + 24.hours())
+        })
     }
 
     pub fn invited(self) -> Self {
