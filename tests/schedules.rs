@@ -1,5 +1,6 @@
 use app::models::{
-    AuditAction, AuditLog, BlackoutDate, Departure, DepartureSchedule, DepartureStatus, TourPackage, User,
+    AuditAction, AuditLog, BlackoutDate, Booking, Departure, DepartureSchedule, DepartureStatus, Guest, TourPackage,
+    User,
 };
 use app::testing::red_carabao;
 use laravel::model::{create, update};
@@ -283,6 +284,41 @@ async fn new_blackout_dates_warn_about_departures_already_on_them(app: Applicati
         .has_count("blackouts", 1)
         .has_count("blackouts.0.departures", 2)
         .equals("blackouts.0.departures.0.departs_on", "2027-02-01");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_change_leaves_departures_with_bookings_alone(app: Application) -> laravel::Result<()> {
+    let (manager, package) = manager(&app).await?;
+    let schedule = save(&app, &manager, form(&package, json!({}))).await?;
+    let booked = departure_on(3).await?;
+    let booking = create!(Booking::factory() { departure: &booked }).await?;
+    // Its only guest cancelled, but the booking still belongs to this departure...
+    Guest::factory()
+        .lead()
+        .cancelled()
+        .for_(Guest::booking, &booking)
+        .create()
+        .await?;
+
+    change(
+        &app,
+        &manager,
+        &schedule,
+        form(&package, json!({ "weekdays": [1], "capacity": 20 })),
+    )
+    .await
+    .assert_redirect();
+    assert_eq!(days().await?, [1, 3, 8]);
+    assert_eq!(departure_on(1).await?.capacity, 20);
+    assert_eq!(departure_on(3).await?.capacity, 12);
+
+    app.delete(format!("/schedules/{}", schedule.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    assert_eq!(days().await?, [3]);
 
     Ok(())
 }
