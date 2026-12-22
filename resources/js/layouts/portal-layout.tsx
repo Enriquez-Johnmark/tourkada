@@ -1,6 +1,17 @@
 import { Link, usePage } from '@inertiajs/react';
 import { cn } from 'cn';
-import { Building2, CalendarDays, CircleCheck, History, ListChecks, LogOut, Map, Settings, Users } from 'lucide-react';
+import {
+    Building2,
+    CalendarDays,
+    CircleCheck,
+    History,
+    ListChecks,
+    LogOut,
+    Map,
+    Settings,
+    Ticket,
+    Users,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Brand } from '@/components/brand';
 import { Button } from '@/components/ui/button';
@@ -13,8 +24,11 @@ interface Props {
     children: ReactNode;
 }
 
-/** Pages without their own menu link, which belong to Departures. */
-const departurePages = /^\/(schedules|blackout-dates)/;
+/** Pages whose address doesn't start with the menu link they belong to. */
+const sections: [RegExp, string][] = [
+    [/^\/(schedules|blackout-dates)/, '/departures'],
+    [/^\/departures\/\d+\/bookings/, '/bookings'],
+];
 
 export function PortalLayout({ title, actions, children }: Props) {
     const { props, url, flash } = usePage<SharedProps>();
@@ -22,18 +36,19 @@ export function PortalLayout({ title, actions, children }: Props) {
     const links = [
         { href: '/setup', label: 'Setup', icon: ListChecks, visible: auth?.needs_setup },
         { href: '/companies', label: 'Companies', icon: Building2, visible: auth?.can.manage_companies },
+        { href: '/bookings', label: 'Bookings', icon: Ticket, visible: auth?.can.manage_packages },
         { href: '/departures', label: 'Departures', icon: CalendarDays, visible: auth?.can.manage_packages },
         { href: '/packages', label: 'Packages', icon: Map, visible: auth?.can.manage_packages },
         { href: '/staff', label: 'Staff', icon: Users, visible: auth?.can.manage_staff },
         { href: '/audit-log', label: 'Audit log', icon: History, visible: auth?.can.view_audit_log },
         { href: '/settings', label: 'Settings', icon: Settings, visible: auth?.can.manage_company },
     ].filter((link) => link.visible);
-    const section = departurePages.test(url) ? '/departures' : url;
+    const section = sections.find(([address]) => address.test(url))?.[1] ?? url;
 
     return (
-        <div className="min-h-svh md:grid md:grid-cols-[14rem_minmax(0,1fr)]">
+        <div className="min-h-svh md:grid print:block md:grid-cols-[14rem_minmax(0,1fr)]">
             <Brand />
-            <aside className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-card px-4 py-3 md:sticky md:top-0 md:h-svh md:flex-col md:items-stretch md:gap-6 md:border-r md:border-b-0 md:p-4">
+            <aside className="flex print:hidden flex-wrap items-center gap-x-4 gap-y-2 border-b bg-card px-4 py-3 md:sticky md:top-0 md:h-svh md:flex-col md:items-stretch md:gap-6 md:border-r md:border-b-0 md:p-4">
                 <Link href="/" className="font-semibold text-primary md:px-2">
                     {site.name}
                 </Link>
@@ -76,7 +91,7 @@ export function PortalLayout({ title, actions, children }: Props) {
                 <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-6">
                     <header className="flex flex-wrap items-center justify-between gap-3">
                         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-                        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+                        {actions && <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
                     </header>
                     {typeof flash.toast === 'string' && (
                         <p role="status" className="flex items-start gap-2 rounded-md border bg-card px-3 py-2 text-sm">
