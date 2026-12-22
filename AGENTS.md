@@ -15,6 +15,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/actions/`: rules that span several steps, such as staff changes, package states, departure states, bookings and seats, company changes and the audit log.
 - `src/models/`: models, with their factories and policies in the same file.
 - `src/listeners/`: records sign-in events in the audit log.
+- `src/jobs/`: work for the queue. `src/console/schedule.rs` says what runs by itself, and when.
 - `src/mail.rs`: emails. Their templates are in `resources/views/mail/`.
 - `src/config/`: configuration structs.
 - `src/console/`: console commands, such as `platform:admin` and `platform:reset-two-step`.
@@ -52,6 +53,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Agents are outsiders. Their pages are in `src/http/handlers/agent/`, and every route with a booking stays inside `require_own_booking`. Never send them what the office keeps to itself.
 - New portal routes go inside the `require_agent`, `require_company_staff`, `require_manager`, `require_admin`, `require_staff_manager` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check. Add each new route to `ROUTES` in `tests/isolation.rs`.
 - Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
+- Email a guest only through `actions::guest_emails::queue`, which keeps a copy with the booking and tries again when it fails. Say in `still_true` when a new kind is out of date.
 - Keep guests' birthdays, addresses, emails and phone numbers out of logs, errors and the audit log. The audit log only names the details that changed.
 - Booking, seat, cancellation and agent rules are in `docs/planning/BUSINESS-RULES.md`. Never invent one: if it isn't there, ask the owner.
 

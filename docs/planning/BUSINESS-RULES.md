@@ -80,6 +80,14 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-15c.** Marks can be made and changed from the day of the trip until the departure is completed. A Manager can override a no-show even after that (D-035).
 - **BR-15d.** Field staff lose access to a trip's guests once it is completed (D-036).
 
+## Emails
+
+- **BR-16.** Emails about a booking go to its lead guest, or to its agent when the lead guest has no address. If there is neither, the booking says so (D-052).
+- **BR-16a.** Only confirmed bookings get a confirmation, and a second one only when a Manager asks for it (D-052).
+- **BR-16b.** Confirmed guests are reminded once, 3 days before the trip, if the company confirmed the departure or it reached its minimum (D-052).
+- **BR-16c.** When the itinerary, what is included, the meeting point or the check-in information changes, everyone with a seat on a coming departure is told what changed, unless only the wording changed (D-052).
+- **BR-16d.** Every email is kept with its booking. One that is no longer true when its turn comes isn't sent (D-052).
+
 ## Agents
 
 - **BR-9a.** An agent books for their own customers and sees only those bookings. Their bookings hold seats for the usual 24 hours, and a Manager confirms them (D-045).

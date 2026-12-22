@@ -76,7 +76,8 @@ Emails are written to the log until you choose a mail service with `MAIL_MAILER`
 - Set `APP_ENV=production`, `APP_DEBUG=false` and `APP_URL` to the main domain, such as `https://tourkada.com`.
 - Point both the domain and `*.<domain>` at the server, with an HTTPS certificate that covers both.
 - Leave `SESSION_DOMAIN` empty, so a sign-in at one company is never sent to another.
-- Set up a mail service, and keep the queue worker running (`cargo run -- queue:work`). Without it, invitations and password links aren't sent.
+- Set up a mail service, and keep the queue worker running (`cargo run -- queue:work`). Without it, no email is sent.
+- Run `cargo run -- schedule:run` every minute, from cron. It sends reminders, among other things.
 - If the app runs behind a load balancer, list it with `trust_proxies` in `src/app.rs`. Otherwise the audit log records the load balancer's address, and invitation links fail.
 
 ## Tests and checks

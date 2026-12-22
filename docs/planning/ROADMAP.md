@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 46 done, 35 pending and 13 on hold.
+**Now:** 94 work items: 49 done, 2 partly done, 30 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -65,7 +65,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 8 | Changes and cancellations | Plans change without losing guests | 2 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
-| 11 | Emails and support | Guests hear from the company and can reach it | Pending |
+| 11 | Emails and support | Guests hear from the company and can reach it | 3 of 7 done, 2 partly done |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | 1 of 4 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
 | 14 | Launch | Real companies and guests can rely on it | Pending |
@@ -245,11 +245,11 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W11.1](#w111-real-email-delivery) | Real email delivery | W1.5 | Pending |
-| [W11.2](#w112-booking-confirmation) | Booking confirmation | W5.5, W11.1 | Pending |
-| [W11.3](#w113-reminders-and-change-notices) | Reminders and change notices | W11.1, W5.1 | Pending |
-| [W11.4](#w114-message-a-departure) | Message a departure | W11.1, W5.7 | Pending |
-| [W11.5](#w115-email-history) | Email history | W11.1 | Pending |
+| [W11.1](#w111-real-email-delivery) | Real email delivery | W1.5 | Partly done |
+| [W11.2](#w112-booking-confirmation) | Booking confirmation | W5.5, W11.1 | Done |
+| [W11.3](#w113-reminders-and-change-notices) | Reminders and change notices | W11.1, W5.1 | Done |
+| [W11.4](#w114-message-a-departure) | Message a departure | W11.1, W5.7 | Done |
+| [W11.5](#w115-email-history) | Email history | W11.1 | Partly done |
 | [W11.6](#w116-support-requests) | Support requests | W11.1, W7.2 | Pending |
 | [W11.7](#w117-web-chat) | Web chat | W11.6 | Pending |
 
@@ -966,50 +966,54 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W11.1 Real email delivery
 
-**Status:** Pending · **Depends on:** W1.5 · **Rules:** OQ-001
+**Status:** Partly done · **Depends on:** W1.5 · **Rules:** OQ-001
 
 **Scope:** Connect an email service, with each company's name as the sender and its address for replies.
 
-- [ ] An email that fails is tried again and then shown as failed.
-- [ ] Emails are sent from a queue, so pages don't wait.
+- [x] An email that fails is tried again and then shown as failed (`an_address_that_never_works_ends_as_failed`).
+- [x] Emails are sent from a queue, so pages don't wait.
 - [ ] Test emails reach Gmail, Outlook and Yahoo inboxes.
 
-**Note:** Needed before the first client uses the app: invitations are only written to the log today.
+**Note:** The sender's name, logo and address for replies are the company's. The email service itself is still to choose (OQ-001), so the last box waits. Until then, emails are written to the log. A failed email to a guest is shown on its booking. One to staff, such as an invitation, is only in the server's list of failed jobs.
 
 #### W11.2 Booking confirmation
 
-**Status:** Pending · **Depends on:** W5.5, W11.1
+**Status:** Done · **Depends on:** W5.5, W11.1
 
 **Scope:** Sent by a Manager to one booking or a whole departure.
 
-- [ ] Only confirmed bookings receive it, and it shows who was skipped and why.
-- [ ] Sending again asks first.
+- [x] Only confirmed bookings receive it, and it shows who was skipped and why.
+- [x] Sending again asks first.
 
 #### W11.3 Reminders and change notices
 
-**Status:** Pending · **Depends on:** W11.1, W5.1 · **Rules:** BR-7, OQ-014
+**Status:** Done · **Depends on:** W11.1, W5.1 · **Rules:** BR-7, OQ-014
 
 **Scope:** Trip reminders and notices when a date or itinerary changes.
 
-- [ ] Nobody receives the same reminder twice.
-- [ ] Cancelled bookings receive none.
+- [x] Nobody receives the same reminder twice (`guests_are_reminded_once_when_their_trip_is_near`).
+- [x] Cancelled bookings receive none.
+
+**Note:** A change to the date is part of moving a departure (W8.1). WhatsApp stays a contact detail for now (OQ-014).
 
 #### W11.4 Message a departure
 
-**Status:** Pending · **Depends on:** W11.1, W5.7
+**Status:** Done · **Depends on:** W11.1, W5.7
 
 **Scope:** One message to a departure or chosen bookings.
 
-- [ ] The number of people is shown before sending.
-- [ ] Guests don't see each other's addresses.
+- [x] The number of people is shown before sending.
+- [x] Guests don't see each other's addresses (`a_message_goes_to_each_booking_on_its_own`).
 
 #### W11.5 Email history
 
-**Status:** Pending · **Depends on:** W11.1
+**Status:** Partly done · **Depends on:** W11.1
 
 **Scope:** What was sent, delivered or returned.
 
 - [ ] A returned email is shown on the booking.
+
+**Note:** Every email is listed on its booking and on the Emails page as on its way, sent or not delivered. Knowing that an inbox sent one back needs the email service (OQ-001).
 
 #### W11.6 Support requests
 
