@@ -1,0 +1,366 @@
+//! W1.8: every route is listed in `ROUTES` with who may use it. The tests below open each one with another company's
+//! records, as each role and signed out. `every_route_is_listed` fails when a route is added without a line here.
+
+use std::collections::BTreeSet;
+
+use app::actions::audit;
+use app::models::{AuditAction, Company, TourPackage, User};
+use app::tenancy::{self, Tenant};
+use app::testing::{Neighbour, isla_verde, red_carabao};
+use laravel::testing::TestResponse;
+use laravel::testing::prelude::*;
+use laravel::{db, mail};
+
+const PLATFORM: &str = "http://admin.tourkada.test";
+
+#[derive(Clone, Copy, PartialEq)]
+enum Access {
+    /// Works without signing in. The reason says why it is safe, and where that is tested.
+    Public(&'static str),
+    SignedIn,
+    Manager,
+    Admin,
+    /// A company's Admins, and the Tourkada team for its own history.
+    Auditor,
+    Platform,
+}
+
+use Access::{Admin, Auditor, Manager, Platform, Public, SignedIn};
+
+const ROUTES: &[(&str, &str, Access)] = &[
+    ("GET", "tourkada.test/", Public("the front door, before any company")),
+    ("POST", "tourkada.test/", Public("sends people to a company's address")),
+    (
+        "GET",
+        "{company}.tourkada.test/invitations/{id}/{version}",
+        Public("signed for one company: an_invitation_or_password_link_works_only_at_its_own_company"),
+    ),
+    (
+        "POST",
+        "{company}.tourkada.test/invitations/{id}/{version}",
+        Public("signed for one company: an_invitation_or_password_link_works_only_at_its_own_company"),
+    ),
+    ("GET", "/login", Public("the sign-in form")),
+    (
+        "POST",
+        "/login",
+        Public("checks this company's accounts: the_same_email_is_a_separate_account_at_each_company"),
+    ),
+    ("GET", "/forgot-password", Public("the form")),
+    ("POST", "/forgot-password", Public("answers the same for every address")),
+    ("GET", "/reset-password/{token}", Public("the form")),
+    ("POST", "/reset-password", Public("needs the emailed token")),
+    (
+        "GET|POST",
+        "/_workflow/resume",
+        Public("the framework's own, signed. We have no workflows"),
+    ),
+    ("GET", "/{fallback}", Public("answers 404")),
+    ("GET", "/", SignedIn),
+    ("POST", "/logout", SignedIn),
+    ("GET", "/packages", Manager),
+    ("GET", "/packages/create", Manager),
+    ("POST", "/packages", Manager),
+    ("GET", "/packages/{tour_package}/edit", Manager),
+    ("PUT", "/packages/{tour_package}", Manager),
+    ("POST", "/packages/{tour_package}/publication", Manager),
+    ("DELETE", "/packages/{tour_package}/publication", Manager),
+    ("POST", "/packages/{tour_package}/archive", Manager),
+    ("DELETE", "/packages/{tour_package}/archive", Manager),
+    ("GET", "/staff", Admin),
+    ("GET", "/staff/create", Admin),
+    ("POST", "/staff", Admin),
+    ("GET", "/staff/{user}/edit", Admin),
+    ("PUT", "/staff/{user}", Admin),
+    ("DELETE", "/staff/{user}", Admin),
+    ("POST", "/staff/{user}/suspension", Admin),
+    ("DELETE", "/staff/{user}/suspension", Admin),
+    ("POST", "/staff/{user}/invitation", Admin),
+    ("POST", "/staff/{user}/password-reset", Admin),
+    ("DELETE", "/staff/{user}/sessions", Admin),
+    ("GET", "/setup", Admin),
+    ("GET", "/settings", Admin),
+    ("PUT", "/settings", Admin),
+    ("GET", "/audit-log", Auditor),
+    ("GET", "/companies", Platform),
+    ("GET", "/companies/create", Platform),
+    ("POST", "/companies", Platform),
+    ("GET", "/companies/{company}", Platform),
+    ("POST", "/companies/{company}/admins", Platform),
+    ("POST", "/companies/{company}/suspension", Platform),
+    ("DELETE", "/companies/{company}/suspension", Platform),
+    ("POST", "/companies/{company}/closure", Platform),
+    ("DELETE", "/companies/{company}/closure", Platform),
+];
+
+/// Someone to sign in as, the site they use and the routes they may open.
+struct Person {
+    user: User,
+    site: &'static str,
+    allowed: &'static [Access],
+}
+
+async fn everyone() -> laravel::Result<[Person; 4]> {
+    let platform = tenancy::within(Tenant::Platform, async || {
+        User::factory().platform_admin().create().await
+    })
+    .await?;
+
+    Ok([
+        Person {
+            user: User::factory().admin().create().await?,
+            site: "",
+            allowed: &[SignedIn, Manager, Admin, Auditor],
+        },
+        Person {
+            user: User::factory().create().await?,
+            site: "",
+            allowed: &[SignedIn, Manager],
+        },
+        Person {
+            user: User::factory().field_staff().create().await?,
+            site: "",
+            allowed: &[SignedIn],
+        },
+        Person {
+            user: platform,
+            site: PLATFORM,
+            allowed: &[SignedIn, Auditor, Platform],
+        },
+    ])
+}
+
+/// Every route that needs someone to sign in.
+fn private_routes() -> impl Iterator<Item = (&'static str, &'static str, Access)> {
+    ROUTES
+        .iter()
+        .copied()
+        .filter(|(_, _, access)| !matches!(access, Public(_)))
+}
+
+/// Put the IDs into a route's address.
+fn fill(uri: &str, package: &TourPackage, user: &User, company: &Company) -> String {
+    let filled = uri
+        .replace("{tour_package}", &package.id.to_string())
+        .replace("{user}", &user.id.to_string())
+        .replace("{company}", &company.id.to_string());
+    assert!(!filled.contains('{'), "{uri} takes a new kind of ID: add it to `fill`");
+
+    filled
+}
+
+/// Fill in records nobody has touched yet, since the request before may have changed or deleted the last ones.
+async fn fill_with_new_records(uri: &str) -> laravel::Result<String> {
+    Ok(fill(
+        uri,
+        &TourPackage::factory().create().await?,
+        &User::factory().create().await?,
+        &Company::factory().create().await?,
+    ))
+}
+
+async fn send(app: &Application, method: &str, url: &str, user: Option<&User>) -> TestResponse {
+    let request = match method {
+        "GET" => app.get(url),
+        "POST" => app.post(url),
+        "PUT" => app.put(url),
+        "PATCH" => app.patch(url),
+        "DELETE" => app.delete(url),
+        _ => panic!("{method} isn't handled: add it to `send`"),
+    };
+
+    match user {
+        Some(user) => request.acting_as(user).await,
+        None => request.await,
+    }
+}
+
+/// Everything the company has, in every table that holds companies' records.
+async fn everything_of(company: &Company) -> laravel::Result<Vec<String>> {
+    let tables = db::query!(
+        "SELECT table_name::text AS name FROM information_schema.columns
+         WHERE column_name = 'company_id' AND table_schema = current_schema() ORDER BY 1"
+    )
+    .select()
+    .await?;
+    let mut records = Vec::new();
+
+    for (table, column) in tables
+        .iter()
+        .map(|row| Ok((row.try_get("name")?, "company_id")))
+        .chain([Ok(("companies".to_owned(), "id"))])
+        .collect::<laravel::Result<Vec<(String, &str)>>>()?
+    {
+        let select = format!(
+            "SELECT '{table}: ' || t::text AS row FROM {table} t WHERE {column} = {} ORDER BY 1",
+            company.id
+        );
+        let rows = db::transaction(async |tx| tx.query(db::AssertSqlSafe(select.clone())).select().await).await?;
+
+        for row in &rows {
+            records.push(row.try_get("row")?);
+        }
+    }
+
+    Ok(records)
+}
+
+async fn neighbour_with_history() -> laravel::Result<Neighbour> {
+    let other = isla_verde("isla-verde@example.com").await?;
+
+    tenancy::within(Tenant::Company(other.company.id), async || {
+        audit::created(Some(&other.admin), AuditAction::PackageCreated, &other.package).await
+    })
+    .await?;
+
+    Ok(other)
+}
+
+#[laravel::test]
+fn every_route_is_listed(app: Application) {
+    let registered: BTreeSet<_> = app
+        .routes()
+        .iter()
+        .map(|route| {
+            let methods: Vec<_> = route
+                .methods
+                .iter()
+                .map(String::as_str)
+                .filter(|m| *m != "HEAD")
+                .collect();
+            format!(
+                "{} {}{}",
+                methods.join("|"),
+                route.domain.as_deref().unwrap_or(""),
+                route.uri
+            )
+        })
+        .collect();
+    let listed: BTreeSet<_> = ROUTES
+        .iter()
+        .map(|(method, uri, _)| format!("{method} {uri}"))
+        .collect();
+
+    let missing: Vec<_> = registered.difference(&listed).collect();
+    let gone: Vec<_> = listed.difference(&registered).collect();
+    assert!(
+        missing.is_empty(),
+        "add these routes to ROUTES in tests/isolation.rs: {missing:#?}"
+    );
+    assert!(
+        gone.is_empty(),
+        "these routes no longer exist, so remove them from ROUTES: {gone:#?}"
+    );
+}
+
+#[laravel::test]
+async fn another_companys_ids_answer_404_and_change_nothing(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    red_carabao().await?;
+    let ana = User::factory().admin().create().await?;
+    let other = neighbour_with_history().await?;
+    let before = everything_of(&other.company).await?;
+    assert_eq!(before.len(), 4);
+
+    for (method, uri, access) in private_routes() {
+        if access == Platform || !uri.contains('{') {
+            continue;
+        }
+
+        let theirs = fill(uri, &other.package, &other.admin, &other.company);
+        let response = send(&app, method, &theirs, Some(&ana)).await;
+        assert_eq!(response.status(), 404, "{method} {uri} with another company's ID");
+
+        // The same request works with our own ID, so the 404 is about whose record it is...
+        let ours = fill_with_new_records(uri).await?;
+        let response = send(&app, method, &ours, Some(&ana)).await;
+        assert!(
+            response.status().is_success() || response.status().is_redirection(),
+            "{method} {uri} with our own ID: {}",
+            response.status()
+        );
+    }
+
+    assert_eq!(everything_of(&other.company).await?, before);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn no_page_shows_another_companys_records(app: Application) -> laravel::Result<()> {
+    red_carabao().await?;
+    let ana = User::factory().admin().create().await?;
+    let other = neighbour_with_history().await?;
+
+    for (method, uri, access) in private_routes() {
+        if access == Platform || method != "GET" || uri.contains('{') {
+            continue;
+        }
+
+        // Search too: a badly joined filter can bring back what the plain list hides...
+        for query in ["", "?search=Verde"] {
+            let page = send(&app, method, &format!("{uri}{query}"), Some(&ana)).await;
+            assert!(
+                !page.text().contains("Isla Verde"),
+                "{uri}{query} shows another company's records"
+            );
+
+            // Its own Admin sees the name there, so the check above looks in the right place...
+            let url = format!("http://isla-verde.tourkada.test{uri}{query}");
+            let page = send(&app, method, &url, Some(&other.admin)).await;
+            assert!(
+                page.status().is_redirection() || page.text().contains("Isla Verde"),
+                "{url}"
+            );
+        }
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_role_opens_only_what_it_may(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let home = red_carabao().await?;
+
+    for person in everyone().await? {
+        for (method, uri, access) in private_routes() {
+            let path = fill_with_new_records(uri).await?;
+            let before = everything_of(&home).await?;
+            let status = send(&app, method, &format!("{}{path}", person.site), Some(&person.user))
+                .await
+                .status();
+            let role = person.user.role;
+
+            if person.allowed.contains(&access) {
+                assert_ne!(status, 403, "{role:?} may use {method} {uri}");
+            } else {
+                assert_eq!(status, 403, "{role:?} may not use {method} {uri}");
+                assert_eq!(everything_of(&home).await?, before, "{method} {uri} changed something");
+            }
+        }
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn nothing_private_opens_without_signing_in(app: Application) -> laravel::Result<()> {
+    red_carabao().await?;
+
+    for (method, uri, _) in private_routes() {
+        for site in ["http://red-carabao.tourkada.test", PLATFORM] {
+            let path = fill_with_new_records(uri).await?;
+            let response = send(&app, method, &format!("{site}{path}"), None).await;
+            let location = response.header("location").unwrap_or_default();
+
+            assert!(
+                response.status().is_redirection() && location.ends_with("/login"),
+                "{method} {site}{uri} answered {} {location} to someone who isn't signed in",
+                response.status()
+            );
+        }
+    }
+
+    Ok(())
+}
