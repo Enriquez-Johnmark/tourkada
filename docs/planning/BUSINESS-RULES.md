@@ -1,0 +1,87 @@
+# Business rules
+
+What the owner agreed about how tours, bookings and agents work. Code, screens and tests follow this file.
+
+- Numbers marked **setting** are starting values that a company will be able to change.
+- **On hold** means the rule is agreed but waits until payments are reopened (D-005).
+- Decision numbers point to [DECISION-LOG.md](DECISION-LOG.md). Words follow [GLOSSARY.md](GLOSSARY.md).
+
+The rule numbers come from the first specification, so they have gaps.
+
+## Customers
+
+- **BR-1.** Customers don't need an account. The booking reference and a guest's last name open a limited view of the booking. Personal details and changes also need a one-time code sent to the lead guest's email.
+- **BR-1a.** A one-time code has 6 digits, works for 10 minutes and locks after 5 wrong tries. Changing the lead guest's email needs a code sent to the old address. If the customer can't reach it, a Manager checks who they are and makes the change.
+- **BR-1b.** Failed look-ups never say which detail was wrong.
+- **BR-1c.** For each guest, checkout asks for full name, birthday, address, nationality, email, contact number and WhatsApp number. It also asks for one emergency contact per booking. Names are entered as on the guest's passport or ID, and a guest may have only one name.
+
+## Seats
+
+- **BR-14.** An unconfirmed booking holds its seats for a limited time, and held seats count against capacity.
+  - Bookings a Manager creates: 24 hours, or a deadline the Manager sets (**setting**, D-012).
+  - Online payment: 30 minutes. Manual transfer: 24 hours to upload proof (**setting**, D-012, on hold).
+  - A hold ends at the booking cutoff if that comes first.
+- **BR-14b.** Seats left = capacity − confirmed seats − active holds. Checking and holding happen in one database transaction, so a seat is never sold twice.
+- **BR-14c.** An expired hold stops counting at once, even if the job that cleans it up runs late.
+- **BR-14d.** A Manager may go over capacity, with a recorded reason.
+- **BR-3.** Guests can be added until the booking cutoff if seats are free. An added guest holds a seat until confirmed. The other guests are not affected.
+
+### While payments are on hold
+
+Customers can book, but no money moves through Tourkada. A Manager confirms each booking by hand, and its seats are released if the hold runs out first. How long a booking made on the public site is held is OQ-002.
+
+## Departures
+
+- **BR-6.** Each departure has a minimum number of guests and a decision date, 7 days before it by default (**setting**, D-016). Only guests on confirmed bookings count. If the minimum isn't met on that day, the Manager is alerted and then runs it anyway, moves its bookings, or cancels it.
+- **BR-6a.** A departure is Draft, Scheduled, Confirmed or Completed, or else Cancelled or Moved. An open date-change proposal doesn't change its status.
+- **BR-7.** Guests are told about every change to their date or itinerary, and it is recorded in the booking's history.
+- **BR-7a.** A date change needs an answer from each booking, through its lead guest, within 72 hours or by a deadline the Manager sets (**setting**, D-017). Seats on the new departure are held until then.
+  - **Accept:** the booking moves at no extra cost.
+  - **Decline:** the guest chooses a full refund or another date.
+  - **No answer:** the Manager is alerted to contact the guest. A booking is never moved without an answer. If there is still none by the original date, it is cancelled with a full refund.
+- **BR-7b.** The Manager may withdraw a proposal before anyone has moved.
+- **BR-7c.** A customer may ask to move their own booking. A Manager approves it if seats are free, and the price difference changes the total (D-019).
+
+## Cancellations
+
+- **BR-2.** A customer may cancel some guests or the whole booking at any time before departure. The Manager decides how much is refunded, not whether the customer may cancel (D-010). A request can be dismissed only as a duplicate or a mistake, with a reason.
+- **BR-2b.** The cancellation fee depends on the calendar days left, in Philippine time (**setting**, D-021):
+
+  | Days before departure | Fee |
+  | --- | --- |
+  | 14 or more | None |
+  | 7 to 13 | 50% of the price |
+  | 3 to 6 | 75% of the price |
+  | Fewer than 3, or a no-show | 100% of the price |
+
+- **BR-2c.** The fee is a share of the price of the cancelled guests, not of what was paid so far (D-011). A package may also set a minimum non-refundable amount. The higher of the two applies, but never more than the price.
+- **BR-2d.** When the company cancels, for any reason including weather, the guest chooses a full refund or a free move. No fee applies.
+- **BR-2e.** Seats are released when the Manager records the decision. The customer may withdraw the request until then. The remaining guests keep their booking.
+- **BR-2f.** Days are counted from the day the customer asked. If a customer moved to a later date first, the refund can't be better than it was on the day they moved.
+- **BR-2g.** Refund amounts, approval and payout are on hold. The suggested refund is the amount paid minus the new total, never less than zero.
+
+## On the day
+
+- **BR-15.** Staff mark each guest as arrived or no-show. A no-show counts as cancelling with zero days left, unless a Manager overrides it with a reason (D-018).
+- **BR-15a.** A guest whose balance is unpaid at check-in can't join and counts as a no-show, unless a Manager makes an exception with a reason (D-022, on hold).
+- **BR-15b.** Field staff see only their assigned departures. They see each guest's name, contact number, emergency contact and balance, never birthdays, addresses or proof of payment. They can't change prices, edit bookings, give refunds or export guests.
+
+## Agents
+
+- **BR-9.** A discount an agent asks for has no effect until a Manager approves it.
+- **BR-10.** A Manager sets the discount of each affiliate code: none, a percentage or a fixed amount, with optional dates. The code records the referral even without a discount.
+- **BR-10a.** Only one discount applies to a booking: the larger one (D-015).
+- **BR-10b.** Points are given when the departure is completed, based on the final total (D-014).
+- **BR-8.** Agent credit is paid later, covers the full price and is blocked at the limit. Repayments restore it once a Manager checks them. Refunds go back to the credit, never to the guest (D-013, on hold).
+
+## Prices and payments
+
+- **BR-11.** A package has one standard price and may have extra rates, such as foreign guest, child or senior. The booking keeps the price and terms it was sold with.
+- **BR-12.** Prices are in Philippine pesos (D-007). The site may show US dollars as a guide only.
+- **BR-5a.** The downpayment is set per package, with a default of 30% of the price. The balance is due by check-in (**setting**, D-020, on hold).
+- **BR-5.** A payment confirmed by the payment provider confirms the booking. Transfers and cash need a Manager to check them (on hold).
+- **BR-5c.** Payment status is worked out from the total and the payments, never typed in (on hold).
+
+## Not decided
+
+Anything not listed here or in the decision log is undecided. See [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
