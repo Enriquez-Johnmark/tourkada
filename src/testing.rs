@@ -1,7 +1,10 @@
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 use laravel::model::create;
+use laravel::testing::TestResponse;
+use laravel::testing::prelude::*;
 
+use crate::actions::two_step;
 use crate::models::{BlackoutDate, Booking, Company, Departure, DepartureSchedule, Guest, TourPackage, User};
 use crate::tenancy::{self, Tenant};
 
@@ -105,4 +108,27 @@ pub fn configure_with_commits() -> ApplicationBuilder {
         ("SMS_SENDER", "log"),
         ("WORKFLOW_STORE", "memory"),
     ])
+}
+
+/// Sign in through the form, with a code when the person needs one. Use this and not `acting_as` when a test is about
+/// the session itself.
+pub async fn sign_in(app: &Application, user: &User) -> laravel::Result<TestResponse> {
+    let signed_in = app
+        .post("/login")
+        .form([
+            ("email", user.email.as_str()),
+            ("password", "password"),
+            ("remember", "true"),
+        ])
+        .await;
+    let Some(secret) = &user.two_step_secret else {
+        return Ok(signed_in);
+    };
+    let code = two_step::code_at(secret, two_step::step_at(laravel::now().timestamp()))?;
+
+    Ok(app
+        .post("/two-step")
+        .with_cookies_from(&signed_in)
+        .form([("code", code)])
+        .await)
 }

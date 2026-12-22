@@ -32,6 +32,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/companies.rs` | The Tourkada team's site, new companies, suspension, settings and the front door |
 | `tests/access.rs` | Sign-in, blocked guesses, password links and which role opens which page |
 | `tests/account.rs` | Your own name and password |
+| `tests/two_step.rs` | Two-step sign-in: codes, recovery codes, resets and who must use it |
 | `tests/staff.rs` | Invitations, suspension, removal and limits on Admins |
 | `tests/packages.rs` | Prices, downpayment rules, required details and package states |
 | `tests/departures.rs` | Dates in Philippine time, seats, and the only status changes that are possible |

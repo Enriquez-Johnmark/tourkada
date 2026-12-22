@@ -16,6 +16,7 @@ FILES = {
     "src/http/middleware/staff_access.rs": 97.0,
     "src/actions/audit.rs": 98.0,
     "src/actions/staff.rs": 98.0,
+    "src/actions/two_step.rs": 97.0,
     "src/actions/seats.rs": 98.0,
     "src/actions/bookings.rs": 96.0,
 }

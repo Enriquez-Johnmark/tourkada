@@ -1,3 +1,4 @@
+use app::actions::two_step;
 use app::models::{AuditLog, Company, TourPackage, User};
 use app::tenancy::{self, Tenant};
 use app::testing::isla_verde;
@@ -9,8 +10,10 @@ const OTHER_SITE: &str = "http://isla-verde.tourkada.test";
 #[laravel::test]
 async fn the_same_email_is_a_separate_account_at_each_company(app: Application) -> laravel::Result<()> {
     app::testing::red_carabao().await?;
-    let ana = User::factory().admin().create().await?;
-    let other = isla_verde(&ana.email).await?;
+    let ana = User::factory().admin().without_two_step().create().await?;
+    let mut other = isla_verde(&ana.email).await?;
+    // Without a second step, the password alone shows whose account it opened...
+    two_step::clear(&mut other.admin).await?;
 
     let sign_in = |site: &'static str, password: &'static str| {
         app.post(format!("{site}/login"))
@@ -33,14 +36,7 @@ async fn a_session_from_one_company_is_worthless_at_another(app: Application) ->
     let ana = User::factory().admin().create().await?;
     isla_verde("someone@example.com").await?;
 
-    let signed_in = app
-        .post("/login")
-        .form([
-            ("email", ana.email.as_str()),
-            ("password", "password"),
-            ("remember", "true"),
-        ])
-        .await;
+    let signed_in = app::testing::sign_in(&app, &ana).await?;
     app.get("/packages").with_cookies_from(&signed_in).await.assert_ok();
 
     for site in [OTHER_SITE, "http://admin.tourkada.test"] {

@@ -2,6 +2,7 @@ use app::mail::StaffInvitation;
 use app::models::{Company, CompanyStatus, User};
 use app::tenancy::{self, Tenant};
 use laravel::mail;
+use laravel::model::update;
 use laravel::testing::prelude::*;
 
 const PLATFORM: &str = "http://admin.tourkada.test";
@@ -31,7 +32,7 @@ async fn the_first_platform_admin_is_created_from_the_server(app: Application) -
     app.get(format!("{PLATFORM}/"))
         .with_cookies_from(&signed_in)
         .await
-        .assert_redirect_to(format!("{PLATFORM}/companies"));
+        .assert_redirect_to(format!("{PLATFORM}/account/two-step"));
 
     Ok(())
 }
@@ -63,6 +64,18 @@ async fn a_new_company_starts_with_an_invited_admin_who_can_set_it_up(app: Appli
         ])
         .await;
     accepted.assert_authenticated();
+
+    // The first Admin sets up two-step sign-in before anything else...
+    app.get("http://isla-verde.tourkada.test/")
+        .with_cookies_from(&accepted)
+        .await
+        .assert_redirect_to("http://isla-verde.tourkada.test/account/two-step");
+    let mut liza = User::first_where(User::email.eq("liza@example.com")).await?.unwrap();
+    update!(liza {
+        two_step_secret: "a-secret-only-for-tests",
+        two_step_confirmed_at: laravel::now(),
+    })
+    .await?;
 
     app.get("http://isla-verde.tourkada.test/")
         .with_cookies_from(&accepted)
@@ -128,10 +141,7 @@ async fn suspending_or_closing_a_company_shuts_its_site_until_it_returns(app: Ap
     let company = app::testing::red_carabao().await?;
     let admin = User::factory().admin().create().await?;
     let owner = owner().await?;
-    let signed_in = app
-        .post("/login")
-        .form([("email", admin.email.as_str()), ("password", "password")])
-        .await;
+    let signed_in = app::testing::sign_in(&app, &admin).await?;
     let path = format!("{PLATFORM}/companies/{}", company.id);
 
     app.post(format!("{path}/suspension"))
