@@ -1,0 +1,1231 @@
+# Roadmap and work items
+
+Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
+
+**Now:** 94 work items: 15 done, 66 pending and 13 on hold.
+**Next:** W1.8, then Stage 4 (departures) and Stage 5 (bookings by staff).
+
+There are no dates. The order comes from stages, gates and what each item depends on.
+
+## Contents
+
+1. [How to read this](#1-how-to-read-this)
+2. [Rules for every work item](#2-rules-for-every-work-item)
+3. [Stages](#3-stages)
+4. [Gates](#4-gates)
+5. [Index](#5-index)
+6. [Work items](#6-work-items)
+7. [Quality track](#7-quality-track)
+8. [Definition of done](#8-definition-of-done)
+9. [Keeping this true](#9-keeping-this-true)
+
+## 1. How to read this
+
+| Prefix | Means | Where |
+| --- | --- | --- |
+| `W` | Work item: `W<stage>.<number>` | This file |
+| `Q` | Quality work that runs across all stages | [Section 7](#7-quality-track) |
+| `BR` | Business rule | [BUSINESS-RULES.md](BUSINESS-RULES.md) |
+| `D` | Decision | [DECISION-LOG.md](DECISION-LOG.md) |
+| `OQ` | Question for the owner | [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) |
+
+Numbers are permanent. A new item takes the next free number in its stage, and a dropped item keeps its number.
+
+| Status | Means |
+| --- | --- |
+| **Done** | Every acceptance box is checked, and the code is on `main` |
+| **Partly done** | Some boxes are checked. The item says what is left |
+| **Pending** | Not finished, whether or not it has started |
+| **On hold** | Must not be built until the owner reopens it (D-005) |
+
+An item that waits for an answer names the question, such as OQ-003, under "Depends on" or "Rules".
+
+## 2. Rules for every work item
+
+1. **Companies stay apart.** Every new company table is isolated, and another company's record answers 404 (D-003).
+2. **A seat is never sold twice.** Anything that takes a seat checks and holds it in one transaction (BR-14b).
+3. **Every change is recorded** in the audit log or the booking's history, in the same transaction.
+4. **Payments stay on hold.** No screen suggests that anyone can pay in the app (D-005).
+5. **Phone first for guests and field staff**, and usable on a phone for everyone else.
+6. **Guest details are private.** They never appear in logs, web addresses, error reports or the public repository.
+7. **Checks pass before every push** (`TESTING.md`).
+
+## 3. Stages
+
+| Stage | Theme | Ends with | Status |
+| --- | --- | --- | --- |
+| 0 | Foundation | The project runs, is checked and is written down | Done |
+| 1 | Companies | Many companies use one app without seeing each other | 6 of 15 done, 1 on hold |
+| 2 | Staff and security | The right people can get in, and every change is known | 4 of 6 done |
+| 3 | Packages | A company describes what it sells | 3 of 5 done |
+| 4 | Departures | Tours get dates and seats | Pending |
+| 5 | Bookings by staff | Staff take bookings without selling a seat twice | Pending |
+| 6 | Public booking site | Guests find a tour and book it | Pending |
+| 7 | Manage My Booking | Guests help themselves without an account | Pending |
+| 8 | Changes and cancellations | Plans change without losing guests | Pending, 1 on hold |
+| 9 | Field staff | The day itself runs from a phone | Pending, 1 on hold |
+| 10 | Agents | Agents bring and manage their own customers | Pending, 1 on hold |
+| 11 | Emails and support | Guests hear from the company and can reach it | Pending |
+| 12 | Content and reports | Guests find the company, and the company sees how it is doing | Pending, 1 on hold |
+| 13 | Payments | Guests pay in the app | On hold |
+| 14 | Launch | Real companies and guests can rely on it | Pending |
+
+```mermaid
+flowchart TD
+    S1["1 Companies"] --> S4["4 Departures"]
+    S2["2 Staff and security"] --> S3["3 Packages"]
+    S3 --> S4
+    S4 --> S5["5 Bookings by staff"]
+    S5 --> S9["9 Field staff"]
+    S5 --> S10["10 Agents"]
+    S5 --> S8["8 Changes and cancellations"]
+    S11["11 Emails and support"] --> S8
+    S5 --> G1{{"Gate 1: staff use it"}}
+    S14["14 Launch"] --> G1
+    G1 --> G2{{"Gate 2: guests book"}}
+    S5 --> S6["6 Public booking site"]
+    S6 --> S7["7 Manage My Booking"]
+    S6 --> S12["12 Content and reports"]
+    S7 --> G2
+    S8 --> G2
+    G2 --> S13["13 Payments, on hold"]
+    S13 --> G3{{"Gate 3: guests pay"}}
+```
+
+A stage may start before the one above it ends. A gate never moves: nobody new uses the app until its gate is passed.
+
+## 4. Gates
+
+These gates are proposed. The owner confirms them, and signs each one when it is passed.
+
+### Gate 1: Red Carabao's staff use it for real departures
+
+- [ ] Stages 4 and 5 are done, and W1.8.
+- [ ] Staff can sign in with two steps (W2.5), and emails are delivered (W11.1).
+- [ ] Hosting, backups and alerts work (W14.1 to W14.3), and the two-company check is done (W14.4).
+- [ ] Guest details are protected (W14.5), and a lawyer has read the privacy policy (W14.6).
+
+### Gate 2: guests book on a company's public site
+
+- [ ] Gate 1 is passed, and the owner agreed to open before payments (OQ-007).
+- [ ] Stages 6 and 7 are done, except the affiliate code field (W6.6), and W8.3 to W8.5.
+- [ ] Q3, Q4 and W14.7 are done.
+
+### Gate 3: guests pay in the app
+
+- [ ] The owner reopened payments (D-005), and OQ-017 to OQ-023 are answered.
+- [ ] Stage 13, refunds (W8.6) and balances on arrival (W9.3) are done.
+
+## 5. Index
+
+**Stage 0: Foundation**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W0.1](#w01-app-skeleton) | App skeleton | — | Done |
+| [W0.2](#w02-plan-and-working-instructions) | Plan and working instructions | W0.1 | Done |
+
+**Stage 1: Companies**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W1.1](#w11-keep-companies-apart) | Keep companies apart | W0.1 | Done |
+| [W1.2](#w12-a-web-address-for-each-company) | A web address for each company | W1.1 | Done |
+| [W1.3](#w13-add-suspend-and-close-companies) | Add, suspend and close companies | W1.2 | Done |
+| [W1.4](#w14-invite-a-companys-first-admin) | Invite a company's first Admin | W1.3, W2.3 | Done |
+| [W1.5](#w15-company-settings-and-brand-color) | Company settings and brand color | W1.2 | Done |
+| [W1.6](#w16-file-storage-and-company-logo) | File storage and company logo | W1.5, OQ-003 | Pending |
+| [W1.7](#w17-setup-checklist) | Setup checklist | W1.5, W3.3 | Done |
+| [W1.8](#w18-check-every-route-for-leaks) | Check every route for leaks | W1.1 | Pending |
+| [W1.9](#w19-tourkada-team-page) | Tourkada team page | W1.3, W2.5 | Pending |
+| [W1.10](#w110-support-access-to-a-company) | Support access to a company | W1.9 | Pending |
+| [W1.11](#w111-a-companys-own-web-address) | A company's own web address | W1.2, W14.1 | Pending |
+| [W1.12](#w112-self-sign-up) | Self sign-up | W1.7, W1.13 | Pending |
+| [W1.13](#w113-plans-and-limits) | Plans and limits | W1.3, OQ-011 | Pending |
+| [W1.14](#w114-data-export-for-a-company) | Data export for a company | W5.8 | Pending |
+| [W1.15](#w115-subscription-billing) | Subscription billing | W1.13 | On hold |
+
+**Stage 2: Staff and security**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W2.1](#w21-sign-in-and-password-links) | Sign-in and password links | W0.1 | Done |
+| [W2.2](#w22-roles) | Roles | W2.1 | Done |
+| [W2.3](#w23-manage-staff) | Manage staff | W2.2 | Done |
+| [W2.4](#w24-audit-log) | Audit log | W2.1 | Done |
+| [W2.5](#w25-two-step-sign-in) | Two-step sign-in | W2.1 | Pending |
+| [W2.6](#w26-change-your-own-password) | Change your own password | W2.1 | Pending |
+
+**Stage 3: Packages**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W3.1](#w31-package-details) | Package details | W2.2 | Done |
+| [W3.2](#w32-prices-and-downpayment-rules) | Prices and downpayment rules | W3.1 | Done |
+| [W3.3](#w33-draft-publish-and-archive) | Draft, publish and archive | W3.1 | Done |
+| [W3.4](#w34-photos) | Photos | W1.6, W3.1 | Pending |
+| [W3.5](#w35-keep-the-price-and-terms-a-booking-was-sold-with) | Keep the price and terms a booking was sold with | W5.1 | Pending |
+
+**Stage 4: Departures**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W4.1](#w41-departures) | Departures | W3.3 | Pending |
+| [W4.2](#w42-schedules-and-blackout-dates) | Schedules and blackout dates | W4.1 | Pending |
+| [W4.3](#w43-calendar-and-list) | Calendar and list | W4.1 | Pending |
+| [W4.4](#w44-decision-date-alert) | Decision date alert | W4.1, W5.1, W11.1 | Pending |
+| [W4.5](#w45-assign-field-staff) | Assign field staff | W4.1 | Pending |
+
+**Stage 5: Bookings by staff**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W5.1](#w51-bookings-and-guests) | Bookings and guests | W4.1, W1.8 | Pending |
+| [W5.2](#w52-seat-holds) | Seat holds | W5.1 | Pending |
+| [W5.3](#w53-take-a-booking-as-staff) | Take a booking as staff | W5.2 | Pending |
+| [W5.4](#w54-go-over-capacity) | Go over capacity | W5.2 | Pending |
+| [W5.5](#w55-confirm-a-booking-by-hand) | Confirm a booking by hand | W5.2 | Pending |
+| [W5.6](#w56-change-and-cancel-guests) | Change and cancel guests | W5.1 | Pending |
+| [W5.7](#w57-guest-list) | Guest list | W5.1 | Pending |
+| [W5.8](#w58-booking-list-and-history) | Booking list and history | W5.1 | Pending |
+
+**Stage 6: Public booking site**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W6.1](#w61-site-design-and-shell) | Site design and shell | W1.6, W3.4 | Pending |
+| [W6.2](#w62-find-a-tour) | Find a tour | W6.1, W4.1 | Pending |
+| [W6.3](#w63-tour-pages) | Tour pages | W6.1 | Pending |
+| [W6.4](#w64-live-availability) | Live availability | W6.2, W5.2 | Pending |
+| [W6.5](#w65-checkout-without-an-account) | Checkout without an account | W6.3, W6.4 | Pending |
+| [W6.6](#w66-affiliate-code-field) | Affiliate code field | W6.5, W10.3 | Pending |
+| [W6.7](#w67-reference-and-booking-email) | Reference and booking email | W6.5, W11.1 | Pending |
+
+**Stage 7: Manage My Booking**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W7.1](#w71-find-a-booking) | Find a booking | W6.5 | Pending |
+| [W7.2](#w72-one-time-code) | One-time code | W7.1, W11.1 | Pending |
+| [W7.3](#w73-change-guest-details) | Change guest details | W7.2 | Pending |
+| [W7.4](#w74-ask-for-another-date) | Ask for another date | W7.2 | Pending |
+| [W7.5](#w75-ask-to-cancel) | Ask to cancel | W7.2, W8.4 | Pending |
+
+**Stage 8: Changes and cancellations**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W8.1](#w81-move-or-merge-a-departure) | Move or merge a departure | W5.1, W11.1 | Pending |
+| [W8.2](#w82-guests-answer-by-link) | Guests answer by link | W8.1 | Pending |
+| [W8.3](#w83-cancel-a-departure) | Cancel a departure | W5.6, W11.1 | Pending |
+| [W8.4](#w84-cancellation-fees) | Cancellation fees | W3.5, W5.6 | Pending |
+| [W8.5](#w85-cancellation-requests) | Cancellation requests | W8.4 | Pending |
+| [W8.6](#w86-refunds) | Refunds | W8.5, W13.1 | On hold |
+
+**Stage 9: Field staff**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W9.1](#w91-my-departures) | My departures | W4.5, W5.7 | Pending |
+| [W9.2](#w92-arrived-or-no-show) | Arrived or no-show | W9.1 | Pending |
+| [W9.3](#w93-collect-balances) | Collect balances | W9.1, W13.6 | On hold |
+
+**Stage 10: Agents**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W10.1](#w101-agent-accounts-and-portal) | Agent accounts and portal | W5.8 | Pending |
+| [W10.2](#w102-book-for-a-customer) | Book for a customer | W10.1, W5.3 | Pending |
+| [W10.3](#w103-affiliate-codes) | Affiliate codes | W10.1 | Pending |
+| [W10.4](#w104-discount-requests) | Discount requests | W10.2 | Pending |
+| [W10.5](#w105-referrals-and-points) | Referrals and points | W10.3 | Pending |
+| [W10.6](#w106-agent-credit) | Agent credit | W10.2 | On hold |
+
+**Stage 11: Emails and support**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W11.1](#w111-real-email-delivery) | Real email delivery | W1.5 | Pending |
+| [W11.2](#w112-booking-confirmation) | Booking confirmation | W5.5, W11.1 | Pending |
+| [W11.3](#w113-reminders-and-change-notices) | Reminders and change notices | W11.1, W5.1 | Pending |
+| [W11.4](#w114-message-a-departure) | Message a departure | W11.1, W5.7 | Pending |
+| [W11.5](#w115-email-history) | Email history | W11.1 | Pending |
+| [W11.6](#w116-support-requests) | Support requests | W11.1, W7.2 | Pending |
+| [W11.7](#w117-web-chat) | Web chat | W11.6 | Pending |
+
+**Stage 12: Content and reports**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W12.1](#w121-blog) | Blog | W6.1 | Pending |
+| [W12.2](#w122-search-engines) | Search engines | W6.3 | Pending |
+| [W12.3](#w123-reports) | Reports | W5.8 | Pending |
+| [W12.4](#w124-sales-reports) | Sales reports | W12.3, W13.6 | On hold |
+
+**Stage 13: Payments**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W13.1](#w131-payment-provider-and-each-companys-account) | Payment provider and each company's account | W6.5 | On hold |
+| [W13.2](#w132-pay-at-checkout) | Pay at checkout | W13.1 | On hold |
+| [W13.3](#w133-payment-links) | Payment links | W13.1 | On hold |
+| [W13.4](#w134-transfer-with-proof) | Transfer with proof | W13.6 | On hold |
+| [W13.5](#w135-pay-for-added-guests) | Pay for added guests | W13.2 | On hold |
+| [W13.6](#w136-payment-history-and-balance) | Payment history and balance | W5.1 | On hold |
+| [W13.7](#w137-receipts-invoices-and-vat) | Receipts, invoices and VAT | W13.6 | On hold |
+| [W13.8](#w138-disputes-and-matching) | Disputes and matching | W13.1 | On hold |
+
+**Stage 14: Launch**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W14.1](#w141-hosting-and-web-addresses) | Hosting and web addresses | W0.1 | Pending |
+| [W14.2](#w142-backups) | Backups | W14.1 | Pending |
+| [W14.3](#w143-error-and-downtime-alerts) | Error and downtime alerts | W14.1 | Pending |
+| [W14.4](#w144-two-company-check-by-hand) | Two-company check by hand | W14.1, W1.8 | Pending |
+| [W14.5](#w145-protect-guest-details) | Protect guest details | W5.1 | Pending |
+| [W14.6](#w146-privacy-policy-and-terms) | Privacy policy and terms | W14.5 | Pending |
+| [W14.7](#w147-speed-security-and-accessibility-review) | Speed, security and accessibility review | W6.7, Q4 | Pending |
+
+## 6. Work items
+
+### Stage 0: Foundation
+
+#### W0.1 App skeleton
+
+**Status:** Done · **Depends on:** — · **Rules:** D-001
+
+**Scope:** Laravel for Rust with Inertia, React, TypeScript, Tailwind, shadcn/ui and PostgreSQL.
+
+- [x] The app builds, migrates an empty database and serves pages.
+- [x] Formatting, lint and type checks pass.
+
+#### W0.2 Plan and working instructions
+
+**Status:** Done · **Depends on:** W0.1 · **Rules:** D-023, D-024
+
+**Scope:** Roadmap, business rules, decision log, glossary, open questions, ADRs, `PRODUCT.md`, `DESIGN.md`, `TESTING.md`, `AGENTS.md` and `CLAUDE.md`. Agent skills in one folder.
+
+- [x] Every work item has a status, scope and acceptance criteria.
+- [x] Every agreed business rule is in `BUSINESS-RULES.md`.
+- [x] Every link between documents works.
+
+### Stage 1: Companies
+
+#### W1.1 Keep companies apart
+
+**Status:** Done · **Depends on:** W0.1 · **Rules:** D-003, ADR 0001
+
+**Scope:** The company guard, row policies on every company table, and tests that try to break them.
+
+- [x] The database refuses to read, change or move another company's rows (`the_database_itself_keeps_companies_apart`).
+- [x] A new table without the policy fails a test (`every_company_table_is_isolated`).
+- [x] Another company's record answers 404 (`an_admin_cannot_reach_another_companys_records`).
+- [x] The app works when its database user is not a superuser. Checked by hand.
+
+#### W1.2 A web address for each company
+
+**Status:** Done · **Depends on:** W1.1 · **Rules:** D-004, ADR 0002
+
+**Scope:** `<company>.<domain>`, `admin.<domain>` for the Tourkada team, and a front door that finds a company.
+
+- [x] An unknown or closed company answers 404.
+- [x] A session or email link from one company doesn't work at another.
+- [x] Reserved and unusable addresses are refused.
+
+#### W1.3 Add, suspend and close companies
+
+**Status:** Done · **Depends on:** W1.2 · **Rules:** D-009
+
+**Scope:** The Tourkada team's site: list, search, add, suspend, reinstate, close and reopen. Every change is recorded.
+
+- [x] Suspending shuts the site and keeps every record.
+- [x] Only the Tourkada team can open these pages.
+- [x] The Tourkada team can't open a company's staff, packages or settings.
+
+#### W1.4 Invite a company's first Admin
+
+**Status:** Done · **Depends on:** W1.3, W2.3 · **Rules:** D-009
+
+**Scope:** An invitation when a company is added, and later if its Admins can no longer sign in.
+
+- [x] The link points to the company's own address and works once.
+- [x] The company's audit log shows that Tourkada sent it.
+
+#### W1.5 Company settings and brand color
+
+**Status:** Done · **Depends on:** W1.2 · **Rules:** D-025
+
+**Scope:** Contact details, address, tourism accreditation number, brand color, email sender name, booking terms and cancellation policy.
+
+- [x] Only Admins can change them, and each change is recorded.
+- [x] A color that makes white text hard to read is refused.
+
+#### W1.6 File storage and company logo
+
+**Status:** Pending · **Depends on:** W1.5, OQ-003
+
+**Scope:** Private file storage with a folder per company, and a logo on the portal, emails and booking site.
+
+- [ ] A company can never open or guess another company's file.
+- [ ] Only images of an allowed type and size are accepted, checked by their content.
+- [ ] Replacing or removing a logo is recorded.
+
+#### W1.7 Setup checklist
+
+**Status:** Done · **Depends on:** W1.5, W3.3
+
+**Scope:** What a new company still has to do, shown until it is done.
+
+- [x] A new company's Admin starts on the checklist.
+- [x] Each step links to where it is done and ticks itself.
+
+#### W1.8 Check every route for leaks
+
+**Status:** Pending · **Depends on:** W1.1 · **Rules:** D-003
+
+**Scope:** One test that opens every portal route with another company's IDs and with each role.
+
+- [ ] A new route without an entry in the test fails the build.
+- [ ] Every route with an ID answers 404 for another company's record.
+- [ ] Every route answers 403 for a role that may not use it.
+
+**Note:** Best built before Stage 5, while there are few routes.
+
+#### W1.9 Tourkada team page
+
+**Status:** Pending · **Depends on:** W1.3, W2.5
+
+**Scope:** Invite, suspend and remove Tourkada team members. Today they are created with the `platform:admin` command.
+
+- [ ] The last team member can't be removed.
+- [ ] Every change is recorded.
+
+#### W1.10 Support access to a company
+
+**Status:** Pending · **Depends on:** W1.9 · **Rules:** D-009
+
+**Scope:** A time-limited visit to a company's account, started with a reason.
+
+- [ ] The company's audit log shows who came, when, why and what they changed.
+- [ ] Access ends by itself.
+- [ ] A company can see that a visit is open.
+
+**Note:** The owner must first decide whether a company has to approve each visit.
+
+#### W1.11 A company's own web address
+
+**Status:** Pending · **Depends on:** W1.2, W14.1 · **Rules:** ADR 0002
+
+**Scope:** A company's own domain next to its Tourkada address, with an automatic HTTPS certificate.
+
+- [ ] A domain works only after the company proves it owns it.
+- [ ] Sign-in, links and emails use the chosen address.
+
+#### W1.12 Self sign-up
+
+**Status:** Pending · **Depends on:** W1.7, W1.13
+
+**Scope:** A company signs itself up.
+
+- [ ] The email address is confirmed before the site opens.
+- [ ] Repeated or automated sign-ups are limited.
+
+#### W1.13 Plans and limits
+
+**Status:** Pending · **Depends on:** W1.3, OQ-011
+
+**Scope:** Plans that limit things such as staff or packages.
+
+- [ ] Reaching a limit says what the limit is and what to do.
+- [ ] Moving to a smaller plan never deletes anything.
+
+#### W1.14 Data export for a company
+
+**Status:** Pending · **Depends on:** W5.8
+
+**Scope:** Everything a company owns, in files it can open elsewhere.
+
+- [ ] Only an Admin can ask for it, and the request is recorded.
+- [ ] The download link expires and works only for that company.
+
+#### W1.15 Subscription billing
+
+**Status:** On hold · **Depends on:** W1.13 · **Rules:** D-005
+
+**Scope:** Subscriptions, free trials and invoices for companies.
+
+### Stage 2: Staff and security
+
+#### W2.1 Sign-in and password links
+
+**Status:** Done · **Depends on:** W0.1
+
+**Scope:** Sign in, sign out, forgotten password and a limit on repeated guesses.
+
+- [x] Repeated guesses are blocked, even when the last one is right.
+- [x] An unknown email gets the same answer as a known one.
+- [x] Suspended staff can't sign in.
+
+#### W2.2 Roles
+
+**Status:** Done · **Depends on:** W2.1
+
+**Scope:** Admin, Manager and Field staff, each with their own pages.
+
+- [x] Each role opens only its own pages (`each_role_opens_only_its_own_pages`).
+
+#### W2.3 Manage staff
+
+**Status:** Done · **Depends on:** W2.2
+
+**Scope:** Invite, edit, suspend, reinstate, sign out and delete staff.
+
+- [x] An invitation expires after 72 hours and works once.
+- [x] Suspending someone ends their open sessions.
+- [x] Admins can't remove their own access, so a company always keeps one.
+
+#### W2.4 Audit log
+
+**Status:** Done · **Depends on:** W2.1
+
+**Scope:** Who did what, when and from where, with the old and new values.
+
+- [x] The entry is saved together with the change.
+- [x] The database refuses to edit or delete entries.
+- [x] Admins can filter and search it.
+
+#### W2.5 Two-step sign-in
+
+**Status:** Pending · **Depends on:** W2.1
+
+**Scope:** An authenticator app code for Admins and the Tourkada team, with recovery codes. Optional for others.
+
+- [ ] An Admin can't skip it.
+- [ ] A code works once.
+- [ ] Another Admin can reset it for someone who lost their phone, and that is recorded.
+
+#### W2.6 Change your own password
+
+**Status:** Pending · **Depends on:** W2.1
+
+**Scope:** A page for your own name and password.
+
+- [ ] The current password is needed.
+- [ ] Other devices are signed out.
+
+### Stage 3: Packages
+
+#### W3.1 Package details
+
+**Status:** Done · **Depends on:** W2.2
+
+**Scope:** Title, summary, itinerary, what is included, meeting point, times, guest limits, booking cutoff and search text.
+
+- [x] Impossible values, such as a minimum above the maximum, are refused.
+- [x] An edit records only what changed.
+
+#### W3.2 Prices and downpayment rules
+
+**Status:** Done · **Depends on:** W3.1 · **Rules:** BR-5a, BR-11, BR-12
+
+**Scope:** One standard price, extra rates, and a downpayment as a percentage, an amount or in full.
+
+- [x] Prices are kept to the exact centavo.
+- [x] Each downpayment rule can be saved.
+
+#### W3.3 Draft, publish and archive
+
+**Status:** Done · **Depends on:** W3.1
+
+**Scope:** Package states.
+
+- [x] An incomplete package can't be published.
+- [x] A published package can't lose what it needs.
+- [x] Archived packages leave the main list.
+
+#### W3.4 Photos
+
+**Status:** Pending · **Depends on:** W1.6, W3.1
+
+**Scope:** A main photo and a gallery for each package.
+
+- [ ] Photos load quickly on a phone.
+- [ ] Each photo has a text description.
+- [ ] The order can be changed with the keyboard.
+
+#### W3.5 Keep the price and terms a booking was sold with
+
+**Status:** Pending · **Depends on:** W5.1 · **Rules:** BR-11
+
+**Scope:** A copy of the rates, terms and cancellation fees on each booking.
+
+- [ ] Changing a package never changes an existing booking.
+
+### Stage 4: Departures
+
+#### W4.1 Departures
+
+**Status:** Pending · **Depends on:** W3.3 · **Rules:** BR-6, BR-6a
+
+**Scope:** A departure of a package on a date, with its own capacity, minimum, decision date and status.
+
+- [ ] Several departures can share a date without sharing seats.
+- [ ] Only the status changes in BR-6a are possible.
+- [ ] Dates and times are in Philippine time.
+- [ ] Every change is recorded.
+
+#### W4.2 Schedules and blackout dates
+
+**Status:** Pending · **Depends on:** W4.1
+
+**Scope:** Repeating patterns, such as Monday, Wednesday and Friday, that create departures, and dates when nothing runs.
+
+- [ ] Running it twice never creates a departure twice.
+- [ ] Changing a schedule leaves departures with bookings alone.
+- [ ] A blackout date warns about departures already on it.
+
+#### W4.3 Calendar and list
+
+**Status:** Pending · **Depends on:** W4.1
+
+**Scope:** Month and list views with filters, showing booked, minimum and maximum guests.
+
+- [ ] Both views show the same numbers.
+- [ ] The calendar works at 390px wide and with the keyboard.
+
+#### W4.4 Decision date alert
+
+**Status:** Pending · **Depends on:** W4.1, W5.1, W11.1 · **Rules:** BR-6, D-016
+
+**Scope:** An alert when a departure hasn't reached its minimum on its decision date.
+
+- [ ] Only guests on confirmed bookings count.
+- [ ] The Manager gets one alert, not one each day.
+- [ ] The three choices are to run, move or cancel it.
+
+**Note:** Moving and cancelling are built in Stage 8.
+
+#### W4.5 Assign field staff
+
+**Status:** Pending · **Depends on:** W4.1 · **Rules:** BR-15b
+
+**Scope:** Choose who runs a departure.
+
+- [ ] Two departures at the same time for one person show a warning.
+- [ ] Suspended staff can't be chosen.
+
+### Stage 5: Bookings by staff
+
+#### W5.1 Bookings and guests
+
+**Status:** Pending · **Depends on:** W4.1, W1.8 · **Rules:** BR-1c
+
+**Scope:** The booking with its reference, lead guest, guests and emergency contact.
+
+- [ ] A reference can't be guessed from another one.
+- [ ] A guest may have one name, and any country's phone and address format.
+- [ ] Guests' personal details never appear in logs.
+
+#### W5.2 Seat holds
+
+**Status:** Pending · **Depends on:** W5.1 · **Rules:** BR-14 to BR-14c, D-012, OQ-002
+
+**Scope:** Seats held for a limited time and released by themselves.
+
+- [ ] Many people taking the last seat at once: exactly one gets it, checked with real simultaneous requests.
+- [ ] An expired hold stops counting even if the cleanup job hasn't run.
+- [ ] A confirmation and an expiry at the same moment never sell the seat twice.
+
+#### W5.3 Take a booking as staff
+
+**Status:** Pending · **Depends on:** W5.2
+
+**Scope:** Bookings from walk-ins, calls and social media, with where they came from.
+
+- [ ] A Manager can make a booking on a phone during a call.
+- [ ] A full departure says so before the form is filled in.
+
+#### W5.4 Go over capacity
+
+**Status:** Pending · **Depends on:** W5.2 · **Rules:** BR-14d
+
+**Scope:** A Manager books past capacity with a reason.
+
+- [ ] The reason is required and recorded.
+- [ ] The departure shows that it is over capacity.
+
+#### W5.5 Confirm a booking by hand
+
+**Status:** Pending · **Depends on:** W5.2 · **Rules:** BR-14, D-005
+
+**Scope:** How a booking is confirmed while payments are on hold.
+
+- [ ] Only a Manager or Admin can confirm.
+- [ ] A booking whose hold ran out is confirmed only if seats are still free.
+
+#### W5.6 Change and cancel guests
+
+**Status:** Pending · **Depends on:** W5.1 · **Rules:** BR-2, BR-3
+
+**Scope:** Add, edit or cancel guests, or cancel the whole booking.
+
+- [ ] Cancelling some guests leaves the rest unchanged.
+- [ ] Cancelled seats are free at once.
+
+**Note:** Fees and refunds are W8.4 and W8.6.
+
+#### W5.7 Guest list
+
+**Status:** Pending · **Depends on:** W5.1 · **Rules:** BR-15b
+
+**Scope:** View, print and export the guests of a departure.
+
+- [ ] Only confirmed guests are listed unless asked otherwise.
+- [ ] Each export is recorded.
+- [ ] It prints on A4.
+
+#### W5.8 Booking list and history
+
+**Status:** Pending · **Depends on:** W5.1
+
+**Scope:** Search bookings, and see everything that happened to one.
+
+- [ ] The history shows who, when, and the old and new values.
+- [ ] Search finds a booking by reference, name, email or phone.
+
+### Stage 6: Public booking site
+
+#### W6.1 Site design and shell
+
+**Status:** Pending · **Depends on:** W1.6, W3.4
+
+**Scope:** The look of a company's public site, with its logo, color, contact details and accreditation number.
+
+- [ ] The owner approves the design before the other pages are built.
+- [ ] It passes the accessibility checks with several brand colors.
+
+**Note:** Uses `impeccable`. This is a new design, not the portal's.
+
+#### W6.2 Find a tour
+
+**Status:** Pending · **Depends on:** W6.1, W4.1
+
+**Scope:** Choose a date and number of guests, then see the tours that fit.
+
+- [ ] Only published packages with open departures appear.
+
+#### W6.3 Tour pages
+
+**Status:** Pending · **Depends on:** W6.1 · **Rules:** BR-12
+
+**Scope:** Itinerary, photos, what is included, price and terms.
+
+- [ ] The full price is clear before anyone starts to book.
+- [ ] An archived package's page says it is no longer offered.
+
+#### W6.4 Live availability
+
+**Status:** Pending · **Depends on:** W6.2, W5.2 · **Rules:** BR-14b
+
+**Scope:** Seats left, and why a date is unavailable.
+
+- [ ] The number always matches what staff see.
+- [ ] Full, past the cutoff and not running each say so.
+
+#### W6.5 Checkout without an account
+
+**Status:** Pending · **Depends on:** W6.3, W6.4 · **Rules:** BR-1, BR-1c, BR-14, OQ-002
+
+**Scope:** Guest details, terms and the booking itself.
+
+- [ ] A mistake never clears what was typed.
+- [ ] The terms and fees must be accepted, and the accepted version is kept.
+- [ ] It says how long the seats are held, and that the company will confirm.
+- [ ] Automated bookings are limited.
+
+#### W6.6 Affiliate code field
+
+**Status:** Pending · **Depends on:** W6.5, W10.3 · **Rules:** BR-10, BR-10a
+
+**Scope:** An optional code at checkout.
+
+- [ ] A wrong or expired code says so and doesn't block the booking.
+
+#### W6.7 Reference and booking email
+
+**Status:** Pending · **Depends on:** W6.5, W11.1
+
+**Scope:** A page and an email with the reference and what happens next.
+
+- [ ] The page can be reloaded without booking twice.
+
+### Stage 7: Manage My Booking
+
+#### W7.1 Find a booking
+
+**Status:** Pending · **Depends on:** W6.5 · **Rules:** BR-1, BR-1b
+
+**Scope:** Open a limited view with the reference and last name.
+
+- [ ] Names are masked and other personal details are hidden.
+- [ ] Repeated tries are blocked.
+- [ ] A failed try never says which part was wrong.
+
+#### W7.2 One-time code
+
+**Status:** Pending · **Depends on:** W7.1, W11.1 · **Rules:** BR-1a
+
+**Scope:** A code by email before details are shown or changed.
+
+- [ ] It works for 10 minutes and locks after 5 wrong tries.
+- [ ] A new code cancels the earlier one.
+
+#### W7.3 Change guest details
+
+**Status:** Pending · **Depends on:** W7.2 · **Rules:** BR-1a
+
+**Scope:** Correct names and contact details, or add a guest.
+
+- [ ] Changing the lead guest's email needs a code sent to the old address.
+- [ ] Added guests follow the seat hold rules.
+
+#### W7.4 Ask for another date
+
+**Status:** Pending · **Depends on:** W7.2 · **Rules:** BR-7c, D-019
+
+**Scope:** Choose another departure and see the price difference.
+
+- [ ] Nothing moves until a Manager approves.
+
+#### W7.5 Ask to cancel
+
+**Status:** Pending · **Depends on:** W7.2, W8.4 · **Rules:** BR-2 to BR-2f, D-010
+
+**Scope:** See the days left and the fee, then ask with a reason.
+
+- [ ] The fee shown is the same one staff see.
+- [ ] The request can be withdrawn until it is decided.
+
+### Stage 8: Changes and cancellations
+
+#### W8.1 Move or merge a departure
+
+**Status:** Pending · **Depends on:** W5.1, W11.1 · **Rules:** BR-7 to BR-7b, D-017
+
+**Scope:** Propose another date, or combine two departures, with a reason and a deadline.
+
+- [ ] The new departure has enough seats before anyone is asked.
+- [ ] Seats there are held until each booking answers.
+- [ ] A proposal can be withdrawn while nobody has moved.
+
+#### W8.2 Guests answer by link
+
+**Status:** Pending · **Depends on:** W8.1 · **Rules:** BR-7a, BR-2d
+
+**Scope:** Accept or decline from the email, and choose what happens after declining.
+
+- [ ] The link stops working once it is used.
+- [ ] No booking moves without an answer.
+- [ ] The Manager sees who accepted, declined or hasn't answered.
+
+#### W8.3 Cancel a departure
+
+**Status:** Pending · **Depends on:** W5.6, W11.1 · **Rules:** BR-2d
+
+**Scope:** Cancel a whole departure for weather, safety or too few guests.
+
+- [ ] Every guest is told, and it shows who couldn't be reached.
+- [ ] Each booking keeps its choice of a refund or a free move.
+
+#### W8.4 Cancellation fees
+
+**Status:** Pending · **Depends on:** W3.5, W5.6 · **Rules:** BR-2b, BR-2c, D-011, D-021
+
+**Scope:** The fee table, with settings for a company and for a package.
+
+- [ ] The same booking and date always give the same fee.
+- [ ] Each row of the table is tested on both sides of its limit, in Philippine time.
+- [ ] The fee is never more than the price.
+
+#### W8.5 Cancellation requests
+
+**Status:** Pending · **Depends on:** W8.4 · **Rules:** BR-2, BR-2e, BR-2f
+
+**Scope:** A list of requests for staff to decide.
+
+- [ ] Seats are released when it is decided.
+- [ ] Dismissing needs a reason.
+
+#### W8.6 Refunds
+
+**Status:** On hold · **Depends on:** W8.5, W13.1 · **Rules:** BR-2g, D-005
+
+**Scope:** The refund amount, approval and payout.
+
+### Stage 9: Field staff
+
+#### W9.1 My departures
+
+**Status:** Pending · **Depends on:** W4.5, W5.7 · **Rules:** BR-15b
+
+**Scope:** The departures someone runs, with their guests.
+
+- [ ] They see only their own departures.
+- [ ] Birthdays and addresses are never sent to their phone.
+- [ ] It is readable outdoors and usable with one hand.
+
+#### W9.2 Arrived or no-show
+
+**Status:** Pending · **Depends on:** W9.1 · **Rules:** BR-15, D-018, OQ-010
+
+**Scope:** Mark each guest on arrival.
+
+- [ ] A mark can be undone until the departure is completed.
+- [ ] Marking the same guest from two phones doesn't cause an error.
+- [ ] A Manager can override a no-show with a reason.
+
+#### W9.3 Collect balances
+
+**Status:** On hold · **Depends on:** W9.1, W13.6 · **Rules:** BR-15a, D-005
+
+**Scope:** Record money collected on arrival.
+
+### Stage 10: Agents
+
+#### W10.1 Agent accounts and portal
+
+**Status:** Pending · **Depends on:** W5.8
+
+**Scope:** Agents sign in at the company's address to their own pages.
+
+- [ ] An agent sees only their own bookings.
+- [ ] Suspending an agent ends their sessions and keeps their bookings.
+
+#### W10.2 Book for a customer
+
+**Status:** Pending · **Depends on:** W10.1, W5.3
+
+**Scope:** Agents book and manage those bookings.
+
+- [ ] The seat rules are the same as for everyone.
+
+**Note:** While payments are on hold, a Manager confirms these bookings.
+
+#### W10.3 Affiliate codes
+
+**Status:** Pending · **Depends on:** W10.1 · **Rules:** BR-10, BR-10a, D-015
+
+**Scope:** Codes with an optional discount and dates.
+
+- [ ] Only the larger of two discounts applies.
+- [ ] A code records the referral even without a discount.
+
+#### W10.4 Discount requests
+
+**Status:** Pending · **Depends on:** W10.2 · **Rules:** BR-9, OQ-012
+
+**Scope:** An agent asks, and a Manager decides.
+
+- [ ] Nothing changes before approval.
+- [ ] An agent can't approve their own request.
+
+#### W10.5 Referrals and points
+
+**Status:** Pending · **Depends on:** W10.3 · **Rules:** BR-10b, D-014, OQ-013
+
+**Scope:** What each agent brought in, and their points.
+
+- [ ] Points are given once, when the departure is completed.
+- [ ] Cancelled bookings earn nothing.
+
+#### W10.6 Agent credit
+
+**Status:** On hold · **Depends on:** W10.2 · **Rules:** BR-8, D-005, D-013
+
+**Scope:** A limit, a history and repayments.
+
+### Stage 11: Emails and support
+
+#### W11.1 Real email delivery
+
+**Status:** Pending · **Depends on:** W1.5 · **Rules:** OQ-001
+
+**Scope:** Connect an email service, with each company's name as the sender and its address for replies.
+
+- [ ] An email that fails is tried again and then shown as failed.
+- [ ] Emails are sent from a queue, so pages don't wait.
+- [ ] Test emails reach Gmail, Outlook and Yahoo inboxes.
+
+**Note:** Needed before the first client uses the app: invitations are only written to the log today.
+
+#### W11.2 Booking confirmation
+
+**Status:** Pending · **Depends on:** W5.5, W11.1
+
+**Scope:** Sent by a Manager to one booking or a whole departure.
+
+- [ ] Only confirmed bookings receive it, and it shows who was skipped and why.
+- [ ] Sending again asks first.
+
+#### W11.3 Reminders and change notices
+
+**Status:** Pending · **Depends on:** W11.1, W5.1 · **Rules:** BR-7, OQ-014
+
+**Scope:** Trip reminders and notices when a date or itinerary changes.
+
+- [ ] Nobody receives the same reminder twice.
+- [ ] Cancelled bookings receive none.
+
+#### W11.4 Message a departure
+
+**Status:** Pending · **Depends on:** W11.1, W5.7
+
+**Scope:** One message to a departure or chosen bookings.
+
+- [ ] The number of people is shown before sending.
+- [ ] Guests don't see each other's addresses.
+
+#### W11.5 Email history
+
+**Status:** Pending · **Depends on:** W11.1
+
+**Scope:** What was sent, delivered or returned.
+
+- [ ] A returned email is shown on the booking.
+
+#### W11.6 Support requests
+
+**Status:** Pending · **Depends on:** W11.1, W7.2
+
+**Scope:** A contact form that becomes a conversation, on the site and by email.
+
+- [ ] A reply by email reaches the same conversation.
+- [ ] Reopening one needs the emailed link or a one-time code.
+- [ ] Staff can assign, add private notes, resolve and reopen.
+
+#### W11.7 Web chat
+
+**Status:** Pending · **Depends on:** W11.6
+
+**Scope:** Live chat on the public site, kept in the same conversation.
+
+- [ ] When nobody is available, it becomes a support request.
+
+### Stage 12: Content and reports
+
+#### W12.1 Blog
+
+**Status:** Pending · **Depends on:** W6.1 · **Rules:** OQ-015
+
+**Scope:** Posts with drafts, scheduling, categories and tags.
+
+- [ ] A scheduled post appears on time.
+- [ ] A post can't contain harmful code.
+
+#### W12.2 Search engines
+
+**Status:** Pending · **Depends on:** W6.3
+
+**Scope:** Titles, descriptions, a sitemap and structured data for each company.
+
+- [ ] The portal and booking pages stay out of search results.
+
+#### W12.3 Reports
+
+**Status:** Pending · **Depends on:** W5.8 · **Rules:** OQ-016
+
+**Scope:** Bookings, seats filled, cancellations and agents, with an export.
+
+- [ ] The totals match the lists they come from.
+
+#### W12.4 Sales reports
+
+**Status:** On hold · **Depends on:** W12.3, W13.6 · **Rules:** D-005
+
+**Scope:** Sales and revenue.
+
+### Stage 13: Payments
+
+Everything here is on hold (D-005). The rules are agreed, but acceptance criteria are written when the owner reopens payments.
+
+#### W13.1 Payment provider and each company's account
+
+**Status:** On hold · **Depends on:** W6.5 · **Rules:** D-005, OQ-017
+
+**Scope:** Card, GCash and QR Ph, paid to each company's own account.
+
+#### W13.2 Pay at checkout
+
+**Status:** On hold · **Depends on:** W13.1 · **Rules:** BR-5, BR-5a
+
+**Scope:** A downpayment or the full price.
+
+#### W13.3 Payment links
+
+**Status:** On hold · **Depends on:** W13.1 · **Rules:** BR-5
+
+**Scope:** A link for a booking or a balance.
+
+#### W13.4 Transfer with proof
+
+**Status:** On hold · **Depends on:** W13.6 · **Rules:** BR-5, BR-14
+
+**Scope:** Uploaded proof that a Manager checks.
+
+#### W13.5 Pay for added guests
+
+**Status:** On hold · **Depends on:** W13.2 · **Rules:** BR-3
+
+**Scope:** An extra payment when a guest is added.
+
+#### W13.6 Payment history and balance
+
+**Status:** On hold · **Depends on:** W5.1 · **Rules:** BR-5c
+
+**Scope:** Every payment, what is still owed, and reminders.
+
+#### W13.7 Receipts, invoices and VAT
+
+**Status:** On hold · **Depends on:** W13.6 · **Rules:** OQ-023
+
+**Scope:** What the tax rules ask for.
+
+#### W13.8 Disputes and matching
+
+**Status:** On hold · **Depends on:** W13.1
+
+**Scope:** Card disputes, and comparing our records with the provider's.
+
+### Stage 14: Launch
+
+#### W14.1 Hosting and web addresses
+
+**Status:** Pending · **Depends on:** W0.1 · **Rules:** OQ-004
+
+**Scope:** A host, the domain, a wildcard certificate, and a safe way to release.
+
+- [ ] A release can be undone.
+- [ ] The app's database user is not a superuser.
+- [ ] Secrets are kept outside the repository.
+
+#### W14.2 Backups
+
+**Status:** Pending · **Depends on:** W14.1
+
+**Scope:** Automatic backups of the database and files.
+
+- [ ] A restore has been tried and timed.
+
+#### W14.3 Error and downtime alerts
+
+**Status:** Pending · **Depends on:** W14.1
+
+**Scope:** A message when something breaks.
+
+- [ ] A test error reaches the owner within minutes.
+- [ ] Alerts contain no guest details.
+
+#### W14.4 Two-company check by hand
+
+**Status:** Pending · **Depends on:** W14.1, W1.8 · **Rules:** D-003
+
+**Scope:** A person tries to reach one company's data from another, on the live setup.
+
+- [ ] The steps and results are written down.
+
+#### W14.5 Protect guest details
+
+**Status:** Pending · **Depends on:** W5.1 · **Rules:** OQ-008
+
+**Scope:** Encrypt sensitive details, and export or delete a guest's details on request.
+
+- [ ] Deleting removes them everywhere except where the law requires a record.
+- [ ] Old details are removed by themselves after the agreed time.
+
+#### W14.6 Privacy policy and terms
+
+**Status:** Pending · **Depends on:** W14.5 · **Rules:** OQ-009
+
+**Scope:** Privacy policy, cookie notice, and terms for companies and guests.
+
+- [ ] A lawyer has read them.
+- [ ] There is a plan for reporting a data breach within 72 hours.
+
+#### W14.7 Speed, security and accessibility review
+
+**Status:** Pending · **Depends on:** W6.7, Q4
+
+**Scope:** A review of the whole app before guests use it.
+
+- [ ] No serious finding is open.
+- [ ] Pages open quickly on a mid-range phone with slow mobile data.
+
+## 7. Quality track
+
+This work runs beside every stage, so that problems are found before a client finds them.
+
+#### Q1 Checks on every push
+
+**Status:** Partly done
+
+**Scope:** GitHub runs formatting, lint, types, tests and the build on every push to `main`.
+
+- [x] The checks run on every push to `main`.
+- [ ] The owner is told when they fail, and the next commit is the fix.
+- [ ] Known problems in dependencies are checked for.
+
+#### Q2 Tests that can fail
+
+**Status:** Partly done
+
+**Scope:** The rules in `TESTING.md`, followed by every work item.
+
+- [x] Refusals are tested with two companies.
+- [ ] Each new test was seen to fail once. This wasn't recorded for the first tests.
+
+#### Q3 Browser tests
+
+**Status:** Pending
+
+**Scope:** The main tasks run in a real browser. They have only been walked through by hand so far.
+
+- [ ] Sign-in, adding a company, publishing a package and taking a booking run in a browser on every push.
+- [ ] They also run at 390px wide.
+
+#### Q4 Accessibility
+
+**Status:** Pending
+
+**Scope:** Automatic checks on every page, and a keyboard check of each new screen.
+
+- [ ] Form field borders have a contrast of at least 3:1. They are 1.6:1 today.
+- [ ] An automatic check covers every page.
+- [ ] Each task can be done with the keyboard only.
+
+#### Q5 Migrations on a realistic database
+
+**Status:** Pending
+
+**Scope:** Migrate and seed as an ordinary database user on every push. Checked by hand so far.
+
+- [ ] A migration that needs a superuser fails the checks.
+
+## 8. Definition of done
+
+A work item is **Done** only when all of these are true:
+
+1. Every acceptance box is checked, with a test or a written record behind it.
+2. The code is on `main`, and the checks passed there.
+3. New company data was tested with two companies.
+4. Every new action writes its history entry.
+5. New screens were checked at 390px wide, with the keyboard and with a second brand color.
+6. Words on screens follow the [glossary](GLOSSARY.md).
+7. This roadmap, and any rule or decision that changed, were updated in the same piece of work.
+
+## 9. Keeping this true
+
+- Change an item's status in the same piece of work that finishes it, in both the item and the index, and update the counts.
+- Never mark an item done because someone says so. Check it.
+- When a question is answered, update every item that names it.
+- A new feature gets a work item here before it is built. If it changes a rule, the rule changes first.
