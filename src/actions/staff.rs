@@ -110,6 +110,18 @@ pub async fn change(actor: &User, id: u64, profile: Profile<'_>) -> laravel::Res
     .await
 }
 
+/// Change your own name. An Admin changes the rest, because it decides what you can reach.
+pub async fn rename(user: &User, name: &str) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let before = lock(user.id).await?;
+        let mut user = before.clone();
+        update!(user { name: name }).await?;
+
+        audit::updated(&before, AuditAction::StaffUpdated, &before, &user).await
+    })
+    .await
+}
+
 pub async fn suspend(actor: &User, id: u64) -> laravel::Result<()> {
     db::transaction(async |_| {
         let admins = lock_active_admins().await?;

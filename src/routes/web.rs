@@ -1,15 +1,15 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::head::{Head, Robots};
-use laravel::http::middleware::ValidateSignature;
+use laravel::http::middleware::{Throttle, ValidateSignature};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    audit_logs, blackout_dates, booking_cancellations, booking_confirmations, booking_guests, booking_holds, bookings,
-    check_ins, companies, company_admins, company_closures, company_suspensions, departure_bookings,
-    departure_calendars, departure_cancellations, departure_completions, departure_confirmations,
-    departure_publications, departure_staff, departures, front_door, guest_cancellations, guest_lists, home,
-    invitations, lead_guests, no_show_overrides, package_archives, package_publications, packages, passwords,
-    schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions,
+    account_passwords, accounts, audit_logs, blackout_dates, booking_cancellations, booking_confirmations,
+    booking_guests, booking_holds, bookings, check_ins, companies, company_admins, company_closures,
+    company_suspensions, departure_bookings, departure_calendars, departure_cancellations, departure_completions,
+    departure_confirmations, departure_publications, departure_staff, departures, front_door, guest_cancellations,
+    guest_lists, home, invitations, lead_guests, no_show_overrides, package_archives, package_publications, packages,
+    passwords, schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions,
     staff_suspensions,
 };
 use crate::http::middleware::{
@@ -67,6 +67,13 @@ fn portal(route: &mut Router) {
             .get("/", home::show)
             .with_head(Head::new().title("Your departures"));
         route.post("/logout", sessions::destroy);
+        route
+            .get("/account", accounts::edit)
+            .with_head(Head::new().title("Your account"));
+        route.put("/account", accounts::update);
+        route
+            .put("/account/password", account_passwords::update)
+            .middleware(Throttle::per_minute(10).bucket("account-password"));
 
         route.middleware(require_company_staff).group(|route| {
             route

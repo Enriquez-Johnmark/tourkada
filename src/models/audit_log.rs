@@ -24,6 +24,7 @@ pub enum AuditAction {
     LoginThrottled,
     LoggedOut,
     PasswordReset,
+    PasswordChanged,
     InvitationAccepted,
     StaffInvited,
     StaffInvitationResent,
