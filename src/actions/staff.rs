@@ -7,7 +7,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
-use crate::actions::audit;
+use crate::actions::{audit, two_step};
 use crate::mail::StaffInvitation;
 use crate::models::{AuditAction, Role, User};
 use crate::tenancy;
@@ -164,6 +164,27 @@ pub async fn sign_out_everywhere(actor: &User, id: u64) -> laravel::Result<()> {
         end_sessions(&mut user).await?;
 
         audit::event(actor, AuditAction::StaffSignedOut, &user).await
+    })
+    .await
+}
+
+/// Let someone who lost their phone sign in with only a password. An Admin has to set it up again straight away.
+pub async fn reset_two_step(actor: &User, id: u64) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        if actor.id == id {
+            invalid!(staff => "You can't reset your own two-step sign-in. Ask another Admin.");
+        }
+
+        let mut user = lock(id).await?;
+
+        if !user.has_two_step() {
+            return Ok(());
+        }
+
+        two_step::clear(&mut user).await?;
+        end_sessions(&mut user).await?;
+
+        audit::event(actor, AuditAction::StaffTwoStepReset, &user).await
     })
     .await
 }
