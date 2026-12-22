@@ -4,7 +4,8 @@ use laravel::http::middleware::ValidateSignature;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    audit_logs, companies, company_admins, company_closures, company_suspensions, front_door, home, invitations,
+    audit_logs, companies, company_admins, company_closures, company_suspensions, departure_cancellations,
+    departure_completions, departure_confirmations, departure_publications, departures, front_door, home, invitations,
     package_archives, package_publications, packages, passwords, sessions, settings, setup, staff, staff_invitations,
     staff_password_resets, staff_sessions, staff_suspensions,
 };
@@ -64,6 +65,23 @@ fn portal(route: &mut Router) {
         route.post("/logout", sessions::destroy);
 
         route.middleware(require_manager).group(|route| {
+            route
+                .get("/departures", departures::index)
+                .with_head(Head::new().title("Departures"));
+            route
+                .get("/departures/create", departures::create)
+                .with_head(Head::new().title("New departure"));
+            route.post("/departures", departures::store);
+            route
+                .get("/departures/{departure}/edit", departures::edit)
+                .with_head(Head::new().title("Edit departure"));
+            route.put("/departures/{departure}", departures::update);
+            route.delete("/departures/{departure}", departures::destroy);
+            route.post("/departures/{departure}/publication", departure_publications::store);
+            route.post("/departures/{departure}/confirmation", departure_confirmations::store);
+            route.post("/departures/{departure}/completion", departure_completions::store);
+            route.post("/departures/{departure}/cancellation", departure_cancellations::store);
+
             route
                 .get("/packages", packages::index)
                 .with_head(Head::new().title("Packages"));

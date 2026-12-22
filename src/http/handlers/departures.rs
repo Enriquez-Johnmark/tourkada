@@ -1,0 +1,215 @@
+use laravel::db;
+use laravel::inertia::{self, Page, props};
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::time::civil::Date;
+use laravel::validation::invalid;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::actions::{self, audit};
+use crate::models::{AuditAction, Departure, DepartureStatus, PackageStatus, PortalPolicy, TourPackage, User};
+use crate::philippine_time;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Period {
+    #[default]
+    Upcoming,
+    Past,
+    Cancelled,
+}
+
+#[laravel::query]
+pub struct DepartureFilters {
+    #[default]
+    show: Period,
+}
+
+#[laravel::input(fills = Departure)]
+#[validate(authorize(PortalPolicy::manage_packages))]
+pub struct DepartureForm {
+    #[validate(required, exists(TourPackage::id), label = "package")]
+    tour_package_id: u64,
+    #[validate(required, label = "date")]
+    departs_on: Date,
+    #[validate(required, date_format("%H:%M"))]
+    departure_time: String,
+    #[validate(required, min_value(1), max_value(1000), label = "minimum guests")]
+    min_pax: i32,
+    #[validate(
+        required,
+        gte(min_pax).message("The capacity can't be lower than the minimum number of guests."),
+        max_value(1000)
+    )]
+    capacity: i32,
+    #[validate(required, before_or_equal(departs_on), label = "decision date")]
+    decision_on: Date,
+}
+
+impl DepartureForm {
+    fn moves(&self, departure: &Departure) -> bool {
+        self.tour_package_id != departure.tour_package_id
+            || self.departs_on != departure.departs_on
+            || self.departure_time != departure.departure_time
+    }
+
+    async fn check_package_and_date(&self) -> laravel::Result<()> {
+        let package = actions::packages::lock(self.tour_package_id).await?;
+
+        if package.status == PackageStatus::Archived {
+            invalid!(tour_package_id => "This package is archived. Restore it first, or choose another one.");
+        }
+
+        if philippine_time::moment(self.departs_on, &self.departure_time)? <= laravel::now().timestamp() {
+            invalid!(departs_on => "Choose a date and time that haven't passed in the Philippines.");
+        }
+
+        Ok(())
+    }
+}
+
+pub async fn index(Query(filters): Query<DepartureFilters>) -> laravel::Result<Page> {
+    let today = philippine_time::today()?;
+    let called_off = [DepartureStatus::Cancelled, DepartureStatus::Moved];
+    let query = Departure::query().with(Departure::tour_package);
+
+    let query = match filters.show {
+        Period::Upcoming => query
+            .filter(Departure::departs_on.ge(today) & Departure::status.is_not_in(called_off))
+            .order_by(Departure::departs_on.asc())
+            .order_by(Departure::departure_time.asc()),
+        Period::Past => query
+            .filter(Departure::departs_on.lt(today) & Departure::status.is_not_in(called_off))
+            .order_by(Departure::departs_on.desc())
+            .order_by(Departure::departure_time.desc()),
+        Period::Cancelled => query
+            .filter(Departure::status.is_in(called_off))
+            .order_by(Departure::departs_on.desc())
+            .order_by(Departure::departure_time.desc()),
+    };
+
+    let departures = query
+        .order_by(Departure::id.asc())
+        .paginate(25)
+        .await?
+        .with_query_string();
+
+    Ok(inertia::render(
+        "departures/Index",
+        props! { "departures" => departures, "show" => filters.show },
+    ))
+}
+
+pub async fn create() -> laravel::Result<Page> {
+    Ok(inertia::render(
+        "departures/Create",
+        props! { "packages" => package_choices(None).await?, "today" => philippine_time::today()? },
+    ))
+}
+
+pub async fn store(
+    Authenticated(actor): Authenticated<User>,
+    Valid(form): Valid<DepartureForm>,
+) -> laravel::Result<Redirect> {
+    let departure = db::transaction(async |_| {
+        form.check_package_and_date().await?;
+
+        let mut departure = create!(Departure { ..&form }).await?;
+        departure.load(Departure::tour_package).await?;
+        audit::created(Some(&actor), AuditAction::DepartureCreated, &departure).await?;
+
+        Ok(departure)
+    })
+    .await?;
+
+    inertia::flash("toast", "Departure saved as a draft.")?;
+
+    Ok(redirect!(edit, &departure))
+}
+
+pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
+    departure.load(Departure::tour_package).await?;
+
+    Ok(inertia::render(
+        "departures/Edit",
+        props! {
+            "packages" => package_choices(Some(departure.tour_package_id)).await?,
+            "today" => philippine_time::today()?,
+            "has_left" => departure.has_left()?,
+            "departure" => departure,
+        },
+    ))
+}
+
+pub async fn update(
+    Authenticated(actor): Authenticated<User>,
+    departure: Departure,
+    Valid(form): Valid<DepartureForm>,
+) -> laravel::Result<Redirect> {
+    db::transaction(async |_| {
+        let before = actions::departures::lock(departure.id).await?;
+
+        if before.status.is_final() {
+            invalid!(status => format!("This departure is {}, so it can't be changed.", before.status.word()));
+        }
+
+        if form.moves(&before) {
+            if before.status != DepartureStatus::Draft {
+                invalid!(status => "The package, date and time can't change once a departure is scheduled. \
+                    Cancel it and create another one.");
+            }
+
+            form.check_package_and_date().await?;
+        }
+
+        let mut changed = before.clone();
+        update!(changed { ..&form }).await?;
+        changed.load(Departure::tour_package).await?;
+
+        audit::updated(&actor, AuditAction::DepartureUpdated, &before, &changed).await
+    })
+    .await?;
+
+    inertia::flash("toast", "Changes saved.")?;
+
+    Ok(redirect!(edit, &departure))
+}
+
+pub async fn destroy(Authenticated(actor): Authenticated<User>, departure: Departure) -> laravel::Result<Redirect> {
+    actions::departures::delete_draft(&actor, departure.id).await?;
+    inertia::flash("toast", "The draft was deleted.")?;
+
+    Ok(redirect!(index))
+}
+
+/// The packages a departure can use, with the values a new departure starts from.
+async fn package_choices(current: Option<u64>) -> laravel::Result<Vec<Value>> {
+    let mut choices = TourPackage::status.ne(PackageStatus::Archived);
+
+    if let Some(id) = current {
+        choices |= TourPackage::id.eq(id);
+    }
+
+    let packages = TourPackage::query()
+        .filter(choices)
+        .order_by(TourPackage::title.asc())
+        .order_by(TourPackage::id.asc())
+        .get()
+        .await?;
+
+    Ok(packages
+        .iter()
+        .map(|package| {
+            json!({
+                "id": package.id,
+                "title": package.title,
+                "status": package.status,
+                "departure_time": package.departure_time,
+                "min_pax": package.min_pax,
+                "max_pax": package.max_pax,
+                "decision_days": package.decision_days,
+            })
+        })
+        .collect())
+}
