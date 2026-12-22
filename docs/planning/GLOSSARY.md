@@ -1,0 +1,92 @@
+# Glossary
+
+The words Tourkada uses in code, screens and documents. "Avoid" lists words that mean the same thing or that confuse.
+
+## Companies and people
+
+**Company**: A tour operator that uses Tourkada. Every staff member, package, booking and audit entry belongs to one company.
+_Avoid_: tenant (except in `src/tenancy.rs`), client, operator, account
+
+**Web address**: Where a company's site lives, such as `red-carabao.tourkada.com`. The first part is chosen when the company is added and can't be changed later.
+_Avoid_: domain, subdomain, slug (on screens)
+
+**Front door**: The page at the main address, where staff find their company's sign-in.
+
+**Tourkada team**: The people who run Tourkada. They add, suspend and close companies. In code: `platform_admin`.
+_Avoid_: super admin, owner
+
+**Suspended company**: A company whose site is paused. Nothing is deleted.
+
+**Closed company**: A company that has left. Its address answers "not found". Its records and address are kept.
+_Avoid_: deleted company
+
+**Staff**: The people who work at a company. Each has one role:
+
+- **Admin**: everything in the company, including staff, settings and the audit log.
+- **Manager**: packages, and later departures, bookings and cancellations.
+- **Field staff**: runs a departure on the day.
+
+**Agent**: Someone outside the company who books for their own customers and has credit with the company.
+_Avoid_: affiliate, reseller
+
+**Guest**: A person who travels. A booking has one or more.
+_Avoid_: passenger, participant; "pax", except in the column names `min_pax` and `max_pax`
+
+**Lead guest**: The guest who made the booking and receives its emails.
+
+**Customer**: The person who books and pays. Usually the lead guest.
+
+## Trips
+
+**Package**: A tour the company sells: itinerary, prices, limits and terms. It has no date.
+_Avoid_: tour (on its own), product
+
+**Departure**: One package on one date, with its own seats, status and staff.
+_Avoid_: trip date, slot, batch
+
+**Schedule**: A repeating pattern, such as every Monday, Wednesday and Friday, that creates departures.
+
+**Capacity**: The most guests a departure can take.
+
+**Decision date**: The day the company decides whether a departure has enough guests to run.
+
+**Booking cutoff**: The last moment to book a departure or add a guest.
+
+## Bookings
+
+**Booking**: One or more guests on one departure, with a reference and one lead guest.
+_Avoid_: reservation, order
+
+**Seat hold**: Seats kept for a limited time while the company waits for something, such as a confirmation or an answer.
+_Avoid_: lock, temporary booking
+
+**Confirmed**: The booking's seats are secured. This is separate from how much was paid.
+
+**Guest list**: Everyone on a departure, for staff to view, print or export.
+_Avoid_: manifest
+
+**No-show**: A guest who didn't arrive, or who couldn't join because a balance was unpaid.
+
+**Manage My Booking**: The page where a customer sees and changes a booking without an account.
+
+**One-time code**: Six digits sent to the lead guest's email before personal details are shown or changed.
+_Avoid_: OTP, PIN
+
+## Changes
+
+**Date-change proposal**: The company asks the guests of a departure to move to another date. Each booking answers for itself.
+
+**Cancellation request**: A customer asks to cancel some or all guests.
+
+**Cancellation fee**: The part of the price a customer still owes after cancelling. It depends on the days left before the departure.
+
+## Money (on hold)
+
+**Downpayment**: The part of the price paid to secure a booking.
+
+**Balance**: What is still owed.
+
+**Agent credit**: What an agent may book without paying first. Repaid later.
+
+**Affiliate code**: A code that shows which agent brought a customer and may give a discount.
+_Avoid_: promo code, voucher
