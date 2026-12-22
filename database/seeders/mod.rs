@@ -3,7 +3,10 @@ use laravel::model::create;
 use laravel::time::ToSpan;
 use laravel::time::civil::date;
 
-use crate::models::{Booking, BookingSource, Company, Departure, DepartureStatus, Guest, Role, TourPackage, User};
+use crate::models::{
+    AffiliateCode, Booking, BookingSource, Company, Departure, DepartureSchedule, DepartureStatus, Guest, Role,
+    TourPackage, User,
+};
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
 
@@ -43,6 +46,14 @@ pub async fn database() -> laravel::Result<()> {
         .await?;
 
         let today = philippine_time::today()?;
+        let agent = User::query().filter(User::role.eq(Role::Agent)).first_or_fail().await?;
+        create!(AffiliateCode::factory() { agent: &agent, code: "PILAR" }).await?;
+        create!(DepartureSchedule::factory() {
+            tour_package: &tour,
+            starts_on: today + 30.days(),
+            ends_on: today + 60.days(),
+        })
+        .await?;
 
         for (days, status) in [
             (-7, DepartureStatus::Confirmed),
@@ -63,6 +74,18 @@ pub async fn database() -> laravel::Result<()> {
 
             if status != DepartureStatus::Draft {
                 sample_bookings(&departure).await?;
+            }
+
+            if status == DepartureStatus::Scheduled {
+                let booking = create!(Booking::factory() { departure: &departure, agent: &agent }).await?;
+                create!(Guest::factory().lead().confirmed() {
+                    booking: &booking,
+                    first_name: "Noor",
+                    last_name: "Haddad",
+                    nationality: "JO",
+                    contact_number: "+962 7 9555 0102",
+                })
+                .await?;
             }
         }
 
