@@ -1,10 +1,11 @@
+use laravel::auth::policy;
 use laravel::model::{BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Booking, TourPackage, User};
+use crate::models::{Booking, Guest, PortalPolicy, TourPackage, User};
 use crate::philippine_time;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -87,6 +88,13 @@ impl Departure {
         Ok(is_on_sale && !self.has_left()?)
     }
 
+    /// Guests arrive on the day of the trip, and marks stay open until someone completes the departure.
+    pub fn takes_check_ins(&self) -> laravel::Result<bool> {
+        let will_run = matches!(self.status, DepartureStatus::Scheduled | DepartureStatus::Confirmed);
+
+        Ok(will_run && philippine_time::today()? >= self.departs_on)
+    }
+
     /// The last moment guests can book. Needs the package.
     pub fn booking_cutoff(&self) -> laravel::Result<Timestamp> {
         let leaves = philippine_time::moment(self.departs_on, &self.departure_time)?;
@@ -107,6 +115,35 @@ impl Departure {
 
     pub fn has_left(&self) -> laravel::Result<bool> {
         Ok(philippine_time::moment(self.departs_on, &self.departure_time)? <= laravel::now().timestamp())
+    }
+}
+
+/// Who may see and mark the guests of a departure at the meeting point.
+pub struct CheckInPolicy;
+
+#[policy]
+impl CheckInPolicy {
+    /// Field staff see guests' phone numbers only on the trips they run, and only until the trip is completed.
+    pub async fn open(user: &User, departure: &Departure) -> laravel::Result<bool> {
+        if PortalPolicy::manage_packages(user) {
+            return Ok(true);
+        }
+
+        let will_run = matches!(
+            departure.status,
+            DepartureStatus::Scheduled | DepartureStatus::Confirmed
+        );
+
+        Ok(will_run && user.is_active() && departure.staff().query().filter(User::id.eq(user.id)).exists().await?)
+    }
+
+    pub async fn mark(user: &User, guest: &Guest) -> laravel::Result<bool> {
+        let departure = Departure::query()
+            .has_where(Departure::bookings, Booking::id.eq(guest.booking_id))
+            .first_or_fail()
+            .await?;
+
+        Self::open(user, &departure).await
     }
 }
 

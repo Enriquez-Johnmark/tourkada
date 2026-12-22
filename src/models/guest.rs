@@ -18,6 +18,14 @@ pub enum SeatState {
     Cancelled,
 }
 
+/// What the guide marked when the trip left.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Mark {
+    Arrived,
+    NoShow,
+}
+
 /// A person who travels. A booking made on the phone may have guests whose names come later.
 #[model]
 pub struct Guest {
@@ -41,6 +49,10 @@ pub struct Guest {
     pub confirmed_at: Option<Timestamp>,
     pub cancelled_at: Option<Timestamp>,
     pub cancellation_reason: Option<String>,
+    pub arrived_at: Option<Timestamp>,
+    pub no_show_at: Option<Timestamp>,
+    /// Why the no-show costs the guest nothing.
+    pub no_show_override_reason: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -67,6 +79,16 @@ impl Guest {
             SeatState::Held
         } else {
             SeatState::Expired
+        }
+    }
+
+    pub fn mark(&self) -> Option<Mark> {
+        if self.arrived_at.is_some() {
+            Some(Mark::Arrived)
+        } else if self.no_show_at.is_some() {
+            Some(Mark::NoShow)
+        } else {
+            None
         }
     }
 

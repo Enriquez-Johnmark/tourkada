@@ -84,6 +84,11 @@ impl PortalPolicy {
         user.is_active() && user.is_platform_admin()
     }
 
+    /// Everyone at a company may run trips. `CheckInPolicy` decides which ones.
+    pub fn run_trips(user: &User) -> bool {
+        user.is_active() && !user.is_platform_admin()
+    }
+
     pub fn manage_packages(user: &User) -> bool {
         user.is_active() && matches!(user.role, Role::Admin | Role::Manager)
     }
