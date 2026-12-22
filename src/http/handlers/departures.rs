@@ -8,7 +8,7 @@ use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::actions::{self, audit};
+use crate::actions::{self, audit, seats};
 use crate::models::{AuditAction, Departure, DepartureStatus, PackageStatus, PortalPolicy, TourPackage, User};
 use crate::philippine_time;
 
@@ -102,10 +102,11 @@ pub async fn index(Query(filters): Query<DepartureFilters>) -> laravel::Result<P
         .paginate(25)
         .await?
         .with_query_string();
+    let ids: Vec<u64> = departures.items().iter().map(|departure| departure.id).collect();
 
     Ok(inertia::render(
         "departures/Index",
-        props! { "departures" => departures, "show" => filters.show },
+        props! { "seats" => seats::taken(&ids).await?, "departures" => departures, "show" => filters.show },
     ))
 }
 
@@ -146,6 +147,8 @@ pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
             "today" => philippine_time::today()?,
             "has_left" => departure.has_left()?,
             "staff" => staff_choices(&departure).await?,
+            "seats" => seats::taken_on(&departure).await?,
+            "takes_bookings" => departure.takes_bookings()?,
             "departure" => departure,
         },
     ))
@@ -170,6 +173,14 @@ pub async fn update(
             }
 
             form.check_package_and_date().await?;
+        }
+
+        if form.capacity < before.capacity {
+            let taken = seats::taken_on(&before).await?.total();
+
+            if i64::from(form.capacity) < taken {
+                invalid!(capacity => format!("{taken} seats are taken, so the capacity can't be lower than that."));
+            }
         }
 
         let mut changed = before.clone();
