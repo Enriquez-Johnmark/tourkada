@@ -69,6 +69,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-2d.** When the company cancels, for any reason including weather, the guest chooses a full refund or a free move. No fee applies.
 - **BR-2e.** Seats are released when the Manager records the decision. The customer may withdraw the request until then. The remaining guests keep their booking.
 - **BR-2f.** Days are counted from the day the customer asked. If a customer moved to a later date first, the refund can't be better than it was on the day they moved.
+- **BR-2h.** Only a confirmed seat has a fee. Each booking keeps the fee table and minimum it was sold with, from its package if that has its own, or else from the company (D-041).
 - **BR-2g.** Refund amounts, approval and payout are on hold. The suggested refund is the amount paid minus the new total, never less than zero.
 
 ## On the day

@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 33 done, 1 partly done, 47 pending and 13 on hold.
+**Now:** 94 work items: 35 done, 46 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -57,12 +57,12 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 0 | Foundation | The project runs, is checked and is written down | Done |
 | 1 | Companies | Many companies use one app without seeing each other | 8 of 15 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
-| 3 | Packages | A company describes what it sells | 3 of 5 done, 1 partly done |
+| 3 | Packages | A company describes what it sells | 4 of 5 done |
 | 4 | Departures | Tours get dates and seats | 4 of 5 done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
 | 6 | Public booking site | Guests find a tour and book it | Pending |
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
-| 8 | Changes and cancellations | Plans change without losing guests | Pending, 1 on hold |
+| 8 | Changes and cancellations | Plans change without losing guests | 1 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | Pending, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | Pending |
@@ -164,7 +164,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W3.2](#w32-prices-and-downpayment-rules) | Prices and downpayment rules | W3.1 | Done |
 | [W3.3](#w33-draft-publish-and-archive) | Draft, publish and archive | W3.1 | Done |
 | [W3.4](#w34-photos) | Photos | W1.6, W3.1 | Pending |
-| [W3.5](#w35-keep-the-price-and-terms-a-booking-was-sold-with) | Keep the price and terms a booking was sold with | W5.1 | Partly done |
+| [W3.5](#w35-keep-the-price-and-terms-a-booking-was-sold-with) | Keep the price and terms a booking was sold with | W5.1 | Done |
 
 **Stage 4: Departures**
 
@@ -218,7 +218,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W8.1](#w81-move-or-merge-a-departure) | Move or merge a departure | W5.1, W11.1 | Pending |
 | [W8.2](#w82-guests-answer-by-link) | Guests answer by link | W8.1 | Pending |
 | [W8.3](#w83-cancel-a-departure) | Cancel a departure | W5.6, W11.1 | Pending |
-| [W8.4](#w84-cancellation-fees) | Cancellation fees | W3.5, W5.6 | Pending |
+| [W8.4](#w84-cancellation-fees) | Cancellation fees | W3.5, W5.6 | Done |
 | [W8.5](#w85-cancellation-requests) | Cancellation requests | W8.4 | Pending |
 | [W8.6](#w86-refunds) | Refunds | W8.5, W13.1 | On hold |
 
@@ -556,12 +556,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W3.5 Keep the price and terms a booking was sold with
 
-**Status:** Partly done · **Depends on:** W5.1 · **Rules:** BR-11
+**Status:** Done · **Depends on:** W5.1 · **Rules:** BR-11
 
 **Scope:** A copy of the rates, terms and cancellation fees on each booking.
 
 - [x] Changing a package never changes an existing booking (`a_manager_takes_a_booking_with_its_price_and_terms`).
-- [ ] The cancellation fees are kept too. They come with W8.4.
+- [x] The cancellation fees are kept too (`a_booking_keeps_the_fees_it_was_sold_with`).
 
 ### Stage 4: Departures
 
@@ -853,13 +853,13 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W8.4 Cancellation fees
 
-**Status:** Pending · **Depends on:** W3.5, W5.6 · **Rules:** BR-2b, BR-2c, D-011, D-021
+**Status:** Done · **Depends on:** W3.5, W5.6 · **Rules:** BR-2b, BR-2c, D-011, D-021
 
 **Scope:** The fee table, with settings for a company and for a package.
 
-- [ ] The same booking and date always give the same fee.
-- [ ] Each row of the table is tested on both sides of its limit, in Philippine time.
-- [ ] The fee is never more than the price.
+- [x] The same booking and date always give the same fee (`the_fee_counts_from_the_day_the_guest_asked`).
+- [x] Each row of the table is tested on both sides of its limit, in Philippine time (`each_row_ends_at_midnight_in_the_philippines`).
+- [x] The fee is never more than the price (`a_fee_is_at_least_the_minimum_and_never_more_than_the_price`).
 
 #### W8.5 Cancellation requests
 
