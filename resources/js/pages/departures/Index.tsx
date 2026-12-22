@@ -1,7 +1,8 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { DepartureStatusBadge } from '@/components/departure-status';
 import { FilterTabs } from '@/components/filter-tabs';
 import { SeatCount } from '@/components/seats-left';
+import { PackageFilter } from '@/components/package-filter';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -26,15 +27,38 @@ const emptyText: Record<Period, string> = {
 interface Props {
     departures: Paginated<Departure>;
     seats: Record<string, Taken>;
+    packages: { id: number; title: string }[];
+    package: number | null;
     show: Period;
 }
 
-export default function Index({ departures, seats, show }: Props) {
+export default function Index({ departures, seats, packages, package: chosen, show }: Props) {
+    const address = (period: string | null, tour: string | null) => {
+        const query = new URLSearchParams();
+
+        if (period && period !== 'upcoming') {
+            query.set('show', period);
+        }
+
+        if (tour) {
+            query.set('package', tour);
+        }
+
+        return query.size > 0 ? `/departures?${query}` : '/departures';
+    };
+
     return (
         <PortalLayout
             title="Departures"
             actions={
                 <>
+                    <Button variant="outline" asChild>
+                        <Link
+                            href={chosen === null ? '/departures/calendar' : `/departures/calendar?package=${chosen}`}
+                        >
+                            Calendar
+                        </Link>
+                    </Button>
                     <Button variant="outline" asChild>
                         <Link href="/schedules">Schedules</Link>
                     </Button>
@@ -47,14 +71,17 @@ export default function Index({ departures, seats, show }: Props) {
                 </>
             }
         >
-            <FilterTabs
-                label="Departures to show"
-                current={show}
-                options={periods}
-                href={(value) => (value === 'upcoming' ? '/departures' : `/departures?show=${value}`)}
-            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <FilterTabs
+                    label="Departures to show"
+                    current={show}
+                    options={periods}
+                    href={(value) => address(value, chosen === null ? null : String(chosen))}
+                />
+                <PackageFilter packages={packages} value={chosen} onChange={(id) => router.get(address(show, id))} />
+            </div>
             {departures.data.length === 0 ? (
-                <p className="text-muted-foreground">{emptyText[show]}</p>
+                <p className="text-muted-foreground">{chosen === null ? emptyText[show] : 'No departures match.'}</p>
             ) : (
                 <>
                     <div className="rounded-lg border bg-card">

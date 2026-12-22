@@ -20,6 +20,7 @@ export function SeatCount({ seats, departure }: { seats?: Taken; departure: Depa
     return (
         <>
             {taken} of {departure.capacity}
+            <span className="block text-xs text-muted-foreground">Minimum {departure.min_pax}</span>
             {left <= 0 && <span className="block text-xs font-medium">{left < 0 ? 'Over capacity' : 'Full'}</span>}
         </>
     );
