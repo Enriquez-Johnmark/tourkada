@@ -4,6 +4,7 @@ import { FeeTable, feeError } from '@/components/fee-table';
 import { Field } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
@@ -25,9 +26,10 @@ export default function Edit({ company, url }: { company: Company; url: string }
         booking_terms: company.booking_terms ?? '',
         cancellation_policy: company.cancellation_policy ?? '',
         cancellation_fees: company.cancellation_fees,
+        takes_online_bookings: company.takes_online_bookings,
     });
 
-    const bind = (name: Exclude<keyof typeof data, 'cancellation_fees'>) => ({
+    const bind = (name: Exclude<keyof typeof data, 'cancellation_fees' | 'takes_online_bookings'>) => ({
         id: name,
         value: data[name],
         'aria-invalid': errors[name] ? true : undefined,
@@ -143,6 +145,22 @@ export default function Edit({ company, url }: { company: Company; url: string }
                     <p className="text-sm text-muted-foreground">
                         Bookings you already took keep the fees they were sold with.
                     </p>
+                </Section>
+                <Section title="Booking site">
+                    <p className="max-w-prose text-sm text-muted-foreground">
+                        Your published packages and their dates are on{' '}
+                        <a href={url} className="break-all text-foreground underline">
+                            {url}
+                        </a>
+                        . Customers can't pay there. A booking holds its seats for 24 hours, and you confirm it.
+                    </p>
+                    <label className="flex min-h-11 items-center gap-3 text-sm">
+                        <Checkbox
+                            checked={data.takes_online_bookings}
+                            onCheckedChange={(checked) => setData('takes_online_bookings', checked === true)}
+                        />
+                        Let customers book on the site
+                    </label>
                 </Section>
                 <SaveBar
                     label="Save settings"

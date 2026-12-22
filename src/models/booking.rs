@@ -48,6 +48,8 @@ pub struct Booking {
     pub cancellation_fees: Json<Vec<FeeStep>>,
     /// The least that a cancelled guest pays.
     pub non_refundable_centavos: i64,
+    /// When the customer accepted the terms on the company's site.
+    pub terms_accepted_at: Option<Timestamp>,
     /// Why a Manager went over the departure's capacity.
     pub over_capacity_reason: Option<String>,
     pub created_by: Option<u64>,

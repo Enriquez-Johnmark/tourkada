@@ -9,6 +9,8 @@ use crate::models::{Booking, User};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum GuestEmailKind {
+    /// They booked on the company's site, and it hasn't confirmed yet.
+    Received,
     Confirmation,
     Reminder,
     ItineraryChange,

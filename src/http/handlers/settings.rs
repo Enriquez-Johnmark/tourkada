@@ -2,7 +2,7 @@ use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
-use laravel::validation::{Field, RuleError, ValidationRule};
+use laravel::validation::{Field, RuleError, ValidationRule, invalid};
 
 use crate::actions::{self, audit};
 use crate::models::{AuditAction, Company, FeeStep, PortalPolicy, User};
@@ -34,6 +34,29 @@ pub struct SettingsForm {
     cancellation_policy: Option<String>,
     #[validate(required, max_items(8), FeeTable)]
     cancellation_fees: Vec<FeeStep>,
+    #[serde(default)]
+    takes_online_bookings: bool,
+}
+
+/// Customers accept the terms before they book, and the office hears about each booking by email.
+fn refuse_unready(form: &SettingsForm) -> laravel::Result<()> {
+    if !form.takes_online_bookings {
+        return Ok(());
+    }
+
+    if form.contact_email.is_none() {
+        invalid!(contact_email => "Add an email address first. It's where we tell you about each online booking.");
+    }
+
+    if form.booking_terms.is_none() {
+        invalid!(booking_terms => "Write your booking terms first. Customers accept them before they book.");
+    }
+
+    if form.cancellation_policy.is_none() {
+        invalid!(cancellation_policy => "Write your cancellation policy first. Customers accept it before they book.");
+    }
+
+    Ok(())
 }
 
 /// White text sits on the brand color and the color is used for text on white, so it can't be pale.
@@ -92,6 +115,8 @@ pub async fn update(
     Authenticated(actor): Authenticated<User>,
     Valid(form): Valid<SettingsForm>,
 ) -> laravel::Result<Redirect> {
+    refuse_unready(&form)?;
+
     db::transaction(async |_| {
         let before = actions::companies::lock(tenancy::company().await?.id).await?;
         let mut company = before.clone();

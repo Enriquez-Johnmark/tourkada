@@ -15,7 +15,19 @@ export interface Auth {
 
 export interface SharedProps {
     [key: string]: unknown;
-    site: { name: string; brand_color: string | null; logo: string | null; is_platform: boolean };
+    site: {
+        name: string;
+        brand_color: string | null;
+        logo: string | null;
+        is_platform: boolean;
+        /** How customers reach the company. The Tourkada team's own site has none. */
+        contact: {
+            email: string | null;
+            phone: string | null;
+            address: string | null;
+            dot_accreditation: string | null;
+        } | null;
+    };
     status: string | null;
     auth: Auth | null;
     /** Set while Tourkada may open this company's account, for people who can see its bookings. */
@@ -45,6 +57,7 @@ export interface Company {
     booking_terms: string | null;
     cancellation_policy: string | null;
     cancellation_fees: FeeStep[];
+    takes_online_bookings: boolean;
     created_at: string;
 }
 
@@ -122,6 +135,23 @@ export interface TripDate {
     id: number;
     departs_on: string;
     departure_time: string;
+}
+
+export type Availability = 'open' | 'full' | 'closed' | 'paused' | 'cancelled';
+
+/** A departure on the company's own site. */
+export interface SaleDate extends TripDate {
+    last_day: string;
+    seats_left: number;
+    availability: Availability;
+}
+
+/** What a customer accepts before booking. */
+export interface Terms {
+    booking_terms: string | null;
+    cancellation_policy: string | null;
+    cancellation_fees: FeeStep[];
+    non_refundable_centavos: number;
 }
 
 export type AnswerKind = 'waiting' | 'accepted' | 'other_date' | 'refund' | 'cancelled' | 'no_answer' | 'withdrawn';
