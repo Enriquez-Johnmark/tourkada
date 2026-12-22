@@ -1,0 +1,5 @@
+# The same compiler everywhere. Change it in its own commit (see UPGRADING.md).
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy", "llvm-tools-preview"]
+profile = "minimal"
