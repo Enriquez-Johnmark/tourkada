@@ -58,6 +58,8 @@ pub struct Booking {
     pub code_discount: Option<Json<Discount>>,
     /// What a Manager approved for the agent.
     pub approved_discount: Option<Json<Discount>>,
+    /// What the agent earned. Null until the trip has run.
+    pub agent_points: Option<i64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

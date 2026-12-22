@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
 use crate::actions::packages;
+use crate::actions::points;
 use crate::models::{AuditAction, AuditArea, BlackoutDate, Departure, DepartureStatus, PackageStatus, Role, User};
 
 pub async fn schedule(actor: &User, id: u64) -> laravel::Result<Departure> {
@@ -205,6 +206,10 @@ async fn transition(
         })
         .await?;
         audit::updated(actor, action, &before, &departure).await?;
+
+        if next == DepartureStatus::Completed {
+            points::give(actor, &departure).await?;
+        }
 
         Ok(departure)
     })

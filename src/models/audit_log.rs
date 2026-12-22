@@ -73,6 +73,7 @@ pub enum AuditAction {
     DiscountRequested,
     DiscountApproved,
     DiscountRefused,
+    PointsGiven,
     AffiliateCodeCreated,
     AffiliateCodeUpdated,
     AffiliateCodeDeleted,

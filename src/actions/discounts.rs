@@ -6,7 +6,8 @@ use serde_json::json;
 
 use crate::actions::{audit, bookings};
 use crate::models::{
-    AffiliateCode, AuditAction, Booking, Discount, DiscountRequest, DiscountRequestStatus, Guest, Role, SeatState, User,
+    AffiliateCode, AuditAction, Booking, Departure, Discount, DiscountRequest, DiscountRequestStatus, Guest, Role,
+    SeatState, User,
 };
 
 /// The largest share of a price that a Manager may take off by themselves.
@@ -70,7 +71,13 @@ pub async fn request(agent: &User, booking_id: u64, discount: Discount, reason: 
 
 pub async fn approve(actor: &User, id: u64) -> laravel::Result<()> {
     db::transaction(async |_| {
-        let (mut booking, mut request) = lock_pending(actor, id).await?;
+        let (departure, mut booking, mut request) = lock_pending(actor, id).await?;
+
+        // The agent already has their points for the old total...
+        if departure.status.is_final() {
+            invalid!(status => format!("This departure is {}, so the price can't change.", departure.status.word()));
+        }
+
         let discount = *request.discount;
         let left: Vec<&Guest> = booking
             .guests
@@ -114,7 +121,7 @@ pub async fn approve(actor: &User, id: u64) -> laravel::Result<()> {
 
 pub async fn refuse(actor: &User, id: u64, reason: &str) -> laravel::Result<()> {
     db::transaction(async |_| {
-        let (booking, mut request) = lock_pending(actor, id).await?;
+        let (_, booking, mut request) = lock_pending(actor, id).await?;
         update!(request {
             status: DiscountRequestStatus::Refused,
             refusal_reason: reason,
@@ -136,9 +143,9 @@ pub async fn refuse(actor: &User, id: u64, reason: &str) -> laravel::Result<()> 
 }
 
 /// Lock the booking first, as every other change to it does. Then nobody else can answer the request.
-async fn lock_pending(actor: &User, id: u64) -> laravel::Result<(Booking, DiscountRequest)> {
+async fn lock_pending(actor: &User, id: u64) -> laravel::Result<(Departure, Booking, DiscountRequest)> {
     let booking_id = DiscountRequest::find(id).await?.or_abort(404)?.booking_id;
-    let (_, booking) = bookings::lock(booking_id).await?;
+    let (departure, booking) = bookings::lock(booking_id).await?;
     let request = DiscountRequest::find(id).await?.or_abort(404)?;
 
     // Someone who was an agent and works here now...
@@ -150,5 +157,5 @@ async fn lock_pending(actor: &User, id: u64) -> laravel::Result<(Booking, Discou
         invalid!(status => "Someone already answered this request.");
     }
 
-    Ok((booking, request))
+    Ok((departure, booking, request))
 }

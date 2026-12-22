@@ -6,6 +6,7 @@ pub mod data_exports;
 pub mod departures;
 pub mod discounts;
 pub mod packages;
+pub mod points;
 pub mod schedules;
 pub mod seats;
 pub mod staff;
