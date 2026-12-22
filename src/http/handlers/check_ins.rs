@@ -1,0 +1,80 @@
+use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
+use serde_json::{Value, json};
+
+use crate::actions;
+use crate::http::handlers::guest_lists::{bookings_on, coming};
+use crate::models::{CheckInPolicy, Departure, Guest, Mark, PortalPolicy, User};
+
+/// The page a guide uses at the meeting point. It leaves out birthdays, addresses, emails and prices, which stay in the
+/// office.
+pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Departure) -> laravel::Result<Page> {
+    user.authorize(CheckInPolicy::open, &departure).await?;
+    departure.load(Departure::tour_package).await?;
+
+    let bookings: Vec<Value> = bookings_on(&departure)
+        .await?
+        .iter()
+        .filter_map(|booking| {
+            let guests: Vec<Value> = coming(booking, false)
+                .map(|guest| {
+                    json!({
+                        "id": guest.id,
+                        "name": guest.name(),
+                        "is_lead": guest.is_lead,
+                        "contact_number": guest.contact_number,
+                        "whatsapp_number": guest.whatsapp_number,
+                        "mark": guest.mark(),
+                        "no_show_override_reason": guest.no_show_override_reason,
+                    })
+                })
+                .collect();
+
+            (!guests.is_empty()).then(|| {
+                json!({
+                    "reference": booking.reference,
+                    "emergency_contact_name": booking.emergency_contact_name,
+                    "emergency_contact_number": booking.emergency_contact_number,
+                    "guests": guests,
+                })
+            })
+        })
+        .collect();
+    let package = &departure.tour_package;
+
+    Ok(inertia::render(
+        "departures/CheckIn",
+        props! {
+            "bookings" => bookings,
+            "is_open" => departure.takes_check_ins()?,
+            "is_manager" => user.can(PortalPolicy::manage_packages, ()).await?,
+            "trip" => json!({
+                "id": departure.id,
+                "title": package.title,
+                "status": departure.status,
+                "departs_on": departure.departs_on,
+                "departure_time": departure.departure_time,
+                "meeting_point": package.meeting_point,
+                "check_in_info": package.check_in_info,
+                "briefing_info": package.briefing_info,
+            }),
+        },
+    ))
+}
+
+#[laravel::input]
+#[validate(authorize(CheckInPolicy::mark, route))]
+pub struct CheckInForm {
+    /// Nothing takes the mark away.
+    mark: Option<Mark>,
+}
+
+pub async fn update(
+    Authenticated(actor): Authenticated<User>,
+    guest: Guest,
+    Valid(form): Valid<CheckInForm>,
+) -> laravel::Result<Redirect> {
+    actions::check_ins::mark(&actor, guest.id, form.mark).await?;
+
+    Ok(Redirect::back())
+}

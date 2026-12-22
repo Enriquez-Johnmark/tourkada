@@ -54,6 +54,14 @@ pub async fn require_admin(auth: Auth<User>, request: Request, next: Next) -> la
 }
 
 #[middleware]
+pub async fn require_company_staff(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    let user = auth.user().await?.or_abort(401)?;
+    user.authorize(PortalPolicy::run_trips, ()).await?;
+
+    Ok(next.run(request).await)
+}
+
+#[middleware]
 pub async fn require_manager(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
     let user = auth.user().await?.or_abort(401)?;
     user.authorize(PortalPolicy::manage_packages, ()).await?;

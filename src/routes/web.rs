@@ -5,14 +5,16 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     audit_logs, blackout_dates, booking_cancellations, booking_confirmations, booking_guests, booking_holds, bookings,
-    companies, company_admins, company_closures, company_suspensions, departure_bookings, departure_calendars,
-    departure_cancellations, departure_completions, departure_confirmations, departure_publications, departure_staff,
-    departures, front_door, guest_cancellations, guest_lists, home, invitations, lead_guests, package_archives,
-    package_publications, packages, passwords, schedules, sessions, settings, setup, staff, staff_invitations,
-    staff_password_resets, staff_sessions, staff_suspensions,
+    check_ins, companies, company_admins, company_closures, company_suspensions, departure_bookings,
+    departure_calendars, departure_cancellations, departure_completions, departure_confirmations,
+    departure_publications, departure_staff, departures, front_door, guest_cancellations, guest_lists, home,
+    invitations, lead_guests, no_show_overrides, package_archives, package_publications, packages, passwords,
+    schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions,
+    staff_suspensions,
 };
 use crate::http::middleware::{
-    end_revoked_sessions, require_admin, require_auditor, require_manager, require_open_site, require_platform_admin,
+    end_revoked_sessions, require_admin, require_auditor, require_company_staff, require_manager, require_open_site,
+    require_platform_admin,
 };
 
 pub fn routes(route: &mut Router, domain: &str) {
@@ -66,7 +68,15 @@ fn portal(route: &mut Router) {
             .with_head(Head::new().title("Your departures"));
         route.post("/logout", sessions::destroy);
 
+        route.middleware(require_company_staff).group(|route| {
+            route
+                .get("/departures/{departure}/check-in", check_ins::show)
+                .with_head(Head::new().title("Check in guests"));
+            route.put("/guests/{guest}/check-in", check_ins::update);
+        });
+
         route.middleware(require_manager).group(|route| {
+            route.post("/guests/{guest}/no-show-override", no_show_overrides::store);
             route
                 .get("/departures", departures::index)
                 .with_head(Head::new().title("Departures"));

@@ -5,6 +5,6 @@ mod staff_access;
 pub use handle_inertia_requests::HandleInertiaRequests;
 pub use site::{enter_site, require_open_site};
 pub use staff_access::{
-    ACCESS_VERSION, end_revoked_sessions, remember_ip_address, require_admin, require_auditor, require_manager,
-    require_platform_admin,
+    ACCESS_VERSION, end_revoked_sessions, remember_ip_address, require_admin, require_auditor, require_company_staff,
+    require_manager, require_platform_admin,
 };

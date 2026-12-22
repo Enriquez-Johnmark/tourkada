@@ -128,7 +128,7 @@ pub async fn export(
 }
 
 /// The departure's bookings in the order they were made, with their guests.
-async fn bookings_on(departure: &Departure) -> laravel::Result<Vec<Booking>> {
+pub async fn bookings_on(departure: &Departure) -> laravel::Result<Vec<Booking>> {
     Booking::query()
         .with(Booking::guests)
         .filter(Booking::departure_id.eq(departure.id))
@@ -138,7 +138,7 @@ async fn bookings_on(departure: &Departure) -> laravel::Result<Vec<Booking>> {
 }
 
 /// Guests with a seat, starting with the lead guest.
-fn coming(booking: &Booking, held: bool) -> impl Iterator<Item = &Guest> {
+pub fn coming(booking: &Booking, held: bool) -> impl Iterator<Item = &Guest> {
     let now = laravel::now().timestamp();
     let mut guests: Vec<&Guest> = booking
         .guests

@@ -8,7 +8,7 @@ use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::actions::{self, audit, seats};
+use crate::actions::{self, audit, check_ins, seats};
 use crate::models::{AuditAction, Departure, DepartureStatus, PackageStatus, PortalPolicy, TourPackage, User};
 use crate::philippine_time;
 
@@ -160,6 +160,7 @@ pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
             "staff" => staff_choices(&departure).await?,
             "seats" => seats::taken_on(&departure).await?,
             "takes_bookings" => departure.takes_bookings()?,
+            "unmarked" => check_ins::unmarked(&departure).await?,
             "departure" => departure,
         },
     ))
