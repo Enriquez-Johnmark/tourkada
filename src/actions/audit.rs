@@ -5,7 +5,7 @@ use laravel::model::create;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::models::{AuditAction, AuditArea, AuditLog, BlackoutDate, Company, Departure, TourPackage, User};
+use crate::models::{AuditAction, AuditArea, AuditLog, BlackoutDate, Booking, Company, Departure, TourPackage, User};
 
 pub const IP_ADDRESS: &str = "audit_ip_address";
 
@@ -76,6 +76,19 @@ impl Auditable for Departure {
     }
 }
 
+/// Its history is written with `changed`, because it covers the guests too.
+impl Auditable for Booking {
+    const AREA: AuditArea = AuditArea::Booking;
+
+    fn audit_id(&self) -> u64 {
+        self.id
+    }
+
+    fn audit_label(&self) -> Cow<'_, str> {
+        self.reference.as_str().into()
+    }
+}
+
 impl Auditable for BlackoutDate {
     const AREA: AuditArea = AuditArea::Departure;
 
@@ -127,6 +140,22 @@ pub async fn updated<S: Auditable>(actor: &User, action: AuditAction, before: &S
 
 pub async fn deleted<S: Auditable>(actor: &User, action: AuditAction, subject: &S) -> laravel::Result<()> {
     write(Some(actor), action, subject, Some(snapshot(subject)?), None).await
+}
+
+/// Record a change whose fields the caller chooses, such as one to a booking and its guests.
+pub async fn changed<S: Auditable>(
+    actor: Option<&User>,
+    action: AuditAction,
+    subject: &S,
+    before: Option<Value>,
+    after: Value,
+) -> laravel::Result<()> {
+    let fields = |value: Value| match value {
+        Value::Object(fields) => Some(fields),
+        _ => None,
+    };
+
+    write(actor, action, subject, before.and_then(fields), fields(after)).await
 }
 
 /// Record a sign-in event, where the person may be unknown.
