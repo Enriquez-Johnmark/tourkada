@@ -47,7 +47,8 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - A new company table also needs a file in `src/actions/data_exports.rs`, without its secrets. A test counts them.
 - Write an audit entry with `actions::audit` in the same transaction as every change to staff or business data.
 - A password alone never signs in someone with two-step sign-in. Every way to start a session must go through `sessions::store` or ask for a code as `two_step_challenges.rs` does. Portal routes stay inside the `require_two_step` group.
-- New portal routes go inside the `require_company_staff`, `require_manager`, `require_admin`, `require_staff_manager` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check. Add each new route to `ROUTES` in `tests/isolation.rs`.
+- Agents are outsiders. Their pages are in `src/http/handlers/agent/`, and every route with a booking stays inside `require_own_booking`. Never send them what the office keeps to itself.
+- New portal routes go inside the `require_agent`, `require_company_staff`, `require_manager`, `require_admin`, `require_staff_manager` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check. Add each new route to `ROUTES` in `tests/isolation.rs`.
 - Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
 - Keep guests' birthdays, addresses, emails and phone numbers out of logs, errors and the audit log. The audit log only names the details that changed.
 - Booking, seat, cancellation and agent rules are in `docs/planning/BUSINESS-RULES.md`. Never invent one: if it isn't there, ask the owner.

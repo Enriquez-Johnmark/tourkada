@@ -13,7 +13,7 @@ web
 - **Admins and Managers** of Philippine tour operators. They set up packages, watch departures fill and answer guests all day, at a desk or on a phone.
 - **Field staff**, who run a departure on the day. They stand outdoors with a phone, often with weak signal.
 - **Guests**, both Filipino and foreign (D-006). They choose a tour, book it and later check or change the booking, mostly on a phone. Not built yet.
-- **Agents**, who book for their own customers. Not built yet.
+- **Agents**, who book for their own customers.
 - **The Tourkada team**, who add, suspend and close companies and never see their business records (D-009).
 
 ## Product Purpose

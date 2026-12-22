@@ -64,7 +64,7 @@ For sample companies on your own computer, run `cargo run -- db:seed`. The comma
 | Site | Accounts |
 | --- | --- |
 | http://admin.localhost:8000 | `owner@example.com` |
-| http://red-carabao.localhost:8000 | `admin@example.com`, `manager@example.com`, `field@example.com` |
+| http://red-carabao.localhost:8000 | `admin@example.com`, `manager@example.com`, `field@example.com`, `agent@example.com` |
 | http://isla-verde.localhost:8000 | `admin@example.com` |
 
 The team and Admin accounts ask you to set up an authenticator app the first time.

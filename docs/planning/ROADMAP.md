@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 37 done, 44 pending and 13 on hold.
+**Now:** 94 work items: 39 done, 42 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -64,7 +64,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
 | 8 | Changes and cancellations | Plans change without losing guests | 1 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
-| 10 | Agents | Agents bring and manage their own customers | Pending, 1 on hold |
+| 10 | Agents | Agents bring and manage their own customers | 2 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | Pending |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | 1 of 4 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
@@ -234,8 +234,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W10.1](#w101-agent-accounts-and-portal) | Agent accounts and portal | W5.8 | Pending |
-| [W10.2](#w102-book-for-a-customer) | Book for a customer | W10.1, W5.3 | Pending |
+| [W10.1](#w101-agent-accounts-and-portal) | Agent accounts and portal | W5.8 | Done |
+| [W10.2](#w102-book-for-a-customer) | Book for a customer | W10.1, W5.3 | Done |
 | [W10.3](#w103-affiliate-codes) | Affiliate codes | W10.1 | Pending |
 | [W10.4](#w104-discount-requests) | Discount requests | W10.2 | Pending |
 | [W10.5](#w105-referrals-and-points) | Referrals and points | W10.3 | Pending |
@@ -910,20 +910,20 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W10.1 Agent accounts and portal
 
-**Status:** Pending · **Depends on:** W5.8
+**Status:** Done · **Depends on:** W5.8 · **Rules:** BR-9a, BR-9c, D-045
 
 **Scope:** Agents sign in at the company's address to their own pages.
 
-- [ ] An agent sees only their own bookings.
-- [ ] Suspending an agent ends their sessions and keeps their bookings.
+- [x] An agent sees only their own bookings (`an_agent_reaches_only_their_own_bookings`).
+- [x] Suspending an agent ends their sessions and keeps their bookings (`suspending_an_agent_signs_them_out_and_keeps_their_bookings`).
 
 #### W10.2 Book for a customer
 
-**Status:** Pending · **Depends on:** W10.1, W5.3
+**Status:** Done · **Depends on:** W10.1, W5.3 · **Rules:** BR-9a, BR-9b, D-045
 
 **Scope:** Agents book and manage those bookings.
 
-- [ ] The seat rules are the same as for everyone.
+- [x] The seat rules are the same as for everyone (`agents_get_the_same_seat_rules_as_everyone`).
 
 **Note:** While payments are on hold, a Manager confirms these bookings.
 
