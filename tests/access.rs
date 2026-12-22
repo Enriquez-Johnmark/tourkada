@@ -1,5 +1,7 @@
-use app::mail::PasswordLink;
+use app::mail::{PasswordLink, StaffInvitation};
 use app::models::{AuditLog, User};
+use app::testing::{isla_verde, red_carabao};
+use laravel::db;
 use laravel::mail;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
@@ -256,6 +258,58 @@ async fn nobody_can_fill_an_inbox_with_password_links(app: Application) -> larav
         .form([("email", "nobody@example.com")])
         .await
         .assert_invalid(&["email"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_server_can_sign_everyone_out_at_once(app: Application) -> laravel::Result<()> {
+    let home = red_carabao().await?;
+    let user = User::factory().create().await?;
+    let other = isla_verde("liza@example.com").await?;
+    let invited = User::factory().invited().create().await?;
+    let invitation = StaffInvitation::to(&invited).await?.url;
+    let signed_in = app
+        .post("/login")
+        .form([
+            ("email", user.email.as_str()),
+            ("password", "password"),
+            ("remember", "true"),
+        ])
+        .await;
+    // A customer has no account, only a session...
+    db::query!("INSERT INTO sessions (id, payload, last_activity) VALUES ('a-customer', '', now())")
+        .insert()
+        .await?;
+    let question = "Sign out all staff and customers, at every company?";
+
+    app.command("platform:sign-everyone-out")
+        .expects_confirmation(question, false)
+        .await
+        .assert_failed();
+    app.get("/packages").with_cookies_from(&signed_in).await.assert_ok();
+
+    app.command("platform:sign-everyone-out")
+        .expects_confirmation(question, true)
+        .await
+        .assert_successful();
+    app.get("/packages")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+    app.get(&invitation).await.assert_forbidden();
+    app.assert_database_count("sessions", 0).await;
+
+    let admin = User::find_or_fail(other.admin.id).await?;
+    assert_eq!(admin.access_version, other.admin.access_version + 1);
+    for company in [home.id, other.company.id] {
+        app.assert_database_has(
+            "audit_logs",
+            json!({ "action": "staff_signed_out", "company_id": company, "actor_id": null }),
+        )
+        .await;
+    }
 
     Ok(())
 }

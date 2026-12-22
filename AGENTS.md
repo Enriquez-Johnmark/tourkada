@@ -19,7 +19,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/jobs/`: work for the queue. `src/console/schedule.rs` says what runs by itself, and when.
 - `src/mail.rs`: emails. Their templates are in `resources/views/mail/`.
 - `src/config/`: configuration structs.
-- `src/console/`: console commands, such as `platform:admin` and `platform:reset-two-step`.
+- `src/console/`: console commands, such as `platform:admin`, `platform:reset-two-step` and `platform:sign-everyone-out`.
 - `src/connection.rs`: what a limit counts as one visitor's connection. Never use `request.ip()` for that.
 - `src/csv.rs`: spreadsheet files, safe from formulas typed by guests.
 - `src/pictures.rs`: uploaded pictures, redrawn and kept in a folder per company. Upload through it, never straight to storage.
