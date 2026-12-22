@@ -1,4 +1,4 @@
-use app::mail::StaffInvitation;
+use app::mail::{StaffAlert, StaffInvitation};
 use app::models::{Company, CompanyStatus, User};
 use app::tenancy::{self, Tenant};
 use laravel::mail;
@@ -197,9 +197,25 @@ async fn a_company_with_no_working_admin_can_be_given_one(app: Application) -> l
     invite("liza@example.com").await.assert_redirect();
     invite(&active.email).await.assert_invalid(&["email"]);
 
+    // The Admin who may have lost their phone still hears about each one...
+    let told = mail.queued::<StaffAlert>();
+    assert!(told.len() == 2 && told[0].has_to(&active.email));
+    assert!(told[0].html().unwrap().contains("suspend the new account"));
+
     let links = mail.queued::<StaffInvitation>();
     app.get(&links[0].mailable().url).await.assert_forbidden();
     app.get(&links[1].mailable().url).await.assert_ok();
+
+    // Two Admins can help each other, so nobody from outside may add a third...
+    User::factory().admin().create().await?;
+    invite("mallory@example.com").await.assert_invalid(&["email"]);
+    assert_eq!(
+        User::query()
+            .filter(User::email.eq("mallory@example.com"))
+            .count()
+            .await?,
+        0
+    );
 
     Ok(())
 }

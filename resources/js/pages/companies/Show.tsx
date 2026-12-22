@@ -22,6 +22,7 @@ interface Props {
 export default function Show({ company, url, support_until, admins }: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const path = `/companies/${company.id}`;
+    const working = admins.filter((admin) => admin.email_verified_at && !admin.suspended_at);
 
     return (
         <PortalLayout title={company.name} actions={<CompanyStatusBadge status={company.status} />}>
@@ -56,7 +57,15 @@ export default function Show({ company, url, support_until, admins }: Props) {
                             </li>
                         ))}
                     </ul>
-                    {company.status === 'active' && <InviteAdmin path={path} />}
+                    {company.status === 'active' &&
+                        (working.length > 1 ? (
+                            <p className="max-w-prose text-sm text-muted-foreground">
+                                These Admins can invite others and reset each other&rsquo;s two-step sign-in, so nobody
+                                needs to be added from here.
+                            </p>
+                        ) : (
+                            <InviteAdmin path={path} hears={working[0]?.name} />
+                        ))}
                 </Section>
 
                 {company.status === 'active' && (
@@ -125,7 +134,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
     );
 }
 
-function InviteAdmin({ path }: { path: string }) {
+function InviteAdmin({ path, hears }: { path: string; hears?: string }) {
     const { data, setData, post, processing, errors, reset } = useForm({ name: '', email: '' });
 
     return (
@@ -138,6 +147,7 @@ function InviteAdmin({ path }: { path: string }) {
         >
             <p className="max-w-prose text-sm text-muted-foreground">
                 If an invitation has expired, enter the same email again to send a new one.
+                {hears && ` ${hears} gets an email about it.`}
             </p>
             <Pair>
                 <Field id="name" label="Name" error={errors.name}>

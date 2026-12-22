@@ -1,10 +1,12 @@
 use laravel::db;
+use laravel::mail;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::actions::audit;
 use crate::actions::staff::{self, Profile};
+use crate::mail::StaffAlert;
 use crate::models::{AuditAction, Company, CompanyStatus, Role, User};
 use crate::tenancy::{self, Tenant};
 
@@ -24,6 +26,16 @@ pub async fn open(actor: &User, name: &str, slug: &str, admin: Profile<'_>) -> l
 /// Invite an Admin to a company, for when it has nobody left who can. Asking again sends a fresh link.
 pub async fn invite_admin(actor: &User, company: &Company, name: &str, email: &str) -> laravel::Result<()> {
     tenancy::within(Tenant::Company(company.id), async || {
+        let admins = User::query()
+            .filter(User::role.eq(Role::Admin) & User::email_verified_at.is_not_null() & User::suspended_at.is_null())
+            .get()
+            .await?;
+
+        // One of them can invite and reset the others. A single one may have lost their phone (D-040)...
+        if admins.len() > 1 {
+            invalid!(email => "This company has Admins who can invite someone. Ask one of them.");
+        }
+
         match User::first_where(User::email.eq(email)).await? {
             Some(user) if user.has_accepted_invitation() || !user.is_admin() => {
                 invalid!(email => "Someone at this company already uses that email address.");
@@ -35,7 +47,19 @@ pub async fn invite_admin(actor: &User, company: &Company, name: &str, email: &s
 
                 Ok(())
             }
+        }?;
+
+        for admin in &admins {
+            let alert = StaffAlert::about(
+                &format!("Tourkada invited a new Admin, {email}"),
+                "If nobody at your company asked for this, suspend the new account and tell us at once.",
+                &[("Open your staff list".to_owned(), "/staff".to_owned())],
+            )
+            .await?;
+            mail::to(admin).queue(alert).await?;
         }
+
+        Ok(())
     })
     .await
 }
