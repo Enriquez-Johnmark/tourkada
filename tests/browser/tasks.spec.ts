@@ -118,12 +118,18 @@ test.describe('a Manager', () => {
         await press(page.getByRole('link', { name: 'New booking' }));
         await press(page.getByRole('link', { name: /Bohol Countryside Day Tour/ }).first());
         await type(page.getByLabel('Last name'), `Reyes ${suffix()}`);
+        await type(page.getByLabel('Email', { exact: true }), 'reyes@example.com');
         await type(page.getByLabel('Contact number'), '+63 917 555 0133');
         await choose(page.getByLabel('Where it came from'), 'Phone call');
         await press(page.getByRole('button', { name: 'Hold seats' }));
 
         await expect(page.getByRole('heading', { name: /^Booking [A-Z0-9]{8}$/ })).toBeVisible();
         await expect(page.getByText(`Reyes ${suffix()}`).first()).toBeVisible();
+        await check(page);
+
+        await confirm(page.getByRole('button', { name: 'Confirm booking' }), 'Confirm booking');
+        await confirm(page.getByRole('button', { name: 'Send confirmation' }), 'Send confirmation');
+        await expect(page.getByText(/^Your booking [A-Z0-9]{8} is confirmed$/).first()).toBeVisible();
         await check(page);
     });
 });

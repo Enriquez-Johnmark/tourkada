@@ -15,6 +15,8 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
             ['/departures', 'a[href*="/edit"]'],
             ['/departures', 'a[href*="/edit"]', 'a[href$="/guests"]'],
             ['/departures', 'a[href*="/edit"]', 'a[href$="/check-in"]'],
+            ['/departures', 'a[href*="/edit"]', 'a[href$="/emails"]'],
+            '/emails',
             '/schedules',
             '/schedules/create',
             ['/schedules', 'a[href$="/edit"]'],

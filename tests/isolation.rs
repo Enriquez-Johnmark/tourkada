@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use app::actions::audit;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Departure, DepartureSchedule,
-    DepartureStatus, DiscountRequest, Guest, PackagePhoto, Role, TourPackage, User,
+    DepartureStatus, DiscountRequest, Guest, GuestEmail, PackagePhoto, Role, TourPackage, User,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -129,7 +129,13 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/bookings/{booking}", Manager),
     ("PUT", "/bookings/{booking}", Manager),
     ("POST", "/bookings/{booking}/confirmation", Manager),
+    ("POST", "/bookings/{booking}/confirmation-email", Manager),
     ("PUT", "/bookings/{booking}/hold", Manager),
+    ("GET", "/emails", Manager),
+    ("POST", "/emails/{guest_email}/retry", Manager),
+    ("GET", "/departures/{departure}/emails", Manager),
+    ("POST", "/departures/{departure}/confirmation-emails", Manager),
+    ("POST", "/departures/{departure}/messages", Manager),
     ("POST", "/bookings/{booking}/cancellation", Manager),
     ("GET", "/bookings/{booking}/guests/create", Manager),
     ("POST", "/bookings/{booking}/guests", Manager),
@@ -290,6 +296,7 @@ struct Records<'a> {
     code: &'a AffiliateCode,
     discount_request: &'a DiscountRequest,
     cancellation_request: &'a CancellationRequest,
+    email: &'a GuestEmail,
 }
 
 /// Put the IDs into a route's address.
@@ -304,6 +311,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{blackout_date}", &records.blackout.id.to_string())
         .replace("{booking}", &records.booking.id.to_string())
         .replace("{guest}", &records.guest.id.to_string())
+        .replace("{guest_email}", &records.email.id.to_string())
         .replace("{affiliate_code}", &records.code.id.to_string())
         .replace("{cancellation_request}", &records.cancellation_request.id.to_string())
         .replace("{discount_request}", &records.discount_request.id.to_string());
@@ -361,6 +369,7 @@ async fn fill_with_new_records(uri: &str, person: Option<&User>) -> laravel::Res
                 .for_(DiscountRequest::booking, &booking)
                 .create()
                 .await?,
+            email: &create!(GuestEmail::factory().failed() { booking: &booking }).await?,
             booking: &booking,
             photo: &PackagePhoto::factory()
                 .for_(PackagePhoto::tour_package, &package)
@@ -473,7 +482,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = neighbour_with_history().await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 15);
+    assert_eq!(before.len(), 16);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -495,6 +504,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 code: &other.code,
                 discount_request: &other.discount_request,
                 cancellation_request: &other.cancellation_request,
+                email: &other.email,
             },
         );
         let person = if access == Agent { &pia } else { &ana };
