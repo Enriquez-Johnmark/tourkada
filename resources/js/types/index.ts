@@ -112,7 +112,25 @@ export interface Departure {
     capacity: number;
     decision_on: string;
     cancellation_reason: string | null;
+    /** Its guests are being asked to move, so it takes no bookings. */
+    is_moving: boolean;
     tour_package: TourPackage;
+}
+
+/** A departure as guests see it. */
+export interface TripDate {
+    id: number;
+    departs_on: string;
+    departure_time: string;
+}
+
+export type AnswerKind = 'waiting' | 'accepted' | 'other_date' | 'refund' | 'cancelled' | 'no_answer' | 'withdrawn';
+
+/** What a booking still has to answer after the company changed or called off its trip. */
+export interface DateQuestion {
+    offer: TripDate | null;
+    answer_by: string;
+    reason: string;
 }
 
 export interface DepartureSchedule {

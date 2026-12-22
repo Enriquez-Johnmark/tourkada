@@ -14,8 +14,18 @@
         {% endfor %}
     {% endcall %}
 
+    {% if answer_url %}
+        {{ mail.button("Give your answer", answer_url) }}
+    {% endif %}
+
     {% for title, text in terms %}
         <h2>{{ title }}</h2>
         <p>{{ lines(text) }}</p>
     {% endfor %}
+{% endblock %}
+
+{% block subcopy %}
+    {% if answer_url %}
+        {% call mail.subcopy() %}If the button doesn't work, paste this address into your browser: <a href="{{ answer_url }}">{{ answer_url }}</a>{% endcall %}
+    {% endif %}
 {% endblock %}

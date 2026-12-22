@@ -5,6 +5,7 @@ import { CancelButton, type CancellationFees } from '@/components/cancel-button'
 import { actionNames, Changes, type Fields } from '@/components/changes';
 import { CancellationRequests } from '@/components/cancellation-requests';
 import { ConfirmButton } from '@/components/confirm-button';
+import { DateQuestionNotice } from '@/components/date-question-notice';
 import { Discounts } from '@/components/discounts';
 import { EmergencyContact } from '@/components/emergency-contact';
 import { Field, FieldError } from '@/components/field';
@@ -25,6 +26,7 @@ import type {
     BookingSource,
     Departure,
     CancellationRequest,
+    DateQuestion,
     DiscountRequest,
     GuestEmail,
     SeatState,
@@ -56,6 +58,8 @@ interface Props extends CancellationFees {
     code: { id: number; code: string; agent: string } | null;
     requests: DiscountRequest[];
     cancellation_requests: CancellationRequest[];
+    /** What the guests still have to answer about their date. */
+    question: DateQuestion | null;
     emails: GuestEmail[];
     /** Who emails about this booking go to, if anyone. */
     recipient: string | null;
@@ -75,6 +79,7 @@ export default function Show({
     code,
     requests,
     cancellation_requests,
+    question,
     emails,
     recipient,
     fees,
@@ -122,6 +127,7 @@ export default function Show({
             }
         >
             <FieldError message={errors.status} />
+            {question && <DateQuestionNotice question={question} departureId={departure.id} />}
             {departure.status === 'cancelled' && (
                 <Notice>This departure was cancelled. Reason: {departure.cancellation_reason}</Notice>
             )}

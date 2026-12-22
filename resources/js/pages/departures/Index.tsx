@@ -27,12 +27,14 @@ const emptyText: Record<Period, string> = {
 interface Props {
     departures: Paginated<Departure>;
     seats: Record<string, Taken>;
+    /** Departures on their decision date with too few confirmed guests. */
+    undecided: number[];
     packages: { id: number; title: string }[];
     package: number | null;
     show: Period;
 }
 
-export default function Index({ departures, seats, packages, package: chosen, show }: Props) {
+export default function Index({ departures, seats, undecided, packages, package: chosen, show }: Props) {
     const address = (period: string | null, tour: string | null) => {
         const query = new URLSearchParams();
 
@@ -111,6 +113,12 @@ export default function Index({ departures, seats, packages, package: chosen, sh
                                         </TableCell>
                                         <TableCell>
                                             <DepartureStatusBadge status={departure.status} />
+                                            {departure.is_moving && (
+                                                <p className="mt-1 text-xs">Asking guests to move</p>
+                                            )}
+                                            {undecided.includes(departure.id) && (
+                                                <p className="mt-1 text-xs font-medium">Needs a decision</p>
+                                            )}
                                         </TableCell>
                                         <TableCell className="text-right tabular-nums">
                                             <SeatCount seats={seats[departure.id]} departure={departure} />

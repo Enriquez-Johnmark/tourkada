@@ -48,6 +48,14 @@ pub async fn database() -> laravel::Result<()> {
         let today = philippine_time::today()?;
         let agent = User::query().filter(User::role.eq(Role::Agent)).first_or_fail().await?;
         create!(AffiliateCode::factory() { agent: &agent, code: "PILAR" }).await?;
+        // Nobody has booked this one yet, so the guests of another trip can move to it...
+        create!(Departure::factory().status(DepartureStatus::Scheduled) {
+            tour_package: &tour,
+            departs_on: today + 26.days(),
+            decision_on: today + 19.days(),
+        })
+        .await?;
+
         create!(DepartureSchedule::factory() {
             tour_package: &tour,
             starts_on: today + 30.days(),

@@ -72,8 +72,8 @@ export function DepartureForm({ packages, today, departure }: Props) {
         >
             {isFixed ? (
                 <p className="max-w-prose text-sm text-muted-foreground">
-                    The package, date and time are fixed once a departure is scheduled. To change them, cancel this
-                    departure and create another one.
+                    The package, date and time are fixed once a departure is scheduled. To run it on another date, move
+                    its guests to another departure.
                 </p>
             ) : (
                 <Section title="Trip">

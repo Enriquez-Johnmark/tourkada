@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use crate::actions::bookings::{Details, Seats, guest_label};
 use crate::actions::seats::Taken;
 use crate::actions::{self, seats};
+use crate::http::handlers::date_changes::question as question_of;
 use crate::http::handlers::guest_emails;
 use crate::models::{
     AffiliateCode, AuditArea, AuditLog, Booking, BookingSource, CancellationRequest, CancellationRequestStatus,
@@ -149,6 +150,7 @@ pub async fn departures_on_sale(filters: DepartureFilters) -> laravel::Result<On
         .with(Departure::tour_package)
         .filter(
             Departure::departs_on.ge(from)
+                & Departure::is_moving.eq(false)
                 & Departure::status.is_in([DepartureStatus::Scheduled, DepartureStatus::Confirmed]),
         )
         .order_by(Departure::departs_on.asc())
@@ -213,11 +215,19 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
             Ok(fields)
         })
         .collect::<laravel::Result<Vec<Value>>>()?;
+    let question = actions::date_changes::waiting_for(booking.id).await?;
     let fees = booking
         .guests
         .iter()
         .filter(|guest| guest.cancelled_at.is_none())
-        .map(|guest| Ok((guest.id.to_string(), booking.fee_for(guest, departs_on, asked_on)?)))
+        .map(|guest| {
+            let fee = match question {
+                Some(_) => 0,
+                None => booking.fee_for(guest, departs_on, asked_on)?,
+            };
+
+            Ok((guest.id.to_string(), fee))
+        })
         .collect::<laravel::Result<BTreeMap<String, i64>>>()?;
     let history = AuditLog::query()
         .filter(AuditLog::area.eq(AuditArea::Booking) & AuditLog::subject_id.eq(booking.id))
@@ -247,6 +257,7 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
             "requests" => discount_requests(&booking).await?,
             "cancellation_requests" => cancellation_requests(&booking, departs_on).await?,
             "agent" => booking.agent.as_ref().map(|agent| &agent.name),
+            "question" => question.as_ref().map(question_of),
             "booking" => booking.without_relations(),
             "departure" => &*booking.departure,
         },
@@ -300,6 +311,7 @@ fn needs_answer() -> Condition {
 
 /// Requests to cancel, newest first, with what each costs or would cost.
 pub async fn cancellation_requests(booking: &Booking, departs_on: Date) -> laravel::Result<Vec<Value>> {
+    let is_free = actions::date_changes::waiting_for(booking.id).await?.is_some();
     let requests = CancellationRequest::query()
         .with(CancellationRequest::requester)
         .filter(CancellationRequest::booking_id.eq(booking.id))
@@ -313,6 +325,7 @@ pub async fn cancellation_requests(booking: &Booking, departs_on: Date) -> larav
             let leaving = request.leaving(&booking.guests);
             let fee = leaving
                 .iter()
+                .filter(|_| !is_free)
                 .map(|guest| booking.fee_for(guest, departs_on, request.asked_on))
                 .sum::<laravel::Result<i64>>()?;
 

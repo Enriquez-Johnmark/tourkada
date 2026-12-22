@@ -1,0 +1,9 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1>{{ subject }}</h1>
+    {% for paragraph in paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+    <ul>
+        {% for text, url in items %}<li><a href="{{ url }}">{{ text }}</a></li>{% endfor %}
+    </ul>
+{% endblock %}

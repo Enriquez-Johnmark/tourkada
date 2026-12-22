@@ -34,7 +34,7 @@ pub async fn request(agent: &User, booking_id: u64, discount: Discount, reason: 
     db::transaction(async |_| {
         let (departure, booking) = bookings::lock(booking_id).await?;
 
-        if booking.state() == SeatState::Cancelled || !departure.takes_bookings()? {
+        if booking.state() == SeatState::Cancelled || !departure.is_upcoming()? {
             invalid!(status => "This booking can't get a discount any more.");
         }
 

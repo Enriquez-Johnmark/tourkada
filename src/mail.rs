@@ -1,12 +1,13 @@
 use laravel::mail::{Address, Mailable, Message};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::time::civil::{Date, Time};
 use laravel::url;
 use laravel::view::{ViewData, data, view};
 
-use crate::http::handlers::invitations;
-use crate::models::{Guest, GuestEmail, GuestEmailKind, User};
-use crate::tenancy;
+use crate::http::handlers::{date_changes, invitations};
+use crate::models::{DateChangeAnswer, Departure, Guest, GuestEmail, GuestEmailKind, User};
+use crate::{philippine_time, tenancy};
 
 const INVITATION_HOURS: i64 = 72;
 
@@ -128,11 +129,14 @@ pub struct GuestMail {
     paragraphs: Vec<String>,
     facts: Vec<(&'static str, String)>,
     terms: Vec<(&'static str, String)>,
+    /// Where the guest answers the company's question, if it asks one.
+    pub answer_url: Option<String>,
 }
 
 impl GuestMail {
-    /// Needs the booking with its guests, departure and package.
-    pub async fn about(email: &GuestEmail) -> laravel::Result<Self> {
+    /// Needs the booking with its guests, departure and package. `question` is what the email asks.
+    pub async fn about(email: &GuestEmail, question: Option<&DateChangeAnswer>) -> laravel::Result<Self> {
+        let sender = Sender::company().await?;
         let booking = &email.booking;
         let departure = &booking.departure;
         let package = &departure.tour_package;
@@ -141,21 +145,29 @@ impl GuestMail {
             ("Booking", booking.reference.clone()),
             ("Trip", package.title.clone()),
             (
-                "Leaves",
-                format!(
-                    "{}, {} Philippine time",
-                    long_day(departure.departs_on),
-                    clock(&departure.departure_time)?
-                ),
+                match email.kind {
+                    GuestEmailKind::DateChange | GuestEmailKind::DepartureCancelled | GuestEmailKind::Refund => {
+                        "Original date"
+                    }
+                    _ => "Leaves",
+                },
+                leaves(departure)?,
             ),
         ];
         let mut terms = Vec::new();
 
-        if email.kind != GuestEmailKind::Message {
+        if let Some(new) = question.and_then(|question| question.date_change.new_departure.as_ref()) {
+            facts.push(("New date", leaves(new)?));
+        }
+
+        if !matches!(email.kind, GuestEmailKind::Message | GuestEmailKind::Refund) {
             facts.extend(package.meeting_point.clone().map(|place| ("Meeting point", place)));
         }
 
-        if matches!(email.kind, GuestEmailKind::Confirmation | GuestEmailKind::Reminder) {
+        if matches!(
+            email.kind,
+            GuestEmailKind::Confirmation | GuestEmailKind::Reminder | GuestEmailKind::Moved
+        ) {
             let coming: Vec<String> = booking
                 .guests
                 .iter()
@@ -177,8 +189,13 @@ impl GuestMail {
             );
         }
 
+        let answer_url = question
+            .map(|question| url::signed_route(date_changes::show, (&sender.label, question.id)))
+            .transpose()?;
+
         Ok(Self {
-            sender: Sender::company().await?,
+            sender,
+            answer_url,
             subject: email.subject.clone(),
             name: lead.and_then(first_name),
             paragraphs: paragraphs(&email.message),
@@ -199,9 +216,73 @@ impl Mailable for GuestMail {
                 paragraphs => self.paragraphs,
                 facts => self.facts,
                 terms => self.terms,
+                answer_url => self.answer_url,
             },
         ))
     }
+}
+
+/// Departures that a Manager has to do something about.
+pub struct DeparturesAlert {
+    sender: Sender,
+    pub subject: String,
+    paragraphs: Vec<String>,
+    /// Each departure with what is wrong, and the page to open.
+    items: Vec<(String, String)>,
+}
+
+impl DeparturesAlert {
+    /// Needs the departures' packages.
+    pub async fn about(subject: &str, text: &str, departures: &[(&Departure, String)]) -> laravel::Result<Self> {
+        let sender = Sender::company().await?;
+        let site = tenancy::company_url(&sender.label);
+        let items = departures
+            .iter()
+            .map(|(departure, problem)| {
+                (
+                    format!(
+                        "{}, {}: {problem}",
+                        departure.tour_package.title,
+                        long_day(departure.departs_on)
+                    ),
+                    format!("{site}/departures/{}/edit", departure.id),
+                )
+            })
+            .collect();
+
+        Ok(Self {
+            sender,
+            subject: subject.to_owned(),
+            paragraphs: paragraphs(text),
+            items,
+        })
+    }
+}
+
+impl Mailable for DeparturesAlert {
+    fn build(&self) -> laravel::Result<Message> {
+        Ok(self.sender.message(
+            self.subject.clone(),
+            "mail.departures-alert",
+            data! { subject => self.subject, paragraphs => self.paragraphs, items => self.items },
+        ))
+    }
+}
+
+fn leaves(departure: &Departure) -> laravel::Result<String> {
+    Ok(format!(
+        "{}, {} Philippine time",
+        long_day(departure.departs_on),
+        clock(&departure.departure_time)?
+    ))
+}
+
+/// A moment as an email shows it, such as "Tuesday, January 5, 2027, 8:00 AM Philippine time".
+pub fn long_moment(moment: Timestamp) -> laravel::Result<String> {
+    Ok(moment
+        .in_tz(philippine_time::TIME_ZONE)?
+        .strftime("%A, %B %-d, %Y, %-I:%M %p Philippine time")
+        .to_string())
 }
 
 /// A day as an email shows it, such as "Tuesday, January 5, 2027".

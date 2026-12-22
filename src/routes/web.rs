@@ -7,14 +7,14 @@ use crate::http::handlers::{
     account_passwords, accounts, affiliate_codes, agent, audit_logs, blackout_dates, booking_cancellations,
     booking_confirmation_emails, booking_confirmations, booking_guests, booking_holds, bookings,
     cancellation_acceptances, cancellation_dismissals, check_ins, companies, company_admins, company_closures,
-    company_logos, company_suspensions, data_exports, departure_bookings, departure_calendars, departure_cancellations,
-    departure_completions, departure_confirmation_emails, departure_confirmations, departure_emails,
-    departure_messages, departure_publications, departure_staff, departures, discount_approvals, discount_refusals,
-    front_door, guest_cancellations, guest_email_retries, guest_emails, guest_lists, home, invitations, lead_guests,
-    no_show_overrides, package_archives, package_photo_positions, package_photos, package_publications, packages,
-    passwords, pictures, recovery_codes, reports, schedules, sessions, settings, setup, staff, staff_invitations,
-    staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits, two_step,
-    two_step_challenges,
+    company_logos, company_suspensions, data_exports, date_change_answers, date_changes, departure_bookings,
+    departure_calendars, departure_cancellations, departure_completions, departure_confirmation_emails,
+    departure_confirmations, departure_date_changes, departure_emails, departure_messages, departure_publications,
+    departure_staff, departures, discount_approvals, discount_refusals, front_door, guest_cancellations,
+    guest_email_retries, guest_emails, guest_lists, home, invitations, lead_guests, no_show_overrides,
+    package_archives, package_photo_positions, package_photos, package_publications, packages, passwords, pictures,
+    recovery_codes, reports, schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets,
+    staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits, two_step, two_step_challenges,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_staff, require_manager,
@@ -43,6 +43,10 @@ pub fn routes(route: &mut Router, domain: &str) {
                         .get("/invitations/{id}/{version}", invitations::show)
                         .with_head(Head::new().title("Accept your invitation"));
                     route.post("/invitations/{id}/{version}", invitations::update);
+                    route
+                        .get("/date-changes/{id}", date_changes::show)
+                        .with_head(Head::new().title("Your trip"));
+                    route.post("/date-changes/{id}", date_changes::update);
                     route.get("/support-visits/{id}/{version}", support_visits::show);
                 });
 
@@ -209,6 +213,12 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/departures/{departure}/guests", guest_lists::show)
                 .with_head(Head::new().title("Guest list"));
             route.get("/departures/{departure}/guests/export", guest_lists::export);
+            route
+                .get("/departures/{departure}/date-change", departure_date_changes::show)
+                .with_head(Head::new().title("Move guests"));
+            route.post("/departures/{departure}/date-change", departure_date_changes::store);
+            route.delete("/departures/{departure}/date-change", departure_date_changes::destroy);
+            route.put("/date-change-answers/{date_change_answer}", date_change_answers::update);
             route
                 .get("/departures/{departure}/emails", departure_emails::show)
                 .with_head(Head::new().title("Email guests"));

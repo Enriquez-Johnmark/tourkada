@@ -9,6 +9,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
+use crate::actions::date_changes;
 use crate::actions::packages;
 use crate::actions::points;
 use crate::models::{AuditAction, AuditArea, BlackoutDate, Departure, DepartureStatus, PackageStatus, Role, User};
@@ -180,6 +181,11 @@ async fn transition(
             ));
         }
 
+        if before.is_moving && next != DepartureStatus::Cancelled {
+            invalid!(status => "The guests of this departure were asked to move. Withdraw that first, or wait for \
+                their answers.");
+        }
+
         if next == DepartureStatus::Scheduled {
             // Locked too, so the package can't be unpublished at the same moment...
             let package = packages::lock(before.tour_package_id).await?;
@@ -204,10 +210,15 @@ async fn transition(
         let mut departure = before.clone();
         update!(departure {
             status: next,
-            cancellation_reason: reason
+            is_moving: false,
+            cancellation_reason: reason,
         })
         .await?;
         audit::updated(actor, action, &before, &departure).await?;
+
+        if let Some(reason) = reason {
+            date_changes::ask_after_cancellation(actor, &departure, reason).await?;
+        }
 
         if next == DepartureStatus::Completed {
             points::give(actor, &departure).await?;

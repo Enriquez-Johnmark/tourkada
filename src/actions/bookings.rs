@@ -7,7 +7,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
-use crate::actions::{cancellation_requests, departures, discounts, seats};
+use crate::actions::{cancellation_requests, date_changes, departures, discounts, seats};
 use crate::models::{
     AuditAction, Booking, BookingSource, Departure, DepartureStatus, Guest, Rate, SeatState, User, rates_of,
 };
@@ -337,47 +337,86 @@ pub async fn cancel(
             invalid!(status => "Choose another lead guest first, or cancel the whole booking.");
         }
 
-        let now = laravel::now().timestamp();
-        let action = if leaving.len() == left.len() {
-            AuditAction::BookingCancelled
-        } else {
-            AuditAction::GuestCancelled
-        };
-        let names: Vec<String> = leaving.iter().map(|guest| guest_label(guest)).collect();
+        // While the company asks for another date, leaving costs nothing...
+        let is_free = date_changes::waiting_for(booking.id).await?.is_some();
+        let mut owed = Vec::new();
 
-        let mut total = 0;
-
-        for guest in &leaving {
-            let fee = booking.fee_for(guest, departure.departs_on, asked_on)?;
-            total += fee;
-
-            let mut guest = Guest::clone(guest);
-            update!(guest {
-                cancelled_at: now,
-                cancellation_reason: reason,
-                cancellation_asked_on: asked_on,
-                cancellation_fee_centavos: fee,
-            })
-            .await?;
+        for guest in leaving {
+            let fee = if is_free {
+                0
+            } else {
+                booking.fee_for(guest, departure.departs_on, asked_on)?
+            };
+            owed.push((guest, fee));
         }
 
-        audit::changed(
-            Some(actor),
-            action,
-            &booking,
-            None,
-            json!({
-                "guests": names,
-                "asked_on": asked_on,
-                "cancellation_fee_centavos": total,
-                "cancellation_reason": reason,
-            }),
-        )
-        .await?;
-
-        cancellation_requests::settle(actor, booking.id).await
+        release(Some(actor), &booking, &owed, asked_on, reason).await?;
+        date_changes::settle(actor, booking.id).await
     })
     .await
+}
+
+/// Cancel everyone left because the company called their trip off, so nobody owes a fee. Lock the departure and the
+/// booking first.
+pub async fn cancel_free(actor: Option<&User>, booking: &Booking, reason: &str) -> laravel::Result<()> {
+    let owed: Vec<(&Guest, i64)> = booking
+        .guests
+        .iter()
+        .filter(|guest| guest.cancelled_at.is_none())
+        .map(|guest| (guest, 0))
+        .collect();
+
+    release(actor, booking, &owed, philippine_time::today()?, reason).await
+}
+
+/// Free the seats of these guests, with what each of them owes.
+async fn release(
+    actor: Option<&User>,
+    booking: &Booking,
+    owed: &[(&Guest, i64)],
+    asked_on: Date,
+    reason: &str,
+) -> laravel::Result<()> {
+    let left = booking
+        .guests
+        .iter()
+        .filter(|guest| guest.cancelled_at.is_none())
+        .count();
+    let action = if owed.len() == left {
+        AuditAction::BookingCancelled
+    } else {
+        AuditAction::GuestCancelled
+    };
+    let names: Vec<String> = owed.iter().map(|(guest, _)| guest_label(guest)).collect();
+    let total: i64 = owed.iter().map(|(_, fee)| fee).sum();
+    let now = laravel::now().timestamp();
+
+    for (guest, fee) in owed {
+        let mut guest = Guest::clone(guest);
+        update!(guest {
+            cancelled_at: now,
+            cancellation_reason: reason,
+            cancellation_asked_on: asked_on,
+            cancellation_fee_centavos: *fee,
+        })
+        .await?;
+    }
+
+    audit::changed(
+        actor,
+        action,
+        booking,
+        None,
+        json!({
+            "guests": names,
+            "asked_on": asked_on,
+            "cancellation_fee_centavos": total,
+            "cancellation_reason": reason,
+        }),
+    )
+    .await?;
+
+    cancellation_requests::settle(actor, booking.id).await
 }
 
 /// The booking's emails go to its lead guest, so that person needs a name and a way to be reached.
@@ -424,15 +463,19 @@ pub async fn choose_lead(actor: &User, id: u64, guest_id: u64) -> laravel::Resul
 pub async fn lock(id: u64) -> laravel::Result<(Departure, Booking)> {
     let departure_id = Booking::find(id).await?.or_abort(404)?.departure_id;
     let departure = departures::lock(departure_id).await?;
-    let booking = Booking::query()
-        .with(Booking::guests)
+
+    Ok((departure, lock_on(id, departure_id).await?))
+}
+
+/// Lock a booking of a departure that is already locked. It has moved meanwhile if it isn't there.
+pub async fn lock_on(id: u64, departure_id: u64) -> laravel::Result<Booking> {
+    Booking::query()
+        .with((Booking::guests, Booking::agent))
         .filter(Booking::id.eq(id) & Booking::departure_id.eq(departure_id))
         .lock_for_update()
         .first()
         .await?
-        .or_abort(409)?;
-
-    Ok((departure, booking))
+        .or_abort(409)
 }
 
 pub fn guest_label(guest: &Guest) -> String {
@@ -491,6 +534,10 @@ fn refuse_closed(departure: &Departure) -> laravel::Result<()> {
 
     if departure.has_left()? {
         invalid!(status => "This trip has already left.");
+    }
+
+    if departure.is_moving {
+        invalid!(status => "The guests of this departure were asked to move, so its seats can't change now.");
     }
 
     Ok(())

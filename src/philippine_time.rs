@@ -1,7 +1,7 @@
 use laravel::time::Timestamp;
 use laravel::time::civil::{Date, Time};
 
-const TIME_ZONE: &str = "Asia/Manila";
+pub const TIME_ZONE: &str = "Asia/Manila";
 
 /// Today's date in the Philippines, which is ahead of the server's until 8 in the morning there.
 pub fn today() -> laravel::Result<Date> {

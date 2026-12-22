@@ -6,6 +6,7 @@ import { AskToCancel } from '@/components/ask-to-cancel';
 import { CancellationRequests } from '@/components/cancellation-requests';
 import { ConfirmButton } from '@/components/confirm-button';
 import { DiscountFields, discountData, discountToSend } from '@/components/discount-fields';
+import { DateQuestionNotice } from '@/components/date-question-notice';
 import { Discounts, GuestPrice } from '@/components/discounts';
 import { EmergencyContact } from '@/components/emergency-contact';
 import { Field, FieldError } from '@/components/field';
@@ -23,6 +24,7 @@ import { focusFirstError } from '@/lib/forms';
 import type {
     Booking as FullBooking,
     CancellationRequest,
+    DateQuestion,
     DiscountRequest,
     Guest,
     SeatState,
@@ -60,6 +62,8 @@ interface Props {
     can_cancel: boolean;
     can_ask_to_cancel: boolean;
     cancellation_requests: CancellationRequest[];
+    /** What the guests still have to answer about their date. */
+    question: DateQuestion | null;
     fees: Record<string, number>;
 }
 
@@ -74,6 +78,7 @@ export default function Booking({
     can_cancel,
     can_ask_to_cancel,
     cancellation_requests,
+    question,
     fees,
 }: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
@@ -112,6 +117,7 @@ export default function Booking({
             }
         >
             <FieldError message={errors.status} />
+            {question && <DateQuestionNotice question={question} />}
             {cancellation_requests.length > 0 && (
                 <CancellationRequests
                     requests={cancellation_requests}

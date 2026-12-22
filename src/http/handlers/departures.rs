@@ -9,7 +9,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::actions::{self, audit, check_ins, seats};
-use crate::models::{AuditAction, Departure, DepartureStatus, PackageStatus, PortalPolicy, Role, TourPackage, User};
+use crate::models::{
+    AuditAction, DateChange, Departure, DepartureStatus, PackageStatus, PortalPolicy, Role, TourPackage, User,
+};
 use crate::philippine_time;
 
 /// An itinerary has at most this many days, so a trip that left earlier has ended.
@@ -108,11 +110,20 @@ pub async fn index(Query(filters): Query<DepartureFilters>) -> laravel::Result<P
         .await?
         .with_query_string();
     let ids: Vec<u64> = departures.items().iter().map(|departure| departure.id).collect();
+    let seats = seats::taken(&ids).await?;
+    let mut undecided = Vec::new();
+
+    for departure in departures.items() {
+        if departure.needs_decision(seats.get(&departure.id).map_or(0, |taken| taken.confirmed))? {
+            undecided.push(departure.id);
+        }
+    }
 
     Ok(inertia::render(
         "departures/Index",
         props! {
-            "seats" => seats::taken(&ids).await?,
+            "seats" => seats,
+            "undecided" => undecided,
             "departures" => departures,
             "packages" => package_names().await?,
             "package" => filters.package,
@@ -150,6 +161,7 @@ pub async fn store(
 
 pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
     departure.load(Departure::tour_package).await?;
+    let seats = seats::taken_on(&departure).await?;
 
     Ok(inertia::render(
         "departures/Edit",
@@ -158,7 +170,9 @@ pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
             "today" => philippine_time::today()?,
             "has_left" => departure.has_left()?,
             "staff" => staff_choices(&departure).await?,
-            "seats" => seats::taken_on(&departure).await?,
+            "needs_decision" => departure.needs_decision(seats.confirmed)?,
+            "has_date_change" => has_date_change(departure.id).await?,
+            "seats" => seats,
             "takes_bookings" => departure.takes_bookings()?,
             "unmarked" => check_ins::unmarked(&departure).await?,
             "departure" => departure,
@@ -181,7 +195,7 @@ pub async fn update(
         if form.moves(&before) {
             if before.status != DepartureStatus::Draft {
                 invalid!(status => "The package, date and time can't change once a departure is scheduled. \
-                    Cancel it and create another one.");
+                    Move its guests to another departure instead.");
             }
 
             form.check_package_and_date().await?;
@@ -213,6 +227,13 @@ pub async fn destroy(Authenticated(actor): Authenticated<User>, departure: Depar
     inertia::flash("toast", "The draft was deleted.")?;
 
     Ok(redirect!(index))
+}
+
+async fn has_date_change(id: u64) -> laravel::Result<bool> {
+    DateChange::query()
+        .filter(DateChange::departure_id.eq(id))
+        .exists()
+        .await
 }
 
 /// Every package, for filtering departures.

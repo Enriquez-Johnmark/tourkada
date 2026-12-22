@@ -14,7 +14,7 @@ pub async fn ask(actor: &User, booking_id: u64, guest_ids: &[u64], reason: &str)
     db::transaction(async |_| {
         let (departure, booking) = bookings::lock(booking_id).await?;
 
-        if !departure.takes_bookings()? {
+        if !departure.is_upcoming()? {
             invalid!(status => "This trip can't be cancelled any more.");
         }
 
@@ -66,7 +66,7 @@ pub async fn withdraw(actor: &User, booking_id: u64) -> laravel::Result<()> {
         let Some(request) = pending(booking.id).await? else {
             invalid!(status => "The company already answered this request.");
         };
-        decide(actor, request, CancellationRequestStatus::Withdrawn, None).await?;
+        decide(Some(actor), request, CancellationRequestStatus::Withdrawn, None).await?;
 
         audit::changed(
             Some(actor),
@@ -103,7 +103,7 @@ pub async fn accept(actor: &User, id: u64) -> laravel::Result<()> {
 pub async fn dismiss(actor: &User, id: u64, reason: &str) -> laravel::Result<()> {
     db::transaction(async |_| {
         let (booking, request) = lock_pending(id).await?;
-        decide(actor, request, CancellationRequestStatus::Dismissed, Some(reason)).await?;
+        decide(Some(actor), request, CancellationRequestStatus::Dismissed, Some(reason)).await?;
 
         audit::changed(
             Some(actor),
@@ -118,7 +118,7 @@ pub async fn dismiss(actor: &User, id: u64, reason: &str) -> laravel::Result<()>
 }
 
 /// A request has its answer once everyone in it is cancelled, however that happened.
-pub async fn settle(actor: &User, booking_id: u64) -> laravel::Result<()> {
+pub async fn settle(actor: Option<&User>, booking_id: u64) -> laravel::Result<()> {
     let Some(request) = pending(booking_id).await? else {
         return Ok(());
     };
@@ -136,7 +136,7 @@ pub async fn settle(actor: &User, booking_id: u64) -> laravel::Result<()> {
 }
 
 async fn decide(
-    actor: &User,
+    actor: Option<&User>,
     mut request: CancellationRequest,
     status: CancellationRequestStatus,
     dismissal_reason: Option<&str>,
@@ -144,7 +144,7 @@ async fn decide(
     update!(request {
         status: status,
         dismissal_reason: dismissal_reason,
-        decided_by: actor.id,
+        decided_by: actor.map(|actor| actor.id),
         decided_at: laravel::now(),
     })
     .await

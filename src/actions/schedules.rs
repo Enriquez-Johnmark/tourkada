@@ -13,7 +13,8 @@ use serde_json::Value;
 use crate::actions::audit::{self, Auditable};
 use crate::actions::packages;
 use crate::models::{
-    AuditAction, AuditArea, BlackoutDate, Booking, Departure, DepartureSchedule, DepartureStatus, PackageStatus, User,
+    AuditAction, AuditArea, BlackoutDate, Booking, DateChange, Departure, DepartureSchedule, DepartureStatus,
+    PackageStatus, User,
 };
 use crate::philippine_time;
 
@@ -143,7 +144,8 @@ pub async fn delete(actor: &User, id: u64) -> laravel::Result<()> {
     .await
 }
 
-/// Upcoming departures of a schedule that a change may rewrite or remove. One that was ever booked stays as it is.
+/// Upcoming departures of a schedule that a change may rewrite or remove. One that was ever booked, or that guests were
+/// asked to move to, stays as it is.
 async fn replaceable(schedule: &DepartureSchedule) -> laravel::Result<Vec<Departure>> {
     let departures = Departure::query()
         .filter(
@@ -163,10 +165,17 @@ async fn replaceable(schedule: &DepartureSchedule) -> laravel::Result<Vec<Depart
         .iter()
         .map(|booking| booking.departure_id)
         .collect();
+    let offered: Vec<u64> = DateChange::query()
+        .filter(DateChange::new_departure_id.is_in(departures.iter().map(|departure| departure.id)))
+        .get()
+        .await?
+        .iter()
+        .filter_map(|change| change.new_departure_id)
+        .collect();
     let mut to_come = Vec::new();
 
     for departure in departures {
-        if !departure.has_left()? && !booked.contains(&departure.id) {
+        if !departure.has_left()? && !booked.contains(&departure.id) && !offered.contains(&departure.id) {
             to_come.push(departure);
         }
     }

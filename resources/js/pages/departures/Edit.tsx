@@ -21,12 +21,25 @@ interface Props {
     has_left: boolean;
     seats: Taken;
     takes_bookings: boolean;
+    needs_decision: boolean;
+    has_date_change: boolean;
     /** Confirmed guests nobody has marked as arrived or no-show. */
     unmarked: number;
 }
 
 export default function Edit(props: Props) {
-    const { departure, packages, staff, today, has_left, seats, takes_bookings, unmarked } = props;
+    const {
+        departure,
+        packages,
+        staff,
+        today,
+        has_left,
+        seats,
+        takes_bookings,
+        needs_decision,
+        has_date_change,
+        unmarked,
+    } = props;
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const { status, tour_package: tour } = departure;
     const path = `/departures/${departure.id}`;
@@ -60,7 +73,7 @@ export default function Edit(props: Props) {
                             />
                         </>
                     )}
-                    {status === 'scheduled' && (
+                    {status === 'scheduled' && !departure.is_moving && (
                         <ConfirmButton
                             label="Confirm"
                             title={`Confirm the trip on ${day}?`}
@@ -69,7 +82,7 @@ export default function Edit(props: Props) {
                             variant="default"
                         />
                     )}
-                    {status === 'confirmed' && has_left && (
+                    {status === 'confirmed' && has_left && !departure.is_moving && (
                         <ConfirmButton
                             label="Complete"
                             title={`Complete the trip on ${day}?`}
@@ -88,7 +101,7 @@ export default function Edit(props: Props) {
                             title={`Cancel the trip on ${day}?`}
                             description={
                                 taken > 0
-                                    ? `${plural(taken, 'seat is', 'seats are')} taken. Tell these guests yourself, because nothing is sent to them. This can't be undone.`
+                                    ? `${plural(taken, 'seat is', 'seats are')} taken. These guests get an email with your reason, and choose another date or a full refund. This can't be undone.`
                                     : "This can't be undone. The departure stays in your records under Cancelled."
                             }
                             hint="Such as weather, safety or too few guests."
@@ -126,6 +139,15 @@ export default function Edit(props: Props) {
                         <Button variant="outline" asChild>
                             <Link href={`${path}/emails`}>Email guests</Link>
                         </Button>
+                        {(has_date_change || (takes_bookings && taken > 0)) && (
+                            <Button variant="outline" asChild>
+                                <Link href={`${path}/date-change`}>
+                                    {departure.is_moving || status === 'cancelled' || status === 'moved'
+                                        ? 'See answers'
+                                        : 'Move guests'}
+                                </Link>
+                            </Button>
+                        )}
                         {takes_bookings && (
                             <Button variant="outline" asChild>
                                 <Link href={`${path}/bookings/create`}>New booking</Link>
@@ -135,6 +157,16 @@ export default function Edit(props: Props) {
                 </div>
             )}
             <FieldError message={errors.status} />
+            {needs_decision && (
+                <Notice>
+                    This trip has {seats.confirmed} of at least {departure.min_pax} confirmed guests, and its decision
+                    date is {formatDay(departure.decision_on)}. Confirm it anyway
+                    {taken > 0 ? ', move its guests to another date' : ''} or cancel it.
+                </Notice>
+            )}
+            {departure.is_moving && (
+                <Notice>Its guests are asked to move to another date, so it takes no bookings.</Notice>
+            )}
             {status === 'draft' && tour.status !== 'published' && (
                 <Notice>Before you can schedule this departure, publish its package.</Notice>
             )}

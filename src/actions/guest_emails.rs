@@ -6,7 +6,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::actions::audit;
+use crate::actions::{audit, date_changes};
 use crate::jobs::SendGuestEmail;
 use crate::mail::{GuestMail, long_day};
 use crate::models::{
@@ -213,7 +213,7 @@ pub async fn remind() -> laravel::Result<()> {
         let will_run =
             departure.status == DepartureStatus::Confirmed || confirmed >= usize::try_from(departure.min_pax)?;
 
-        if departure.has_left()? || !will_run {
+        if !departure.takes_bookings()? || !will_run {
             continue;
         }
 
@@ -281,7 +281,14 @@ pub async fn prepare(id: u64) -> laravel::Result<Option<(Address, GuestMail)>> {
         return Ok(None);
     };
 
-    if !still_true(&email)? {
+    let question = match email.kind {
+        GuestEmailKind::DateChange | GuestEmailKind::DepartureCancelled => {
+            date_changes::waiting_for(email.booking_id).await?
+        }
+        _ => None,
+    };
+
+    if !still_true(&email, question.is_some())? {
         mark(id, GuestEmailStatus::Skipped).await?;
 
         return Ok(None);
@@ -296,7 +303,7 @@ pub async fn prepare(id: u64) -> laravel::Result<Option<(Address, GuestMail)>> {
         _ => recipient,
     };
 
-    Ok(Some((recipient, GuestMail::about(&email).await?)))
+    Ok(Some((recipient, GuestMail::about(&email, question.as_ref()).await?)))
 }
 
 pub async fn mark(id: u64, status: GuestEmailStatus) -> laravel::Result<()> {
@@ -312,14 +319,17 @@ pub async fn mark(id: u64, status: GuestEmailStatus) -> laravel::Result<()> {
     .await
 }
 
-fn still_true(email: &GuestEmail) -> laravel::Result<bool> {
+fn still_true(email: &GuestEmail, has_question: bool) -> laravel::Result<bool> {
     let booking = &email.booking;
     let is_coming = booking.departure.takes_bookings()?;
 
     Ok(match email.kind {
         GuestEmailKind::Confirmation | GuestEmailKind::Reminder => is_coming && booking.state() == SeatState::Confirmed,
-        GuestEmailKind::ItineraryChange => is_coming && booking.state() != SeatState::Cancelled,
-        GuestEmailKind::Message => true,
+        GuestEmailKind::ItineraryChange | GuestEmailKind::DateKept | GuestEmailKind::Moved => {
+            is_coming && booking.state() != SeatState::Cancelled
+        }
+        GuestEmailKind::DateChange | GuestEmailKind::DepartureCancelled => has_question,
+        GuestEmailKind::Message | GuestEmailKind::Refund => true,
     })
 }
 

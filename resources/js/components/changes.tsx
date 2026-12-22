@@ -53,6 +53,9 @@ export const actionNames: Record<string, string> = {
     departure_confirmed: 'confirmed',
     departure_completed: 'completed',
     departure_cancelled: 'cancelled',
+    departure_moved: 'moved every guest of',
+    date_change_proposed: 'asked the guests to move from',
+    date_change_withdrawn: 'withdrew the date change of',
     departure_staff_changed: 'changed the staff of',
     departure_deleted: 'deleted the draft',
     schedule_created: 'created the schedule for',
@@ -75,6 +78,7 @@ export const actionNames: Record<string, string> = {
     booking_held: 'held the seats of',
     booking_confirmed: 'confirmed',
     booking_cancelled: 'cancelled',
+    booking_moved: 'moved',
     cancellation_requested: 'asked to cancel guests on',
     cancellation_withdrawn: 'withdrew the request to cancel on',
     cancellation_dismissed: 'dismissed a request to cancel on',
@@ -189,7 +193,7 @@ function displayValue(field: string, value: unknown): string {
         return formatTime(value);
     }
 
-    if (field === 'held_until' && typeof value === 'string') {
+    if ((field === 'held_until' || field === 'answer_by') && typeof value === 'string') {
         return formatDateTime(value);
     }
 

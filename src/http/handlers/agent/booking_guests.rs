@@ -70,7 +70,7 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     booking.load(Booking::departure).await?;
 
-    if !booking.departure.takes_bookings()? {
+    if !booking.departure.is_upcoming()? {
         invalid!(status => "The trip has left or was called off. Ask the company to change this guest.");
     }
 

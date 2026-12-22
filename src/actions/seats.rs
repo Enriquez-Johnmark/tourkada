@@ -21,6 +21,8 @@ impl Taken {
 }
 
 /// Count the taken seats of these departures. One without any is missing from the answer.
+///
+/// Guests who are asked to move here have a seat held until they answer, on top of the one they have now.
 pub async fn taken(departure_ids: &[u64]) -> laravel::Result<HashMap<u64, Taken>> {
     if departure_ids.is_empty() {
         return Ok(HashMap::new());
@@ -28,14 +30,21 @@ pub async fn taken(departure_ids: &[u64]) -> laravel::Result<HashMap<u64, Taken>
 
     let now = laravel::now().timestamp();
     let rows = db::query!(
-        "SELECT bookings.departure_id,
-                count(*) FILTER (WHERE guests.confirmed_at IS NOT NULL) AS confirmed,
-                count(*) FILTER (WHERE guests.confirmed_at IS NULL) AS held
-         FROM guests JOIN bookings ON bookings.id = guests.booking_id
-         WHERE bookings.departure_id IN ({...departure_ids})
+        "SELECT places.departure_id,
+                count(*) FILTER (WHERE guests.confirmed_at IS NOT NULL AND NOT places.is_asked) AS confirmed,
+                count(*) FILTER (WHERE guests.confirmed_at IS NULL OR places.is_asked) AS held
+         FROM (
+             SELECT id AS booking_id, departure_id, false AS is_asked FROM bookings
+             UNION ALL
+             SELECT date_change_answers.booking_id, date_changes.new_departure_id, true
+             FROM date_change_answers JOIN date_changes ON date_changes.id = date_change_answers.date_change_id
+             WHERE date_change_answers.answer = 'waiting'
+         ) places
+         JOIN guests ON guests.booking_id = places.booking_id
+         WHERE places.departure_id IN ({...departure_ids})
            AND guests.cancelled_at IS NULL
            AND (guests.confirmed_at IS NOT NULL OR guests.held_until > {now})
-         GROUP BY bookings.departure_id"
+         GROUP BY places.departure_id"
     )
     .select()
     .await?;

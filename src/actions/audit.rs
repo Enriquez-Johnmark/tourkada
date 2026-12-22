@@ -72,6 +72,7 @@ impl Auditable for Departure {
         if let Value::Object(fields) = &mut fields {
             fields.remove("tour_package_id");
             fields.remove("departure_schedule_id");
+            fields.remove("is_moving");
         }
 
         Ok(fields)

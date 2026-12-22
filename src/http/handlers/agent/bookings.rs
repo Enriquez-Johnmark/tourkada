@@ -6,7 +6,9 @@ use serde_json::{Value, json};
 
 use crate::actions;
 use crate::actions::bookings::Details;
+use crate::actions::date_changes;
 use crate::http::handlers::bookings::{self, DepartureFilters};
+use crate::http::handlers::date_changes::question as question_of;
 use crate::models::{Booking, Departure, Guest, PortalPolicy, SeatState, User};
 use crate::philippine_time;
 use crate::rules::PhoneNumber;
@@ -86,7 +88,8 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
     let now = laravel::now().timestamp();
     let departure = &*booking.departure;
     let state = booking.state();
-    let is_upcoming = departure.takes_bookings()?;
+    let is_upcoming = departure.is_upcoming()?;
+    let question = date_changes::waiting_for(booking.id).await?;
     let mut guests: Vec<&Guest> = booking.guests.iter().collect();
     guests.sort_by_key(|guest| (guest.cancelled_at.is_some(), !guest.is_lead, guest.id));
     let guests: Vec<Value> = guests
@@ -122,7 +125,10 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
         .map(|guest| {
             Ok((
                 guest.id.to_string(),
-                booking.fee_for(guest, departure.departs_on, today)?,
+                match question {
+                    Some(_) => 0,
+                    None => booking.fee_for(guest, departure.departs_on, today)?,
+                },
             ))
         })
         .collect::<laravel::Result<BTreeMap<String, i64>>>()?;
@@ -134,11 +140,12 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
             "requests" => bookings::discount_requests(&booking).await?,
             "state" => state,
             "can_edit" => is_upcoming && state != SeatState::Cancelled,
-            "can_add" => is_upcoming && state != SeatState::Cancelled && departure.booking_cutoff()? > now,
+            "can_add" => departure.takes_bookings()? && state != SeatState::Cancelled && departure.booking_cutoff()? > now,
             "can_cancel" => is_upcoming && state != SeatState::Cancelled && !booking.has_confirmed_guest(),
             "can_ask_to_cancel" => is_upcoming && booking.has_confirmed_guest(),
             "cancellation_requests" => bookings::cancellation_requests(&booking, departure.departs_on).await?,
             "fees" => fees,
+            "question" => question.as_ref().map(question_of),
             "departure" => trip(departure),
             "booking" => json!({
                 "id": booking.id,

@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
 import { Field, FieldError } from '@/components/field';
+import { RadioChoice } from '@/components/radio-choice';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -23,7 +23,8 @@ export function SeatFields({ data, onChange, errors, canHold }: Props) {
         <>
             <fieldset className="grid gap-1">
                 <legend className="mb-1 text-sm font-medium">Seats</legend>
-                <Choice
+                <RadioChoice
+                    name="status"
                     checked={data.status === 'held'}
                     disabled={!canHold}
                     onSelect={() => onChange({ status: 'held' })}
@@ -32,14 +33,15 @@ export function SeatFields({ data, onChange, errors, canHold }: Props) {
                     {canHold
                         ? 'Keep the seats for a while. They are freed if nobody confirms in time.'
                         : 'The booking cutoff has passed, so seats can only be confirmed.'}
-                </Choice>
-                <Choice
+                </RadioChoice>
+                <RadioChoice
+                    name="status"
                     checked={data.status === 'confirmed'}
                     onSelect={() => onChange({ status: 'confirmed', hold_until: '' })}
                     title="Confirm"
                 >
                     The guests are coming for certain.
-                </Choice>
+                </RadioChoice>
             </fieldset>
             {data.status === 'held' && (
                 <HoldUntil
@@ -103,32 +105,5 @@ export function OverCapacityReason({ value, onChange, error }: OverCapacityProps
                 onChange={(event) => onChange(event.target.value)}
             />
         </Field>
-    );
-}
-
-interface ChoiceProps {
-    checked: boolean;
-    disabled?: boolean;
-    onSelect: () => void;
-    title: string;
-    children: ReactNode;
-}
-
-function Choice({ checked, disabled, onSelect, title, children }: ChoiceProps) {
-    return (
-        <label className="flex min-h-11 items-start gap-3 py-2 text-sm has-disabled:text-muted-foreground">
-            <input
-                type="radio"
-                name="status"
-                className="mt-0.5 size-4 shrink-0 accent-primary"
-                checked={checked}
-                disabled={disabled}
-                onChange={onSelect}
-            />
-            <span>
-                <span className="block font-medium">{title}</span>
-                <span className="text-muted-foreground">{children}</span>
-            </span>
-        </label>
     );
 }
