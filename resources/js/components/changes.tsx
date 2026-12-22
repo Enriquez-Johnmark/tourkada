@@ -70,6 +70,7 @@ export const actionNames: Record<string, string> = {
     booking_cancelled: 'cancelled',
     discount_requested: 'asked for a discount on',
     discount_approved: 'approved a discount on',
+    points_given: 'gave the agent points for',
     discount_refused: 'refused a discount on',
     affiliate_code_created: 'created the code',
     affiliate_code_updated: 'edited the code',

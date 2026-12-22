@@ -111,6 +111,9 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/agent/bookings", agent::bookings::index)
                 .with_head(Head::new().title("Bookings"));
             route
+                .get("/agent/referrals", agent::referrals::index)
+                .with_head(Head::new().title("Referrals"));
+            route
                 .get("/agent/bookings/create", agent::bookings::create)
                 .with_head(Head::new().title("New booking"));
             route

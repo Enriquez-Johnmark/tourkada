@@ -30,10 +30,11 @@ interface Props {
         called_off: number;
     };
     sources: { source: BookingSource; bookings: number; guests: number }[];
+    agents: { name: string; bookings: number; guests: number; points: number }[];
     departures: Row[];
 }
 
-export default function Reports({ from, to, today, totals, sources, departures }: Props) {
+export default function Reports({ from, to, today, totals, sources, agents, departures }: Props) {
     const filled = totals.capacity === 0 ? 0 : Math.round((totals.confirmed / totals.capacity) * 100);
     const facts: [string, string, string][] = [
         [
@@ -160,6 +161,36 @@ export default function Reports({ from, to, today, totals, sources, departures }
                             </TableBody>
                         </Table>
                     </div>
+                </section>
+            )}
+            {agents.length > 0 && (
+                <section className="grid gap-3">
+                    <h2 className="font-semibold">What agents brought</h2>
+                    <div className="max-w-xl rounded-lg border bg-card">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Agent</TableHead>
+                                    <TableHead className="text-right">Bookings</TableHead>
+                                    <TableHead className="text-right">Guests</TableHead>
+                                    <TableHead className="text-right">Points</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {agents.map((row) => (
+                                    <TableRow key={row.name}>
+                                        <TableCell className="whitespace-normal">{row.name}</TableCell>
+                                        <TableCell className="text-right tabular-nums">{row.bookings}</TableCell>
+                                        <TableCell className="text-right tabular-nums">{row.guests}</TableCell>
+                                        <TableCell className="text-right tabular-nums">{row.points}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        Agents get their points when a Manager completes the departure.
+                    </p>
                 </section>
             )}
         </PortalLayout>

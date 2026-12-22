@@ -6,3 +6,4 @@ pub mod booking_guests;
 pub mod bookings;
 pub mod departure_bookings;
 pub mod discount_requests;
+pub mod referrals;

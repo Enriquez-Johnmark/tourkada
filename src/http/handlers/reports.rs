@@ -73,6 +73,14 @@ struct SourceRow {
     guests: i64,
 }
 
+#[derive(Serialize)]
+struct AgentRow {
+    name: String,
+    bookings: i64,
+    guests: i64,
+    points: i64,
+}
+
 pub async fn show(Query(period): Query<Period>) -> laravel::Result<Page> {
     let (from, to) = period.days()?;
     let rows = rows(from, to).await?;
@@ -97,6 +105,7 @@ pub async fn show(Query(period): Query<Period>) -> laravel::Result<Page> {
             "today" => philippine_time::today()?,
             "totals" => totals,
             "sources" => sources(&ids).await?,
+            "agents" => agents(&ids).await?,
             "departures" => rows,
         },
     ))
@@ -231,6 +240,43 @@ async fn sources(departure_ids: &[u64]) -> laravel::Result<Vec<SourceRow>> {
                 source: row.try_get("source")?,
                 bookings: row.try_get("bookings")?,
                 guests: row.try_get("guests")?,
+            })
+        })
+        .collect()
+}
+
+/// Confirmed guests that each agent sent, through a booking of their own or a code.
+async fn agents(departure_ids: &[u64]) -> laravel::Result<Vec<AgentRow>> {
+    if departure_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let rows = db::query!(
+        "SELECT users.name, count(*) AS bookings, sum(sent.guests)::bigint AS guests, sum(sent.points)::bigint AS points
+         FROM (
+             SELECT coalesce(bookings.agent_id, affiliate_codes.agent_id) AS agent_id,
+                    coalesce(bookings.agent_points, 0) AS points,
+                    (SELECT count(*) FROM guests
+                     WHERE guests.booking_id = bookings.id
+                       AND guests.confirmed_at IS NOT NULL
+                       AND guests.cancelled_at IS NULL) AS guests
+             FROM bookings LEFT JOIN affiliate_codes ON affiliate_codes.id = bookings.affiliate_code_id
+             WHERE bookings.departure_id IN ({...departure_ids})
+         ) sent JOIN users ON users.id = sent.agent_id
+         WHERE sent.guests > 0
+         GROUP BY users.id, users.name
+         ORDER BY guests DESC, users.name, users.id"
+    )
+    .select()
+    .await?;
+
+    rows.iter()
+        .map(|row| {
+            Ok(AgentRow {
+                name: row.try_get("name")?,
+                bookings: row.try_get("bookings")?,
+                guests: row.try_get("guests")?,
+                points: row.try_get("points")?,
             })
         })
         .collect()
