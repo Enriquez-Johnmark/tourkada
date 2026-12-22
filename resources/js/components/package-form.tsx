@@ -1,0 +1,470 @@
+import { useForm } from '@inertiajs/react';
+import { Plus, X } from 'lucide-react';
+import { useState } from 'react';
+import { Field, FieldError } from '@/components/field';
+import { Pair, SaveBar, Section } from '@/components/form-section';
+import { MoneyInput } from '@/components/money-input';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { focusFirstError, toSlug } from '@/lib/forms';
+import type { DownpaymentType, TourPackage } from '@/types';
+
+type ListItem<T> = T & { key: string };
+
+interface FormData {
+    title: string;
+    slug: string;
+    summary: string;
+    itinerary: ListItem<{ title: string; description: string }>[];
+    inclusions: string;
+    exclusions: string;
+    check_in_info: string;
+    briefing_info: string;
+    meeting_point: string;
+    departure_time: string;
+    arrival_time: string;
+    base_price_centavos: number | null;
+    extra_rates: ListItem<{ name: string; price_centavos: number | null }>[];
+    downpayment_type: DownpaymentType;
+    downpayment_percent: string;
+    downpayment_centavos: number | null;
+    non_refundable_centavos: number | null;
+    min_pax: string;
+    max_pax: string;
+    booking_cutoff_hours: string;
+    decision_days: string;
+    seo_title: string;
+    seo_description: string;
+}
+
+type TextField = {
+    [Name in keyof FormData]: FormData[Name] extends string ? Name : never;
+}[Exclude<keyof FormData, 'downpayment_type'>];
+
+const downpaymentNames: Record<DownpaymentType, string> = {
+    percent: 'A percentage of the price',
+    fixed: 'A fixed amount per person',
+    full: 'Full payment only',
+};
+
+let nextKey = 0;
+const withKey = <T extends object>(item: T): ListItem<T> => ({ ...item, key: `item-${nextKey++}` });
+
+const toLines = (text: string) =>
+    text
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+function initialData(tour?: TourPackage): FormData {
+    return {
+        title: tour?.title ?? '',
+        slug: tour?.slug ?? '',
+        summary: tour?.summary ?? '',
+        itinerary: (tour?.itinerary ?? []).map((day) =>
+            withKey({ title: day.title, description: day.description ?? '' }),
+        ),
+        inclusions: (tour?.inclusions ?? []).join('\n'),
+        exclusions: (tour?.exclusions ?? []).join('\n'),
+        check_in_info: tour?.check_in_info ?? '',
+        briefing_info: tour?.briefing_info ?? '',
+        meeting_point: tour?.meeting_point ?? '',
+        departure_time: tour?.departure_time ?? '',
+        arrival_time: tour?.arrival_time ?? '',
+        base_price_centavos: tour?.base_price_centavos ?? null,
+        extra_rates: (tour?.extra_rates ?? []).map(withKey),
+        downpayment_type: tour?.downpayment_type ?? 'percent',
+        downpayment_percent: String(tour?.downpayment_percent ?? 30),
+        downpayment_centavos: tour?.downpayment_centavos ?? null,
+        non_refundable_centavos: tour?.non_refundable_centavos ?? 0,
+        min_pax: String(tour?.min_pax ?? 1),
+        max_pax: String(tour?.max_pax ?? ''),
+        booking_cutoff_hours: String(tour?.booking_cutoff_hours ?? 24),
+        decision_days: String(tour?.decision_days ?? 7),
+        seo_title: tour?.seo_title ?? '',
+        seo_description: tour?.seo_description ?? '',
+    };
+}
+
+export function PackageForm({ tour }: { tour?: TourPackage }) {
+    const form = useForm<FormData>(() => initialData(tour));
+    const [slugEdited, setSlugEdited] = useState(tour !== undefined);
+    const { data, setData } = form;
+    const errors = form.errors as Record<string, string | undefined>;
+
+    form.transform((data) => ({
+        ...data,
+        itinerary: data.itinerary.map(({ title, description }) => ({ title, description })),
+        extra_rates: data.extra_rates.map(({ name, price_centavos }) => ({ name, price_centavos })),
+        inclusions: toLines(data.inclusions),
+        exclusions: toLines(data.exclusions),
+        downpayment_percent: data.downpayment_type === 'percent' ? data.downpayment_percent : null,
+        downpayment_centavos: data.downpayment_type === 'fixed' ? data.downpayment_centavos : null,
+    }));
+
+    const text = (name: TextField) => ({
+        id: name,
+        value: data[name],
+        'aria-invalid': errors[name] ? true : undefined,
+        onChange: (event: { target: { value: string } }) => setData(name, event.target.value),
+    });
+
+    const listError = (name: string) =>
+        errors[name] ?? Object.entries(errors).find(([key]) => key.startsWith(`${name}.`))?.[1];
+
+    return (
+        <form
+            className="grid gap-10"
+            onSubmit={(event) => {
+                event.preventDefault();
+
+                if (tour) {
+                    form.put(`/packages/${tour.id}`, { preserveScroll: true, onError: focusFirstError });
+                } else {
+                    form.post('/packages', { preserveScroll: true, onError: focusFirstError });
+                }
+            }}
+        >
+            <Section title="About the trip">
+                <Field id="title" label="Title" error={errors.title}>
+                    <Input
+                        {...text('title')}
+                        required
+                        onChange={(event) => {
+                            const title = event.target.value;
+                            setData({ ...data, title, slug: slugEdited ? data.slug : toSlug(title) });
+                        }}
+                    />
+                </Field>
+                <Field
+                    id="slug"
+                    label="Web address"
+                    hint="The last part of the page's link, such as bohol-day-tour. Use small letters, numbers and dashes."
+                    error={errors.slug}
+                >
+                    <Input
+                        {...text('slug')}
+                        required
+                        onChange={(event) => {
+                            setSlugEdited(true);
+                            setData('slug', event.target.value);
+                        }}
+                    />
+                </Field>
+                <Field id="summary" label="Summary" error={errors.summary}>
+                    <Textarea {...text('summary')} rows={3} />
+                </Field>
+            </Section>
+
+            <Section title="Itinerary">
+                {data.itinerary.map((day, index) => (
+                    <fieldset key={day.key} className="grid gap-3 rounded-lg border bg-card p-4">
+                        <legend className="sr-only">Day {index + 1}</legend>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium">Day {index + 1}</span>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={`Remove day ${index + 1}`}
+                                onClick={() =>
+                                    setData(
+                                        'itinerary',
+                                        data.itinerary.filter((item) => item.key !== day.key),
+                                    )
+                                }
+                            >
+                                <X />
+                            </Button>
+                        </div>
+                        <Field id={`${day.key}-title`} label="Title" error={errors[`itinerary.${index}.title`]}>
+                            <Input
+                                id={`${day.key}-title`}
+                                aria-invalid={errors[`itinerary.${index}.title`] ? true : undefined}
+                                required
+                                value={day.title}
+                                onChange={(event) =>
+                                    setData(
+                                        'itinerary',
+                                        data.itinerary.map((item) =>
+                                            item.key === day.key ? { ...item, title: event.target.value } : item,
+                                        ),
+                                    )
+                                }
+                            />
+                        </Field>
+                        <Field
+                            id={`${day.key}-description`}
+                            label="What happens"
+                            error={errors[`itinerary.${index}.description`]}
+                        >
+                            <Textarea
+                                id={`${day.key}-description`}
+                                rows={3}
+                                value={day.description}
+                                onChange={(event) =>
+                                    setData(
+                                        'itinerary',
+                                        data.itinerary.map((item) =>
+                                            item.key === day.key ? { ...item, description: event.target.value } : item,
+                                        ),
+                                    )
+                                }
+                            />
+                        </Field>
+                    </fieldset>
+                ))}
+                <FieldError message={errors.itinerary} />
+                <AddButton
+                    label="Add a day"
+                    onClick={() => setData('itinerary', [...data.itinerary, withKey({ title: '', description: '' })])}
+                />
+                <Pair>
+                    <Field id="inclusions" label="Included" hint="One per line." error={listError('inclusions')}>
+                        <Textarea {...text('inclusions')} rows={5} />
+                    </Field>
+                    <Field id="exclusions" label="Not included" hint="One per line." error={listError('exclusions')}>
+                        <Textarea {...text('exclusions')} rows={5} />
+                    </Field>
+                </Pair>
+            </Section>
+
+            <Section title="On the day">
+                <Field id="meeting_point" label="Meeting point" error={errors.meeting_point}>
+                    <Input {...text('meeting_point')} />
+                </Field>
+                <Pair>
+                    <Field
+                        id="departure_time"
+                        label="Departure time"
+                        hint="Philippine time."
+                        error={errors.departure_time}
+                    >
+                        <Input {...text('departure_time')} type="time" />
+                    </Field>
+                    <Field id="arrival_time" label="Return time" hint="Philippine time." error={errors.arrival_time}>
+                        <Input {...text('arrival_time')} type="time" />
+                    </Field>
+                </Pair>
+                <Field id="check_in_info" label="Check-in information" error={errors.check_in_info}>
+                    <Textarea {...text('check_in_info')} rows={3} />
+                </Field>
+                <Field id="briefing_info" label="Briefing information" error={errors.briefing_info}>
+                    <Textarea {...text('briefing_info')} rows={3} />
+                </Field>
+            </Section>
+
+            <Section title="Price and payment">
+                <Pair>
+                    <Field id="base_price_centavos" label="Price per person" error={errors.base_price_centavos}>
+                        <MoneyInput
+                            id="base_price_centavos"
+                            aria-invalid={errors.base_price_centavos ? true : undefined}
+                            required
+                            centavos={data.base_price_centavos}
+                            onCentavosChange={(amount) => setData('base_price_centavos', amount)}
+                        />
+                    </Field>
+                    <Field
+                        id="non_refundable_centavos"
+                        label="Minimum non-refundable amount"
+                        hint="Per person, for costs you can't get back. Use 0 if there are none."
+                        error={errors.non_refundable_centavos}
+                    >
+                        <MoneyInput
+                            id="non_refundable_centavos"
+                            aria-invalid={errors.non_refundable_centavos ? true : undefined}
+                            required
+                            centavos={data.non_refundable_centavos}
+                            onCentavosChange={(amount) => setData('non_refundable_centavos', amount)}
+                        />
+                    </Field>
+                    <Field id="downpayment_type" label="Downpayment" error={errors.downpayment_type}>
+                        <Select
+                            value={data.downpayment_type}
+                            onValueChange={(type) => setData('downpayment_type', type as DownpaymentType)}
+                        >
+                            <SelectTrigger id="downpayment_type" className="w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {Object.entries(downpaymentNames).map(([type, label]) => (
+                                    <SelectItem key={type} value={type}>
+                                        {label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                    {data.downpayment_type === 'percent' && (
+                        <Field
+                            id="downpayment_percent"
+                            label="Downpayment percentage"
+                            error={errors.downpayment_percent}
+                        >
+                            <Input {...text('downpayment_percent')} type="number" min={1} max={99} required />
+                        </Field>
+                    )}
+                    {data.downpayment_type === 'fixed' && (
+                        <Field id="downpayment_centavos" label="Downpayment amount" error={errors.downpayment_centavos}>
+                            <MoneyInput
+                                id="downpayment_centavos"
+                                aria-invalid={errors.downpayment_centavos ? true : undefined}
+                                required
+                                centavos={data.downpayment_centavos}
+                                onCentavosChange={(amount) => setData('downpayment_centavos', amount)}
+                            />
+                        </Field>
+                    )}
+                </Pair>
+                <div className="grid gap-3">
+                    <div>
+                        <p className="text-sm font-medium">Extra rates</p>
+                        <p className="text-xs text-muted-foreground">
+                            Optional. Everyone pays the price above unless you add a rate, such as child or senior.
+                        </p>
+                    </div>
+                    {data.extra_rates.map((rate, index) => (
+                        <div key={rate.key} className="grid gap-1">
+                            <div className="flex items-end gap-2">
+                                <div className="grid flex-1 gap-2">
+                                    <Label htmlFor={`${rate.key}-name`}>Rate name</Label>
+                                    <Input
+                                        id={`${rate.key}-name`}
+                                        aria-invalid={errors[`extra_rates.${index}.name`] ? true : undefined}
+                                        required
+                                        value={rate.name}
+                                        onChange={(event) =>
+                                            setData(
+                                                'extra_rates',
+                                                data.extra_rates.map((item) =>
+                                                    item.key === rate.key
+                                                        ? { ...item, name: event.target.value }
+                                                        : item,
+                                                ),
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <div className="grid flex-1 gap-2">
+                                    <Label htmlFor={`${rate.key}-price`}>Price per person</Label>
+                                    <MoneyInput
+                                        id={`${rate.key}-price`}
+                                        aria-invalid={errors[`extra_rates.${index}.price_centavos`] ? true : undefined}
+                                        required
+                                        centavos={rate.price_centavos}
+                                        onCentavosChange={(price_centavos) =>
+                                            setData(
+                                                'extra_rates',
+                                                data.extra_rates.map((item) =>
+                                                    item.key === rate.key ? { ...item, price_centavos } : item,
+                                                ),
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Remove rate ${index + 1}`}
+                                    onClick={() =>
+                                        setData(
+                                            'extra_rates',
+                                            data.extra_rates.filter((item) => item.key !== rate.key),
+                                        )
+                                    }
+                                >
+                                    <X />
+                                </Button>
+                            </div>
+                            <FieldError
+                                message={
+                                    errors[`extra_rates.${index}.name`] ?? errors[`extra_rates.${index}.price_centavos`]
+                                }
+                            />
+                        </div>
+                    ))}
+                    <FieldError message={errors.extra_rates} />
+                    <AddButton
+                        label="Add a rate"
+                        onClick={() =>
+                            setData('extra_rates', [...data.extra_rates, withKey({ name: '', price_centavos: null })])
+                        }
+                    />
+                </div>
+            </Section>
+
+            <Section title="Guests and booking dates">
+                <Pair>
+                    <Field
+                        id="min_pax"
+                        label="Minimum guests"
+                        hint="Below this, you decide whether the trip runs."
+                        error={errors.min_pax}
+                    >
+                        <Input {...text('min_pax')} type="number" min={1} required />
+                    </Field>
+                    <Field id="max_pax" label="Maximum guests" error={errors.max_pax}>
+                        <Input {...text('max_pax')} type="number" min={1} required />
+                    </Field>
+                    <Field
+                        id="booking_cutoff_hours"
+                        label="Booking cutoff"
+                        hint="Hours before departure when bookings close."
+                        error={errors.booking_cutoff_hours}
+                    >
+                        <Input {...text('booking_cutoff_hours')} type="number" min={0} required />
+                    </Field>
+                    <Field
+                        id="decision_days"
+                        label="Decision date"
+                        hint="Days before departure when you decide on a trip that hasn't reached its minimum."
+                        error={errors.decision_days}
+                    >
+                        <Input {...text('decision_days')} type="number" min={0} required />
+                    </Field>
+                </Pair>
+            </Section>
+
+            <Section title="Search engines">
+                <Field
+                    id="seo_title"
+                    label="Search title"
+                    hint="Leave blank to use the package title."
+                    error={errors.seo_title}
+                >
+                    <Input {...text('seo_title')} maxLength={70} />
+                </Field>
+                <Field
+                    id="seo_description"
+                    label="Search description"
+                    hint="Leave blank to use the summary."
+                    error={errors.seo_description}
+                >
+                    <Textarea {...text('seo_description')} rows={2} maxLength={320} />
+                </Field>
+            </Section>
+
+            <SaveBar
+                label={tour ? 'Save changes' : 'Save as draft'}
+                processing={form.processing}
+                error={form.hasErrors ? (errors.status ?? 'Not saved. Please fix the fields marked in red.') : null}
+            />
+        </form>
+    );
+}
+
+function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
+    return (
+        <div>
+            <Button type="button" variant="outline" size="sm" onClick={onClick}>
+                <Plus />
+                {label}
+            </Button>
+        </div>
+    );
+}
