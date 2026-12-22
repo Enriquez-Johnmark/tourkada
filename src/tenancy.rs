@@ -95,19 +95,20 @@ impl Site {
 /// PostgreSQL enforces this through row policies, so a query that forgets to filter by company still can't read or
 /// change another company's rows. Code that runs outside a request, such as a job, must call this itself.
 pub async fn within<T>(tenant: Tenant, work: impl AsyncFnOnce() -> laravel::Result<T>) -> laravel::Result<T> {
-    db::transaction(async |_| {
+    // On the heap. Every request runs in here, sometimes twice, and a test's thread has a small stack...
+    Box::pin(db::transaction(async |_| {
         let role = db::query!("SELECT current_setting('role')").scalar::<String>().await?;
         let setting = db::query!("SELECT coalesce(current_setting('app.tenant', true), '')")
             .scalar::<String>()
             .await?;
 
         switch("tourkada_app", &tenant.setting()).await?;
-        let value = work().await?;
+        let value = Box::pin(work()).await?;
         // When `work` fails, rolling back restores these instead...
         switch(&role.unwrap_or_default(), &setting.unwrap_or_default()).await?;
 
         Ok(value)
-    })
+    }))
     .await
 }
 
