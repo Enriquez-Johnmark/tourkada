@@ -2,7 +2,7 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { type BookingGuest, BookingGuests } from '@/components/booking-guests';
 import { BookingStatusBadge } from '@/components/booking-status';
-import { CancelButton } from '@/components/cancel-button';
+import { ReasonButton } from '@/components/reason-button';
 import { actionNames, Changes, type Fields } from '@/components/changes';
 import { Field, FieldError } from '@/components/field';
 import { Pair, Section } from '@/components/form-section';
@@ -63,7 +63,7 @@ export default function Show({ booking, departure, guests, state, seats, is_open
                         </>
                     )}
                     {!isFinal && state !== 'cancelled' && (
-                        <CancelButton
+                        <ReasonButton
                             label="Cancel booking"
                             title={`Cancel booking ${booking.reference}?`}
                             description={`${plural(staying.length, 'seat is', 'seats are')} free at once. This can't be undone.`}
@@ -128,22 +128,24 @@ export default function Show({ booking, departure, guests, state, seats, is_open
             )}
             <section className="grid gap-3">
                 <h2 className="font-semibold">History</h2>
-                <ol className="divide-y rounded-lg border bg-card">
-                    {history.map((entry) => (
-                        <li key={entry.id} className="grid gap-2 px-4 py-3">
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-                                <p>
-                                    <strong className="font-medium">{entry.actor_name ?? 'The server'}</strong>{' '}
-                                    {actionNames[entry.action] ?? entry.action} this booking
-                                </p>
-                                <p className="text-xs text-muted-foreground tabular-nums">
-                                    {formatDateTime(entry.created_at)}
-                                </p>
-                            </div>
-                            <Changes before={entry.before} after={entry.after} />
-                        </li>
-                    ))}
-                </ol>
+                {history.length > 0 && (
+                    <ol className="divide-y rounded-lg border bg-card">
+                        {history.map((entry) => (
+                            <li key={entry.id} className="grid gap-2 px-4 py-3">
+                                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+                                    <p>
+                                        <strong className="font-medium">{entry.actor_name ?? 'The server'}</strong>{' '}
+                                        {actionNames[entry.action] ?? entry.action} this booking
+                                    </p>
+                                    <p className="text-xs text-muted-foreground tabular-nums">
+                                        {formatDateTime(entry.created_at)}
+                                    </p>
+                                </div>
+                                <Changes before={entry.before} after={entry.after} />
+                            </li>
+                        ))}
+                    </ol>
+                )}
                 <p className="text-sm text-muted-foreground">
                     Times are Philippine time. Personal details that changed are named here, never shown.
                 </p>

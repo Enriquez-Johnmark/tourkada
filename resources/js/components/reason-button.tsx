@@ -26,8 +26,8 @@ interface Props {
     name?: string;
 }
 
-/** Cancel something, with a reason that is kept. */
-export function CancelButton({ label, title, description, hint, keep, href, name }: Props) {
+/** Cancel or override something, with a reason that is kept. */
+export function ReasonButton({ label, title, description, hint, keep, href, name }: Props) {
     const [open, setOpen] = useState(false);
     const form = useForm({ reason: '' });
     const errors = form.errors as Record<string, string | undefined>;

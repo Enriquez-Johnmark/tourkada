@@ -1,9 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { BookingStatusBadge } from '@/components/booking-status';
-import { CancelButton } from '@/components/cancel-button';
+import { ReasonButton } from '@/components/reason-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { countryName, formatDateTime, formatPesos, rateName } from '@/lib/format';
+import { countryName, formatDateTime, formatPesos, rateName, telLink } from '@/lib/format';
 import type { Guest, SeatState } from '@/types';
 
 export type BookingGuest = Guest & { state: SeatState };
@@ -54,7 +54,7 @@ export function BookingGuests({ bookingId, guests, isFinal }: Props) {
                                     <p className="flex flex-wrap gap-x-4">
                                         {guest.contact_number && (
                                             <a
-                                                href={`tel:${guest.contact_number.replace(/[^\d+]/g, '')}`}
+                                                href={telLink(guest.contact_number)}
                                                 className="underline underline-offset-4"
                                             >
                                                 {guest.contact_number}
@@ -79,6 +79,14 @@ export function BookingGuests({ bookingId, guests, isFinal }: Props) {
                                         {guest.cancellation_reason}
                                     </p>
                                 )}
+                                {guest.arrived_at && <p>Arrived {formatDateTime(guest.arrived_at)}</p>}
+                                {guest.no_show_at && (
+                                    <p>
+                                        No-show
+                                        {guest.no_show_override_reason &&
+                                            `, overridden. Reason: ${guest.no_show_override_reason}`}
+                                    </p>
+                                )}
                                 {!isCancelled && missing.length > 0 && (
                                     <p className="text-muted-foreground">Still needed: {missing.join(', ')}</p>
                                 )}
@@ -101,7 +109,7 @@ export function BookingGuests({ bookingId, guests, isFinal }: Props) {
                                                 Make lead guest
                                             </Button>
                                             {!isFinal && staying > 1 && (
-                                                <CancelButton
+                                                <ReasonButton
                                                     label="Cancel guest"
                                                     name={name}
                                                     title={`Cancel ${name}?`}

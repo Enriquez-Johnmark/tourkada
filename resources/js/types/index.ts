@@ -115,6 +115,7 @@ export interface BlackoutDate {
 
 export type BookingSource = 'walk_in' | 'phone' | 'social_media' | 'email' | 'website' | 'agent';
 export type SeatState = 'confirmed' | 'held' | 'expired' | 'cancelled';
+export type Mark = 'arrived' | 'no_show';
 
 export interface Rate {
     name: string | null;
@@ -152,6 +153,9 @@ export interface Guest {
     confirmed_at: string | null;
     cancelled_at: string | null;
     cancellation_reason: string | null;
+    arrived_at: string | null;
+    no_show_at: string | null;
+    no_show_override_reason: string | null;
 }
 
 /** Seats of a departure that are taken now. */

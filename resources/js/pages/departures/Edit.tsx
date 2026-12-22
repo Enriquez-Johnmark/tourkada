@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { CancelButton } from '@/components/cancel-button';
+import { ReasonButton } from '@/components/reason-button';
 import { ConfirmButton } from '@/components/confirm-button';
 import { DepartureForm } from '@/components/departure-form';
 import { DepartureStaff, type StaffChoice } from '@/components/departure-staff';
@@ -21,9 +21,12 @@ interface Props {
     has_left: boolean;
     seats: Taken;
     takes_bookings: boolean;
+    /** Confirmed guests nobody has marked as arrived or no-show. */
+    unmarked: number;
 }
 
-export default function Edit({ departure, packages, staff, today, has_left, seats, takes_bookings }: Props) {
+export default function Edit(props: Props) {
+    const { departure, packages, staff, today, has_left, seats, takes_bookings, unmarked } = props;
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const { status, tour_package: tour } = departure;
     const path = `/departures/${departure.id}`;
@@ -70,13 +73,17 @@ export default function Edit({ departure, packages, staff, today, has_left, seat
                         <ConfirmButton
                             label="Complete"
                             title={`Complete the trip on ${day}?`}
-                            description="Do this when the trip has run. Nothing about it can change after this."
+                            description={
+                                unmarked > 0
+                                    ? `${plural(unmarked, "guest isn't", "guests aren't")} marked as arrived or no-show. Marks can't change after this.`
+                                    : 'Do this when the trip has run. Nothing about it can change after this.'
+                            }
                             href={`${path}/completion`}
                             variant="default"
                         />
                     )}
                     {isOpen && (
-                        <CancelButton
+                        <ReasonButton
                             label="Cancel departure"
                             title={`Cancel the trip on ${day}?`}
                             description={
@@ -112,6 +119,9 @@ export default function Edit({ departure, packages, staff, today, has_left, seat
                     <div className="flex flex-wrap gap-2 sm:ml-auto">
                         <Button variant="outline" asChild>
                             <Link href={`${path}/guests`}>Guest list</Link>
+                        </Button>
+                        <Button variant="outline" asChild>
+                            <Link href={`${path}/check-in`}>Check in</Link>
                         </Button>
                         {takes_bookings && (
                             <Button variant="outline" asChild>

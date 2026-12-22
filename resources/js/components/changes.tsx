@@ -54,6 +54,10 @@ export const actionNames: Record<string, string> = {
     guest_updated: 'edited a guest of',
     guest_cancelled: 'cancelled a guest of',
     lead_guest_changed: 'changed the lead guest of',
+    guest_arrived: 'marked a guest as arrived on',
+    guest_no_show: 'marked a guest as a no-show on',
+    guest_mark_removed: 'removed a check-in mark from',
+    no_show_overridden: 'overrode a no-show on',
     guest_list_exported: 'exported the guest list of',
 };
 
@@ -144,6 +148,10 @@ function displayValue(field: string, value: unknown): string {
 
     if (field === 'source' && typeof value === 'string') {
         return sourceNames[value as BookingSource] ?? value;
+    }
+
+    if (field === 'mark') {
+        return value === 'arrived' ? 'Arrived' : 'No-show';
     }
 
     if (field === 'details_changed' && Array.isArray(value)) {

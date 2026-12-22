@@ -118,6 +118,11 @@ export function formatBirthday(day: string): string {
 
 const calendarMonth = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
+/** The address that calls a number. */
+export function telLink(number: string): string {
+    return `tel:${number.replace(/[^\d+]/g, '')}`;
+}
+
 /** Show a month such as "2027-01", or the month of a day such as "2027-01-05". */
 export function formatMonth(month: string): string {
     return calendarMonth.format(new Date(`${month.slice(0, 7)}-01T00:00:00Z`));
