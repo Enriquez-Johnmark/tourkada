@@ -12,6 +12,16 @@ pub enum GuestEmailKind {
     Confirmation,
     Reminder,
     ItineraryChange,
+    /// The company asks to move to another date.
+    DateChange,
+    /// The date change was withdrawn.
+    DateKept,
+    /// The booking is on another date now.
+    Moved,
+    /// The trip was called off, so the guest chooses another date or a refund.
+    DepartureCancelled,
+    /// The booking was cancelled with a full refund.
+    Refund,
     /// Something a Manager wrote.
     Message,
 }

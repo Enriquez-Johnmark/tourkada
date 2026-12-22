@@ -4,6 +4,7 @@ mod blackout_date;
 mod booking;
 mod cancellation_request;
 mod company;
+mod date_change;
 mod departure;
 mod departure_schedule;
 mod discount;
@@ -21,6 +22,9 @@ pub use blackout_date::{BlackoutDate, BlackoutDateFactory};
 pub use booking::{Booking, BookingFactory, BookingSource, Rate, rates_of};
 pub use cancellation_request::{CancellationRequest, CancellationRequestFactory, CancellationRequestStatus};
 pub use company::{Company, CompanyFactory, CompanyStatus, SetupStep};
+pub use date_change::{
+    Answer, DateChange, DateChangeAnswer, DateChangeAnswerFactory, DateChangeFactory, DateChangeStatus,
+};
 pub use departure::{CheckInPolicy, Departure, DepartureFactory, DepartureStatus};
 pub use departure_schedule::{DepartureSchedule, DepartureScheduleFactory};
 pub use discount::{Discount, DiscountKind};

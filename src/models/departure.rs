@@ -69,6 +69,12 @@ pub struct Departure {
     /// The last day to decide whether a departure below its minimum runs.
     pub decision_on: Date,
     pub cancellation_reason: Option<String>,
+    /// Its guests are being asked to move, so nobody else can book it.
+    #[default]
+    pub is_moving: bool,
+    /// When the Managers were told that it is below its minimum.
+    #[serde(skip)]
+    pub decision_alerted_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -82,10 +88,23 @@ pub struct Departure {
 }
 
 impl Departure {
-    pub fn takes_bookings(&self) -> laravel::Result<bool> {
-        let is_on_sale = matches!(self.status, DepartureStatus::Scheduled | DepartureStatus::Confirmed);
+    /// It was put on sale, wasn't called off and hasn't left.
+    pub fn is_upcoming(&self) -> laravel::Result<bool> {
+        let will_run = matches!(self.status, DepartureStatus::Scheduled | DepartureStatus::Confirmed);
 
-        Ok(is_on_sale && !self.has_left()?)
+        Ok(will_run && !self.has_left()?)
+    }
+
+    pub fn takes_bookings(&self) -> laravel::Result<bool> {
+        Ok(!self.is_moving && self.is_upcoming()?)
+    }
+
+    /// The day has come to decide whether it runs, and too few guests are confirmed (BR-6).
+    pub fn needs_decision(&self, confirmed: i64) -> laravel::Result<bool> {
+        Ok(self.status == DepartureStatus::Scheduled
+            && self.takes_bookings()?
+            && philippine_time::today()? >= self.decision_on
+            && confirmed < i64::from(self.min_pax))
     }
 
     /// Guests arrive on the day of the trip, and marks stay open until someone completes the departure.
