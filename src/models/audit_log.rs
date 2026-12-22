@@ -10,6 +10,7 @@ pub enum AuditArea {
     Access,
     Staff,
     Package,
+    Departure,
     Company,
 }
 
@@ -37,6 +38,13 @@ pub enum AuditAction {
     PackageUnpublished,
     PackageArchived,
     PackageRestored,
+    DepartureCreated,
+    DepartureUpdated,
+    DepartureScheduled,
+    DepartureConfirmed,
+    DepartureCompleted,
+    DepartureCancelled,
+    DepartureDeleted,
     CompanyCreated,
     CompanyUpdated,
     CompanySuspended,

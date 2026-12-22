@@ -1,9 +1,11 @@
+use std::borrow::Cow;
+
 use laravel::context;
 use laravel::model::create;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::models::{AuditAction, AuditArea, AuditLog, Company, TourPackage, User};
+use crate::models::{AuditAction, AuditArea, AuditLog, Company, Departure, TourPackage, User};
 
 pub const IP_ADDRESS: &str = "audit_ip_address";
 
@@ -12,7 +14,12 @@ pub trait Auditable: Serialize {
     const AREA: AuditArea;
 
     fn audit_id(&self) -> u64;
-    fn audit_label(&self) -> &str;
+    fn audit_label(&self) -> Cow<'_, str>;
+
+    /// The fields to keep, as a person reading the history should see them.
+    fn audit_fields(&self) -> serde_json::Result<Value> {
+        serde_json::to_value(self)
+    }
 }
 
 impl Auditable for User {
@@ -22,8 +29,8 @@ impl Auditable for User {
         self.id
     }
 
-    fn audit_label(&self) -> &str {
-        &self.name
+    fn audit_label(&self) -> Cow<'_, str> {
+        self.name.as_str().into()
     }
 }
 
@@ -34,8 +41,37 @@ impl Auditable for TourPackage {
         self.id
     }
 
-    fn audit_label(&self) -> &str {
-        &self.title
+    fn audit_label(&self) -> Cow<'_, str> {
+        self.title.as_str().into()
+    }
+}
+
+impl Auditable for Departure {
+    const AREA: AuditArea = AuditArea::Departure;
+
+    fn audit_id(&self) -> u64 {
+        self.id
+    }
+
+    fn audit_label(&self) -> Cow<'_, str> {
+        format!(
+            "{}, {} {}",
+            self.tour_package.title,
+            self.departs_on.strftime("%b %-d, %Y"),
+            self.departure_time
+        )
+        .into()
+    }
+
+    fn audit_fields(&self) -> serde_json::Result<Value> {
+        let mut fields = serde_json::to_value(self.without_relations())?;
+        fields["package"] = self.tour_package.title.clone().into();
+
+        if let Value::Object(fields) = &mut fields {
+            fields.remove("tour_package_id");
+        }
+
+        Ok(fields)
     }
 }
 
@@ -46,8 +82,8 @@ impl Auditable for Company {
         self.id
     }
 
-    fn audit_label(&self) -> &str {
-        &self.name
+    fn audit_label(&self) -> Cow<'_, str> {
+        self.name.as_str().into()
     }
 }
 
@@ -109,7 +145,7 @@ async fn write<S: Auditable>(
         area: S::AREA,
         action: action,
         subject_id: subject.audit_id(),
-        subject_label: subject.audit_label(),
+        subject_label: subject.audit_label().chars().take(255).collect::<String>(),
         before: before.map(Value::Object),
         after: after.map(Value::Object),
         ip_address: context::get_hidden::<String>(IP_ADDRESS),
@@ -128,8 +164,8 @@ fn actor_name(actor: &User) -> String {
     }
 }
 
-fn snapshot<S: Serialize>(subject: &S) -> laravel::Result<Map<String, Value>> {
-    let mut fields = match serde_json::to_value(subject)? {
+fn snapshot<S: Auditable>(subject: &S) -> laravel::Result<Map<String, Value>> {
+    let mut fields = match subject.audit_fields()? {
         Value::Object(fields) => fields,
         _ => Map::new(),
     };
