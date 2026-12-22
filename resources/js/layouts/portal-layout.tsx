@@ -4,6 +4,7 @@ import {
     Building2,
     CalendarDays,
     CircleCheck,
+    CircleUser,
     History,
     ListChecks,
     LogOut,
@@ -75,10 +76,19 @@ export function PortalLayout({ title, actions, children }: Props) {
                 )}
                 {auth && (
                     <div className="ml-auto flex items-center gap-2 md:mt-auto md:ml-0">
-                        <div className="hidden min-w-0 flex-1 md:block md:px-2">
-                            <p className="truncate text-sm font-medium">{auth.user.name}</p>
-                            <p className="text-xs text-muted-foreground">{roleNames[auth.user.role]}</p>
-                        </div>
+                        <Link
+                            href="/account"
+                            aria-current={url.startsWith('/account') ? 'page' : undefined}
+                            className="flex size-11 min-w-0 items-center justify-center rounded-md hover:bg-accent aria-[current]:bg-secondary md:block md:size-auto md:flex-1 md:px-2 md:py-1.5"
+                        >
+                            <CircleUser aria-hidden className="size-5 md:hidden" />
+                            <span className="sr-only md:not-sr-only md:block md:truncate md:text-sm md:font-medium">
+                                {auth.user.name}
+                            </span>
+                            <span className="hidden text-xs text-muted-foreground md:block">
+                                {roleNames[auth.user.role]}
+                            </span>
+                        </Link>
                         <Button asChild variant="ghost" size="icon">
                             <Link href="/logout" method="post" as="button" aria-label="Sign out" title="Sign out">
                                 <LogOut />
