@@ -85,6 +85,7 @@ Emails are written to the log until you choose a mail service with `MAIL_MAILER`
 - Leave `SESSION_DOMAIN` empty, so a sign-in at one company is never sent to another.
 - Set up a mail service, and keep the queue worker running (`cargo run -- queue:work`). Without it, no email is sent.
 - Run `cargo run -- schedule:run` every minute, from cron. It sends reminders, among other things.
+- Read [the plan for a data breach](docs/data-breach-plan.md), and try it once.
 - If the app runs behind a load balancer, list it with `trust_proxies` in `src/app.rs`. Otherwise the audit log records the load balancer's address, invitation links fail, and all visitors share one limit on bookings and sign-in.
 
 ## Tests and checks
