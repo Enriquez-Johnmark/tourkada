@@ -113,6 +113,48 @@ test.describe('a Manager', () => {
         await expect(page.getByText('Published', { exact: true })).toBeVisible();
     });
 
+    test('moves guests, and one of them accepts by link', async ({ page }) => {
+        // Everyone on the second trip goes to the one after the draft, and the next screen size moves them on...
+        const row = suffix() === 'desktop' ? 1 : 2;
+        await page.goto(`${COMPANY}/departures`);
+        await press(page.locator('main table a').nth(row));
+        await press(page.getByRole('link', { name: 'Move guests' }));
+        await check(page);
+        await press(page.getByLabel('New date'));
+        await expect(async () => {
+            await page.keyboard.press('End');
+            await expect(page.getByRole('option').last()).toBeFocused({ timeout: 200 });
+        }).toPass();
+        await page.keyboard.press('Enter');
+        await type(page.getByLabel('Reason'), 'Rough seas');
+        await press(page.getByRole('button', { name: 'Ask the guests' }));
+        await expect(page.getByRole('heading', { name: /^Waiting for \d+ answers?$/ })).toBeVisible();
+        await check(page);
+        const answers = page.url();
+
+        await page.goto(emailedLink('/date-changes/'));
+        await check(page);
+        await tabTo(page.getByRole('radio').first());
+        await page.keyboard.press('Space');
+        await press(page.getByRole('button', { name: 'Send my answer' }));
+        await expect(page.getByRole('heading', { name: /^Your trip is on / })).toBeVisible();
+        await check(page);
+
+        await page.goto(answers);
+        await expect(page.getByText('Accepted', { exact: true })).toBeVisible();
+
+        // The others say yes by phone...
+        for (let left = await page.getByRole('button', { name: /^Record/ }).count(); left > 0; left--) {
+            await press(page.getByRole('button', { name: /^Record/ }).first());
+            await tabTo(page.getByRole('radio').first());
+            await page.keyboard.press('Space');
+            await press(page.getByRole('button', { name: 'Save answer' }));
+            await expect(page.getByRole('button', { name: /^Record/ })).toHaveCount(left - 1);
+        }
+
+        await expect(page.getByRole('heading', { name: 'Everyone has answered' })).toBeVisible();
+    });
+
     test('takes a booking', async ({ page }) => {
         await page.goto(`${COMPANY}/bookings`);
         await press(page.getByRole('link', { name: 'New booking' }));
