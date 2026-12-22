@@ -17,6 +17,7 @@ The rule numbers come from the first specification, so they have gaps.
 
 - **BR-1d.** The booking site takes bookings only after an Admin turned that on. A customer accepts the terms and fees shown, and the booking keeps them with the time they were accepted (D-056).
 - **BR-1e.** An online booking is for up to 10 guests. One email address can have 3 unconfirmed ones (D-057), and one connection can hold 10 seats of a departure in a day (D-072).
+- **BR-1g.** Guests can write one request on their booking, such as food, health or their hotel. Whoever books, the office and the trip's field staff read it. An office note is only for Managers and Admins (D-081).
 - **BR-1f.** A customer can change the lead guest's email 3 times a day, and send 10 requests an hour to move or cancel (D-073).
 
 ## Seats
@@ -81,7 +82,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 
 - **BR-15.** Staff mark each guest as arrived or no-show. A no-show counts as cancelling with zero days left, unless a Manager overrides it with a reason (D-018).
 - **BR-15a.** A guest whose balance is unpaid at check-in can't join and counts as a no-show, unless a Manager makes an exception with a reason (D-022, on hold).
-- **BR-15b.** Field staff see only their assigned departures. They see each guest's name, contact number, emergency contact and balance, never birthdays, addresses or proof of payment. They can't change prices, edit bookings, give refunds or export guests.
+- **BR-15b.** Field staff see only their assigned departures. They see each guest's name, contact number, emergency contact and balance, and what the guests asked for, never birthdays, addresses or proof of payment. They can't change prices, edit bookings, give refunds or export guests.
 - **BR-15c.** Marks can be made and changed from the day of the trip until the departure is completed. A Manager can override a no-show even after that (D-035).
 - **BR-15d.** Field staff lose access to a trip's guests once it is completed (D-036).
 

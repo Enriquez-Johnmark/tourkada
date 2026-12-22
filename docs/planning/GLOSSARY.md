@@ -89,6 +89,12 @@ _Avoid_: OTP, PIN
 
 **Conversation**: A customer's question and everything written about it since, under one reference. Staff find it under Messages. It is open or resolved.
 
+**Request**: What the guests of a booking want the company to know, such as an allergy. Field staff read it too.
+_Avoid_: remark, special request
+
+**Office note**: What the office writes on a booking for itself. Guests, agents and field staff never see it.
+_Avoid_: private note, which is on a conversation
+
 **Review**: What a guest who travelled wrote about a trip, with a rating from 1 to 5. It appears on the booking site.
 _Avoid_: testimonial, feedback
 

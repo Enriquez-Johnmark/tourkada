@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 71 done, 4 partly done, 37 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W5.9, W12.7, W3.8, W7.6, W6.9, W6.8, W3.6, W6.10, then the rest.
+**Now:** 126 work items: 74 done, 4 partly done, 34 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W7.6, W6.9, W6.8, W3.6, W6.10, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -57,16 +57,16 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 0 | Foundation | The project runs, is checked and is written down | Done |
 | 1 | Companies | Many companies use one app without seeing each other | 11 of 18 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
-| 3 | Packages | A company describes what it sells | 5 of 8 done |
+| 3 | Packages | A company describes what it sells | 6 of 8 done |
 | 4 | Departures | Tours get dates and seats | 5 of 7 done |
-| 5 | Bookings by staff | Staff take bookings without selling a seat twice | 8 of 12 done |
+| 5 | Bookings by staff | Staff take bookings without selling a seat twice | 9 of 12 done |
 | 6 | Public booking site | Guests find a tour and book it | 7 of 12 done |
 | 7 | Manage My Booking | Guests help themselves without an account | 5 of 7 done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 5 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 4 of 8 done, 3 partly done |
-| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 5 of 10 done, 1 on hold |
+| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 6 of 10 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
 | 15 | Growth | Companies sell in more places and languages | Pending |
@@ -171,7 +171,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W3.5](#w35-keep-the-price-and-terms-a-booking-was-sold-with) | Keep the price and terms a booking was sold with | W5.1 | Done |
 | [W3.6](#w36-places-and-kinds-of-trips) | Places and kinds of trips | W3.1, W6.2 | Pending |
 | [W3.7](#w37-extras) | Extras | W3.2, W5.3, W6.5 | Pending |
-| [W3.8](#w38-copy-a-package) | Copy a package | W3.1 | Pending |
+| [W3.8](#w38-copy-a-package) | Copy a package | W3.1 | Done |
 
 **Stage 4: Departures**
 
@@ -197,7 +197,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W5.6](#w56-change-and-cancel-guests) | Change and cancel guests | W5.1 | Done |
 | [W5.7](#w57-guest-list) | Guest list | W5.1 | Done |
 | [W5.8](#w58-booking-list-and-history) | Booking list and history | W5.1 | Done |
-| [W5.9](#w59-requests-and-office-notes) | Requests and office notes | W5.1, W6.5 | Pending |
+| [W5.9](#w59-requests-and-office-notes) | Requests and office notes | W5.1, W6.5 | Done |
 | [W5.10](#w510-customers) | Customers | W5.8 | Pending |
 | [W5.11](#w511-pick-up) | Pick-up | W5.9, W4.1 | Pending |
 | [W5.12](#w512-rooms) | Rooms | W5.7 | Pending |
@@ -286,7 +286,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W12.4](#w124-sales-reports) | Sales reports | W12.3, W13.6 | On hold |
 | [W12.5](#w125-reviews) | Reviews | W7.2, W11.1 | Done |
 | [W12.6](#w126-about-page-and-common-questions) | About page and common questions | W6.1 | Done |
-| [W12.7](#w127-today-page) | Today page | W5.8, W4.4 | Pending |
+| [W12.7](#w127-today-page) | Today page | W5.8, W4.4 | Done |
 | [W12.8](#w128-costs-and-profit) | Costs and profit | W12.3 | Pending |
 | [W12.9](#w129-visits) | Visits | W6.1 | Pending |
 | [W12.10](#w1210-news-by-email) | News by email | W11.1 | Pending |
@@ -647,11 +647,11 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W3.8 Copy a package
 
-**Status:** Pending · **Depends on:** W3.1 · **Rules:** D-080
+**Status:** Done · **Depends on:** W3.1 · **Rules:** D-080
 
 **Scope:** Start a new package from one that exists.
 
-- [ ] The copy is a draft with its own web address, and changing it leaves the first one alone.
+- [x] The copy is a draft with its own web address, and changing it leaves the first one alone, photos included (`a_copied_package_has_photos_of_its_own`).
 
 ### Stage 4: Departures
 
@@ -815,12 +815,13 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W5.9 Requests and office notes
 
-**Status:** Pending · **Depends on:** W5.1, W6.5 · **Rules:** D-080
+**Status:** Done · **Depends on:** W5.1, W6.5 · **Rules:** D-080
 
 **Scope:** Guests write what the company should know, such as food, health or their hotel. The office keeps private notes on a booking.
 
-- [ ] Field staff see a guest's request, and a guest never sees an office note.
-- [ ] Both are deleted with the guest's details.
+- [x] Field staff see a guest's request, and a guest or an agent never sees an office note (`a_guide_never_receives_details_that_stay_in_the_office`, `an_agent_keeps_details_up_to_date_but_not_prices`).
+- [x] The office is told when a request changes later, without its words (`guests_correct_their_details`).
+- [x] Both are encrypted, stay out of the history and are deleted with the guest's details (`personal_details_stay_out_of_the_history`, `guest_details` tests).
 
 #### W5.10 Customers
 
@@ -1340,12 +1341,13 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W12.7 Today page
 
-**Status:** Pending · **Depends on:** W5.8, W4.4 · **Rules:** D-080
+**Status:** Done · **Depends on:** W5.8, W4.4 · **Rules:** D-080
 
 **Scope:** The first page for Admins and Managers: today's trips, what waits for an answer, and departures that need a decision.
 
-- [ ] Every number opens the list it counts.
-- [ ] The page is empty of problems when there are none.
+- [x] It shows today's trips, the next 7 days and what waits (`today_shows_the_trips_and_what_waits`).
+- [x] Every number opens the list it counts.
+- [x] The page says so when nothing waits.
 
 #### W12.8 Costs and profit
 
