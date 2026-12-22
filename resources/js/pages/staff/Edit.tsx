@@ -1,0 +1,80 @@
+import { usePage } from '@inertiajs/react';
+import { ConfirmButton } from '@/components/confirm-button';
+import { FieldError } from '@/components/field';
+import { StaffForm } from '@/components/staff-form';
+import { StaffStatus } from '@/components/staff-status';
+import { PortalLayout } from '@/layouts/portal-layout';
+import type { SharedProps, StaffMember } from '@/types';
+
+export default function Edit({ member }: { member: StaffMember }) {
+    const { auth, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const path = `/staff/${member.id}`;
+    const isSelf = auth?.user.id === member.id;
+
+    return (
+        <PortalLayout title={member.name} actions={<StaffStatus member={member} />}>
+            <StaffForm key={member.id} member={member} />
+            <section className="grid gap-3 border-t pt-6">
+                <h2 className="font-semibold">Account access</h2>
+                <FieldError message={errors.staff} />
+                {isSelf ? (
+                    <p className="text-sm text-muted-foreground">
+                        This is your own account. Another Admin has to change its role, suspend it or delete it.
+                    </p>
+                ) : (
+                    <div className="flex flex-wrap gap-2">
+                        {!member.email_verified_at && !member.suspended_at && (
+                            <ConfirmButton
+                                label="Resend invitation"
+                                title={`Send ${member.name} a new invitation?`}
+                                description={`It goes to ${member.email}. The earlier link will stop working.`}
+                                href={`${path}/invitation`}
+                            />
+                        )}
+                        {member.email_verified_at && !member.suspended_at && (
+                            <>
+                                <ConfirmButton
+                                    label="Send password link"
+                                    title={`Send ${member.name} a password link?`}
+                                    description={`It goes to ${member.email} and works for 60 minutes. Their current password keeps working until they choose a new one.`}
+                                    href={`${path}/password-reset`}
+                                />
+                                <ConfirmButton
+                                    label="Sign out everywhere"
+                                    title={`Sign ${member.name} out on every device?`}
+                                    description="They can sign in again with their password."
+                                    href={`${path}/sessions`}
+                                    method="delete"
+                                />
+                            </>
+                        )}
+                        {member.suspended_at ? (
+                            <ConfirmButton
+                                label="Reinstate"
+                                title={`Let ${member.name} sign in again?`}
+                                description="They get back the same role and access they had before."
+                                href={`${path}/suspension`}
+                                method="delete"
+                            />
+                        ) : (
+                            <ConfirmButton
+                                label="Suspend"
+                                title={`Suspend ${member.name}?`}
+                                description="They'll be signed out straight away and can't sign in until an Admin reinstates them."
+                                href={`${path}/suspension`}
+                            />
+                        )}
+                        <ConfirmButton
+                            label="Delete account"
+                            title={`Delete ${member.name}'s account?`}
+                            description="This can't be undone. Their past actions stay in the audit log. To block access for a while, suspend them instead."
+                            href={path}
+                            method="delete"
+                            variant="destructive"
+                        />
+                    </div>
+                )}
+            </section>
+        </PortalLayout>
+    );
+}
