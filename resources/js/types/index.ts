@@ -1,0 +1,87 @@
+export type Role = 'platform_admin' | 'admin' | 'manager' | 'field_staff';
+
+export interface Auth {
+    user: { id: number; name: string; email: string; role: Role };
+    can: {
+        manage_staff: boolean;
+        manage_company: boolean;
+        manage_companies: boolean;
+        view_audit_log: boolean;
+        manage_packages: boolean;
+    };
+    needs_setup: boolean;
+}
+
+export interface SharedProps {
+    [key: string]: unknown;
+    site: { name: string; brand_color: string | null; is_platform: boolean };
+    status: string | null;
+    auth: Auth | null;
+}
+
+export type CompanyStatus = 'active' | 'suspended' | 'closed';
+
+export interface Company {
+    id: number;
+    name: string;
+    slug: string;
+    status: CompanyStatus;
+    contact_email: string | null;
+    contact_phone: string | null;
+    address: string | null;
+    dot_accreditation: string | null;
+    brand_color: string | null;
+    email_sender_name: string | null;
+    booking_terms: string | null;
+    cancellation_policy: string | null;
+    created_at: string;
+}
+
+export interface StaffMember {
+    id: number;
+    name: string;
+    email: string;
+    role: Role;
+    email_verified_at: string | null;
+    suspended_at: string | null;
+}
+
+export type PackageStatus = 'draft' | 'published' | 'archived';
+export type DownpaymentType = 'percent' | 'fixed' | 'full';
+
+export interface TourPackage {
+    id: number;
+    title: string;
+    slug: string;
+    status: PackageStatus;
+    summary: string | null;
+    itinerary: { title: string; description: string | null }[];
+    inclusions: string[];
+    exclusions: string[];
+    check_in_info: string | null;
+    briefing_info: string | null;
+    meeting_point: string | null;
+    departure_time: string | null;
+    arrival_time: string | null;
+    base_price_centavos: number;
+    extra_rates: { name: string; price_centavos: number }[];
+    downpayment_type: DownpaymentType;
+    downpayment_percent: number | null;
+    downpayment_centavos: number | null;
+    non_refundable_centavos: number;
+    min_pax: number;
+    max_pax: number;
+    booking_cutoff_hours: number;
+    decision_days: number;
+    seo_title: string | null;
+    seo_description: string | null;
+}
+
+export interface Paginated<T> {
+    data: T[];
+    total: number;
+    current_page: number;
+    last_page: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+}
