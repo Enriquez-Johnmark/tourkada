@@ -25,7 +25,6 @@ Questions only the owner, a lawyer or an accountant can answer. When one is answ
 | ID | Question | Suggested answer | Blocks |
 | --- | --- | --- | --- |
 | OQ-011 | What does each plan include, such as number of staff, packages or bookings? | Decide after the first client has used it for a month | W1.13 |
-| OQ-012 | What is the largest discount an agent may ask for, and when does it need an Admin? | Up to 10% by a Manager, more by an Admin | W10.4 |
 | OQ-013 | How are agent points earned and used, and do agents also earn commission? | — | W10.5 |
 | OQ-014 | Should WhatsApp send notifications, or is it only a contact detail? | Only a contact detail at first | W11.3 |
 | OQ-015 | Does a blog post need approval before it is published? | No | W12.1 |

@@ -85,9 +85,9 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-9a.** An agent books for their own customers and sees only those bookings. Their bookings hold seats for the usual 24 hours, and a Manager confirms them (D-045).
 - **BR-9b.** An agent may keep guests' details up to date until the trip leaves, add guests until the booking cutoff, and cancel a booking that nobody confirmed yet. Prices, confirmed bookings and going over capacity are for a Manager (D-045).
 - **BR-9c.** A suspended agent loses access at once, and their bookings stay. An agent who brought bookings can't be deleted (D-045).
-- **BR-9.** A discount an agent asks for has no effect until a Manager approves it.
-- **BR-10.** A Manager sets the discount of each affiliate code: none, a percentage or a fixed amount, with optional dates. The code records the referral even without a discount.
-- **BR-10a.** Only one discount applies to a booking: the larger one (D-015).
+- **BR-9.** A discount an agent asks for has no effect until a Manager approves it. Above 10% of any guest's price, an Admin has to. Nobody answers their own request (D-047).
+- **BR-10.** A Manager sets the discount of each affiliate code: none, a percentage or a fixed amount, with optional dates. The code records the referral even without a discount, or outside its dates. A booking keeps the discount it got when it was made (D-046).
+- **BR-10a.** Only one discount applies to a booking: the larger one, for each guest (D-015, D-046).
 - **BR-10b.** Points are given when the departure is completed, based on the final total (D-014).
 - **BR-8.** Agent credit is paid later, covers the full price and is blocked at the limit. Repayments restore it once a Manager checks them. Refunds go back to the credit, never to the guest (D-013, on hold).
 

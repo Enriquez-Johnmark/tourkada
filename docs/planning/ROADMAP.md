@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 39 done, 42 pending and 13 on hold.
+**Now:** 94 work items: 41 done, 40 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -64,7 +64,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
 | 8 | Changes and cancellations | Plans change without losing guests | 1 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
-| 10 | Agents | Agents bring and manage their own customers | 2 of 6 done, 1 on hold |
+| 10 | Agents | Agents bring and manage their own customers | 4 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | Pending |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | 1 of 4 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
@@ -236,8 +236,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | --- | --- | --- | --- |
 | [W10.1](#w101-agent-accounts-and-portal) | Agent accounts and portal | W5.8 | Done |
 | [W10.2](#w102-book-for-a-customer) | Book for a customer | W10.1, W5.3 | Done |
-| [W10.3](#w103-affiliate-codes) | Affiliate codes | W10.1 | Pending |
-| [W10.4](#w104-discount-requests) | Discount requests | W10.2 | Pending |
+| [W10.3](#w103-affiliate-codes) | Affiliate codes | W10.1 | Done |
+| [W10.4](#w104-discount-requests) | Discount requests | W10.2 | Done |
 | [W10.5](#w105-referrals-and-points) | Referrals and points | W10.3 | Pending |
 | [W10.6](#w106-agent-credit) | Agent credit | W10.2 | On hold |
 
@@ -929,21 +929,21 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W10.3 Affiliate codes
 
-**Status:** Pending · **Depends on:** W10.1 · **Rules:** BR-10, BR-10a, D-015
+**Status:** Done · **Depends on:** W10.1 · **Rules:** BR-10, BR-10a, D-015, D-046
 
 **Scope:** Codes with an optional discount and dates.
 
-- [ ] Only the larger of two discounts applies.
-- [ ] A code records the referral even without a discount.
+- [x] Only the larger of two discounts applies (`only_the_larger_of_two_discounts_applies`).
+- [x] A code records the referral even without a discount (`a_code_records_the_referral_even_without_a_discount`).
 
 #### W10.4 Discount requests
 
-**Status:** Pending · **Depends on:** W10.2 · **Rules:** BR-9, OQ-012
+**Status:** Done · **Depends on:** W10.2 · **Rules:** BR-9, D-047
 
 **Scope:** An agent asks, and a Manager decides.
 
-- [ ] Nothing changes before approval.
-- [ ] An agent can't approve their own request.
+- [x] Nothing changes before approval (`a_requested_discount_changes_nothing_until_a_manager_approves_it`).
+- [x] An agent can't approve their own request (`nobody_approves_their_own_request`).
 
 #### W10.5 Referrals and points
 
