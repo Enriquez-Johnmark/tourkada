@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Departure, DepartureStatus, FeeStep, Guest, SeatState, TourPackage, cancellation_fee};
+use crate::models::{Departure, DepartureStatus, FeeStep, Guest, SeatState, TourPackage, User, cancellation_fee};
 use crate::readable_code;
 
 const REFERENCE_LENGTH: usize = 8;
@@ -48,11 +48,15 @@ pub struct Booking {
     /// Why a Manager went over the departure's capacity.
     pub over_capacity_reason: Option<String>,
     pub created_by: Option<u64>,
+    /// The agent who brought it.
+    pub agent_id: Option<u64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
     #[belongs_to]
     pub departure: BelongsTo<Departure>,
+    #[belongs_to]
+    pub agent: BelongsTo<Option<User>>,
     #[has_many]
     pub guests: HasMany<Guest>,
 }
@@ -72,6 +76,11 @@ impl Booking {
             .into_iter()
             .find(|state| states.contains(state))
             .unwrap_or(SeatState::Cancelled)
+    }
+
+    /// Whether the company said yes to at least one guest who is still coming. Needs the guests.
+    pub fn has_confirmed_guest(&self) -> bool {
+        self.state() == SeatState::Confirmed
     }
 
     /// The query that finds bookings `state` would call `wanted`.

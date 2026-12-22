@@ -15,6 +15,8 @@ pub enum Role {
     Admin,
     Manager,
     FieldStaff,
+    /// Someone outside the company who books for their own customers.
+    Agent,
 }
 
 #[model]
@@ -104,9 +106,18 @@ impl PortalPolicy {
         user.is_active() && user.is_platform_admin()
     }
 
-    /// Everyone at a company may run trips. `CheckInPolicy` decides which ones.
+    /// Everyone who works at a company may run trips. `CheckInPolicy` decides which ones.
     pub fn run_trips(user: &User) -> bool {
-        user.is_active() && !user.is_platform_admin()
+        user.is_active() && matches!(user.role, Role::Admin | Role::Manager | Role::FieldStaff)
+    }
+
+    pub fn book_as_agent(user: &User) -> bool {
+        user.is_active() && user.role == Role::Agent
+    }
+
+    /// Managers do this for everyone. `require_own_booking` keeps agents to their own guests.
+    pub fn edit_guests(user: &User) -> bool {
+        user.is_active() && matches!(user.role, Role::Admin | Role::Manager | Role::Agent)
     }
 
     pub fn manage_packages(user: &User) -> bool {
@@ -153,6 +164,10 @@ impl UserFactory {
 
     pub fn field_staff(self) -> Self {
         self.state(|user, _| user.role(Role::FieldStaff))
+    }
+
+    pub fn agent(self) -> Self {
+        self.state(|user, _| user.role(Role::Agent))
     }
 
     pub fn invited(self) -> Self {

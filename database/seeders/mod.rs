@@ -27,6 +27,7 @@ pub async fn database() -> laravel::Result<()> {
             ("Ana Admin", "admin@example.com", Role::Admin),
             ("Marco Manager", "manager@example.com", Role::Manager),
             ("Fe Fieldstaff", "field@example.com", Role::FieldStaff),
+            ("Pilar Agent", "agent@example.com", Role::Agent),
         ] {
             create!(User::factory() { name: name, email: email, role: role }).await?;
         }

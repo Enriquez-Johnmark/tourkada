@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
 use crate::actions::packages;
-use crate::models::{AuditAction, AuditArea, BlackoutDate, Departure, DepartureStatus, PackageStatus, User};
+use crate::models::{AuditAction, AuditArea, BlackoutDate, Departure, DepartureStatus, PackageStatus, Role, User};
 
 pub async fn schedule(actor: &User, id: u64) -> laravel::Result<Departure> {
     transition(
@@ -105,9 +105,11 @@ pub async fn assign(actor: &User, id: u64, user_ids: &[u64]) -> laravel::Result<
             invalid!(user_ids => format!("This departure is {}, so its staff can't change.", departure.status.word()));
         }
 
-        // Counting only this company's active staff refuses suspended people and anyone else's IDs...
+        // Counting only this company's active staff refuses suspended people, agents and anyone else's IDs...
         let chosen = User::query()
-            .filter(User::id.is_in(user_ids.iter().copied()) & User::suspended_at.is_null())
+            .filter(
+                User::id.is_in(user_ids.iter().copied()) & User::suspended_at.is_null() & User::role.ne(Role::Agent),
+            )
             .count()
             .await?;
 

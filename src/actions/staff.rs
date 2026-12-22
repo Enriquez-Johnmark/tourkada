@@ -9,7 +9,7 @@ use laravel::validation::invalid;
 
 use crate::actions::{audit, two_step};
 use crate::mail::StaffInvitation;
-use crate::models::{AuditAction, Role, User};
+use crate::models::{AuditAction, Booking, Role, User};
 
 pub struct Profile<'a> {
     pub name: &'a str,
@@ -193,6 +193,10 @@ pub async fn delete(actor: &User, id: u64) -> laravel::Result<()> {
         let admins = lock_active_admins().await?;
         let user = lock(id).await?;
         guard_admin_loss(actor, &user, &admins, "staff", "delete your own account")?;
+
+        if Booking::query().filter(Booking::agent_id.eq(user.id)).exists().await? {
+            invalid!(staff => format!("{} brought bookings, so their account stays. Suspend it instead.", user.name));
+        }
 
         audit::deleted(actor, AuditAction::StaffDeleted, &user).await?;
         user.delete().await?;

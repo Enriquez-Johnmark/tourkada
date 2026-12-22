@@ -29,6 +29,7 @@ pub enum Seats {
 
 pub struct NewBooking {
     pub source: BookingSource,
+    pub agent_id: Option<u64>,
     /// The rate of each guest, starting with the lead guest.
     pub rate_names: Vec<Option<String>>,
     pub first_name: Option<String>,
@@ -80,6 +81,7 @@ pub async fn create(actor: &User, departure_id: u64, new: NewBooking) -> laravel
             non_refundable_centavos: package.non_refundable_centavos,
             over_capacity_reason: reason,
             created_by: actor.id,
+            agent_id: new.agent_id,
         })
         .await?;
 
@@ -125,6 +127,46 @@ pub async fn create(actor: &User, departure_id: u64, new: NewBooking) -> laravel
         .await?;
 
         Ok(booking)
+    })
+    .await
+}
+
+/// Details of the whole booking that can change later.
+pub struct Details {
+    pub source: BookingSource,
+    pub emergency_contact_name: Option<String>,
+    pub emergency_contact_number: Option<String>,
+}
+
+pub async fn change_details(actor: &User, id: u64, details: Details) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let (_, before) = lock(id).await?;
+        let mut after = before.clone();
+        update!(after {
+            source: details.source,
+            emergency_contact_name: details.emergency_contact_name,
+            emergency_contact_number: details.emergency_contact_number,
+        })
+        .await?;
+
+        let (mut old, mut new) = (json!({}), json!({}));
+
+        if before.source != after.source {
+            old["source"] = json!(before.source);
+            new["source"] = json!(after.source);
+        }
+
+        if before.emergency_contact_name != after.emergency_contact_name
+            || before.emergency_contact_number != after.emergency_contact_number
+        {
+            new["details_changed"] = json!(["emergency_contact"]);
+        }
+
+        if new == json!({}) {
+            return Ok(());
+        }
+
+        audit::changed(Some(actor), AuditAction::BookingUpdated, &after, Some(old), new).await
     })
     .await
 }

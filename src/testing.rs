@@ -27,6 +27,7 @@ pub async fn red_carabao() -> laravel::Result<Company> {
 pub struct Neighbour {
     pub company: Company,
     pub admin: User,
+    pub agent: User,
     pub package: TourPackage,
     pub departure: Departure,
     pub schedule: DepartureSchedule,
@@ -46,6 +47,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             password: "another-password",
         })
         .await?;
+        let agent = create!(User::factory().agent() { name: "Isla Verde Agent" }).await?;
         let package = create!(TourPackage::factory() { title: "Isla Verde Dive", slug: "same-address" }).await?;
         let departure = Departure::factory()
             .status(DepartureStatus::Scheduled)
@@ -62,6 +64,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         let booking = create!(Booking::factory() {
             departure: &departure,
             emergency_contact_name: "Isla Verde Relative",
+            agent_id: agent.id,
         })
         .await?;
         let guest = create!(Guest::factory().lead().confirmed() {
@@ -73,6 +76,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         Ok(Neighbour {
             company,
             admin,
+            agent,
             package,
             departure,
             schedule,

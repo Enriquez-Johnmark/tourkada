@@ -72,7 +72,7 @@ impl Mailable for StaffInvitation {
     fn build(&self) -> laravel::Result<Message> {
         let message = Message::new()
             .from(self.from.clone())
-            .subject(format!("You're invited to the {} staff portal", self.company))
+            .subject(format!("You're invited to {}", self.company))
             .view(view(
                 "mail.staff-invitation",
                 data! { app_name => self.company, company => self.company, name => self.name, url => self.url, hours => INVITATION_HOURS },
