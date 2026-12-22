@@ -199,6 +199,8 @@ async fn forget(actor: Option<&User>, id: u64, guest_ids: &[u64]) -> laravel::Re
             update!(booking {
                 emergency_contact_name: None::<String>,
                 emergency_contact_number: None::<String>,
+                guest_request: None::<String>,
+                office_note: None::<String>,
                 over_capacity_reason: reason,
                 guest_details_deleted_at: laravel::now(),
             })
@@ -287,6 +289,7 @@ pub async fn sheet(actor: &User, search: &str) -> laravel::Result<String> {
         let contact = [&booking.emergency_contact_name, &booking.emergency_contact_number];
         add(&about, "Emergency contact", contact[0].as_deref().map(String::as_str));
         add(&about, "Emergency number", contact[1].as_deref().map(String::as_str));
+        add(&about, "Request", booking.guest_request.as_deref().map(String::as_str));
 
         if let Some(review) = reviews::of_booking(booking.id).await? {
             add(&about, "Review by", Some(&review.author));

@@ -218,6 +218,8 @@ async fn sample_bookings(departure: &Departure) -> laravel::Result<()> {
         source: BookingSource::SocialMedia,
         emergency_contact_name: "Rosa Santos",
         emergency_contact_number: "+63 917 555 0144",
+        guest_request: "One of us doesn't eat pork. We stay at a hotel near the plaza.",
+        office_note: "Asked twice about the seats at the front of the van.",
     })
     .await?;
     create!(Guest::factory().lead().confirmed() {

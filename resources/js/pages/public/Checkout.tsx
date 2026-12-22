@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
 import { emptyGuest, GuestFields, type GuestFieldsData } from '@/components/guest-fields';
+import { GuestRequest } from '@/components/guest-request';
 import { BackLink } from '@/components/site-page';
 import { Terms } from '@/components/terms';
 import { seatsText, tripTimes } from '@/components/tour-dates';
@@ -75,6 +76,7 @@ function CheckoutForm({ photo, tour, date, held_until, max_guests, rates, code, 
         guests: [{ ...emptyGuest, rate_name: null }] as CheckoutGuest[],
         emergency_contact_name: '',
         emergency_contact_number: '',
+        guest_request: '',
         affiliate_code: code?.text ?? '',
         accepts_terms: false,
         website: '',
@@ -253,6 +255,18 @@ function CheckoutForm({ photo, tour, date, held_until, max_guests, rates, code, 
                             />
                         </Field>
                     </Pair>
+                </fieldset>
+
+                <fieldset className="grid min-w-0 gap-5">
+                    <legend className="contents">
+                        <span className="font-display text-2xl font-bold tracking-tight">Anything we should know?</span>
+                    </legend>
+                    <GuestRequest
+                        value={data.guest_request}
+                        onChange={(text) => setData('guest_request', text)}
+                        error={errors.guest_request}
+                        className="min-h-28 text-base"
+                    />
                 </fieldset>
 
                 <section aria-labelledby="terms" className="grid gap-5">

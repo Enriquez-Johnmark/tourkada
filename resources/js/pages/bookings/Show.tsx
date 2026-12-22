@@ -13,12 +13,14 @@ import { Section } from '@/components/form-section';
 import { MoveRequests } from '@/components/move-requests';
 import { Notice } from '@/components/notice';
 import { GuestEmails } from '@/components/guest-emails';
+import { GuestRequest } from '@/components/guest-request';
 import { ReasonButton } from '@/components/reason-button';
 import { SeatDialog } from '@/components/seat-dialog';
 import { SeatsLeft } from '@/components/seats-left';
 import { SoldWith } from '@/components/sold-with';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDateTime, formatDay, formatDiscount, formatPesos, formatTime, plural, sourceNames } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
@@ -151,6 +153,18 @@ export default function Show({
                 <Notice>The guests' details were deleted on {formatDateTime(booking.guest_details_deleted_at)}.</Notice>
             )}
             {agent && <Notice>Brought by {agent}, an agent.</Notice>}
+            {booking.guest_request && (
+                <Notice>
+                    <strong className="font-semibold">The guests ask:</strong>{' '}
+                    <span className="break-words whitespace-pre-wrap">{booking.guest_request}</span>
+                </Notice>
+            )}
+            {booking.office_note && (
+                <Notice>
+                    <strong className="font-semibold">Office note:</strong>{' '}
+                    <span className="break-words whitespace-pre-wrap">{booking.office_note}</span>
+                </Notice>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border bg-card px-4 py-3">
                 <p>
                     <Link
@@ -325,6 +339,8 @@ function BookingDetails({ booking }: { booking: Booking }) {
         source: booking.source,
         emergency_contact_name: booking.emergency_contact_name ?? '',
         emergency_contact_number: booking.emergency_contact_number ?? '',
+        guest_request: booking.guest_request ?? '',
+        office_note: booking.office_note ?? '',
     });
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
@@ -342,6 +358,25 @@ function BookingDetails({ booking }: { booking: Booking }) {
                     onChange={(changes) => setData({ ...data, ...changes })}
                     errors={errors}
                 />
+                <GuestRequest
+                    value={data.guest_request}
+                    onChange={(text) => setData('guest_request', text)}
+                    error={errors.guest_request}
+                />
+                <Field
+                    id="office_note"
+                    label="Office note"
+                    hint="Only Managers and Admins read this. Guests, agents and field staff never do."
+                    error={errors.office_note}
+                >
+                    <Textarea
+                        id="office_note"
+                        maxLength={2000}
+                        aria-invalid={errors.office_note ? true : undefined}
+                        value={data.office_note}
+                        onChange={(event) => setData('office_note', event.target.value)}
+                    />
+                </Field>
                 <Field id="source" label="Where it came from" error={errors.source}>
                     <Select value={data.source} onValueChange={(source) => setData('source', source as BookingSource)}>
                         <SelectTrigger id="source" className="w-full sm:max-w-64">

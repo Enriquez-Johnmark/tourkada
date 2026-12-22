@@ -9,6 +9,7 @@ import { DiscountFields, discountData, discountToSend } from '@/components/disco
 import { DateQuestionNotice } from '@/components/date-question-notice';
 import { Discounts, GuestPrice } from '@/components/discounts';
 import { EmergencyContact } from '@/components/emergency-contact';
+import { GuestRequest } from '@/components/guest-request';
 import { Field, FieldError } from '@/components/field';
 import { Section } from '@/components/form-section';
 import { Notice } from '@/components/notice';
@@ -40,6 +41,7 @@ type AgentBooking = Pick<
     | 'approved_discount'
     | 'emergency_contact_name'
     | 'emergency_contact_number'
+    | 'guest_request'
     | 'booking_terms'
     | 'cancellation_policy'
     | 'cancellation_fees'
@@ -224,16 +226,17 @@ export default function Booking({
                     )}
                 </Section>
             )}
-            {can_edit && <EmergencyContactForm booking={booking} />}
+            {can_edit && <DetailsForm booking={booking} />}
             <SoldWith booking={booking} />
         </PortalLayout>
     );
 }
 
-function EmergencyContactForm({ booking }: { booking: AgentBooking }) {
+function DetailsForm({ booking }: { booking: AgentBooking }) {
     const form = useForm({
         emergency_contact_name: booking.emergency_contact_name ?? '',
         emergency_contact_number: booking.emergency_contact_number ?? '',
+        guest_request: booking.guest_request ?? '',
     });
 
     return (
@@ -248,6 +251,11 @@ function EmergencyContactForm({ booking }: { booking: AgentBooking }) {
                     data={form.data}
                     onChange={(changes) => form.setData({ ...form.data, ...changes })}
                     errors={form.errors}
+                />
+                <GuestRequest
+                    value={form.data.guest_request}
+                    onChange={(text) => form.setData('guest_request', text)}
+                    error={form.errors.guest_request}
                 />
                 <div>
                     <Button type="submit" variant="outline" disabled={form.processing}>

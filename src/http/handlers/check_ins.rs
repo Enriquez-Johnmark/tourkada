@@ -35,6 +35,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
                     "reference": booking.reference,
                     "emergency_contact_name": booking.emergency_contact_name.as_deref(),
                     "emergency_contact_number": booking.emergency_contact_number.as_deref(),
+                    "guest_request": booking.guest_request.as_deref(),
                     "guests": guests,
                 })
             })

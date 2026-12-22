@@ -30,6 +30,8 @@ async fn trip(app: &Application) -> laravel::Result<Trip> {
         departure: &departure,
         emergency_contact_name: "Rosa",
         emergency_contact_number: "+63 917 555 0144",
+        guest_request: "Allergic to shrimp",
+        office_note: "Owes us from last year",
     })
     .await?;
     let guest = create!(Guest::factory().lead().confirmed() {
@@ -114,11 +116,25 @@ async fn a_guide_never_receives_details_that_stay_in_the_office(app: Application
         .acting_as(&trip.guide)
         .await;
 
-    for needed in ["Jose Santos", "+63 917 555 0101", "Rosa", "+63 917 555 0144"] {
+    for needed in [
+        "Jose Santos",
+        "+63 917 555 0101",
+        "Rosa",
+        "+63 917 555 0144",
+        "Allergic to shrimp",
+    ] {
         assert!(page.text().contains(needed), "{needed} is missing");
     }
 
-    for private in ["1984-06-12", "12 Mabini Street", "jose@example.com", "876543", "\"PH\""] {
+    for private in [
+        "1984-06-12",
+        "12 Mabini Street",
+        "jose@example.com",
+        "876543",
+        "\"PH\"",
+        "Owes us",
+        "office_note",
+    ] {
         assert!(!page.text().contains(private), "{private} was sent to the guide");
     }
 

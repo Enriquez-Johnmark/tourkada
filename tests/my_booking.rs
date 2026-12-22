@@ -590,13 +590,21 @@ async fn guests_correct_their_details(app: Application) -> laravel::Result<()> {
         .form([
             ("emergency_contact_name", "Rosa Santos"),
             ("emergency_contact_number", "+63 917 555 0144"),
+            ("guest_request", "We need a child seat"),
         ])
         .await
         .assert_valid(&[]);
+    // The office hears of it, in an email without their words...
+    let alert = &site.mail.queued::<StaffAlert>()[0];
+    assert!(!alert.html().unwrap().contains("child seat"));
     let booking = site.now().await?;
     assert_eq!(
         booking.emergency_contact_name.as_deref().map(String::as_str),
         Some("Rosa Santos")
+    );
+    assert_eq!(
+        booking.guest_request.as_deref().map(String::as_str),
+        Some("We need a child seat")
     );
     assert_eq!(booking.source, BookingSource::Website);
 

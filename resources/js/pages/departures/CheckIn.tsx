@@ -21,6 +21,7 @@ interface ListedBooking {
     reference: string;
     emergency_contact_name: string | null;
     emergency_contact_number: string | null;
+    guest_request: string | null;
     guests: ListedGuest[];
 }
 
@@ -92,6 +93,11 @@ export default function CheckIn({ trip, bookings, is_open, is_manager }: Props) 
                         {bookings.map((booking) => (
                             <li key={booking.reference} className="grid gap-2">
                                 <h2 className="text-sm font-semibold tabular-nums">Booking {booking.reference}</h2>
+                                {booking.guest_request && (
+                                    <p className="max-w-prose break-words whitespace-pre-wrap">
+                                        <strong className="font-semibold">They ask:</strong> {booking.guest_request}
+                                    </p>
+                                )}
                                 <ul className="divide-y rounded-lg border bg-card">
                                     {booking.guests.map((guest) => (
                                         <GuestRow

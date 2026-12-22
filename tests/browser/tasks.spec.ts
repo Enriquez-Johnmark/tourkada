@@ -93,6 +93,7 @@ test('a customer books for two', async ({ page }) => {
     const contact = page.getByRole('group', { name: 'Emergency contact' });
     await type(contact.getByLabel('Name'), 'Rosa Santos');
     await type(contact.getByLabel('Contact number'), '+63 917 555 0144');
+    await type(page.getByLabel('Requests (optional)'), 'We need a child seat');
     await tabTo(page.getByRole('checkbox'));
     await page.keyboard.press('Space');
 

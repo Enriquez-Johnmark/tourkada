@@ -272,6 +272,8 @@ async fn personal_details_stay_out_of_the_history(app: Application) -> laravel::
                 "source": "phone",
                 "emergency_contact_name": "Lola Nena",
                 "emergency_contact_number": "+63 917 555 0166",
+                "guest_request": "Allergic to shrimp",
+                "office_note": "Owes us from last year",
             }),
         )
         .await
@@ -282,15 +284,27 @@ async fn personal_details_stay_out_of_the_history(app: Application) -> laravel::
         saved.emergency_contact_name.as_deref().map(String::as_str),
         Some("Lola Nena")
     );
+    assert_eq!(
+        (
+            saved.guest_request.as_deref().map(String::as_str),
+            saved.office_note.as_deref().map(String::as_str)
+        ),
+        (Some("Allergic to shrimp"), Some("Owes us from last year"))
+    );
 
     let entries = AuditLog::query().order_by(AuditLog::id.asc()).get().await?;
     let history = serde_json::to_string(&entries)?;
 
-    for secret in ["secret@", "555 01", "1990", "Mabini", "Nena", "\"PH\""] {
+    for secret in [
+        "secret@", "555 01", "1990", "Mabini", "Nena", "\"PH\"", "shrimp", "Owes",
+    ] {
         assert!(!history.contains(secret), "{secret} is in the history: {history}");
     }
 
-    assert!(history.contains("whatsapp_number") && history.contains("emergency_contact"));
+    for changed in ["whatsapp_number", "emergency_contact", "guest_request", "office_note"] {
+        assert!(history.contains(changed), "{changed} isn't in the history");
+    }
+
     assert!(history.contains("Ana Reyes"));
 
     Ok(())

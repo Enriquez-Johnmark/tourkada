@@ -7,9 +7,9 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
-use crate::actions::{cancellation_requests, date_changes, departures, discounts, move_requests, seats};
+use crate::actions::{cancellation_requests, date_changes, departures, discounts, move_requests, office_alerts, seats};
 use crate::models::{
-    AuditAction, Booking, BookingSource, Departure, DepartureStatus, Guest, Rate, SeatState, User, rates_of,
+    AuditAction, Booking, BookingSource, Departure, DepartureStatus, Guest, Rate, Role, SeatState, User, rates_of,
 };
 use crate::philippine_time;
 use crate::tenancy;
@@ -148,23 +148,38 @@ pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) ->
 
 /// Details of the whole booking that can change later.
 pub struct Details {
-    pub source: BookingSource,
     pub emergency_contact_name: Option<String>,
     pub emergency_contact_number: Option<String>,
+    pub guest_request: Option<String>,
+    /// What only the office changes. Nothing keeps it as it is.
+    pub office: Option<OfficeDetails>,
+}
+
+pub struct OfficeDetails {
+    pub source: BookingSource,
+    pub note: Option<String>,
 }
 
 pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> laravel::Result<()> {
     db::transaction(async |_| {
-        let (_, before) = lock(id).await?;
+        let (departure, before) = lock(id).await?;
         let mut after = before.clone();
         update!(after {
-            source: details.source,
             emergency_contact_name: details.emergency_contact_name,
             emergency_contact_number: details.emergency_contact_number,
+            guest_request: details.guest_request,
             // Someone typed new details, so there is something to delete again...
             guest_details_deleted_at: None::<Timestamp>,
         })
         .await?;
+
+        if let Some(office) = details.office {
+            update!(after {
+                source: office.source,
+                office_note: office.note
+            })
+            .await?;
+        }
 
         let (mut old, mut new) = (json!({}), json!({}));
 
@@ -173,17 +188,44 @@ pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> 
             new["source"] = json!(after.source);
         }
 
-        if before.emergency_contact_name != after.emergency_contact_name
-            || before.emergency_contact_number != after.emergency_contact_number
-        {
-            new["details_changed"] = json!(["emergency_contact"]);
+        let contact = |booking: &Booking| {
+            (
+                booking.emergency_contact_name.clone(),
+                booking.emergency_contact_number.clone(),
+            )
+        };
+        let has_new_request = before.guest_request != after.guest_request;
+        let changed: Vec<&str> = [
+            ("emergency_contact", contact(&before) != contact(&after)),
+            ("guest_request", has_new_request),
+            ("office_note", before.office_note != after.office_note),
+        ]
+        .into_iter()
+        .filter_map(|(name, is_changed)| is_changed.then_some(name))
+        .collect();
+
+        if !changed.is_empty() {
+            new["details_changed"] = json!(changed);
         }
 
         if new == json!({}) {
             return Ok(());
         }
 
-        audit::changed(actor, AuditAction::BookingUpdated, &after, Some(old), new).await
+        audit::changed(actor, AuditAction::BookingUpdated, &after, Some(old), new).await?;
+
+        // The office reads a booking when it arrives, so a request that comes later needs to be pointed out...
+        if has_new_request && actor.is_none_or(|actor| actor.role == Role::Agent) {
+            office_alerts::send(
+                &before,
+                &departure,
+                &format!("A request changed on booking {}", before.reference),
+                "Read what the guests want you to know about their trip.",
+            )
+            .await?;
+        }
+
+        Ok(())
     })
     .await
 }

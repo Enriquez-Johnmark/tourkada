@@ -44,6 +44,7 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
                     "reference": booking.reference,
                     "emergency_contact_name": booking.emergency_contact_name.as_deref(),
                     "emergency_contact_number": booking.emergency_contact_number.as_deref(),
+                    "guest_request": booking.guest_request.as_deref(),
                     "guests": guests,
                 })
             })
@@ -85,6 +86,7 @@ pub async fn export(
         "Address",
         "Emergency contact",
         "Emergency number",
+        "Request",
     ]);
     let mut count = 0;
 
@@ -116,6 +118,7 @@ pub async fn export(
                     .as_deref()
                     .map(String::as_str)
                     .unwrap_or_default(),
+                booking.guest_request.as_deref().map(String::as_str).unwrap_or_default(),
             ]));
             count += 1;
         }

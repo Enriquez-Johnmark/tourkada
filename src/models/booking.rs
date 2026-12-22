@@ -44,6 +44,12 @@ pub struct Booking {
     pub emergency_contact_name: Option<Encrypted<String>>,
     #[serde(skip)]
     pub emergency_contact_number: Option<Encrypted<String>>,
+    /// What the guests want the company to know, such as food, health or their hotel.
+    #[serde(skip)]
+    pub guest_request: Option<Encrypted<String>>,
+    /// What only Managers read.
+    #[serde(skip)]
+    pub office_note: Option<Encrypted<String>>,
     /// The prices, terms, policy and fees it was sold with.
     pub rates: Json<Vec<Rate>>,
     pub booking_terms: Option<String>,

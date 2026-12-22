@@ -2,6 +2,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
+import { GuestRequest } from '@/components/guest-request';
 import { SitePage } from '@/components/site-page';
 import { Terms } from '@/components/terms';
 import { tripTimes } from '@/components/tour-dates';
@@ -60,6 +61,7 @@ interface Everything {
     total_centavos: number;
     emergency_contact_name: string | null;
     emergency_contact_number: string | null;
+    guest_request: string | null;
     can_change: boolean;
     can_add: boolean;
     can_move: boolean;
@@ -256,7 +258,7 @@ function Details({ reference, details }: { reference: string; details: Everythin
                     </Button>
                 )}
             </section>
-            <EmergencyContact key={reference} details={details} />
+            <TripDetails key={reference} details={details} />
             <section aria-labelledby="terms" className="grid gap-5">
                 <h2 id="terms" className="text-2xl font-bold tracking-tight">
                     Terms you accepted
@@ -323,17 +325,18 @@ function GuestRow({ guest, canChange }: { guest: MyGuest; canChange: boolean }) 
     );
 }
 
-function EmergencyContact({ details }: { details: Everything }) {
+function TripDetails({ details }: { details: Everything }) {
     const form = useForm({
         emergency_contact_name: details.emergency_contact_name ?? '',
         emergency_contact_number: details.emergency_contact_number ?? '',
+        guest_request: details.guest_request ?? '',
     });
     const { data, setData, errors } = form;
 
     return (
         <section aria-labelledby="emergency" className="grid gap-4">
             <h2 id="emergency" className="text-2xl font-bold tracking-tight">
-                Emergency contact
+                Emergency contact and requests
             </h2>
             {details.can_change ? (
                 <form
@@ -376,15 +379,27 @@ function EmergencyContact({ details }: { details: Everything }) {
                             />
                         </Field>
                     </Pair>
+                    <GuestRequest
+                        value={data.guest_request}
+                        onChange={(text) => setData('guest_request', text)}
+                        error={errors.guest_request}
+                        className="min-h-28 text-base"
+                    />
                     <Button type="submit" variant="outline" className="h-11 w-fit text-base" disabled={form.processing}>
-                        Save contact
+                        Save
                     </Button>
                 </form>
             ) : (
-                <p>
-                    {[details.emergency_contact_name, details.emergency_contact_number].filter(Boolean).join(', ') ||
-                        'Nobody yet.'}
-                </p>
+                <>
+                    <p>
+                        {[details.emergency_contact_name, details.emergency_contact_number]
+                            .filter(Boolean)
+                            .join(', ') || 'Nobody yet.'}
+                    </p>
+                    {details.guest_request && (
+                        <p className="max-w-prose break-words whitespace-pre-wrap">{details.guest_request}</p>
+                    )}
+                </>
             )}
         </section>
     );

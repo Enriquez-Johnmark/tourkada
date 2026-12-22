@@ -21,11 +21,13 @@ pub struct AgentBookingFilters {
 
 #[laravel::input]
 #[validate(authorize(PortalPolicy::book_as_agent))]
-pub struct EmergencyContactForm {
+pub struct DetailsForm {
     #[validate(max_length(150))]
     emergency_contact_name: Option<String>,
     #[validate(max_length(40), PhoneNumber)]
     emergency_contact_number: Option<String>,
+    #[validate(max_length(1000), label = "request")]
+    guest_request: Option<String>,
 }
 
 pub async fn index(
@@ -155,6 +157,7 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
                 "approved_discount": booking.approved_discount,
                 "emergency_contact_name": booking.emergency_contact_name.as_deref(),
                 "emergency_contact_number": booking.emergency_contact_number.as_deref(),
+                "guest_request": booking.guest_request.as_deref(),
                 "booking_terms": booking.booking_terms,
                 "cancellation_policy": booking.cancellation_policy,
                 "cancellation_fees": booking.cancellation_fees,
@@ -167,15 +170,16 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
 pub async fn update(
     Authenticated(agent): Authenticated<User>,
     booking: Booking,
-    Valid(form): Valid<EmergencyContactForm>,
+    Valid(form): Valid<DetailsForm>,
 ) -> laravel::Result<Redirect> {
     actions::bookings::change_details(
         Some(&agent),
         booking.id,
         Details {
-            source: booking.source,
             emergency_contact_name: form.emergency_contact_name,
             emergency_contact_number: form.emergency_contact_number,
+            guest_request: form.guest_request,
+            office: None,
         },
     )
     .await?;

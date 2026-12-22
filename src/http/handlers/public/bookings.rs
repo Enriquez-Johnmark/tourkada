@@ -31,6 +31,8 @@ pub struct CheckoutForm {
     emergency_contact_name: String,
     #[validate(required, max_length(40), PhoneNumber, label = "contact number")]
     emergency_contact_number: String,
+    #[validate(max_length(1000), label = "request")]
+    guest_request: Option<String>,
     #[validate(max_length(20), label = "affiliate code")]
     affiliate_code: Option<String>,
     #[validate(accepted.message("Read the terms and tick the box to book."))]
@@ -124,6 +126,7 @@ pub async fn store(
             guests: form.guests,
             emergency_contact_name: form.emergency_contact_name,
             emergency_contact_number: form.emergency_contact_number,
+            guest_request: form.guest_request,
             affiliate_code: form.affiliate_code,
             offer: form.offer,
             total_centavos: form.total_centavos,

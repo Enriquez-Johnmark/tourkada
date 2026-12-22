@@ -23,6 +23,7 @@ interface ListedBooking {
     reference: string;
     emergency_contact_name: string | null;
     emergency_contact_number: string | null;
+    guest_request: string | null;
     guests: ListedGuest[];
 }
 
@@ -131,6 +132,12 @@ export default function Guests({ departure, bookings, held, staff }: Props) {
                                             </>
                                         ) : (
                                             '. No emergency contact yet'
+                                        )}
+                                        {booking.guest_request && (
+                                            <span className="block max-w-prose break-words whitespace-pre-wrap text-foreground">
+                                                <strong className="font-medium">They ask:</strong>{' '}
+                                                {booking.guest_request}
+                                            </span>
                                         )}
                                     </th>
                                 </tr>

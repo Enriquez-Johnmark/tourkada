@@ -96,6 +96,7 @@ async fn book(app: &Application, trip: &Departure, changes: Value) -> TestRespon
         "guests": [lead(), child()],
         "emergency_contact_name": "Rosa Santos",
         "emergency_contact_number": "+63 917 555 0144",
+        "guest_request": "We need a child seat",
         "accepts_terms": true,
         "offer": offer,
         "total_centavos": 550_000,
@@ -296,6 +297,10 @@ async fn a_customer_books_without_an_account(app: Application) -> laravel::Resul
     assert_eq!(
         booking.emergency_contact_name.as_deref().map(String::as_str),
         Some("Rosa Santos")
+    );
+    assert_eq!(
+        booking.guest_request.as_deref().map(String::as_str),
+        Some("We need a child seat")
     );
     assert_eq!(booking.total(), 550_000);
 

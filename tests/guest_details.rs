@@ -49,6 +49,8 @@ async fn trip(departs_on: Date) -> laravel::Result<Trip> {
         departure: &departure,
         emergency_contact_name: "Rosa Weiss",
         emergency_contact_number: "+49 151 0000001",
+        guest_request: "Allergic to shrimp",
+        office_note: "Owes us from last year",
     })
     .await?;
     let lead = create!(Guest::factory().lead().confirmed() {
@@ -268,6 +270,7 @@ async fn deleting_leaves_the_booking_but_nothing_about_the_guests(app: Applicati
     let lead = Guest::find_or_fail(lead.id).await?;
     assert!(booking.guest_details_deleted_at.is_some());
     assert!(booking.emergency_contact_name.is_none() && booking.emergency_contact_number.is_none());
+    assert!(booking.guest_request.is_none() && booking.office_note.is_none());
     assert!(lead.birthday.is_none() && lead.address.is_none());
     assert!(lead.confirmed_at.is_some());
     let entry = AuditLog::query()

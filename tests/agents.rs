@@ -1,7 +1,9 @@
+use app::mail::StaffAlert;
 use app::models::{
     AuditAction, AuditLog, Booking, BookingSource, Departure, DepartureStatus, Guest, SeatState, TourPackage, User,
 };
 use app::testing::{red_carabao, sign_in};
+use laravel::mail;
 use laravel::model::{create, update};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -17,7 +19,11 @@ struct Office {
 }
 
 async fn office(app: &Application) -> laravel::Result<Office> {
-    red_carabao().await?;
+    let mut company = red_carabao().await?;
+    update!(company {
+        contact_email: "office@red-carabao.test"
+    })
+    .await?;
     app.travel_to("2027-01-01T01:00:00Z".parse::<Timestamp>()?);
     let package = create!(TourPackage::factory().published() {
         title: "Bohol Day Tour",
@@ -257,7 +263,18 @@ async fn an_agent_keeps_details_up_to_date_but_not_prices(app: Application) -> l
         (Some("Cruz"), None, 250_000)
     );
 
-    let contact = json!({ "emergency_contact_name": "Lola", "emergency_contact_number": "+63 917 555 0199" });
+    update!(booking {
+        office_note: "Owes us from last year"
+    })
+    .await?;
+    let mail = mail::fake();
+    let contact = json!({
+        "emergency_contact_name": "Lola",
+        "emergency_contact_number": "+63 917 555 0199",
+        "guest_request": "Allergic to shrimp",
+        "source": "phone",
+        "office_note": "Nothing to see",
+    });
     send(&app, &office.pilar, "PUT", &path, contact).await.assert_redirect();
     let booking = latest_booking().await?;
     assert_eq!(
@@ -265,6 +282,17 @@ async fn an_agent_keeps_details_up_to_date_but_not_prices(app: Application) -> l
         Some("Lola")
     );
     assert_eq!(booking.source, BookingSource::Agent);
+    // What the office keeps to itself never reaches an agent, who can't change it either...
+    assert_eq!(
+        booking.office_note.as_deref().map(String::as_str),
+        Some("Owes us from last year")
+    );
+    send(&app, &office.pilar, "GET", &path, json!({}))
+        .await
+        .assert_ok()
+        .assert_see("Allergic to shrimp")
+        .assert_dont_see("Owes us");
+    assert_eq!(mail.queued::<StaffAlert>().len(), 1);
 
     let entry = AuditLog::query()
         .filter(AuditLog::action.eq(AuditAction::GuestUpdated))

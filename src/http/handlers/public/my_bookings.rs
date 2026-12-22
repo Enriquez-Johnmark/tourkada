@@ -48,11 +48,13 @@ pub struct FindForm {
 
 #[laravel::input]
 #[validate(anyone)]
-pub struct EmergencyContactForm {
+pub struct DetailsForm {
     #[validate(required, max_length(150), label = "name")]
     emergency_contact_name: String,
     #[validate(required, max_length(40), PhoneNumber, label = "contact number")]
     emergency_contact_number: String,
+    #[validate(max_length(1000), label = "request")]
+    guest_request: Option<String>,
 }
 
 /// Each request emails the office, so one booking can send only a few.
@@ -143,16 +145,22 @@ pub async fn destroy(session: Session) -> laravel::Result<Redirect> {
     Ok(redirect!(show))
 }
 
-pub async fn update(session: Session, Valid(form): Valid<EmergencyContactForm>) -> laravel::Result<Redirect> {
+pub async fn update(session: Session, Valid(form): Valid<DetailsForm>) -> laravel::Result<Redirect> {
     let booking = verified(&session).await?.or_abort(403)?;
     refuse_past(&booking)?;
+
+    if form.guest_request.as_ref() != booking.guest_request.as_deref() {
+        limit_requests(&booking).await?;
+    }
+
     actions::bookings::change_details(
         None,
         booking.id,
         Details {
-            source: booking.source,
             emergency_contact_name: Some(form.emergency_contact_name),
             emergency_contact_number: Some(form.emergency_contact_number),
+            guest_request: form.guest_request,
+            office: None,
         },
     )
     .await?;
@@ -330,6 +338,7 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
         "total_centavos": booking.total(),
         "emergency_contact_name": booking.emergency_contact_name.as_deref(),
         "emergency_contact_number": booking.emergency_contact_number.as_deref(),
+        "guest_request": booking.guest_request.as_deref(),
         "can_change": can_change,
         "can_add": is_open && departure.booking_cutoff()? > now,
         "can_move": is_open && !date_changes::active_guests(booking).is_empty(),

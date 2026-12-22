@@ -106,9 +106,11 @@ const FILES: [(&str, &str); 22] = [
 ];
 
 /// Columns that the database keeps encrypted. The company gets its own records in plain text.
-const ENCRYPTED: [(&str, &str); 4] = [
+const ENCRYPTED: [(&str, &str); 6] = [
     ("bookings.csv", "emergency_contact_name"),
     ("bookings.csv", "emergency_contact_number"),
+    ("bookings.csv", "guest_request"),
+    ("bookings.csv", "office_note"),
     ("guests.csv", "birthday"),
     ("guests.csv", "address"),
 ];

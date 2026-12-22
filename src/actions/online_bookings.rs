@@ -53,6 +53,7 @@ pub struct OnlineBooking {
     pub guests: Vec<GuestDetails>,
     pub emergency_contact_name: String,
     pub emergency_contact_number: String,
+    pub guest_request: Option<String>,
     pub affiliate_code: Option<String>,
     /// What `offer` answered when the customer read the prices and terms.
     pub offer: String,
@@ -146,6 +147,7 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
         update!(booking {
             emergency_contact_name: new.emergency_contact_name,
             emergency_contact_number: new.emergency_contact_number,
+            guest_request: new.guest_request,
             terms_accepted_at: laravel::now(),
         })
         .await?;

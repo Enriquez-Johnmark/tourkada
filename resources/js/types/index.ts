@@ -267,6 +267,10 @@ export interface Booking {
     source: BookingSource;
     emergency_contact_name: string | null;
     emergency_contact_number: string | null;
+    /** What the guests want the company to know. */
+    guest_request: string | null;
+    /** Only Managers read it. */
+    office_note: string | null;
     rates: Rate[];
     booking_terms: string | null;
     cancellation_policy: string | null;
