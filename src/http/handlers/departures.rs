@@ -28,6 +28,7 @@ pub enum Period {
 pub struct DepartureFilters {
     #[default]
     show: Period,
+    package: Option<u64>,
 }
 
 #[laravel::input(fills = Departure)]
@@ -80,7 +81,11 @@ impl DepartureForm {
 pub async fn index(Query(filters): Query<DepartureFilters>) -> laravel::Result<Page> {
     let today = philippine_time::today()?;
     let called_off = [DepartureStatus::Cancelled, DepartureStatus::Moved];
-    let query = Departure::query().with(Departure::tour_package);
+    let mut query = Departure::query().with(Departure::tour_package);
+
+    if let Some(id) = filters.package {
+        query = query.filter(Departure::tour_package_id.eq(id));
+    }
 
     let query = match filters.show {
         Period::Upcoming => query
@@ -106,7 +111,13 @@ pub async fn index(Query(filters): Query<DepartureFilters>) -> laravel::Result<P
 
     Ok(inertia::render(
         "departures/Index",
-        props! { "seats" => seats::taken(&ids).await?, "departures" => departures, "show" => filters.show },
+        props! {
+            "seats" => seats::taken(&ids).await?,
+            "departures" => departures,
+            "packages" => package_names().await?,
+            "package" => filters.package,
+            "show" => filters.show,
+        },
     ))
 }
 
@@ -201,6 +212,20 @@ pub async fn destroy(Authenticated(actor): Authenticated<User>, departure: Depar
     inertia::flash("toast", "The draft was deleted.")?;
 
     Ok(redirect!(index))
+}
+
+/// Every package, for filtering departures.
+pub async fn package_names() -> laravel::Result<Vec<Value>> {
+    let packages = TourPackage::query()
+        .order_by(TourPackage::title.asc())
+        .order_by(TourPackage::id.asc())
+        .get()
+        .await?;
+
+    Ok(packages
+        .iter()
+        .map(|package| json!({ "id": package.id, "title": package.title }))
+        .collect())
 }
 
 /// The packages a departure can use, with the values a new departure starts from.

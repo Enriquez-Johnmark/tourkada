@@ -5,11 +5,11 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     audit_logs, blackout_dates, booking_cancellations, booking_confirmations, booking_guests, booking_holds, bookings,
-    companies, company_admins, company_closures, company_suspensions, departure_bookings, departure_cancellations,
-    departure_completions, departure_confirmations, departure_publications, departure_staff, departures, front_door,
-    guest_cancellations, guest_lists, home, invitations, lead_guests, package_archives, package_publications, packages,
-    passwords, schedules, sessions, settings, setup, staff, staff_invitations, staff_password_resets, staff_sessions,
-    staff_suspensions,
+    companies, company_admins, company_closures, company_suspensions, departure_bookings, departure_calendars,
+    departure_cancellations, departure_completions, departure_confirmations, departure_publications, departure_staff,
+    departures, front_door, guest_cancellations, guest_lists, home, invitations, lead_guests, package_archives,
+    package_publications, packages, passwords, schedules, sessions, settings, setup, staff, staff_invitations,
+    staff_password_resets, staff_sessions, staff_suspensions,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_auditor, require_manager, require_open_site, require_platform_admin,
@@ -70,6 +70,9 @@ fn portal(route: &mut Router) {
             route
                 .get("/departures", departures::index)
                 .with_head(Head::new().title("Departures"));
+            route
+                .get("/departures/calendar", departure_calendars::show)
+                .with_head(Head::new().title("Departure calendar"));
             route
                 .get("/departures/create", departures::create)
                 .with_head(Head::new().title("New departure"));

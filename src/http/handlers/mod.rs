@@ -10,6 +10,7 @@ pub mod company_admins;
 pub mod company_closures;
 pub mod company_suspensions;
 pub mod departure_bookings;
+pub mod departure_calendars;
 pub mod departure_cancellations;
 pub mod departure_completions;
 pub mod departure_confirmations;
