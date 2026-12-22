@@ -299,7 +299,7 @@ async fn a_requested_discount_changes_nothing_until_a_manager_approves_it(app: A
         .await
         .assert_invalid(&["status"]);
     assert_eq!(latest_booking().await?.total(), 400_000);
-    app.get("/bookings?show=discount_requested")
+    app.get("/bookings?show=requests")
         .acting_as(&office.marco)
         .await
         .assert_inertia()
@@ -316,7 +316,7 @@ async fn a_requested_discount_changes_nothing_until_a_manager_approves_it(app: A
         .await
         .assert_redirect();
     assert_eq!(latest_booking().await?.total(), 360_000);
-    app.get("/bookings?show=discount_requested")
+    app.get("/bookings?show=requests")
         .acting_as(&office.marco)
         .await
         .assert_inertia()
@@ -430,7 +430,7 @@ async fn a_cancelled_booking_or_a_trip_that_left_gets_no_discount(app: Applicati
     post(&app, &office.marco, &path, json!({}))
         .await
         .assert_invalid(&["status"]);
-    app.get("/bookings?show=discount_requested")
+    app.get("/bookings?show=requests")
         .acting_as(&office.marco)
         .await
         .assert_inertia()

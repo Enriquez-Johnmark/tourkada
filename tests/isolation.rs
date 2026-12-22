@@ -5,8 +5,8 @@ use std::collections::BTreeSet;
 
 use app::actions::audit;
 use app::models::{
-    AffiliateCode, AuditAction, BlackoutDate, Booking, Company, Departure, DepartureSchedule, DepartureStatus,
-    DiscountRequest, Guest, Role, TourPackage, User,
+    AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Departure, DepartureSchedule,
+    DepartureStatus, DiscountRequest, Guest, Role, TourPackage, User,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -87,6 +87,8 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/agent/bookings/{booking}", Agent),
     ("PUT", "/agent/bookings/{booking}", Agent),
     ("POST", "/agent/bookings/{booking}/cancellation", Agent),
+    ("POST", "/agent/bookings/{booking}/cancellation-request", Agent),
+    ("DELETE", "/agent/bookings/{booking}/cancellation-request", Agent),
     ("POST", "/agent/bookings/{booking}/discount-requests", Agent),
     ("GET", "/agent/bookings/{booking}/guests/create", Agent),
     ("POST", "/agent/bookings/{booking}/guests", Agent),
@@ -127,6 +129,16 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/departures/{departure}/check-in", Manager),
     ("PUT", "/guests/{guest}/check-in", Manager),
     ("POST", "/guests/{guest}/no-show-override", Manager),
+    (
+        "POST",
+        "/cancellation-requests/{cancellation_request}/acceptance",
+        Manager,
+    ),
+    (
+        "POST",
+        "/cancellation-requests/{cancellation_request}/dismissal",
+        Manager,
+    ),
     ("POST", "/discount-requests/{discount_request}/approval", Manager),
     ("POST", "/discount-requests/{discount_request}/refusal", Manager),
     ("GET", "/affiliate-codes", Manager),
@@ -249,6 +261,7 @@ struct Records<'a> {
     guest: &'a Guest,
     code: &'a AffiliateCode,
     discount_request: &'a DiscountRequest,
+    cancellation_request: &'a CancellationRequest,
 }
 
 /// Put the IDs into a route's address.
@@ -263,6 +276,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{booking}", &records.booking.id.to_string())
         .replace("{guest}", &records.guest.id.to_string())
         .replace("{affiliate_code}", &records.code.id.to_string())
+        .replace("{cancellation_request}", &records.cancellation_request.id.to_string())
         .replace("{discount_request}", &records.discount_request.id.to_string());
     assert!(
         !filled.contains('{'),
@@ -310,6 +324,10 @@ async fn fill_with_new_records(uri: &str, person: Option<&User>) -> laravel::Res
             blackout: &BlackoutDate::factory().create().await?,
             guest: &Guest::factory().lead().for_(Guest::booking, &booking).create().await?,
             code: &AffiliateCode::factory().create().await?,
+            cancellation_request: &CancellationRequest::factory()
+                .for_(CancellationRequest::booking, &booking)
+                .create()
+                .await?,
             discount_request: &DiscountRequest::factory()
                 .for_(DiscountRequest::booking, &booking)
                 .create()
@@ -422,7 +440,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = neighbour_with_history().await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 13);
+    assert_eq!(before.len(), 14);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -442,6 +460,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 guest: &other.guest,
                 code: &other.code,
                 discount_request: &other.discount_request,
+                cancellation_request: &other.cancellation_request,
             },
         );
         let person = if access == Agent { &pia } else { &ana };

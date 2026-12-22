@@ -47,6 +47,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/discounts.rs` | Affiliate codes, and discounts that agents ask for |
 | `tests/guest_lists.rs` | Who is on a guest list, and that every export is recorded |
 | `tests/cancellation_fees.rs` | The fee table, its limits in Philippine time and what each booking keeps |
+| `tests/cancellation_requests.rs` | Requests to cancel confirmed guests, and their answers |
 | `tests/check_ins.rs` | What a guide sees and marks on the day, and overriding a no-show |
 | `tests/seat_races.rs` | Many people taking the last seat at the same moment. It commits to its own database, named like yours with `_races` at the end |
 | `tests/agents.rs` | What agents may do, and that each reaches only their own bookings |
