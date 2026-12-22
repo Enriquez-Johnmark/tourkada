@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 36 done, 45 pending and 13 on hold.
+**Now:** 94 work items: 37 done, 44 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -55,7 +55,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | Stage | Theme | Ends with | Status |
 | --- | --- | --- | --- |
 | 0 | Foundation | The project runs, is checked and is written down | Done |
-| 1 | Companies | Many companies use one app without seeing each other | 8 of 15 done, 1 on hold |
+| 1 | Companies | Many companies use one app without seeing each other | 9 of 15 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
 | 3 | Packages | A company describes what it sells | 4 of 5 done |
 | 4 | Departures | Tours get dates and seats | 4 of 5 done |
@@ -142,7 +142,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W1.11](#w111-a-companys-own-web-address) | A company's own web address | W1.2, W14.1 | Pending |
 | [W1.12](#w112-self-sign-up) | Self sign-up | W1.7, W1.13 | Pending |
 | [W1.13](#w113-plans-and-limits) | Plans and limits | W1.3, OQ-011 | Pending |
-| [W1.14](#w114-data-export-for-a-company) | Data export for a company | W5.8 | Pending |
+| [W1.14](#w114-data-export-for-a-company) | Data export for a company | W5.8 | Done |
 | [W1.15](#w115-subscription-billing) | Subscription billing | W1.13 | On hold |
 
 **Stage 2: Staff and security**
@@ -442,12 +442,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W1.14 Data export for a company
 
-**Status:** Pending · **Depends on:** W5.8
+**Status:** Done · **Depends on:** W5.8 · **Rules:** D-044
 
 **Scope:** Everything a company owns, in files it can open elsewhere.
 
-- [ ] Only an Admin can ask for it, and the request is recorded.
-- [ ] The download link expires and works only for that company.
+- [x] Only an Admin can ask for it, with their password, and the request is recorded (`the_link_is_only_for_an_admin_of_that_company_and_expires`).
+- [x] The download link expires and works only for that company.
 
 #### W1.15 Subscription billing
 

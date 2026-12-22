@@ -44,6 +44,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Role `platform_admin` belongs to no company and must never see a company's business records. The staff pages are shared: on the team's own site they manage the team.
 - Store money as whole centavos in `i64` columns named `*_centavos`. Prices are in Philippine pesos only.
 - Show dates and times in Philippine time (`Asia/Manila`), with `formatDay` for calendar days and `formatDateTime` for moments.
+- A new company table also needs a file in `src/actions/data_exports.rs`, without its secrets. A test counts them.
 - Write an audit entry with `actions::audit` in the same transaction as every change to staff or business data.
 - A password alone never signs in someone with two-step sign-in. Every way to start a session must go through `sessions::store` or ask for a code as `two_step_challenges.rs` does. Portal routes stay inside the `require_two_step` group.
 - New portal routes go inside the `require_company_staff`, `require_manager`, `require_admin`, `require_staff_manager` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check. Add each new route to `ROUTES` in `tests/isolation.rs`.
