@@ -63,6 +63,60 @@ test.describe('the Tourkada team', () => {
     });
 });
 
+test('a customer books for two', async ({ page }) => {
+    await page.goto(COMPANY);
+    await press(page.getByRole('link', { name: 'Panglao Island Hopping', exact: true }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Panglao Island Hopping' })).toBeVisible();
+    await press(page.getByRole('link', { name: /Book$/ }).first());
+
+    await expect(page.getByRole('heading', { name: 'Book Panglao Island Hopping' })).toBeVisible();
+    await type(page.getByLabel('Last name'), 'Santos');
+    await tabTo(page.getByLabel('Birthday'));
+    await page.keyboard.type('05041990');
+    await tabTo(page.getByLabel('Nationality'));
+    await page.keyboard.type('Philippines');
+    await type(page.getByLabel('Email'), `maya-${suffix()}@example.com`);
+    await type(page.getByLabel('Contact number', { exact: true }).first(), '0917');
+    await type(page.getByLabel('Address'), '12 Mabini Street, Cebu City');
+
+    await press(page.getByRole('button', { name: 'Add another guest' }));
+    const child = page.getByRole('group', { name: 'Guest 2' });
+    await tabTo(child.getByLabel('Price'));
+    await page.keyboard.type('Child');
+    await type(child.getByLabel('Last name'), 'Santos');
+    await tabTo(child.getByLabel('Birthday'));
+    await page.keyboard.type('05042018');
+    await tabTo(child.getByLabel('Nationality'));
+    await page.keyboard.type('Philippines');
+
+    const contact = page.getByRole('group', { name: 'Emergency contact' });
+    await type(contact.getByLabel('Name'), 'Rosa Santos');
+    await type(contact.getByLabel('Contact number'), '+63 917 555 0144');
+    await tabTo(page.getByRole('checkbox'));
+    await page.keyboard.press('Space');
+
+    // A wrong code never stops a booking...
+    await type(page.getByLabel('Affiliate code (optional)'), 'WRONG');
+    await page.keyboard.press('Tab');
+    await expect(page.getByText("This code isn't valid.")).toBeVisible();
+    await expect(page.getByText('₱3,000.00').last()).toBeVisible();
+
+    // A mistake keeps everything that was typed...
+    await press(page.getByRole('button', { name: 'Send booking' }));
+    const number = page.getByLabel('Contact number', { exact: true }).first();
+    await expect(number).toBeFocused();
+    await expect(child.getByLabel('Last name')).toHaveValue('Santos');
+    await check(page);
+    await number.fill('+63 917 555 0101');
+    await press(page.getByRole('button', { name: 'Send booking' }));
+
+    await expect(page.getByRole('heading', { name: 'We have your booking' })).toBeVisible();
+    const reference = await page.getByText(/^[A-Z0-9]{8}$/).textContent();
+    await page.reload();
+    await expect(page.getByText(reference as string)).toBeVisible();
+    await check(page);
+});
+
 test('signs in with a code', async ({ page }) => {
     await page.goto(`${COMPANY}/login`);
     await type(page.getByLabel('Email'), 'admin@example.com');
@@ -75,7 +129,7 @@ test('signs in with a code', async ({ page }) => {
     await expect(async () => {
         await page.getByLabel('Code').fill(code(readFileSync('test-results/admin.key', 'utf8'), 1));
         await page.keyboard.press('Enter');
-        await expect(page).toHaveURL(`${COMPANY}/setup`, { timeout: 2_000 });
+        await expect(page).toHaveURL(`${COMPANY}/packages`, { timeout: 2_000 });
     }).toPass({ intervals: [5_000], timeout: 50_000 });
 });
 

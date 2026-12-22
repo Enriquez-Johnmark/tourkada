@@ -4,8 +4,8 @@ use laravel::time::ToSpan;
 use laravel::time::civil::date;
 
 use crate::models::{
-    AffiliateCode, Booking, BookingSource, Company, Departure, DepartureSchedule, DepartureStatus, Guest, Role,
-    TourPackage, User,
+    AffiliateCode, Booking, BookingSource, Company, Departure, DepartureSchedule, DepartureStatus, ExtraRate, Guest,
+    ItineraryDay, Role, TourPackage, User,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -19,7 +19,19 @@ pub async fn database() -> laravel::Result<()> {
         create!(User::factory().platform_admin().without_two_step() { name: "Olive Owner", email: "owner@example.com" }).await?;
 
         Ok((
-            create!(Company::factory() { name: "Red Carabao", slug: "red-carabao", brand_color: "#9b2c1f" }).await?,
+            create!(Company::factory() {
+                name: "Red Carabao",
+                slug: "red-carabao",
+                brand_color: "#9b2c1f",
+                contact_email: "hello@red-carabao.example",
+                contact_phone: "+63 917 555 0100",
+                address: "12 Rizal Street\nTagbilaran City, Bohol",
+                booking_terms: "Bring a valid ID or passport.\nChildren under 12 need an adult with them.",
+                cancellation_policy: "Write or call us as early as you can. The fees below depend on the day we hear \
+                    from you.",
+                takes_online_bookings: true,
+            })
+            .await?,
             create!(Company::factory() { name: "Isla Verde Tours", slug: "isla-verde" }).await?,
         ))
     })
@@ -42,6 +54,23 @@ pub async fn database() -> laravel::Result<()> {
         let tour = create!(TourPackage::factory().published() {
             title: "Bohol Countryside Day Tour",
             slug: "bohol-countryside-day-tour",
+            summary: "The Chocolate Hills, a river lunch in Loboc and the oldest churches of Bohol, in one easy day.",
+        })
+        .await?;
+        let island = create!(TourPackage::factory().published() {
+            title: "Panglao Island Hopping",
+            slug: "panglao-island-hopping",
+            summary: "Dolphins at sunrise, snorkeling at Balicasag, and lunch on Virgin Island.",
+            itinerary: vec![ItineraryDay {
+                title: "Out to the islands".into(),
+                description: Some("We leave the beach at 6, when the dolphins are out, and are back by 2.".into()),
+            }],
+            inclusions: vec!["Boat and crew".to_owned(), "Snorkel and mask".into(), "Lunch".into()],
+            exclusions: vec!["Island fees".to_owned()],
+            meeting_point: "Alona Beach, by the dive shops",
+            departure_time: "06:00",
+            base_price_centavos: 180_000,
+            extra_rates: vec![ExtraRate { name: "Child".into(), price_centavos: 120_000 }],
         })
         .await?;
 
@@ -55,6 +84,16 @@ pub async fn database() -> laravel::Result<()> {
             decision_on: today + 19.days(),
         })
         .await?;
+
+        for days in [28, 35] {
+            create!(Departure::factory().status(DepartureStatus::Scheduled) {
+                tour_package: &island,
+                departs_on: today + days.days(),
+                decision_on: today + (days - 7).days(),
+                departure_time: "06:00",
+            })
+            .await?;
+        }
 
         create!(DepartureSchedule::factory() {
             tour_package: &tour,

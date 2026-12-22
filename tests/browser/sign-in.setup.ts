@@ -3,7 +3,7 @@ import { check, code, COMPANY, expect, press, session, TEAM, test, type } from '
 
 for (const [person, home] of [
     ['manager', '/packages'],
-    ['field', '/'],
+    ['field', '/portal'],
     ['agent', '/agent/bookings'],
 ]) {
     test(`${person} signs in`, async ({ page }) => {

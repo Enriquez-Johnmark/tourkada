@@ -51,7 +51,7 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
             '/account/two-step',
         ],
     ],
-    ['field', COMPANY, ['/', ['/', 'a[href$="/check-in"]']]],
+    ['field', COMPANY, ['/portal', ['/portal', 'a[href$="/check-in"]']]],
     [
         'agent',
         COMPANY,
@@ -88,6 +88,39 @@ for (const [person, site, pages] of PAGES) {
                 await check(page);
             });
         }
+    });
+}
+
+// The company picks the color, and every shade on its site comes from it...
+for (const color of ['#9b2c1f', '#0f5c63', '#1d3fa8', '#5b5b5b', '#7a5c00', '#c2185b']) {
+    test(`the booking site in ${color}`, async ({ page }) => {
+        await page.route(`${COMPANY}/**`, async (route) => {
+            if (route.request().resourceType() !== 'document') {
+                return route.continue();
+            }
+
+            // Only the browser itself finds a name that ends in .localhost...
+            const url = new URL(route.request().url());
+            const headers = { ...route.request().headers(), host: url.host };
+            url.hostname = '127.0.0.1';
+            const response = await route.fetch({ url: url.href, headers });
+            const body = (await response.text()).replace(/"brand_color":"#[0-9a-f]{6}"/, `"brand_color":"${color}"`);
+            await route.fulfill({ response, body });
+        });
+
+        for (const path of ['/', '/tours/panglao-island-hopping']) {
+            await page.goto(COMPANY + path);
+            await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+            const shown = await page.evaluate(() =>
+                getComputedStyle(document.documentElement).getPropertyValue('--primary').trim(),
+            );
+            expect(shown).toBe(color);
+            await check(page);
+        }
+
+        await page.goto(COMPANY + (await page.locator('a[href^="/book/"]').first().getAttribute('href')));
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await check(page);
     });
 }
 
