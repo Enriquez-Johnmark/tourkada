@@ -10,8 +10,8 @@ type CompanyRole = Exclude<Role, 'platform_admin'>;
 
 const roleHints: Record<CompanyRole, string> = {
     admin: 'Can do everything, including managing staff, company settings and reading the audit log.',
-    manager: 'Can manage packages. Cannot manage staff or read the audit log.',
-    field_staff: 'Will see only the departures they are assigned to.',
+    manager: 'Runs packages, departures and bookings. Cannot manage staff or read the audit log.',
+    field_staff: 'Sees only the departures they run, and checks guests in.',
 };
 
 export function StaffForm({ member }: { member?: StaffMember }) {

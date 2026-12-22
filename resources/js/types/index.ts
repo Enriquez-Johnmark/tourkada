@@ -44,6 +44,7 @@ export interface StaffMember {
     role: Role;
     email_verified_at: string | null;
     suspended_at: string | null;
+    two_step_confirmed_at: string | null;
 }
 
 export type PackageStatus = 'draft' | 'published' | 'archived';

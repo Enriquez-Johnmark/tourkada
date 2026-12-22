@@ -17,6 +17,12 @@ export default function Edit({ member }: { member: StaffMember }) {
             <section className="grid gap-3 border-t pt-6">
                 <h2 className="font-semibold">Account access</h2>
                 <FieldError message={errors.staff} />
+                <p className="text-sm text-muted-foreground">
+                    Two-step sign-in is {member.two_step_confirmed_at ? 'on' : 'off'}.
+                    {!member.two_step_confirmed_at &&
+                        member.role === 'admin' &&
+                        ' They set it up when they next sign in.'}
+                </p>
                 {isSelf ? (
                     <p className="text-sm text-muted-foreground">
                         This is your own account. Another Admin has to change its role, suspend it or delete it.
@@ -39,6 +45,15 @@ export default function Edit({ member }: { member: StaffMember }) {
                                     description={`It goes to ${member.email} and works for 60 minutes. Their current password keeps working until they choose a new one.`}
                                     href={`${path}/password-reset`}
                                 />
+                                {member.two_step_confirmed_at && (
+                                    <ConfirmButton
+                                        label="Reset two-step sign-in"
+                                        title={`Reset two-step sign-in for ${member.name}?`}
+                                        description="Do this when they lost their phone and recovery codes. Speak to them first, because someone else may be asking. They're signed out on every device and can sign in with only a password."
+                                        href={`${path}/two-step`}
+                                        method="delete"
+                                    />
+                                )}
                                 <ConfirmButton
                                     label="Sign out everywhere"
                                     title={`Sign ${member.name} out on every device?`}

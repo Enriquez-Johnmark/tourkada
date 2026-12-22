@@ -1,4 +1,4 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { Field } from '@/components/field';
 import { Pair, Section } from '@/components/form-section';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,19 @@ export default function Edit() {
         <PortalLayout title="Your account">
             <NameForm user={auth.user} />
             <PasswordForm email={auth.user.email} />
+            <div className="border-t pt-6">
+                <Section title="Two-step sign-in">
+                    <p className="text-sm text-muted-foreground">
+                        A code from an app on your phone, asked for after your password. It keeps others out even when
+                        they know your password.
+                    </p>
+                    <div>
+                        <Button variant="outline" asChild>
+                            <Link href="/account/two-step">Two-step sign-in</Link>
+                        </Button>
+                    </div>
+                </Section>
+            </div>
         </PortalLayout>
     );
 }
