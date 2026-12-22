@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 17 done, 1 partly done, 63 pending and 13 on hold.
+**Now:** 94 work items: 18 done, 1 partly done, 62 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -58,7 +58,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 1 | Companies | Many companies use one app without seeing each other | 7 of 15 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | 4 of 6 done |
 | 3 | Packages | A company describes what it sells | 3 of 5 done |
-| 4 | Departures | Tours get dates and seats | 1 of 5 done, 1 partly done |
+| 4 | Departures | Tours get dates and seats | 2 of 5 done, 1 partly done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Pending |
 | 6 | Public booking site | Guests find a tour and book it | Pending |
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
@@ -174,7 +174,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W4.2](#w42-schedules-and-blackout-dates) | Schedules and blackout dates | W4.1 | Partly done |
 | [W4.3](#w43-calendar-and-list) | Calendar and list | W4.1 | Pending |
 | [W4.4](#w44-decision-date-alert) | Decision date alert | W4.1, W5.1, W11.1 | Pending |
-| [W4.5](#w45-assign-field-staff) | Assign field staff | W4.1 | Pending |
+| [W4.5](#w45-assign-field-staff) | Assign field staff | W4.1 | Done |
 
 **Stage 5: Bookings by staff**
 
@@ -613,12 +613,15 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W4.5 Assign field staff
 
-**Status:** Pending · **Depends on:** W4.1 · **Rules:** BR-15b
+**Status:** Done · **Depends on:** W4.1 · **Rules:** BR-15b
 
 **Scope:** Choose who runs a departure.
 
-- [ ] Two departures at the same time for one person show a warning.
-- [ ] Suspended staff can't be chosen.
+- [x] Two departures at the same time for one person show a warning (`the_page_warns_when_someone_already_runs_a_trip_on_those_days`).
+- [x] Suspended staff can't be chosen (`suspended_and_other_companies_staff_cannot_be_chosen`).
+- [x] Every change is recorded with the names before and after.
+
+**Note:** Any active person of the company can run a departure, not only Field staff. The page that Field staff open on their phone is W9.1.
 
 ### Stage 5: Bookings by staff
 

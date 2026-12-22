@@ -18,6 +18,7 @@ Payments are on hold, and booking isn't built yet. The [roadmap](docs/planning/R
 - Three roles: Admin, Manager and Field staff. Admins invite, edit, suspend, sign out and delete staff.
 - Tour packages with an itinerary, prices, downpayment policy, guest limits, and draft, published and archived states.
 - Departures: a package on a date with its own capacity, minimum and decision date, from draft to scheduled, confirmed and completed, or cancelled with a reason.
+- Staff for each departure, with a warning when someone already runs a trip on those days.
 - Schedules that create departures on chosen days of the week, and blackout dates when nothing runs.
 - Company details, brand color, email sender name, booking terms and cancellation policy.
 - A setup checklist for new companies.

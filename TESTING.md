@@ -34,6 +34,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/staff.rs` | Invitations, suspension, removal and limits on Admins |
 | `tests/packages.rs` | Prices, downpayment rules, required details and package states |
 | `tests/departures.rs` | Dates in Philippine time, seats, and the only status changes that are possible |
+| `tests/departure_staff.rs` | Who runs a departure, and warnings about two trips at once |
 | `tests/schedules.rs` | Departures created by a schedule, never twice, and blackout dates |
 | `tests/audit_log.rs` | History, its filters, and the database refusing to change it |
 
