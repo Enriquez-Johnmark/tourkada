@@ -84,7 +84,7 @@ pub async fn store(
     Valid(form): Valid<NewBookingForm>,
 ) -> laravel::Result<Redirect> {
     let booking = actions::bookings::create(
-        &actor,
+        Some(&actor),
         departure.id,
         NewBooking {
             source: form.source,

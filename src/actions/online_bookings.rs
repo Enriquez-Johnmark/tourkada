@@ -1,0 +1,209 @@
+use std::hash::{DefaultHasher, Hash, Hasher};
+
+use laravel::db;
+use laravel::mail;
+use laravel::model::update;
+use laravel::prelude::*;
+use laravel::validation::invalid;
+use serde_json::json;
+
+use crate::actions::bookings::{self, NewBooking, Seats};
+use crate::actions::guest_emails::{self, NewEmail};
+use crate::actions::{departures, discounts};
+use crate::mail::{StaffAlert, long_day, long_moment};
+use crate::models::{
+    Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, SeatState, TourPackage, rates_of,
+};
+use crate::tenancy;
+
+/// Larger groups talk to the company first (D-057).
+pub const MAX_GUESTS: usize = 10;
+
+/// One email address can hold seats for this many bookings that nobody confirmed yet (D-057).
+const MAX_WAITING: u64 = 3;
+
+/// A guest as the customer describes them. The first one is the lead guest.
+#[laravel::input(fills = Guest)]
+pub struct GuestDetails {
+    #[validate(max_length(100), label = "first name")]
+    pub first_name: Option<String>,
+    #[validate(required, max_length(100), label = "last name")]
+    pub last_name: String,
+    #[validate(required, crate::rules::Birthday, label = "birthday")]
+    pub birthday: laravel::time::civil::Date,
+    #[validate(required, crate::rules::Country, label = "nationality")]
+    pub nationality: String,
+    #[validate(max_length(500), label = "address")]
+    pub address: Option<String>,
+    #[transform(lowercase)]
+    #[validate(email, max_length(255), label = "email")]
+    pub email: Option<String>,
+    #[validate(max_length(40), crate::rules::PhoneNumber, label = "contact number")]
+    pub contact_number: Option<String>,
+    #[validate(max_length(40), crate::rules::PhoneNumber, label = "WhatsApp number")]
+    pub whatsapp_number: Option<String>,
+    #[validate(max_length(60), label = "price")]
+    pub rate_name: Option<String>,
+}
+
+pub struct OnlineBooking {
+    pub guests: Vec<GuestDetails>,
+    pub emergency_contact_name: String,
+    pub emergency_contact_number: String,
+    pub affiliate_code: Option<String>,
+    /// What `offer` answered when the customer read the prices and terms.
+    pub offer: String,
+    pub total_centavos: i64,
+}
+
+/// Stands for the prices, terms and fees of a package, so a customer never accepts something that changed meanwhile.
+pub fn offer(company: &Company, package: &TourPackage) -> String {
+    let mut hasher = DefaultHasher::new();
+    json!([
+        rates_of(package),
+        company.booking_terms,
+        company.cancellation_policy,
+        package.cancellation_fees.as_ref().unwrap_or(&company.cancellation_fees),
+        package.non_refundable_centavos,
+    ])
+    .to_string()
+    .hash(&mut hasher);
+
+    format!("{:016x}", hasher.finish())
+}
+
+/// Hold seats for a customer until the company confirms them.
+pub async fn create(departure_id: u64, new: OnlineBooking) -> laravel::Result<Booking> {
+    db::transaction(async |_| {
+        let company = tenancy::company().await?;
+        let departure = departures::lock(departure_id).await?;
+        let (Some(lead), Some(email)) = (
+            new.guests.first(),
+            new.guests.first().and_then(|lead| lead.email.as_ref()),
+        ) else {
+            return Err(laravel::abort(422));
+        };
+
+        if !company.takes_online_bookings {
+            invalid!(status => "This company doesn't take bookings here. Contact them to book.");
+        }
+
+        if departure.booking_cutoff()? <= laravel::now().timestamp() {
+            invalid!(status => "Booking for this date has closed. Choose another date, or contact us.");
+        }
+
+        if new.offer != offer(&company, &departure.tour_package) {
+            invalid!(status => "The price or terms just changed. Read them again, then send your booking.");
+        }
+
+        if waiting_for(email).await? >= MAX_WAITING {
+            invalid!("guests.0.email" => "This address already has bookings that wait for an answer. Contact us to add \
+                another one.");
+        }
+
+        // A code that stopped working never stands in the way of a booking...
+        let affiliate_code = match &new.affiliate_code {
+            Some(code) => discounts::active_code(code).await?.map(|code| code.code),
+            None => None,
+        };
+        let mut booking = bookings::create(
+            None,
+            departure.id,
+            NewBooking {
+                source: BookingSource::Website,
+                agent_id: None,
+                affiliate_code,
+                rate_names: new.guests.iter().map(|guest| guest.rate_name.clone()).collect(),
+                first_name: lead.first_name.clone(),
+                last_name: lead.last_name.clone(),
+                email: lead.email.clone(),
+                contact_number: lead.contact_number.clone(),
+                seats: Seats::Hold(None),
+                over_capacity_reason: None,
+            },
+        )
+        .await?;
+        let guests = booking.guests().order_by(Guest::id.asc()).get().await?;
+
+        for (mut guest, details) in guests.into_iter().zip(&new.guests) {
+            update!(guest { ..details }).await?;
+        }
+
+        update!(booking {
+            emergency_contact_name: new.emergency_contact_name,
+            emergency_contact_number: new.emergency_contact_number,
+            terms_accepted_at: laravel::now(),
+        })
+        .await?;
+        booking.load((Booking::guests, Booking::agent)).await?;
+
+        if booking.total() != new.total_centavos {
+            invalid!(status => "The total just changed. Check it, then send your booking.");
+        }
+
+        send_emails(&company, &departure, &booking).await?;
+
+        Ok(booking)
+    })
+    .await
+}
+
+async fn send_emails(company: &Company, departure: &Departure, booking: &Booking) -> laravel::Result<()> {
+    let held_until = booking
+        .guests
+        .iter()
+        .filter_map(|guest| guest.held_until)
+        .min()
+        .unwrap_or_default();
+    let email = NewEmail {
+        kind: GuestEmailKind::Received,
+        subject: format!("We received your booking {}", booking.reference),
+        message: format!(
+            "Your booking isn't confirmed yet. We hold your seats until {}, and we'll write to you when it is \
+             confirmed.\n\nYou haven't paid anything. We'll tell you how to pay.",
+            long_moment(held_until)?
+        ),
+        once_key: None,
+    };
+    guest_emails::queue(None, booking, email).await?;
+
+    let Some(office) = &company.contact_email else {
+        return Ok(());
+    };
+    let count = booking.guests.len();
+    let item = format!(
+        "{}: {}, {}, {count} guest{}",
+        booking.reference,
+        departure.tour_package.title,
+        long_day(departure.departs_on),
+        if count == 1 { "" } else { "s" }
+    );
+
+    mail::to(office.as_str())
+        .queue(
+            StaffAlert::about(
+                &format!("New online booking {}", booking.reference),
+                &format!(
+                    "Someone booked on your site. Confirm the booking before {}, or its seats are free again.",
+                    long_moment(held_until)?
+                ),
+                &[(item, format!("/bookings/{}", booking.id))],
+            )
+            .await?,
+        )
+        .await
+}
+
+/// Online bookings of this address that hold seats and wait for the company.
+async fn waiting_for(email: &str) -> laravel::Result<u64> {
+    let now = laravel::now().timestamp();
+
+    Booking::query()
+        .filter(
+            Booking::source.eq(BookingSource::Website)
+                & Booking::guests.exists_where(Guest::email.eq(email) & Guest::is_lead.eq(true))
+                & Booking::guests.exists_where(Guest::in_state(SeatState::Held, now)),
+        )
+        .count()
+        .await
+}

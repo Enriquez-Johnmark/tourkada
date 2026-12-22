@@ -13,15 +13,23 @@ use crate::models::{
 /// The largest share of a price that a Manager may take off by themselves.
 const MANAGER_PERCENT: i64 = 10;
 
-/// Find the code a customer gave. An agent may only use codes of their own.
-pub async fn find_code(code: &str, actor: &User) -> laravel::Result<AffiliateCode> {
+/// The code as its agent shares it, if it still works.
+pub async fn active_code(code: &str) -> laravel::Result<Option<AffiliateCode>> {
     let found = AffiliateCode::query()
         .with(AffiliateCode::agent)
         .filter(AffiliateCode::code.eq(code.trim().to_uppercase()) & AffiliateCode::is_active.eq(true))
         .first()
         .await?
-        .filter(|code| code.agent.role == Role::Agent && code.agent.is_active())
-        .filter(|code| actor.role != Role::Agent || code.agent_id == actor.id);
+        .filter(|code| code.agent.role == Role::Agent && code.agent.is_active());
+
+    Ok(found)
+}
+
+/// Find the code a customer gave. An agent may only use codes of their own.
+pub async fn find_code(code: &str, actor: Option<&User>) -> laravel::Result<AffiliateCode> {
+    let found = active_code(code)
+        .await?
+        .filter(|code| actor.is_none_or(|actor| actor.role != Role::Agent || code.agent_id == actor.id));
     let Some(found) = found else {
         invalid!(affiliate_code => "No active code matches this one. Check the spelling, or leave it empty.");
     };

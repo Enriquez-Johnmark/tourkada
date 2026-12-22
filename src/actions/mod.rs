@@ -9,6 +9,7 @@ pub mod departure_alerts;
 pub mod departures;
 pub mod discounts;
 pub mod guest_emails;
+pub mod online_bookings;
 pub mod package_photos;
 pub mod packages;
 pub mod points;

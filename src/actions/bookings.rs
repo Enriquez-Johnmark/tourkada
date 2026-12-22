@@ -50,7 +50,7 @@ pub struct NewGuest {
     pub over_capacity_reason: Option<String>,
 }
 
-pub async fn create(actor: &User, departure_id: u64, new: NewBooking) -> laravel::Result<Booking> {
+pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) -> laravel::Result<Booking> {
     db::transaction(async |_| {
         let departure = departures::lock(departure_id).await?;
         refuse_closed(&departure)?;
@@ -86,7 +86,7 @@ pub async fn create(actor: &User, departure_id: u64, new: NewBooking) -> laravel
             cancellation_fees: package.cancellation_fees.clone().unwrap_or(company.cancellation_fees),
             non_refundable_centavos: package.non_refundable_centavos,
             over_capacity_reason: reason,
-            created_by: actor.id,
+            created_by: actor.map(|actor| actor.id),
             agent_id: new.agent_id,
             affiliate_code_id: code.as_ref().map(|code| code.id),
             code_discount: code.as_ref().and_then(|code| code.discount_on(today)),
@@ -122,7 +122,7 @@ pub async fn create(actor: &User, departure_id: u64, new: NewBooking) -> laravel
             .sum();
 
         audit::changed(
-            Some(actor),
+            actor,
             AuditAction::BookingCreated,
             &booking,
             None,

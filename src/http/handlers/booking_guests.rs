@@ -10,8 +10,7 @@ use crate::actions::bookings::{NO_RATE, NewGuest, find_rate, guest_label};
 use crate::actions::{self, audit, seats};
 use crate::http::handlers::bookings::{self, SeatStatus};
 use crate::models::{AuditAction, Booking, Departure, Guest, PortalPolicy, User};
-use crate::philippine_time;
-use crate::rules::{COUNTRIES, Country, PhoneNumber};
+use crate::rules::{Birthday, COUNTRIES, Country, PhoneNumber};
 
 #[laravel::input]
 #[validate(authorize(PortalPolicy::manage_packages))]
@@ -37,7 +36,7 @@ pub struct GuestForm {
     pub first_name: Option<String>,
     #[validate(max_length(100))]
     pub last_name: Option<String>,
-    #[validate(label = "birthday")]
+    #[validate(Birthday)]
     pub birthday: Option<Date>,
     #[validate(max_length(500))]
     pub address: Option<String>,
@@ -147,10 +146,6 @@ pub async fn update(
 pub async fn save(actor: &User, booking: &Booking, guest: &Guest, form: GuestForm) -> laravel::Result<()> {
     if form.first_name.is_some() && form.last_name.is_none() {
         invalid!(last_name => ONE_NAME);
-    }
-
-    if form.birthday.is_some_and(|day| day.year() < 1900) || form.birthday > Some(philippine_time::today()?) {
-        invalid!(birthday => "Enter the guest's date of birth.");
     }
 
     db::transaction(async |_| {

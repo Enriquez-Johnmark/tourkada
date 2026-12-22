@@ -1,4 +1,7 @@
+use laravel::time::civil::Date;
 use laravel::validation::{Field, InputValue, RuleError, ValidationRule};
+
+use crate::philippine_time;
 
 /// Two-letter codes of the world's countries and territories (ISO 3166-1).
 pub const COUNTRIES: &str = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT \
@@ -38,6 +41,25 @@ impl ValidationRule for Country {
         } else {
             Err(field.reject("Choose a country from the list."))
         }
+    }
+}
+
+/// A day on which someone alive today can have been born.
+pub struct Birthday;
+
+impl ValidationRule for Birthday {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let day = field
+            .value
+            .and_then(|value| value.as_str())
+            .and_then(|text| text.parse::<Date>().ok());
+        let today = philippine_time::today().unwrap_or_default();
+
+        if day.is_none_or(|day| day.year() < 1900 || day > today) {
+            return Err(field.reject("Enter the guest's date of birth."));
+        }
+
+        Ok(())
     }
 }
 

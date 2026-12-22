@@ -325,9 +325,10 @@ fn still_true(email: &GuestEmail, has_question: bool) -> laravel::Result<bool> {
 
     Ok(match email.kind {
         GuestEmailKind::Confirmation | GuestEmailKind::Reminder => is_coming && booking.state() == SeatState::Confirmed,
-        GuestEmailKind::ItineraryChange | GuestEmailKind::DateKept | GuestEmailKind::Moved => {
-            is_coming && booking.state() != SeatState::Cancelled
-        }
+        GuestEmailKind::Received
+        | GuestEmailKind::ItineraryChange
+        | GuestEmailKind::DateKept
+        | GuestEmailKind::Moved => is_coming && booking.state() != SeatState::Cancelled,
         GuestEmailKind::DateChange | GuestEmailKind::DepartureCancelled => has_question,
         GuestEmailKind::Message | GuestEmailKind::Refund => true,
     })
