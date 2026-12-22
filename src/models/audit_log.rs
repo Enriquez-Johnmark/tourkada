@@ -1,0 +1,62 @@
+use laravel::model::model;
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum AuditArea {
+    Access,
+    Staff,
+    Package,
+    Company,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum AuditAction {
+    LoggedIn,
+    LoginFailed,
+    LoginBlocked,
+    LoginThrottled,
+    LoggedOut,
+    PasswordReset,
+    InvitationAccepted,
+    StaffInvited,
+    StaffInvitationResent,
+    StaffPasswordResetSent,
+    StaffUpdated,
+    StaffSuspended,
+    StaffReinstated,
+    StaffSignedOut,
+    StaffDeleted,
+    PackageCreated,
+    PackageUpdated,
+    PackagePublished,
+    PackageUnpublished,
+    PackageArchived,
+    PackageRestored,
+    CompanyCreated,
+    CompanyUpdated,
+    CompanySuspended,
+    CompanyReinstated,
+    CompanyClosed,
+    CompanyReopened,
+}
+
+/// One line of history. The database rejects any update or delete.
+#[model]
+pub struct AuditLog {
+    pub id: u64,
+    pub actor_id: Option<u64>,
+    pub actor_name: Option<String>,
+    pub area: AuditArea,
+    pub action: AuditAction,
+    pub subject_id: Option<u64>,
+    pub subject_label: Option<String>,
+    pub before: Option<Value>,
+    pub after: Option<Value>,
+    pub ip_address: Option<String>,
+    pub created_at: Timestamp,
+}
