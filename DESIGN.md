@@ -1,0 +1,137 @@
+---
+name: Tourkada
+description: A calm, light working interface in deep teal that takes on each company's own color.
+colors:
+  background: "oklch(0.985 0.003 200)"
+  card: "oklch(1 0 0)"
+  foreground: "oklch(0.23 0.015 215)"
+  muted-foreground: "oklch(0.49 0.015 215)"
+  primary: "#0f5c63"
+  primary-foreground: "#fff"
+  secondary: "oklch(0.95 0.006 205)"
+  accent: "oklch(0.955 0.007 205)"
+  destructive: "oklch(0.53 0.2 27)"
+  border: "oklch(0.905 0.008 210)"
+  input: "oklch(0.84 0.01 210)"
+typography:
+  page-title:
+    fontFamily: Instrument Sans
+    fontSize: 1.5rem
+    fontWeight: 600
+    letterSpacing: -0.025em
+  section-title:
+    fontFamily: Instrument Sans
+    fontSize: 1rem
+    fontWeight: 600
+  body:
+    fontFamily: Instrument Sans
+    fontSize: 0.875rem
+    fontWeight: 400
+  label:
+    fontFamily: Instrument Sans
+    fontSize: 0.875rem
+    fontWeight: 500
+rounded:
+  control: 0.375rem
+  panel: 0.5rem
+  pill: 9999px
+spacing:
+  page-gutter: 2rem
+  page-gutter-phone: 1rem
+  block-gap: 1.5rem
+  form-section-gap: 2.5rem
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-foreground}"
+    rounded: "{rounded.control}"
+  nav-current:
+    backgroundColor: "{colors.secondary}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.control}"
+  panel:
+    backgroundColor: "{colors.card}"
+    rounded: "{rounded.panel}"
+---
+
+# Design System: Tourkada
+
+This describes the portal as it is built. The tokens match `resources/css/app.css`; that file is the source, so change both together. Product facts are in `PRODUCT.md`.
+
+The public booking site isn't designed yet (W6.1). It will share these tokens, but it sells trips to guests, so it needs its own direction.
+
+## Overview
+
+Tourkada is a working tool. Staff use it all day, often interrupted, on a desktop or a phone. Layout and controls are the standard ones for web apps, and nothing on a page competes with the task.
+
+One color does the work: buttons, links and the company's name. On a company's site that color is the company's own, so staff can see at a glance which company they are in.
+
+Light only for now.
+
+## Colors
+
+### Primary
+
+- **Deep teal** (`primary`) is Tourkada's own color, used on the Tourkada team's site and by companies that haven't chosen one. White text on it is 7.7:1.
+- **A company's brand color** replaces `primary` and the focus ring on that company's site (`components/brand.tsx`).
+
+### Neutral
+
+- **Background** is a cool near-white. **Card** is white, for tables, lists and the sidebar.
+- **Foreground** is for text. **Muted foreground** is for hints, secondary lines and unselected navigation (at least 5:1).
+- **Secondary** marks the current item in navigation and filters, and neutral badges. **Accent** is the hover state.
+
+**Known gap:** `input`, the border of form fields, is only 1.6:1 against white. It should be 3:1 (Q4 in the roadmap).
+
+### Named Rules
+
+- **The Readable Brand Rule.** The server refuses a brand color unless white text on it is at least 4.5:1. Never work around it with dark text on a pale brand color.
+- **The One Meaning Rule.** `destructive` means an error, a suspended state or an action that takes something away. A company's color can also be red, so never rely on color alone: always say it in words too.
+
+## Typography
+
+Instrument Sans for everything, in weights 400, 500 and 600.
+
+- **Page title:** 1.5rem, semibold, slightly tight. One per page.
+- **Section title:** 1rem, semibold.
+- **Body, tables and fields:** 0.875rem.
+- **Numbers in tables** use tabular figures. Prices are right-aligned.
+- Paragraphs stay under about 70 characters a line (`max-w-prose`).
+
+## Layout
+
+- From 768px, a 14rem sidebar with the content in a column up to 64rem wide. Below that, the sidebar becomes a strip at the top with wrapping links.
+- Blocks on a page are 1.5rem apart. Sections in a form are 2.5rem apart, so they read as groups.
+- Form sections put their title in a 12rem column at the left on wide screens and above the fields on small ones (`components/form-section.tsx`).
+- On a phone, less important table columns are hidden or move under the main one. The page never scrolls sideways.
+- Sign-in, invitations and the front door use one narrow centered column (`layouts/auth-layout.tsx`).
+
+## Elevation & Depth
+
+Flat. A one-pixel border and a change of tone separate surfaces. Only dialogs and menus float.
+
+## Shapes
+
+Controls have a 0.375rem radius, and panels 0.5rem. Status badges are pills.
+
+## Components
+
+- **Buttons:** one primary button for a page's main action. Other actions are outline buttons. `destructive` is for closing, deleting and similar. A button is disabled while its request runs.
+- **Fields** (`components/field.tsx`): the label above, a hint or an error below. An error says what is wrong and how to fix it, and marks the field with `aria-invalid`.
+- **Save bar** (`SaveBar`): stays at the bottom of long forms. If saving fails, it says so there and focus moves to the first field with an error.
+- **Confirm dialog** (`components/confirm-button.tsx`): for actions that affect someone's access, a company or what customers can see. The title asks the question, the text says what will happen, and the button repeats the action. It never says "OK" or "Yes".
+- **Tables:** in a white panel with a border. The row's name is the link. Filters sit above at the left, and search at the right.
+- **Status badges:** the state in one word. Active and draft are neutral, published is primary, suspended is destructive, and archived, closed and invited are outlined.
+- **Messages:** the result of an action appears once under the page title, in a bordered box with a check icon.
+- **Empty states:** say what is missing and how to add the first one. A search with no results says "No packages match."
+- **Setup checklist:** a list of links with a circle or a check. It leaves the navigation when everything is done.
+
+## Do's and Don'ts
+
+- Do use the glossary's words in every label and message.
+- Do format prices with `formatPesos`, and dates with `formatDate` or `formatDateTime`.
+- Do check each screen at 390px wide, with the keyboard, and with a brand color other than teal.
+- Don't show a control for a feature that isn't built or a role that can't use it.
+- Don't add a colored bar down one side of a box, small capitals above headings, gradient text, glass effects or emoji as icons. Icons come from lucide.
+- Don't put cards inside cards.
+- Don't use a dialog for a task that fits on the page.
