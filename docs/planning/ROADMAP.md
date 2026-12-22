@@ -1203,22 +1203,24 @@ This work runs beside every stage, so that problems are found before a client fi
 
 #### Q3 Browser tests
 
-**Status:** Pending
+**Status:** Done
 
-**Scope:** The main tasks run in a real browser. They have only been walked through by hand so far.
+**Scope:** The main tasks run in a real browser.
 
-- [ ] Sign-in, adding a company, publishing a package and taking a booking run in a browser on every push.
-- [ ] They also run at 390px wide.
+- [x] Sign-in, adding a company, publishing a package and taking a booking run in a browser on every push (`tests/browser/tasks.spec.ts`).
+- [x] They also run at 390px wide.
 
 #### Q4 Accessibility
 
-**Status:** Pending
+**Status:** Done
 
 **Scope:** Automatic checks on every page, and a keyboard check of each new screen.
 
-- [ ] Form field borders have a contrast of at least 3:1. They are 1.6:1 today.
-- [ ] An automatic check covers every page.
-- [ ] Each task can be done with the keyboard only.
+- [x] Form field borders have a contrast of at least 3:1. They are 3.2:1.
+- [x] An automatic check covers every page (`tests/browser/every-page.spec.ts` finds one that is left out).
+- [x] Each task can be done with the keyboard only. The browser tests don't use the mouse.
+
+**Note:** Automatic checks find only some problems. Someone should still try the public site with a screen reader before launch.
 
 #### Q5 Migrations on a realistic database
 

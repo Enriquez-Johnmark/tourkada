@@ -33,6 +33,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Everything before a push: `scripts/check.sh`. `TESTING.md` lists each check.
 - Tests: `cargo test` (one file: `cargo test --test tenancy`). They need PostgreSQL. See `TESTING.md`.
 - Rust: `cargo fmt` and `cargo clippy --all-targets -- -D warnings`.
+- Browser: `npm run build && scripts/check-browser.sh`, after a change to a page. Every page must be opened in `tests/browser/`.
 - Front end: `npm run types:check`, `npm run check` (`npm run check:fix` to fix) and `npm run build`.
 - App commands: `cargo run -- <command>`, for example `cargo run -- migrate` or `cargo run -- route:list`.
 

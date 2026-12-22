@@ -54,6 +54,15 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/agents.rs` | What agents may do, and that each reaches only their own bookings |
 | `tests/audit_log.rs` | History, its filters, and the database refusing to change it |
 
+## In a browser
+
+`scripts/check-browser.sh` starts the app with fresh sample data and opens it in Chromium, at a desktop size and at 390px wide. The tests are in `tests/browser/`. Run it after a change to a page, once `npm run build` has finished. Add a file name to run only that file.
+
+- `pages.spec.ts` opens every page each person can reach, and looks for accessibility problems and anything wider than the screen.
+- `tasks.spec.ts` does the main tasks with the keyboard only.
+- `every-page.spec.ts` fails when a file in `resources/js/pages/` was never opened. Add a new page to one of the two files above.
+- `support.ts` holds the helpers. Emails are read from the app's log.
+
 ## Before each push
 
 ```bash
@@ -68,6 +77,7 @@ GitHub runs these on every push to `main`, and once a week. If one fails, the ne
 | `scripts/check-instructions.py` | A document or skill names a file, link, script or test that doesn't exist |
 | `scripts/check-migrations.sh` | A migration or the sample data needs a database superuser, or a company table shows its rows |
 | `scripts/check-coverage.py` | Tests cover less of the code than before. GitHub only |
+| `scripts/check-browser.sh` | A page has an accessibility problem, doesn't fit a phone or was never opened, or a main task stops working. Not in `check.sh`, because it takes about two minutes |
 | `cargo deny check` | A Rust package has a known problem, or a licence that `deny.toml` doesn't allow. GitHub only |
 | `npm audit` | A front-end package has a serious known problem. GitHub only |
 | Gitleaks | A secret is anywhere in the history. GitHub only |
