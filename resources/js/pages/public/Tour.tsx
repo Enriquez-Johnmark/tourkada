@@ -118,7 +118,7 @@ function Photos({ photos, title }: { photos: PackagePhoto[]; title: string }) {
                 className={`aspect-[3/2] rounded-lg ${small.length > 0 ? 'md:col-span-3 md:row-span-4 md:aspect-auto md:h-[30rem]' : 'md:col-span-4 md:aspect-[5/2]'}`}
             />
             {small.length > 0 && (
-                <div className="grid grid-cols-2 gap-3 md:row-span-4 md:grid-cols-1 md:content-stretch">
+                <div className="grid grid-cols-2 gap-3 md:row-span-4 md:h-[30rem] md:auto-rows-[minmax(0,1fr)] md:grid-cols-1">
                     {small.map((photo) => (
                         <TourPicture
                             key={photo.id}
