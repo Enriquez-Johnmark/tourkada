@@ -1,7 +1,9 @@
 use laravel::db::seeder;
 use laravel::model::create;
+use laravel::time::ToSpan;
 
-use crate::models::{Company, Role, TourPackage, User};
+use crate::models::{Company, Departure, DepartureStatus, Role, TourPackage, User};
+use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
 
 /// Sample data for local development only. Every account's password is "password".
@@ -28,11 +30,27 @@ pub async fn database() -> laravel::Result<()> {
             create!(User::factory() { name: name, email: email, role: role }).await?;
         }
 
-        create!(TourPackage::factory() {
+        let tour = create!(TourPackage::factory().published() {
             title: "Bohol Countryside Day Tour",
             slug: "bohol-countryside-day-tour",
         })
         .await?;
+
+        let today = philippine_time::today()?;
+
+        for (days, status) in [
+            (-7, DepartureStatus::Confirmed),
+            (5, DepartureStatus::Confirmed),
+            (12, DepartureStatus::Scheduled),
+            (19, DepartureStatus::Draft),
+        ] {
+            create!(Departure::factory().status(status) {
+                tour_package: &tour,
+                departs_on: today + days.days(),
+                decision_on: today + (days - 7).days(),
+            })
+            .await?;
+        }
 
         Ok(())
     })
