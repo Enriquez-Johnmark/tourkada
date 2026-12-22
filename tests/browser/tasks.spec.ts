@@ -168,6 +168,52 @@ test('a customer books for two', async ({ page }) => {
     await check(page);
 });
 
+test('a customer and the office chat', async ({ page, browser }) => {
+    await page.goto(COMPANY);
+    await press(page.getByRole('navigation').getByRole('link', { name: /^(Contact|Chat with us)$/ }));
+    await expect(page.getByRole('heading', { name: 'Contact us' })).toBeVisible();
+    await check(page);
+    await type(page.getByLabel('Your name'), 'Hiroshi Tanaka');
+    await type(page.getByLabel('Email address'), 'hiroshi@example.com');
+    await type(page.getByLabel('What is it about?'), `A birthday on the boat, ${suffix()}`);
+    await type(page.getByLabel('Your message'), 'Can we bring a cake?');
+    await press(page.getByRole('button', { name: 'Send message' }));
+    await expect(page.getByText('We got your message.')).toBeVisible();
+    await expect(page.getByText('Can we bring a cake?')).toBeVisible();
+    await check(page);
+
+    const office = await browser.newContext({ storageState: session('manager') });
+    const desk = await office.newPage();
+    await desk.goto(`${COMPANY}/messages`);
+    await press(desk.getByRole('link', { name: `A birthday on the boat, ${suffix()}` }));
+    await type(desk.getByLabel('Private note'), 'Tell the crew.');
+    await press(desk.getByRole('button', { name: 'Add note' }));
+    await expect(desk.getByText('Tell the crew.')).toBeVisible();
+    await type(desk.getByLabel('Answer'), 'Yes, and we have a knife.');
+    await press(desk.getByRole('button', { name: 'Send answer' }));
+    await expect(desk.getByText('Yes, and we have a knife.')).toBeVisible();
+    await check(desk);
+
+    // Neither page is opened again, so both read what is new by themselves...
+    await expect(page.getByText('Yes, and we have a knife.')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Someone is here now' })).toBeVisible();
+    await expect(page.getByText('Tell the crew.')).toHaveCount(0);
+    await type(page.getByLabel('Your message'), 'Great, thank you!');
+    await press(page.getByRole('button', { name: 'Send message' }));
+    await expect(desk.getByText('Great, thank you!')).toBeVisible({ timeout: 15_000 });
+
+    await press(desk.getByRole('button', { name: 'Mark as resolved' }));
+    await expect(desk.getByRole('button', { name: 'Reopen' })).toBeVisible();
+    await check(desk);
+    await office.close();
+
+    await press(page.getByRole('button', { name: 'Close this conversation' }));
+    await expect(page.getByRole('heading', { name: 'Open your conversation' })).toBeVisible();
+    await check(page);
+    await page.goto(emailedLink('/conversations/'));
+    await expect(page.getByText('Great, thank you!')).toBeVisible();
+});
+
 test('signs in with a code', async ({ page }) => {
     await page.goto(`${COMPANY}/login`);
     await type(page.getByLabel('Email'), 'admin@example.com');

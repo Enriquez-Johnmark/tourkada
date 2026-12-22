@@ -66,9 +66,9 @@ function Menu() {
                     <Link href="/my-booking" className={`${onBrand} flex min-h-11 items-center`}>
                         My booking
                     </Link>
-                    <a href="#contact" className={`${onBrand} flex min-h-11 items-center`}>
-                        Contact
-                    </a>
+                    <Link href="/contact" className={`${onBrand} flex min-h-11 items-center`}>
+                        {site.is_answering ? 'Chat with us' : 'Contact'}
+                    </Link>
                 </nav>
             </div>
         </header>
@@ -86,6 +86,11 @@ function Footer() {
                 <div className="grid content-start gap-3">
                     <h2 className="text-2xl font-bold">Talk to {site.name}</h2>
                     <ul className="grid gap-1 text-[0.9375rem]">
+                        <li>
+                            <Link href="/contact" className={`${onBrand} inline-flex min-h-11 items-center underline`}>
+                                Write to us
+                            </Link>
+                        </li>
                         {contact?.phone && (
                             <li>
                                 <a

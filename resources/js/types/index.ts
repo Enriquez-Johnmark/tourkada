@@ -11,6 +11,8 @@ export interface Auth {
         book_as_agent: boolean;
     };
     needs_setup: boolean;
+    /** Customers who wait for an answer. */
+    messages_waiting: number;
 }
 
 export interface SharedProps {
@@ -29,11 +31,20 @@ export interface SharedProps {
         } | null;
         /** Whether visitors have anything to read on the blog. */
         has_posts: boolean;
+        /** Whether someone at the company has Messages open, so a question gets an answer at once. */
+        is_answering: boolean;
     };
     status: string | null;
     auth: Auth | null;
     /** Set while Tourkada may open this company's account, for people who can see its bookings. */
     support: { until: string; visitors: string[] } | null;
+}
+
+export interface Message {
+    id: number;
+    kind: 'customer' | 'answer' | 'note';
+    body: string;
+    created_at: string;
 }
 
 export type CompanyStatus = 'active' | 'suspended' | 'closed';
