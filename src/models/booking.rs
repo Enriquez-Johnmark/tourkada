@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::{
     AffiliateCode, CancellationRequest, Departure, DepartureStatus, Discount, DiscountRequest, FeeStep, Guest,
-    SeatState, TourPackage, User, cancellation_fee,
+    MoveRequest, SeatState, TourPackage, User, cancellation_fee,
 };
 use crate::readable_code;
 
@@ -50,6 +50,8 @@ pub struct Booking {
     pub non_refundable_centavos: i64,
     /// When the customer accepted the terms on the company's site.
     pub terms_accepted_at: Option<Timestamp>,
+    /// Days before the trip when the customer asked to move it, if they did. The fewest, if they moved twice.
+    pub days_left_when_moved: Option<i32>,
     /// Why a Manager went over the departure's capacity.
     pub over_capacity_reason: Option<String>,
     pub created_by: Option<u64>,
@@ -77,6 +79,8 @@ pub struct Booking {
     pub discount_requests: HasMany<DiscountRequest>,
     #[has_many]
     pub cancellation_requests: HasMany<CancellationRequest>,
+    #[has_many]
+    pub move_requests: HasMany<MoveRequest>,
 }
 
 impl Booking {
@@ -140,6 +144,8 @@ impl Booking {
         }
 
         let days = asked_on.until(departs_on)?.get_days();
+        // Moving to a later date never makes it cheaper to cancel (BR-2f)...
+        let days = self.days_left_when_moved.map_or(days, |moved| days.min(moved));
 
         Ok(cancellation_fee(
             &self.cancellation_fees,

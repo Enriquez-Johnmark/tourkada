@@ -7,7 +7,8 @@ use laravel::testing::prelude::*;
 use crate::actions::two_step;
 use crate::models::{
     AffiliateCode, BlackoutDate, Booking, CancellationRequest, Company, DateChange, DateChangeAnswer, Departure,
-    DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, PackagePhoto, TourPackage, User,
+    DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest, PackagePhoto, TourPackage,
+    User,
 };
 use crate::tenancy::{self, Tenant};
 
@@ -39,6 +40,7 @@ pub struct Neighbour {
     pub code: AffiliateCode,
     pub discount_request: DiscountRequest,
     pub cancellation_request: CancellationRequest,
+    pub move_request: MoveRequest,
     pub email: GuestEmail,
     pub date_change_answer: DateChangeAnswer,
 }
@@ -86,6 +88,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
 
         let cancellation_request = create!(CancellationRequest::factory() { booking: &booking }).await?;
 
+        let move_request = create!(MoveRequest::factory() { booking: &booking, departure: &departure }).await?;
         let email = create!(GuestEmail::factory().failed() { booking: &booking, subject: "Isla Verde News" }).await?;
         let date_change_answer = create!(DateChangeAnswer::factory() {
             booking: &booking,
@@ -107,6 +110,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             code,
             discount_request,
             cancellation_request,
+            move_request,
             email,
             date_change_answer,
         })
