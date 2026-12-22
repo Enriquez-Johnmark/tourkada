@@ -54,7 +54,7 @@ missing_route() { sed -i '0,/\.get("\/packages", /s//.get("\/planted", /' src/ro
 licence() { sed -i '/"MIT",/d' deny.toml; }
 coverage() { sed -i 's/^TOTAL = .*/TOTAL = 100.0/' scripts/check-coverage.py; }
 contrast() { sed -i 's/--muted-foreground: .*/--muted-foreground: oklch(0.75 0.015 215);/' resources/css/app.css; }
-narrow() { sed -i 's/className="grid max-w-md justify-items-start/className="grid w-96 shrink-0 justify-items-start/' resources/js/pages/Error.tsx; }
+narrow() { sed -i 's/className="grid max-w-md justify-items-start/className="grid w-120 shrink-0 justify-items-start/' resources/js/pages/Error.tsx; }
 unchecked() { sed 's/ErrorPage/Planted/' resources/js/pages/Error.tsx >resources/js/pages/Planted.tsx; }
 browse() { npm run build && scripts/check-browser.sh; }
 measure() { cargo llvm-cov --locked --json --summary-only --output-path "$WORK/coverage.json" && scripts/check-coverage.py "$WORK/coverage.json"; }
