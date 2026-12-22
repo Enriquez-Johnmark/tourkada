@@ -1,0 +1,163 @@
+use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
+use serde_json::{Value, json};
+
+use crate::actions;
+use crate::actions::bookings::Details;
+use crate::http::handlers::bookings::{self, DepartureFilters};
+use crate::models::{Booking, Departure, Guest, PortalPolicy, SeatState, User};
+use crate::rules::PhoneNumber;
+
+#[laravel::query]
+pub struct AgentBookingFilters {
+    #[default]
+    search: String,
+}
+
+#[laravel::input]
+#[validate(authorize(PortalPolicy::book_as_agent))]
+pub struct EmergencyContactForm {
+    #[validate(max_length(150))]
+    emergency_contact_name: Option<String>,
+    #[validate(max_length(40), PhoneNumber)]
+    emergency_contact_number: Option<String>,
+}
+
+pub async fn index(
+    Authenticated(agent): Authenticated<User>,
+    Query(filters): Query<AgentBookingFilters>,
+) -> laravel::Result<Page> {
+    let search = filters.search.trim();
+    let mut query = Booking::query()
+        .with((Booking::guests, Booking::departure.with(Departure::tour_package)))
+        .filter(Booking::agent_id.eq(agent.id));
+
+    if !search.is_empty() {
+        query = query.filter(bookings::matches(search));
+    }
+
+    let bookings = query
+        .order_by(Booking::id.desc())
+        .paginate(25)
+        .await?
+        .with_query_string()
+        .map(|booking| bookings::summary(&booking));
+
+    Ok(inertia::render(
+        "agent/Bookings",
+        props! { "bookings" => bookings, "search" => search },
+    ))
+}
+
+pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<Page> {
+    let choices = bookings::departures_on_sale(filters).await?;
+    let departures = choices.departures.map(|departure| {
+        let taken = choices.seats.get(&departure.id).copied().unwrap_or_default();
+
+        json!({
+            "id": departure.id,
+            "title": departure.tour_package.title,
+            "departs_on": departure.departs_on,
+            "departure_time": departure.departure_time,
+            "price_centavos": departure.tour_package.base_price_centavos,
+            "seats_left": i64::from(departure.capacity) - taken.total(),
+        })
+    });
+
+    Ok(inertia::render(
+        "agent/ChooseDeparture",
+        props! { "departures" => departures, "from" => choices.from, "today" => choices.today },
+    ))
+}
+
+/// It leaves out what the office keeps to itself, such as why a Manager went over capacity.
+pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
+    booking
+        .load((Booking::guests, Booking::departure.with(Departure::tour_package)))
+        .await?;
+
+    let now = laravel::now().timestamp();
+    let departure = &*booking.departure;
+    let state = booking.state();
+    let is_upcoming = departure.takes_bookings()?;
+    let mut guests: Vec<&Guest> = booking.guests.iter().collect();
+    guests.sort_by_key(|guest| (guest.cancelled_at.is_some(), !guest.is_lead, guest.id));
+    let guests: Vec<Value> = guests
+        .into_iter()
+        .map(|guest| {
+            json!({
+                "id": guest.id,
+                "is_lead": guest.is_lead,
+                "first_name": guest.first_name,
+                "last_name": guest.last_name,
+                "birthday": guest.birthday,
+                "nationality": guest.nationality,
+                "address": guest.address,
+                "email": guest.email,
+                "contact_number": guest.contact_number,
+                "whatsapp_number": guest.whatsapp_number,
+                "rate_name": guest.rate_name,
+                "price_centavos": guest.price_centavos,
+                "held_until": guest.held_until,
+                "state": guest.state_at(now),
+                "cancelled_at": guest.cancelled_at,
+                "cancellation_fee_centavos": guest.cancellation_fee_centavos,
+            })
+        })
+        .collect();
+
+    Ok(inertia::render(
+        "agent/Booking",
+        props! {
+            "guests" => guests,
+            "state" => state,
+            "can_edit" => is_upcoming && state != SeatState::Cancelled,
+            "can_add" => is_upcoming && state != SeatState::Cancelled && departure.booking_cutoff()? > now,
+            "can_cancel" => is_upcoming && !matches!(state, SeatState::Confirmed | SeatState::Cancelled),
+            "departure" => trip(departure),
+            "booking" => json!({
+                "id": booking.id,
+                "reference": booking.reference,
+                "emergency_contact_name": booking.emergency_contact_name,
+                "emergency_contact_number": booking.emergency_contact_number,
+                "booking_terms": booking.booking_terms,
+                "cancellation_policy": booking.cancellation_policy,
+                "cancellation_fees": booking.cancellation_fees,
+                "non_refundable_centavos": booking.non_refundable_centavos,
+            }),
+        },
+    ))
+}
+
+pub async fn update(
+    Authenticated(agent): Authenticated<User>,
+    booking: Booking,
+    Valid(form): Valid<EmergencyContactForm>,
+) -> laravel::Result<Redirect> {
+    actions::bookings::change_details(
+        &agent,
+        booking.id,
+        Details {
+            source: booking.source,
+            emergency_contact_name: form.emergency_contact_name,
+            emergency_contact_number: form.emergency_contact_number,
+        },
+    )
+    .await?;
+    inertia::flash("toast", "Changes saved.")?;
+
+    Ok(redirect!(show, &booking))
+}
+
+/// What an agent may know about a departure. Needs the package.
+pub fn trip(departure: &Departure) -> Value {
+    json!({
+        "id": departure.id,
+        "title": departure.tour_package.title,
+        "status": departure.status,
+        "departs_on": departure.departs_on,
+        "departure_time": departure.departure_time,
+        "meeting_point": departure.tour_package.meeting_point,
+        "cancellation_reason": departure.cancellation_reason,
+    })
+}

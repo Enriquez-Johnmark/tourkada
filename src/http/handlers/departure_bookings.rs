@@ -43,6 +43,24 @@ pub struct SeatCount {
     count: usize,
 }
 
+/// One rate for each guest.
+pub fn rate_names(seats: &[SeatCount]) -> laravel::Result<Vec<Option<String>>> {
+    let names: Vec<Option<String>> = seats
+        .iter()
+        .flat_map(|seats| std::iter::repeat_n(seats.rate_name.clone(), seats.count))
+        .collect();
+
+    if names.is_empty() {
+        invalid!(seats => "Add at least one guest.");
+    }
+
+    if names.len() > 1000 {
+        invalid!(seats => "One booking can have at most 1,000 guests.");
+    }
+
+    Ok(names)
+}
+
 pub async fn create(mut departure: Departure) -> laravel::Result<Page> {
     departure.load(Departure::tour_package).await?;
 
@@ -63,26 +81,13 @@ pub async fn store(
     departure: Departure,
     Valid(form): Valid<NewBookingForm>,
 ) -> laravel::Result<Redirect> {
-    let rate_names: Vec<Option<String>> = form
-        .seats
-        .iter()
-        .flat_map(|seats| std::iter::repeat_n(seats.rate_name.clone(), seats.count))
-        .collect();
-
-    if rate_names.is_empty() {
-        invalid!(seats => "Add at least one guest.");
-    }
-
-    if rate_names.len() > 1000 {
-        invalid!(seats => "One booking can have at most 1,000 guests.");
-    }
-
     let booking = actions::bookings::create(
         &actor,
         departure.id,
         NewBooking {
             source: form.source,
-            rate_names,
+            agent_id: None,
+            rate_names: rate_names(&form.seats)?,
             first_name: form.first_name,
             last_name: form.last_name,
             email: form.email,

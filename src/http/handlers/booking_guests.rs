@@ -31,7 +31,7 @@ pub struct NewGuestForm {
 }
 
 #[laravel::input(fills = Guest)]
-#[validate(authorize(PortalPolicy::manage_packages))]
+#[validate(authorize(PortalPolicy::edit_guests))]
 pub struct GuestForm {
     #[validate(max_length(100))]
     pub first_name: Option<String>,
@@ -100,11 +100,35 @@ pub async fn store(
 }
 
 pub async fn edit(booking: Booking, guest: Guest) -> Page {
+    edit_page(&booking, &guest, "/bookings", true)
+}
+
+/// `base` is where the person's bookings live: Managers and agents have pages of their own.
+pub fn edit_page(booking: &Booking, guest: &Guest, base: &str, can_change_price: bool) -> Page {
     let countries: Vec<&str> = COUNTRIES.split_whitespace().collect();
 
     inertia::render(
         "bookings/EditGuest",
-        props! { "booking" => booking, "guest" => guest, "countries" => countries },
+        props! {
+            "booking" => json!({ "id": booking.id, "reference": booking.reference, "rates": booking.rates }),
+            "guest" => json!({
+                "id": guest.id,
+                "is_lead": guest.is_lead,
+                "first_name": guest.first_name,
+                "last_name": guest.last_name,
+                "birthday": guest.birthday,
+                "address": guest.address,
+                "nationality": guest.nationality,
+                "email": guest.email,
+                "contact_number": guest.contact_number,
+                "whatsapp_number": guest.whatsapp_number,
+                "rate_name": guest.rate_name,
+                "cancelled_at": guest.cancelled_at,
+            }),
+            "countries" => countries,
+            "base" => base,
+            "can_change_price" => can_change_price,
+        },
     )
 }
 
@@ -114,6 +138,13 @@ pub async fn update(
     guest: Guest,
     Valid(form): Valid<GuestForm>,
 ) -> laravel::Result<Redirect> {
+    save(&actor, &booking, &guest, form).await?;
+    inertia::flash("toast", "Changes saved.")?;
+
+    Ok(redirect!(bookings::show, &booking))
+}
+
+pub async fn save(actor: &User, booking: &Booking, guest: &Guest, form: GuestForm) -> laravel::Result<()> {
     if form.first_name.is_some() && form.last_name.is_none() {
         invalid!(last_name => ONE_NAME);
     }
@@ -154,15 +185,11 @@ pub async fn update(
         .await?;
 
         match changes(&before, &after) {
-            Some((old, new)) => audit::changed(Some(&actor), AuditAction::GuestUpdated, &booking, Some(old), new).await,
+            Some((old, new)) => audit::changed(Some(actor), AuditAction::GuestUpdated, &booking, Some(old), new).await,
             None => Ok(()),
         }
     })
-    .await?;
-
-    inertia::flash("toast", "Changes saved.")?;
-
-    Ok(redirect!(bookings::show, &booking))
+    .await
 }
 
 /// What the booking's history keeps about a changed guest. It says which personal details changed, but not to what,
@@ -206,4 +233,4 @@ fn changes(before: &Guest, after: &Guest) -> Option<(Value, Value)> {
     Some((old, new))
 }
 
-const ONE_NAME: &str = "Enter the last name. If the guest has only one name, enter it here.";
+pub const ONE_NAME: &str = "Enter the last name. If the guest has only one name, enter it here.";

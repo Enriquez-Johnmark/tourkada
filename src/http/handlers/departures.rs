@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::actions::{self, audit, check_ins, seats};
-use crate::models::{AuditAction, Departure, DepartureStatus, PackageStatus, PortalPolicy, TourPackage, User};
+use crate::models::{AuditAction, Departure, DepartureStatus, PackageStatus, PortalPolicy, Role, TourPackage, User};
 use crate::philippine_time;
 
 /// An itinerary has at most this many days, so a trip that left earlier has ended.
@@ -283,7 +283,7 @@ async fn staff_choices(departure: &Departure) -> laravel::Result<Vec<Value>> {
         .collect();
     let assigned: Vec<u64> = departure.staff().get().await?.iter().map(|user| user.id).collect();
     let people = User::query()
-        .filter(User::suspended_at.is_null() | User::id.is_in(assigned.iter().copied()))
+        .filter((User::suspended_at.is_null() & User::role.ne(Role::Agent)) | User::id.is_in(assigned.iter().copied()))
         .order_by(User::name.asc())
         .order_by(User::id.asc())
         .get()

@@ -25,6 +25,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "manage_companies": user.can(PortalPolicy::manage_companies, ()).await?,
                     "view_audit_log": user.can(PortalPolicy::view_audit_log, ()).await?,
                     "manage_packages": user.can(PortalPolicy::manage_packages, ()).await?,
+                    "book_as_agent": user.can(PortalPolicy::book_as_agent, ()).await?,
                 },
                 "needs_setup": user.can(PortalPolicy::manage_company, ()).await?
                     && !setup::missing_steps().await?.is_empty(),

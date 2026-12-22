@@ -12,6 +12,7 @@ const roleHints: Record<CompanyRole, string> = {
     admin: 'Can do everything, including managing staff, company settings and reading the audit log.',
     manager: 'Runs packages, departures and bookings. Cannot manage staff or read the audit log.',
     field_staff: 'Sees only the departures they run, and checks guests in.',
+    agent: 'Someone outside the company who books for their own customers. Sees only those bookings.',
 };
 
 export function StaffForm({ member }: { member?: StaffMember }) {

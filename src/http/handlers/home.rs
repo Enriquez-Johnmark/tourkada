@@ -2,7 +2,7 @@ use laravel::inertia::{self, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::http::handlers::{companies, packages, setup};
+use crate::http::handlers::{agent, companies, packages, setup};
 use crate::models::{Departure, DepartureStatus, PortalPolicy, User};
 use crate::philippine_time;
 
@@ -18,6 +18,10 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<R
 
     if user.can(PortalPolicy::manage_packages, ()).await? {
         return Ok(redirect!(packages::index).into_response());
+    }
+
+    if user.can(PortalPolicy::book_as_agent, ()).await? {
+        return Ok(redirect!(agent::bookings::index).into_response());
     }
 
     let departures: Vec<Value> = Departure::query()

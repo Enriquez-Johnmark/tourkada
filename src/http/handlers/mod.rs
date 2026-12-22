@@ -1,5 +1,6 @@
 pub mod account_passwords;
 pub mod accounts;
+pub mod agent;
 pub mod audit_logs;
 pub mod blackout_dates;
 pub mod booking_cancellations;

@@ -1,19 +1,19 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use laravel::db;
 use laravel::inertia::{self, Page, props};
-use laravel::model::update;
+use laravel::pagination::Paginator;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::actions::bookings::Seats;
-use crate::actions::{self, audit, seats};
+use crate::actions::bookings::{Details, Seats};
+use crate::actions::seats::Taken;
+use crate::actions::{self, seats};
 use crate::models::{
-    AuditAction, AuditArea, AuditLog, Booking, BookingSource, Departure, DepartureStatus, Guest, PortalPolicy,
-    SeatState, User,
+    AuditArea, AuditLog, Booking, BookingSource, Departure, DepartureStatus, Guest, PortalPolicy, SeatState, User,
 };
 use crate::philippine_time;
 use crate::rules::PhoneNumber;
@@ -85,7 +85,11 @@ pub struct BookingForm {
 
 pub async fn index(Query(filters): Query<BookingFilters>) -> laravel::Result<Page> {
     let search = filters.search.trim();
-    let mut query = Booking::query().with((Booking::guests, Booking::departure.with(Departure::tour_package)));
+    let mut query = Booking::query().with((
+        Booking::guests,
+        Booking::agent,
+        Booking::departure.with(Departure::tour_package),
+    ));
 
     query = match filters.show {
         Show::All => query,
@@ -104,7 +108,12 @@ pub async fn index(Query(filters): Query<BookingFilters>) -> laravel::Result<Pag
         .paginate(25)
         .await?
         .with_query_string()
-        .map(|booking| summary(&booking));
+        .map(|booking| {
+            let mut row = summary(&booking);
+            row["agent"] = json!(booking.agent.as_ref().map(|agent| &agent.name));
+
+            row
+        });
 
     Ok(inertia::render(
         "bookings/Index",
@@ -113,7 +122,15 @@ pub async fn index(Query(filters): Query<BookingFilters>) -> laravel::Result<Pag
 }
 
 /// Choose the departure to book.
-pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<Page> {
+/// A page of departures to book on, with their seats.
+pub struct OnSale {
+    pub departures: Paginator<Departure>,
+    pub seats: HashMap<u64, Taken>,
+    pub from: Date,
+    pub today: Date,
+}
+
+pub async fn departures_on_sale(filters: DepartureFilters) -> laravel::Result<OnSale> {
     let today = philippine_time::today()?;
     let from = filters.from.unwrap_or(today).max(today);
     let departures = Departure::query()
@@ -130,20 +147,35 @@ pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<
         .with_query_string();
     let ids: Vec<u64> = departures.items().iter().map(|departure| departure.id).collect();
 
+    Ok(OnSale {
+        seats: seats::taken(&ids).await?,
+        departures,
+        from,
+        today,
+    })
+}
+
+pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<Page> {
+    let choices = departures_on_sale(filters).await?;
+
     Ok(inertia::render(
         "bookings/Create",
         props! {
-            "seats" => seats::taken(&ids).await?,
-            "departures" => departures,
-            "from" => from,
-            "today" => today,
+            "seats" => choices.seats,
+            "departures" => choices.departures,
+            "from" => choices.from,
+            "today" => choices.today,
         },
     ))
 }
 
 pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel::Result<Page> {
     booking
-        .load((Booking::guests, Booking::departure.with(Departure::tour_package)))
+        .load((
+            Booking::guests,
+            Booking::agent,
+            Booking::departure.with(Departure::tour_package),
+        ))
         .await?;
 
     let now = laravel::now().timestamp();
@@ -193,6 +225,7 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
             "today" => today,
             "booked_on" => philippine_time::day_of(booking.created_at)?,
             "fees" => fees,
+            "agent" => booking.agent.as_ref().map(|agent| &agent.name),
             "booking" => booking.without_relations(),
             "departure" => &*booking.departure,
         },
@@ -204,30 +237,15 @@ pub async fn update(
     booking: Booking,
     Valid(form): Valid<BookingForm>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
-        let (_, before) = actions::bookings::lock(booking.id).await?;
-        let mut after = before.clone();
-        update!(after { ..&form }).await?;
-
-        let (mut old, mut new) = (json!({}), json!({}));
-
-        if before.source != after.source {
-            old["source"] = json!(before.source);
-            new["source"] = json!(after.source);
-        }
-
-        if before.emergency_contact_name != after.emergency_contact_name
-            || before.emergency_contact_number != after.emergency_contact_number
-        {
-            new["details_changed"] = json!(["emergency_contact"]);
-        }
-
-        if new == json!({}) {
-            return Ok(());
-        }
-
-        audit::changed(Some(&actor), AuditAction::BookingUpdated, &after, Some(old), new).await
-    })
+    actions::bookings::change_details(
+        &actor,
+        booking.id,
+        Details {
+            source: form.source,
+            emergency_contact_name: form.emergency_contact_name,
+            emergency_contact_number: form.emergency_contact_number,
+        },
+    )
     .await?;
 
     inertia::flash("toast", "Changes saved.")?;
@@ -253,7 +271,7 @@ pub fn summary(booking: &Booking) -> Value {
 }
 
 /// Bookings whose reference, or one of whose guests' name, email or phone number, contains the text.
-fn matches(search: &str) -> db::Condition {
+pub fn matches(search: &str) -> db::Condition {
     let reference: String = search.chars().filter(char::is_ascii_alphanumeric).collect();
     // People write one number as 0917, 917 or +63 917, so compare the digits after the zero...
     let digits: String = search.chars().filter(char::is_ascii_digit).collect();

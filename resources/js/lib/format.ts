@@ -13,6 +13,7 @@ export const roleNames: Record<Role, string> = {
     admin: 'Admin',
     manager: 'Manager',
     field_staff: 'Field staff',
+    agent: 'Agent',
 };
 
 export const sourceNames: Record<BookingSource, string> = {

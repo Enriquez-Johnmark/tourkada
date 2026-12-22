@@ -5,7 +5,7 @@ use laravel::prelude::*;
 
 use crate::actions::audit;
 use crate::http::handlers::{sessions, two_step};
-use crate::models::{PortalPolicy, User};
+use crate::models::{Booking, PortalPolicy, User};
 
 pub const ACCESS_VERSION: &str = "access_version";
 
@@ -69,6 +69,24 @@ pub async fn require_admin(auth: Auth<User>, request: Request, next: Next) -> la
 pub async fn require_company_staff(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
     let user = auth.user().await?.or_abort(401)?;
     user.authorize(PortalPolicy::run_trips, ()).await?;
+
+    Ok(next.run(request).await)
+}
+
+#[middleware]
+pub async fn require_agent(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    let user = auth.user().await?.or_abort(401)?;
+    user.authorize(PortalPolicy::book_as_agent, ()).await?;
+
+    Ok(next.run(request).await)
+}
+
+/// Answer an agent about someone else's booking as if it didn't exist.
+#[middleware]
+pub async fn require_own_booking(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    let user = auth.user().await?.or_abort(401)?;
+    let booking: Booking = request.bound().await?;
+    laravel::abort_unless(booking.agent_id == Some(user.id), 404)?;
 
     Ok(next.run(request).await)
 }

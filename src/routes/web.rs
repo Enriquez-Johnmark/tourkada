@@ -4,7 +4,7 @@ use laravel::http::middleware::{Throttle, ValidateSignature};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, accounts, audit_logs, blackout_dates, booking_cancellations, booking_confirmations,
+    account_passwords, accounts, agent, audit_logs, blackout_dates, booking_cancellations, booking_confirmations,
     booking_guests, booking_holds, bookings, check_ins, companies, company_admins, company_closures,
     company_suspensions, data_exports, departure_bookings, departure_calendars, departure_cancellations,
     departure_completions, departure_confirmations, departure_publications, departure_staff, departures, front_door,
@@ -14,8 +14,8 @@ use crate::http::handlers::{
     two_step_challenges,
 };
 use crate::http::middleware::{
-    end_revoked_sessions, require_admin, require_auditor, require_company_staff, require_manager, require_open_site,
-    require_platform_admin, require_staff_manager, require_two_step,
+    end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_staff, require_manager,
+    require_open_site, require_own_booking, require_platform_admin, require_staff_manager, require_two_step,
 };
 
 pub fn routes(route: &mut Router, domain: &str) {
@@ -104,6 +104,50 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/departures/{departure}/check-in", check_ins::show)
                 .with_head(Head::new().title("Check in guests"));
             route.put("/guests/{guest}/check-in", check_ins::update);
+        });
+
+        route.middleware(require_agent).group(|route| {
+            route
+                .get("/agent/bookings", agent::bookings::index)
+                .with_head(Head::new().title("Bookings"));
+            route
+                .get("/agent/bookings/create", agent::bookings::create)
+                .with_head(Head::new().title("New booking"));
+            route
+                .get(
+                    "/agent/departures/{departure}/bookings/create",
+                    agent::departure_bookings::create,
+                )
+                .with_head(Head::new().title("New booking"));
+            route.post(
+                "/agent/departures/{departure}/bookings",
+                agent::departure_bookings::store,
+            );
+
+            route.middleware(require_own_booking).scope_bindings().group(|route| {
+                route
+                    .get("/agent/bookings/{booking}", agent::bookings::show)
+                    .with_head(Head::new().title("Booking"));
+                route.put("/agent/bookings/{booking}", agent::bookings::update);
+                route.post(
+                    "/agent/bookings/{booking}/cancellation",
+                    agent::booking_cancellations::store,
+                );
+                route
+                    .get("/agent/bookings/{booking}/guests/create", agent::booking_guests::create)
+                    .with_head(Head::new().title("Add a guest"));
+                route.post("/agent/bookings/{booking}/guests", agent::booking_guests::store);
+                route
+                    .get(
+                        "/agent/bookings/{booking}/guests/{guest}/edit",
+                        agent::booking_guests::edit,
+                    )
+                    .with_head(Head::new().title("Edit guest"));
+                route.put(
+                    "/agent/bookings/{booking}/guests/{guest}",
+                    agent::booking_guests::update,
+                );
+            });
         });
 
         route.middleware(require_manager).group(|route| {

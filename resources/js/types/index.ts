@@ -1,4 +1,4 @@
-export type Role = 'platform_admin' | 'admin' | 'manager' | 'field_staff';
+export type Role = 'platform_admin' | 'admin' | 'manager' | 'field_staff' | 'agent';
 
 export interface Auth {
     user: { id: number; name: string; email: string; role: Role };
@@ -8,6 +8,7 @@ export interface Auth {
         manage_companies: boolean;
         view_audit_log: boolean;
         manage_packages: boolean;
+        book_as_agent: boolean;
     };
     needs_setup: boolean;
 }
@@ -168,6 +169,17 @@ export interface Guest {
     arrived_at: string | null;
     no_show_at: string | null;
     no_show_override_reason: string | null;
+}
+
+/** What an agent sees of a departure. */
+export interface Trip {
+    id: number;
+    title: string;
+    status: DepartureStatus;
+    departs_on: string;
+    departure_time: string;
+    meeting_point: string | null;
+    cancellation_reason: string | null;
 }
 
 /** Seats of a departure that are taken now. */

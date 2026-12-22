@@ -30,6 +30,7 @@ interface Props {
 const sections: [RegExp, string][] = [
     [/^\/(schedules|blackout-dates)/, '/departures'],
     [/^\/departures\/\d+\/bookings/, '/bookings'],
+    [/^\/agent\/departures/, '/agent/bookings'],
 ];
 
 export function PortalLayout({ title, actions, children }: Props) {
@@ -38,6 +39,7 @@ export function PortalLayout({ title, actions, children }: Props) {
     const links = [
         { href: '/setup', label: 'Setup', icon: ListChecks, visible: auth?.needs_setup },
         { href: '/companies', label: 'Companies', icon: Building2, visible: auth?.can.manage_companies },
+        { href: '/agent/bookings', label: 'Bookings', icon: Ticket, visible: auth?.can.book_as_agent },
         { href: '/bookings', label: 'Bookings', icon: Ticket, visible: auth?.can.manage_packages },
         { href: '/departures', label: 'Departures', icon: CalendarDays, visible: auth?.can.manage_packages },
         { href: '/packages', label: 'Packages', icon: Map, visible: auth?.can.manage_packages },
