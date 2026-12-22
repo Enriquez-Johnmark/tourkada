@@ -3,10 +3,10 @@ import { FilterTabs } from '@/components/filter-tabs';
 import { Pagination } from '@/components/pagination';
 import { SearchForm } from '@/components/search-form';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDateTime, formatPesos } from '@/lib/format';
+import { formatDateTime, formatDay, formatPesos, formatTime } from '@/lib/format';
 import type { Paginated, SharedProps } from '@/types';
 
-type Area = 'access' | 'staff' | 'package' | 'company';
+type Area = 'access' | 'staff' | 'package' | 'departure' | 'company';
 type Fields = Record<string, unknown>;
 
 interface Entry {
@@ -32,6 +32,7 @@ const areaFilters = [
     { value: 'access', label: 'Sign-ins' },
     { value: 'staff', label: 'Staff' },
     { value: 'package', label: 'Packages' },
+    { value: 'departure', label: 'Departures' },
     { value: 'company', label: 'Settings' },
 ];
 
@@ -63,12 +64,26 @@ const actionNames: Record<string, string> = {
     package_unpublished: 'unpublished',
     package_archived: 'archived',
     package_restored: 'restored',
+    departure_created: 'created',
+    departure_updated: 'edited',
+    departure_scheduled: 'scheduled',
+    departure_confirmed: 'confirmed',
+    departure_completed: 'completed',
+    departure_cancelled: 'cancelled',
+    departure_deleted: 'deleted the draft',
     company_created: 'added',
     company_updated: 'changed the settings of',
     company_suspended: 'suspended',
     company_reinstated: 'reinstated',
     company_closed: 'closed',
     company_reopened: 'reopened',
+};
+
+const fieldNames: Record<string, string> = {
+    min_pax: 'Minimum guests',
+    max_pax: 'Maximum guests',
+    departs_on: 'Date',
+    decision_on: 'Decision date',
 };
 
 const isAboutActor = (entry: Entry) =>
@@ -89,7 +104,7 @@ export default function Index({ entries, area, search }: Props) {
                 <SearchForm
                     href="/audit-log"
                     search={search}
-                    label={is_platform ? 'Search person or company' : 'Search person or package'}
+                    label={is_platform ? 'Search person or company' : 'Search person or record'}
                     filters={area ? { area } : undefined}
                 />
             </div>
@@ -181,6 +196,10 @@ function Changes({ before, after }: { before: Fields | null; after: Fields | nul
 }
 
 function fieldName(field: string): string {
+    if (field in fieldNames) {
+        return fieldNames[field];
+    }
+
     const words = field.replace(/_centavos$/, '').replaceAll('_', ' ');
 
     return words.charAt(0).toUpperCase() + words.slice(1);
@@ -197,6 +216,14 @@ function displayValue(field: string, value: unknown): string {
 
     if (field.endsWith('_at') && typeof value === 'string') {
         return formatDateTime(value);
+    }
+
+    if (field.endsWith('_on') && typeof value === 'string') {
+        return formatDay(value);
+    }
+
+    if (field === 'departure_time' && typeof value === 'string') {
+        return formatTime(value);
     }
 
     if (Array.isArray(value)) {
