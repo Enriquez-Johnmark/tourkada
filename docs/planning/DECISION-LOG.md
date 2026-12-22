@@ -1,0 +1,33 @@
+# Decision log
+
+Decisions are numbered once and never renumbered. A changed decision gets a new row, and the old one says which row replaced it.
+
+**Decided by:** "Owner" means the owner chose or confirmed it. "Built, to confirm" means it was needed to build something and the owner can still change it.
+
+| ID | Date | Decision | Decided by | Why | Look again if |
+| --- | --- | --- | --- | --- | --- |
+| D-001 | 2026-12-22 | One app in Laravel for Rust with Inertia, React, TypeScript, Tailwind and shadcn/ui, on PostgreSQL. | Owner | One codebase serves the portal, the booking site and the agent portal. | The framework, still before version 1.0, blocks something we need |
+| D-002 | 2026-12-22 | The product is **Tourkada**. Red Carabao is one of its client companies. | Owner | The product is for many tour operators. | A trademark or business name check finds a conflict (OQ-006) |
+| D-003 | 2026-12-22 | Many companies share one PostgreSQL database, and row-level security keeps them apart ([ADR 0001](../adr/0001-one-database-with-row-level-security.md)). | Owner chose many companies on PostgreSQL; the method is built, to confirm | A forgotten filter in code still can't leak data. | A client needs its own database |
+| D-004 | 2026-12-22 | Each company has its own web address under the main domain. It can't be changed after the company is added ([ADR 0002](../adr/0002-the-web-address-chooses-the-company.md)). | Built, to confirm | Links in emails and bookmarks keep working. | Companies ask to rename it |
+| D-005 | 2026-12-22 | Everything about payments is **on hold**, including subscription billing. | Owner | The owner reopens it when ready. | The owner reopens it |
+| D-006 | 2026-12-22 | Guests are both Filipino and foreign. | Owner | It affects names, phone numbers, addresses and later payments. | — |
+| D-007 | 2026-12-22 | Prices are in Philippine pesos only. Times are in Philippine time. | Built, to confirm | The companies are in the Philippines. | A company outside the Philippines signs up (OQ-005) |
+| D-008 | 2026-12-22 | The same email address has a separate account and password at each company ([ADR 0003](../adr/0003-a-separate-account-at-each-company.md)). | Built, to confirm | Companies never learn about each other's staff. | People who work for several companies find it a burden |
+| D-009 | 2026-12-22 | The Tourkada team can't open a company's staff, packages or bookings. Help inside an account needs W1.10, which records every visit. | Built, to confirm | Companies must be able to trust us with their guests' details. | Support is impossible without it |
+| D-010 | 2026-12-22 | Customers can cancel. The Manager decides only how much is refunded. | Owner | The two first documents disagreed. | — |
+| D-011 | 2026-12-22 | The cancellation fee is a share of the price, not of the amount paid. | Owner | Otherwise people who paid only a downpayment lose less. | — |
+| D-012 | 2026-12-22 | Unpaid seats are held 30 minutes for online payment and 24 hours for manual proof. | Owner | Unpaid bookings must not block seats for days. | Real use shows the times are wrong |
+| D-013 | 2026-12-22 | Agent credit is paid later, covers the full price and is blocked at the limit. | Owner | Staff must not ask the guest to pay again. | — |
+| D-014 | 2026-12-22 | Agent points are given only after the departure has run. | Owner | Points never need to be taken back. | — |
+| D-015 | 2026-12-22 | Only one discount applies to a booking. | Owner | Stacked discounts are hard to predict. | — |
+| D-016 | 2026-12-22 | Whether a departure runs is decided 7 days before it. | Owner | Guests need time to change plans. | A package needs longer |
+| D-017 | 2026-12-22 | Guests get 72 hours to answer a proposed date change. | Owner | Seats on the new date can't be held forever. | — |
+| D-018 | 2026-12-22 | A no-show counts as cancelling with zero days left. | Owner | One fee table covers both. | — |
+| D-019 | 2026-12-22 | Moving one booking to another date needs a Manager's approval. | Owner | Seats and prices may differ. | — |
+| D-020 | 2026-12-22 | The downpayment is 30% by default. The balance is due by check-in. | Owner | A starting value that each package can change. | — |
+| D-021 | 2026-12-22 | Cancellation fees are none at 14 or more days, 50% at 7 to 13, 75% at 3 to 6, and 100% under 3. | Owner | Starting values that can be changed in settings. | — |
+| D-022 | 2026-12-22 | A guest who can't pay the balance on arrival is a no-show, unless a Manager makes an exception. | Owner | Field staff need a clear rule. | — |
+| D-023 | 2026-12-22 | Work goes straight to `main` in small commits, written and signed by the owner. | Owner | A simple history that is easy to read. | More people join the project |
+| D-024 | 2026-12-22 | Documents and agent skills follow the layout of the owner's Recordant project. | Owner | The owner and the agents already know it. | — |
+| D-025 | 2026-12-22 | A brand color is accepted only if white text on it is easy to read (4.5:1). | Built, to confirm | Buttons stay readable whatever color a company picks. | A company can't use its real color |
