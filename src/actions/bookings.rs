@@ -1,0 +1,476 @@
+use laravel::db;
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::time::{Timestamp, ToSpan};
+use laravel::validation::invalid;
+use serde_json::{Value, json};
+
+use crate::actions::audit::{self, Auditable};
+use crate::actions::{departures, seats};
+use crate::models::{
+    AuditAction, Booking, BookingSource, Departure, DepartureStatus, Guest, Rate, SeatState, User, rates_of,
+};
+use crate::tenancy;
+
+/// How long an unconfirmed booking keeps its seats, unless the Manager sets another deadline.
+const HOLD_HOURS: i64 = 24;
+
+pub const NO_RATE: &str = "This price no longer exists. Reload the page and choose again.";
+
+/// What happens to seats that are taken now.
+#[derive(Clone, Copy, Debug)]
+pub enum Seats {
+    Confirm,
+    /// Hold them until this moment, or for the usual time.
+    Hold(Option<Timestamp>),
+}
+
+pub struct NewBooking {
+    pub source: BookingSource,
+    /// The rate of each guest, starting with the lead guest.
+    pub rate_names: Vec<Option<String>>,
+    pub first_name: Option<String>,
+    pub last_name: String,
+    pub email: Option<String>,
+    pub contact_number: Option<String>,
+    pub seats: Seats,
+    pub over_capacity_reason: Option<String>,
+}
+
+pub struct NewGuest {
+    pub rate_name: Option<String>,
+    pub first_name: Option<String>,
+    pub last_name: Option<String>,
+    pub seats: Seats,
+    pub over_capacity_reason: Option<String>,
+}
+
+pub async fn create(actor: &User, departure_id: u64, new: NewBooking) -> laravel::Result<Booking> {
+    db::transaction(async |_| {
+        let departure = departures::lock(departure_id).await?;
+        refuse_closed(&departure)?;
+
+        let rates = rates_of(&departure.tour_package);
+        let mut chosen = Vec::new();
+
+        for name in &new.rate_names {
+            let Some(rate) = find_rate(&rates, name.as_deref()) else {
+                invalid!(seats => NO_RATE);
+            };
+
+            chosen.push(rate);
+        }
+
+        let timing = Timing::of(new.seats, &departure)?;
+        let reason = seats::reserve(&departure, chosen.len(), new.over_capacity_reason.as_deref()).await?;
+        let company = tenancy::company().await?;
+        let total: i64 = chosen.iter().map(|rate| rate.price_centavos).sum();
+
+        let booking = create!(Booking {
+            departure_id: departure.id,
+            reference: free_reference().await?,
+            source: new.source,
+            rates: rates.clone(),
+            booking_terms: company.booking_terms,
+            cancellation_policy: company.cancellation_policy,
+            over_capacity_reason: reason,
+            created_by: actor.id,
+        })
+        .await?;
+
+        for (index, rate) in chosen.iter().enumerate() {
+            let guest = create!(Guest {
+                booking_id: booking.id,
+                rate_name: rate.name.clone(),
+                price_centavos: rate.price_centavos,
+                held_until: timing.held_until,
+                confirmed_at: timing.confirmed_at,
+            })
+            .await?;
+
+            if index == 0 {
+                let mut lead = guest;
+                update!(lead {
+                    is_lead: true,
+                    first_name: new.first_name.clone(),
+                    last_name: new.last_name.clone(),
+                    email: new.email.clone(),
+                    contact_number: new.contact_number.clone(),
+                })
+                .await?;
+            }
+        }
+
+        audit::changed(
+            Some(actor),
+            AuditAction::BookingCreated,
+            &booking,
+            None,
+            json!({
+                "departure": departure.audit_label(),
+                "source": new.source,
+                "lead_guest": full_name(new.first_name.as_deref(), Some(&new.last_name)),
+                "guests": chosen.len(),
+                "total_centavos": total,
+                "status": timing.state(),
+                "held_until": timing.held_until,
+                "over_capacity_reason": reason,
+            }),
+        )
+        .await?;
+
+        Ok(booking)
+    })
+    .await
+}
+
+/// Secure the seats of everyone who is waiting. Guests whose hold ran out need seats that are still free.
+pub async fn confirm(actor: &User, id: u64, over_capacity_reason: Option<&str>) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let (departure, booking) = lock(id).await?;
+        refuse_closed(&departure)?;
+
+        let waiting = waiting_guests(&booking)?;
+        let reason = seats::reserve(&departure, expired(&waiting), over_capacity_reason).await?;
+        let now = laravel::now().timestamp();
+
+        for mut guest in waiting.iter().cloned() {
+            update!(guest { confirmed_at: now }).await?;
+        }
+
+        record_seats(
+            actor,
+            AuditAction::BookingConfirmed,
+            booking,
+            json!({ "status": SeatState::Confirmed, "guests_confirmed": waiting.len() }),
+            reason,
+        )
+        .await
+    })
+    .await
+}
+
+/// Hold the seats of everyone who is waiting until another moment.
+pub async fn hold(
+    actor: &User,
+    id: u64,
+    until: Option<Timestamp>,
+    over_capacity_reason: Option<&str>,
+) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let (departure, booking) = lock(id).await?;
+        refuse_closed(&departure)?;
+
+        let waiting = waiting_guests(&booking)?;
+        let reason = seats::reserve(&departure, expired(&waiting), over_capacity_reason).await?;
+        let timing = Timing::of(Seats::Hold(until), &departure)?;
+
+        for mut guest in waiting {
+            update!(guest {
+                held_until: timing.held_until
+            })
+            .await?;
+        }
+
+        record_seats(
+            actor,
+            AuditAction::BookingHeld,
+            booking,
+            json!({ "held_until": timing.held_until }),
+            reason,
+        )
+        .await
+    })
+    .await
+}
+
+pub async fn add_guest(actor: &User, id: u64, new: NewGuest) -> laravel::Result<Guest> {
+    db::transaction(async |_| {
+        let (departure, booking) = lock(id).await?;
+        refuse_closed(&departure)?;
+
+        if booking.state() == SeatState::Cancelled {
+            invalid!(status => "This booking is cancelled. Create a new one instead.");
+        }
+
+        let Some(rate) = find_rate(&booking.rates, new.rate_name.as_deref()) else {
+            invalid!(rate_name => NO_RATE);
+        };
+        let timing = Timing::of(new.seats, &departure)?;
+        let reason = seats::reserve(&departure, 1, new.over_capacity_reason.as_deref()).await?;
+        let guest = create!(Guest {
+            booking_id: booking.id,
+            first_name: new.first_name,
+            last_name: new.last_name,
+            rate_name: rate.name.clone(),
+            price_centavos: rate.price_centavos,
+            held_until: timing.held_until,
+            confirmed_at: timing.confirmed_at,
+        })
+        .await?;
+
+        record_seats(
+            actor,
+            AuditAction::GuestAdded,
+            booking,
+            json!({
+                "guest": guest.name(),
+                "rate": guest.rate_name,
+                "price_centavos": guest.price_centavos,
+                "status": timing.state(),
+                "held_until": timing.held_until,
+            }),
+            reason,
+        )
+        .await?;
+
+        Ok(guest)
+    })
+    .await
+}
+
+/// Cancel one guest, or everyone left on the booking. Their seats are free at once.
+pub async fn cancel(actor: &User, id: u64, guest_id: Option<u64>, reason: &str) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let (departure, booking) = lock(id).await?;
+
+        if departure.status.is_final() {
+            invalid!(status => format!(
+                "The departure is {}, so its bookings can't be cancelled.",
+                departure.status.word()
+            ));
+        }
+
+        let left: Vec<&Guest> = booking
+            .guests
+            .iter()
+            .filter(|guest| guest.cancelled_at.is_none())
+            .collect();
+        let leaving: Vec<&Guest> = left
+            .iter()
+            .copied()
+            .filter(|guest| guest_id.is_none_or(|id| guest.id == id))
+            .collect();
+
+        if leaving.is_empty() {
+            invalid!(status => "This is already cancelled.");
+        }
+
+        if leaving.len() < left.len() && leaving.iter().any(|guest| guest.is_lead) {
+            invalid!(status => "Choose another lead guest first, or cancel the whole booking.");
+        }
+
+        let now = laravel::now().timestamp();
+        let action = if leaving.len() == left.len() {
+            AuditAction::BookingCancelled
+        } else {
+            AuditAction::GuestCancelled
+        };
+        let names: Vec<String> = leaving.iter().map(|guest| guest_label(guest)).collect();
+
+        for guest in &leaving {
+            let mut guest = Guest::clone(guest);
+            update!(guest {
+                cancelled_at: now,
+                cancellation_reason: reason
+            })
+            .await?;
+        }
+
+        audit::changed(
+            Some(actor),
+            action,
+            &booking,
+            None,
+            json!({ "guests": names, "cancellation_reason": reason }),
+        )
+        .await
+    })
+    .await
+}
+
+/// The booking's emails go to its lead guest, so that person needs a name and a way to be reached.
+pub async fn choose_lead(actor: &User, id: u64, guest_id: u64) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let (_, booking) = lock(id).await?;
+        let mut next = booking
+            .guests
+            .iter()
+            .find(|guest| guest.id == guest_id && guest.cancelled_at.is_none())
+            .cloned()
+            .or_abort(404)?;
+
+        if next.is_lead {
+            return Ok(());
+        }
+
+        if next.last_name.is_none() || (next.email.is_none() && next.contact_number.is_none()) {
+            invalid!(status => "Add this guest's name and an email address or contact number first.");
+        }
+
+        let before = booking.guests.iter().find(|guest| guest.is_lead).cloned();
+        let before_name = before.as_ref().and_then(Guest::name);
+
+        if let Some(mut lead) = before {
+            update!(lead { is_lead: false }).await?;
+        }
+
+        update!(next { is_lead: true }).await?;
+
+        audit::changed(
+            Some(actor),
+            AuditAction::LeadGuestChanged,
+            &booking,
+            Some(json!({ "lead_guest": before_name })),
+            json!({ "lead_guest": next.name() }),
+        )
+        .await
+    })
+    .await
+}
+
+/// Lock a departure and then one of its bookings, always in that order, so two changes never wait for each other.
+pub async fn lock(id: u64) -> laravel::Result<(Departure, Booking)> {
+    let departure_id = Booking::find(id).await?.or_abort(404)?.departure_id;
+    let departure = departures::lock(departure_id).await?;
+    let booking = Booking::query()
+        .with(Booking::guests)
+        .filter(Booking::id.eq(id) & Booking::departure_id.eq(departure_id))
+        .lock_for_update()
+        .first()
+        .await?
+        .or_abort(409)?;
+
+    Ok((departure, booking))
+}
+
+pub fn guest_label(guest: &Guest) -> String {
+    guest.name().unwrap_or_else(|| "A guest without a name yet".to_owned())
+}
+
+/// When seats taken now are held or confirmed.
+struct Timing {
+    held_until: Option<Timestamp>,
+    confirmed_at: Option<Timestamp>,
+}
+
+impl Timing {
+    fn of(seats: Seats, departure: &Departure) -> laravel::Result<Self> {
+        let now = laravel::now().timestamp();
+        let Seats::Hold(until) = seats else {
+            return Ok(Self {
+                held_until: None,
+                confirmed_at: Some(now),
+            });
+        };
+        let cutoff = departure.booking_cutoff()?;
+
+        if cutoff <= now {
+            invalid!(hold_until => "The booking cutoff has passed, so seats can't be held. Confirm the booking instead.");
+        }
+
+        let until = until.unwrap_or(now + HOLD_HOURS.hours());
+
+        if until <= now {
+            invalid!(hold_until => "Choose a time that hasn't passed in the Philippines.");
+        }
+
+        Ok(Self {
+            held_until: Some(until.min(cutoff)),
+            confirmed_at: None,
+        })
+    }
+
+    fn state(&self) -> SeatState {
+        if self.confirmed_at.is_some() {
+            SeatState::Confirmed
+        } else {
+            SeatState::Held
+        }
+    }
+}
+
+fn refuse_closed(departure: &Departure) -> laravel::Result<()> {
+    if !matches!(
+        departure.status,
+        DepartureStatus::Scheduled | DepartureStatus::Confirmed
+    ) {
+        invalid!(status => format!("This departure is {}, so it takes no bookings.", departure.status.word()));
+    }
+
+    if departure.has_left()? {
+        invalid!(status => "This trip has already left.");
+    }
+
+    Ok(())
+}
+
+pub fn find_rate<'a>(rates: &'a [Rate], name: Option<&str>) -> Option<&'a Rate> {
+    rates.iter().find(|rate| rate.name.as_deref() == name)
+}
+
+/// Everyone who isn't confirmed or cancelled.
+fn waiting_guests(booking: &Booking) -> laravel::Result<Vec<Guest>> {
+    let waiting: Vec<Guest> = booking
+        .guests
+        .iter()
+        .filter(|guest| guest.cancelled_at.is_none() && guest.confirmed_at.is_none())
+        .cloned()
+        .collect();
+
+    if waiting.is_empty() {
+        invalid!(status => match booking.state() {
+            SeatState::Cancelled => "This booking is cancelled.",
+            _ => "Everyone on this booking is already confirmed.",
+        });
+    }
+
+    Ok(waiting)
+}
+
+fn expired(guests: &[Guest]) -> usize {
+    let now = laravel::now().timestamp();
+
+    guests
+        .iter()
+        .filter(|guest| guest.state_at(now) == SeatState::Expired)
+        .count()
+}
+
+/// Record a change to a booking's seats, and why it went over the capacity if it did.
+async fn record_seats(
+    actor: &User,
+    action: AuditAction,
+    mut booking: Booking,
+    mut after: Value,
+    over_capacity_reason: Option<&str>,
+) -> laravel::Result<()> {
+    if let Some(reason) = over_capacity_reason {
+        update!(booking {
+            over_capacity_reason: reason
+        })
+        .await?;
+        after["over_capacity_reason"] = reason.into();
+    }
+
+    audit::changed(Some(actor), action, &booking, None, after).await
+}
+
+/// References are random, so one that is already taken is rare, but the company's bookings must never share one.
+async fn free_reference() -> laravel::Result<String> {
+    loop {
+        let reference = Booking::new_reference();
+
+        if !Booking::query()
+            .filter(Booking::reference.eq(&reference))
+            .exists()
+            .await?
+        {
+            return Ok(reference);
+        }
+    }
+}
+
+fn full_name(first: Option<&str>, last: Option<&str>) -> String {
+    [first, last].into_iter().flatten().collect::<Vec<_>>().join(" ")
+}
