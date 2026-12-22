@@ -610,7 +610,6 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] The Manager gets one alert, not one each day.
 - [x] The three choices are to run, move or cancel it.
 
-
 #### W4.5 Assign field staff
 
 **Status:** Done · **Depends on:** W4.1 · **Rules:** BR-15b
@@ -1198,6 +1197,8 @@ Everything here is on hold (D-005). The rules are agreed, but acceptance criteri
 - [ ] A lawyer has read them.
 - [ ] There is a plan for reporting a data breach within 72 hours.
 
+**Note:** [The breach plan](../data-breach-plan.md) is drafted, and `platform:sign-everyone-out` ends every session. Its box stays open until a lawyer has read it and the people in it are named.
+
 #### W14.7 Speed, security and accessibility review
 
 **Status:** Done · **Depends on:** W6.7, Q4 · **Rules:** D-070 to D-076
@@ -1227,12 +1228,12 @@ This work runs beside every stage, so that problems are found before a client fi
 
 #### Q2 Tests that can fail
 
-**Status:** Partly done
+**Status:** Done
 
 **Scope:** The rules in `TESTING.md`, followed by every work item.
 
 - [x] Refusals are tested with two companies.
-- [ ] Each new test was seen to fail once. This wasn't recorded for the first tests.
+- [x] Each new test was seen to fail once. The first 44 were checked later, in December 2026: 40 deliberate mistakes, and every one was caught.
 
 #### Q3 Browser tests
 
