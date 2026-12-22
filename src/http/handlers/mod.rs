@@ -9,6 +9,8 @@ pub mod booking_confirmations;
 pub mod booking_guests;
 pub mod booking_holds;
 pub mod bookings;
+pub mod cancellation_acceptances;
+pub mod cancellation_dismissals;
 pub mod check_ins;
 pub mod companies;
 pub mod company_admins;

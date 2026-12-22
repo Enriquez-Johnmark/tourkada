@@ -24,10 +24,13 @@ pub async fn store(
         let (_, booking) = actions::bookings::lock(booking.id).await?;
 
         if booking.has_confirmed_guest() {
-            invalid!(status => "The company has confirmed this booking. Ask them to cancel it.");
+            invalid!(status => "The company has confirmed this booking. Use Ask to cancel instead.");
         }
 
-        actions::bookings::cancel(&agent, booking.id, None, philippine_time::today()?, &form.reason).await
+        let today = philippine_time::today()?;
+
+        // Boxed, because one large transaction inside another can overflow the stack...
+        Box::pin(actions::bookings::cancel(&agent, booking.id, None, today, &form.reason)).await
     })
     .await?;
     inertia::flash("toast", "Booking cancelled. The seats are free.")?;

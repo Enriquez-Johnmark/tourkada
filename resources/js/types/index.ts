@@ -191,6 +191,20 @@ export interface AffiliateCode {
     agent: { id: number; name: string };
 }
 
+export interface CancellationRequest {
+    id: number;
+    /** Null when the guest asked. */
+    requester: string | null;
+    is_everyone: boolean;
+    /** Who it still cancels. */
+    guests: string[];
+    fee_centavos: number;
+    asked_on: string;
+    reason: string;
+    status: 'pending' | 'accepted' | 'dismissed' | 'withdrawn';
+    dismissal_reason: string | null;
+}
+
 export interface DiscountRequest {
     id: number;
     agent: string;

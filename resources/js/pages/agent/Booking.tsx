@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { guestName, missingDetails } from '@/components/booking-guests';
 import { BookingStatusBadge } from '@/components/booking-status';
+import { AskToCancel } from '@/components/ask-to-cancel';
+import { CancellationRequests } from '@/components/cancellation-requests';
+import { ConfirmButton } from '@/components/confirm-button';
 import { DiscountFields, discountData, discountToSend } from '@/components/discount-fields';
 import { Discounts, GuestPrice } from '@/components/discounts';
 import { EmergencyContact } from '@/components/emergency-contact';
@@ -17,7 +20,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDateTime, formatPesos, plural, rateName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Booking as FullBooking, DiscountRequest, Guest, SeatState, SharedProps, Trip } from '@/types';
+import type {
+    Booking as FullBooking,
+    CancellationRequest,
+    DiscountRequest,
+    Guest,
+    SeatState,
+    SharedProps,
+    Trip,
+} from '@/types';
 
 type AgentBooking = Pick<
     FullBooking,
@@ -47,9 +58,24 @@ interface Props {
     can_edit: boolean;
     can_add: boolean;
     can_cancel: boolean;
+    can_ask_to_cancel: boolean;
+    cancellation_requests: CancellationRequest[];
+    fees: Record<string, number>;
 }
 
-export default function Booking({ booking, departure, guests, requests, state, can_edit, can_add, can_cancel }: Props) {
+export default function Booking({
+    booking,
+    departure,
+    guests,
+    requests,
+    state,
+    can_edit,
+    can_add,
+    can_cancel,
+    can_ask_to_cancel,
+    cancellation_requests,
+    fees,
+}: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const path = `/agent/bookings/${booking.id}`;
     const staying = guests.filter((guest) => guest.state !== 'cancelled');
@@ -71,10 +97,35 @@ export default function Booking({ booking, departure, guests, requests, state, c
                             href={`${path}/cancellation`}
                         />
                     )}
+                    {can_ask_to_cancel && !cancellation_requests.some((request) => request.status === 'pending') && (
+                        <AskToCancel
+                            href={`${path}/cancellation-request`}
+                            guests={guests.flatMap((guest, index) =>
+                                guest.state === 'cancelled'
+                                    ? []
+                                    : [{ id: guest.id, name: guestName(guest) || `Guest ${index + 1}` }],
+                            )}
+                            fees={fees}
+                        />
+                    )}
                 </>
             }
         >
             <FieldError message={errors.status} />
+            {cancellation_requests.length > 0 && (
+                <CancellationRequests
+                    requests={cancellation_requests}
+                    actions={() => (
+                        <ConfirmButton
+                            label="Withdraw"
+                            title="Withdraw your request?"
+                            description="Everyone on it stays on the booking. A new request counts from the day you make it."
+                            href={`${path}/cancellation-request`}
+                            method="delete"
+                        />
+                    )}
+                />
+            )}
             {departure.status === 'cancelled' && (
                 <Notice>The company cancelled this departure. Reason: {departure.cancellation_reason}</Notice>
             )}
@@ -90,7 +141,7 @@ export default function Booking({ booking, departure, guests, requests, state, c
                 </Notice>
             )}
             {can_edit && state === 'confirmed' && (
-                <Notice>The company confirmed this booking. To cancel it or change a price, ask them.</Notice>
+                <Notice>The company confirmed this booking. To change a price, ask them.</Notice>
             )}
             <TripCard trip={departure} />
             <section className="grid gap-3">

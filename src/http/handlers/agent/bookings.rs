@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
@@ -6,6 +8,7 @@ use crate::actions;
 use crate::actions::bookings::Details;
 use crate::http::handlers::bookings::{self, DepartureFilters};
 use crate::models::{Booking, Departure, Guest, PortalPolicy, SeatState, User};
+use crate::philippine_time;
 use crate::rules::PhoneNumber;
 
 #[laravel::query]
@@ -111,6 +114,19 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
         })
         .collect();
 
+    let today = philippine_time::today()?;
+    let fees = booking
+        .guests
+        .iter()
+        .filter(|guest| guest.cancelled_at.is_none())
+        .map(|guest| {
+            Ok((
+                guest.id.to_string(),
+                booking.fee_for(guest, departure.departs_on, today)?,
+            ))
+        })
+        .collect::<laravel::Result<BTreeMap<String, i64>>>()?;
+
     Ok(inertia::render(
         "agent/Booking",
         props! {
@@ -119,7 +135,10 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
             "state" => state,
             "can_edit" => is_upcoming && state != SeatState::Cancelled,
             "can_add" => is_upcoming && state != SeatState::Cancelled && departure.booking_cutoff()? > now,
-            "can_cancel" => is_upcoming && !matches!(state, SeatState::Confirmed | SeatState::Cancelled),
+            "can_cancel" => is_upcoming && state != SeatState::Cancelled && !booking.has_confirmed_guest(),
+            "can_ask_to_cancel" => is_upcoming && booking.has_confirmed_guest(),
+            "cancellation_requests" => bookings::cancellation_requests(&booking, departure.departs_on).await?,
+            "fees" => fees,
             "departure" => trip(departure),
             "booking" => json!({
                 "id": booking.id,

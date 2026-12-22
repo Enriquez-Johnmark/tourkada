@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
 import type { Paginated, SeatState } from '@/types';
 
-type Show = 'all' | 'discount_requested' | SeatState;
+type Show = 'all' | 'requests' | SeatState;
 
 const states = [
     { value: 'all', label: 'All' },
@@ -15,7 +15,7 @@ const states = [
     { value: 'confirmed', label: 'Confirmed' },
     { value: 'expired', label: 'Expired' },
     { value: 'cancelled', label: 'Cancelled' },
-    { value: 'discount_requested', label: 'Discount requests' },
+    { value: 'requests', label: 'Requests' },
 ];
 
 const emptyText: Record<Show, string> = {
@@ -24,16 +24,21 @@ const emptyText: Record<Show, string> = {
     confirmed: 'No confirmed bookings yet.',
     expired: 'No hold has run out.',
     cancelled: 'No bookings were cancelled.',
-    discount_requested: 'No agent is waiting for an answer about a discount.',
+    requests: 'Nobody is waiting for an answer about a cancellation or a discount.',
 };
 
 interface Props {
     bookings: Paginated<BookingRow>;
     show: Show;
     search: string;
+    /** Bookings with a request that nobody answered yet. */
+    waiting: number;
 }
 
-export default function Index({ bookings, show, search }: Props) {
+export default function Index({ bookings, show, search, waiting }: Props) {
+    const tabs = states.map((state) =>
+        state.value === 'requests' && waiting > 0 ? { ...state, label: `Requests (${waiting})` } : state,
+    );
     const address = (value: string | null) => {
         const query = new URLSearchParams();
 
@@ -58,7 +63,7 @@ export default function Index({ bookings, show, search }: Props) {
             }
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <FilterTabs label="Bookings to show" current={show} options={states} href={address} />
+                <FilterTabs label="Bookings to show" current={show} options={tabs} href={address} />
                 <SearchForm
                     href="/bookings"
                     search={search}

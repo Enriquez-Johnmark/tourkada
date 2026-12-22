@@ -3,6 +3,7 @@ import { type BookingGuest, BookingGuests } from '@/components/booking-guests';
 import { BookingStatusBadge } from '@/components/booking-status';
 import { CancelButton, type CancellationFees } from '@/components/cancel-button';
 import { actionNames, Changes, type Fields } from '@/components/changes';
+import { CancellationRequests } from '@/components/cancellation-requests';
 import { ConfirmButton } from '@/components/confirm-button';
 import { Discounts } from '@/components/discounts';
 import { EmergencyContact } from '@/components/emergency-contact';
@@ -18,7 +19,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDateTime, formatDay, formatDiscount, formatPesos, formatTime, plural, sourceNames } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Booking, BookingSource, Departure, DiscountRequest, SeatState, SharedProps, Taken } from '@/types';
+import type {
+    Booking,
+    BookingSource,
+    Departure,
+    CancellationRequest,
+    DiscountRequest,
+    SeatState,
+    SharedProps,
+    Taken,
+} from '@/types';
 
 interface Entry {
     id: number;
@@ -43,6 +53,7 @@ interface Props extends CancellationFees {
     agent: string | null;
     code: { id: number; code: string; agent: string } | null;
     requests: DiscountRequest[];
+    cancellation_requests: CancellationRequest[];
 }
 
 export default function Show({
@@ -58,6 +69,7 @@ export default function Show({
     agent,
     code,
     requests,
+    cancellation_requests,
     fees,
     today,
     booked_on,
@@ -134,6 +146,31 @@ export default function Show({
                 </p>
                 <SeatsLeft seats={seats} capacity={departure.capacity} />
             </div>
+            {cancellation_requests.length > 0 && (
+                <CancellationRequests
+                    requests={cancellation_requests}
+                    actions={(request) => (
+                        <>
+                            {!isFinal && (
+                                <ConfirmButton
+                                    label="Accept"
+                                    title={request.is_everyone ? 'Cancel the whole booking?' : 'Cancel these guests?'}
+                                    description={`${request.is_everyone ? '' : `${request.guests.join(', ')}. `}The seats are free at once, and the cancellation fee is ${formatPesos(request.fee_centavos)}. This can't be undone.`}
+                                    href={`/cancellation-requests/${request.id}/acceptance`}
+                                />
+                            )}
+                            <ReasonButton
+                                label="Dismiss"
+                                title="Dismiss this request?"
+                                description="Only for a duplicate or a mistake. Guests may always cancel."
+                                hint="The person who asked sees this."
+                                keep="Go back"
+                                href={`/cancellation-requests/${request.id}/dismissal`}
+                            />
+                        </>
+                    )}
+                />
+            )}
             <section className="grid gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="font-semibold tabular-nums">

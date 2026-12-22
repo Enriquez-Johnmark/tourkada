@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap};
 
-use laravel::db;
+use laravel::db::{self, Condition};
 use laravel::inertia::{self, Page, props};
 use laravel::pagination::Paginator;
 use laravel::prelude::*;
@@ -9,12 +9,12 @@ use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::actions::bookings::{Details, Seats};
+use crate::actions::bookings::{Details, Seats, guest_label};
 use crate::actions::seats::Taken;
 use crate::actions::{self, seats};
 use crate::models::{
-    AffiliateCode, AuditArea, AuditLog, Booking, BookingSource, Departure, DepartureStatus, DiscountRequest,
-    DiscountRequestStatus, Guest, PortalPolicy, SeatState, User,
+    AffiliateCode, AuditArea, AuditLog, Booking, BookingSource, CancellationRequest, CancellationRequestStatus,
+    Departure, DepartureStatus, DiscountRequest, DiscountRequestStatus, Guest, PortalPolicy, SeatState, User,
 };
 use crate::philippine_time;
 use crate::rules::PhoneNumber;
@@ -28,8 +28,8 @@ pub enum Show {
     Confirmed,
     Expired,
     Cancelled,
-    /// An agent waits for an answer about a discount.
-    DiscountRequested,
+    /// Someone waits for an answer about a cancellation or a discount.
+    Requests,
 }
 
 /// What a Manager chooses for the seats of a new booking or guest.
@@ -99,10 +99,7 @@ pub async fn index(Query(filters): Query<BookingFilters>) -> laravel::Result<Pag
         Show::Held => query.filter(Booking::in_state(SeatState::Held)),
         Show::Confirmed => query.filter(Booking::in_state(SeatState::Confirmed)),
         Show::Expired => query.filter(Booking::in_state(SeatState::Expired)),
-        Show::DiscountRequested => query.filter(
-            Booking::with_guests_left()
-                & Booking::discount_requests.exists_where(DiscountRequest::status.eq(DiscountRequestStatus::Pending)),
-        ),
+        Show::Requests => query.filter(needs_answer()),
         Show::Cancelled => query.filter(Booking::in_state(SeatState::Cancelled)),
     };
 
@@ -124,7 +121,12 @@ pub async fn index(Query(filters): Query<BookingFilters>) -> laravel::Result<Pag
 
     Ok(inertia::render(
         "bookings/Index",
-        props! { "bookings" => bookings, "show" => filters.show, "search" => search },
+        props! {
+            "bookings" => bookings,
+            "show" => filters.show,
+            "search" => search,
+            "waiting" => Booking::query().filter(needs_answer()).count().await?,
+        },
     ))
 }
 
@@ -238,6 +240,7 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
                 json!({ "id": code.id, "code": code.code, "agent": code.agent.name })
             }),
             "requests" => discount_requests(&booking).await?,
+            "cancellation_requests" => cancellation_requests(&booking, departs_on).await?,
             "agent" => booking.agent.as_ref().map(|agent| &agent.name),
             "booking" => booking.without_relations(),
             "departure" => &*booking.departure,
@@ -281,6 +284,46 @@ pub fn summary(booking: &Booking) -> Value {
         "departs_on": booking.departure.departs_on,
         "departure_time": booking.departure.departure_time,
     })
+}
+
+fn needs_answer() -> Condition {
+    Booking::with_guests_left()
+        & (Booking::cancellation_requests
+            .exists_where(CancellationRequest::status.eq(CancellationRequestStatus::Pending))
+            | Booking::discount_requests.exists_where(DiscountRequest::status.eq(DiscountRequestStatus::Pending)))
+}
+
+/// Requests to cancel, newest first, with what each costs or would cost.
+pub async fn cancellation_requests(booking: &Booking, departs_on: Date) -> laravel::Result<Vec<Value>> {
+    let requests = CancellationRequest::query()
+        .with(CancellationRequest::requester)
+        .filter(CancellationRequest::booking_id.eq(booking.id))
+        .order_by(CancellationRequest::id.desc())
+        .get()
+        .await?;
+
+    requests
+        .iter()
+        .map(|request| {
+            let leaving = request.leaving(&booking.guests);
+            let fee = leaving
+                .iter()
+                .map(|guest| booking.fee_for(guest, departs_on, request.asked_on))
+                .sum::<laravel::Result<i64>>()?;
+
+            Ok(json!({
+                "id": request.id,
+                "requester": request.requester.as_ref().map(|requester| &requester.name),
+                "is_everyone": request.guest_ids.is_none(),
+                "guests": leaving.iter().map(|guest| guest_label(guest)).collect::<Vec<_>>(),
+                "fee_centavos": fee,
+                "asked_on": request.asked_on,
+                "reason": request.reason,
+                "status": request.status,
+                "dismissal_reason": request.dismissal_reason,
+            }))
+        })
+        .collect()
 }
 
 /// What agents asked for on this booking, newest first.
