@@ -43,6 +43,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/reports.rs` | Totals, the chosen period and the download |
 | `tests/schedules.rs` | Departures created by a schedule, never twice, and blackout dates |
 | `tests/bookings.rs` | Taking, holding, confirming and cancelling bookings, their history and search |
+| `tests/discounts.rs` | Affiliate codes, and discounts that agents ask for |
 | `tests/guest_lists.rs` | Who is on a guest list, and that every export is recorded |
 | `tests/cancellation_fees.rs` | The fee table, its limits in Philippine time and what each booking keeps |
 | `tests/check_ins.rs` | What a guide sees and marks on the day, and overriding a no-show |
