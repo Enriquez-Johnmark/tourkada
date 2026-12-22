@@ -71,6 +71,7 @@ pub async fn create(mut departure: Departure, Query(query): Query<CodeQuery>) ->
     Ok(inertia::render(
         "public/Checkout",
         props! {
+            "photo" => tours::photos_of([package.id]).await?.remove(&package.id).and_then(|photos| photos.into_iter().next()),
             "tour" => json!({ "slug": package.slug, "title": package.title, "meeting_point": package.meeting_point }),
             "date" => tours::date(&departure, left)?,
             "can_book" => company.takes_online_bookings,

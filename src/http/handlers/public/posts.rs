@@ -58,16 +58,7 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
         .first()
         .await?
         .or_abort(404)?;
-    let more: Vec<Value> = Post::query()
-        .filter(Post::is_live() & Post::id.ne(post.id))
-        .order_by(Post::published_at.desc())
-        .order_by(Post::id.desc())
-        .limit(3)
-        .get()
-        .await?
-        .iter()
-        .map(in_list)
-        .collect();
+    let more = newest(Some(post.id)).await?;
 
     head::merge(about_post(&tenancy::company().await?, &post));
 
@@ -80,6 +71,25 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
             "more" => more,
         },
     ))
+}
+
+/// The newest posts, without the one that is open.
+pub async fn newest(except: Option<u64>) -> laravel::Result<Vec<Value>> {
+    let mut query = Post::query().filter(Post::is_live());
+
+    if let Some(id) = except {
+        query = query.filter(Post::id.ne(id));
+    }
+
+    Ok(query
+        .order_by(Post::published_at.desc())
+        .order_by(Post::id.desc())
+        .limit(3)
+        .get()
+        .await?
+        .iter()
+        .map(in_list)
+        .collect())
 }
 
 /// The address of a post's page.
@@ -110,7 +120,7 @@ fn about_post(company: &Company, post: &Post) -> Head {
         head = head.link(pictures::preload(
             &cover.name,
             cover.width,
-            "(min-width: 1152px) 68rem, 92vw",
+            "(min-width: 1280px) 76rem, 92vw",
         ));
     }
 

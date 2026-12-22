@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 
 use crate::actions::online_bookings::MAX_GUESTS;
 use crate::actions::seats;
+use crate::http::handlers::public::posts;
 use crate::models::{Company, Departure, DepartureStatus, PackagePhoto, PackageStatus, TourPackage, rates_of};
 use crate::{philippine_time, pictures, tenancy};
 
@@ -86,6 +87,16 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
         .map(|departure| (departure.tour_package_id, &*departure.tour_package))
         .collect();
     let photos = photos_of(tours.iter().map(|(id, _)| *id)).await?;
+
+    // The photo that fills the top of the page...
+    if let Some(photo) = tours.iter().find_map(|(id, _)| photos.get(id)?.first()) {
+        head::merge(Head::new().link(pictures::preload(
+            &photo.name,
+            photo.width,
+            "(min-width: 1024px) 100vw, 130vw",
+        )));
+    }
+
     let tours: Vec<Value> = tours
         .into_iter()
         .map(|(id, dates)| {
@@ -111,6 +122,7 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
         "public/Tours",
         props! {
             "tours" => tours,
+            "posts" => posts::newest(None).await?,
             "filters" => json!({ "date": filters.date.filter(|date| *date >= today), "guests": guests }),
             "today" => today,
             "can_book" => company.takes_online_bookings,
@@ -150,8 +162,8 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
 
     if let Some(photo) = photos.first() {
         let sizes = match photos.len() {
-            1 => "(min-width: 1152px) 68rem, 92vw",
-            _ => "(min-width: 1152px) 45rem, 92vw",
+            1 => "92vw",
+            _ => "(min-width: 768px) 62vw, 80vw",
         };
         head::merge(Head::new().link(pictures::preload(&photo.name, photo.width, sizes)));
     }
@@ -339,7 +351,9 @@ async fn seats_left(departures: &[Departure]) -> laravel::Result<HashMap<u64, i6
 }
 
 /// The photos of each of these packages, with the main one first.
-async fn photos_of(package_ids: impl IntoIterator<Item = u64>) -> laravel::Result<BTreeMap<u64, Vec<PackagePhoto>>> {
+pub async fn photos_of(
+    package_ids: impl IntoIterator<Item = u64>,
+) -> laravel::Result<BTreeMap<u64, Vec<PackagePhoto>>> {
     let photos = PackagePhoto::query()
         .filter(PackagePhoto::tour_package_id.is_in(package_ids))
         .order_by(PackagePhoto::position.asc())
