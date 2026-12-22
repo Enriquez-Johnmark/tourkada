@@ -5,8 +5,9 @@ use std::collections::BTreeSet;
 
 use app::actions::audit;
 use app::models::{
-    AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Departure, DepartureSchedule,
-    DepartureStatus, DiscountRequest, Guest, GuestEmail, PackagePhoto, Role, TourPackage, User,
+    AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, DateChange, DateChangeAnswer,
+    Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, PackagePhoto, Role, TourPackage,
+    User,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -53,6 +54,16 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "POST",
         "{company}.tourkada.test/invitations/{id}/{version}",
         Public("signed for one company: an_invitation_or_password_link_works_only_at_its_own_company"),
+    ),
+    (
+        "GET",
+        "{company}.tourkada.test/date-changes/{id}",
+        Public("signed for one booking of one company: a_changed_link_is_refused"),
+    ),
+    (
+        "POST",
+        "{company}.tourkada.test/date-changes/{id}",
+        Public("signed for one booking of one company: a_changed_link_is_refused"),
     ),
     (
         "GET",
@@ -133,6 +144,10 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("PUT", "/bookings/{booking}/hold", Manager),
     ("GET", "/emails", Manager),
     ("POST", "/emails/{guest_email}/retry", Manager),
+    ("GET", "/departures/{departure}/date-change", Manager),
+    ("POST", "/departures/{departure}/date-change", Manager),
+    ("DELETE", "/departures/{departure}/date-change", Manager),
+    ("PUT", "/date-change-answers/{date_change_answer}", Manager),
     ("GET", "/departures/{departure}/emails", Manager),
     ("POST", "/departures/{departure}/confirmation-emails", Manager),
     ("POST", "/departures/{departure}/messages", Manager),
@@ -234,44 +249,29 @@ struct Person {
     allowed: &'static [Access],
 }
 
-async fn everyone() -> laravel::Result<[Person; 6]> {
-    let platform = tenancy::within(Tenant::Platform, async || {
-        User::factory().platform_admin().create().await
-    })
-    .await?;
+async fn person(role: Role) -> laravel::Result<Person> {
+    let (user, site, allowed): (_, _, &[Access]) = match role {
+        Role::Admin => (
+            User::factory().admin(),
+            "",
+            &[SignedIn, OwnAccount, Manager, Admin, StaffManager, Auditor],
+        ),
+        Role::Manager => (User::factory(), "", &[SignedIn, OwnAccount, Manager]),
+        Role::Support => (User::factory().support(), "", &[SignedIn, Manager]),
+        Role::FieldStaff => (User::factory().field_staff(), "", &[SignedIn, OwnAccount]),
+        Role::Agent => (User::factory().agent(), "", &[SignedIn, OwnAccount, Agent]),
+        Role::PlatformAdmin => (
+            User::factory().platform_admin(),
+            PLATFORM,
+            &[SignedIn, OwnAccount, StaffManager, Auditor, Platform],
+        ),
+    };
+    let user = match role {
+        Role::PlatformAdmin => tenancy::within(Tenant::Platform, async || user.create().await).await?,
+        _ => user.create().await?,
+    };
 
-    Ok([
-        Person {
-            user: User::factory().admin().create().await?,
-            site: "",
-            allowed: &[SignedIn, OwnAccount, Manager, Admin, StaffManager, Auditor],
-        },
-        Person {
-            user: User::factory().create().await?,
-            site: "",
-            allowed: &[SignedIn, OwnAccount, Manager],
-        },
-        Person {
-            user: User::factory().support().create().await?,
-            site: "",
-            allowed: &[SignedIn, Manager],
-        },
-        Person {
-            user: User::factory().field_staff().create().await?,
-            site: "",
-            allowed: &[SignedIn, OwnAccount],
-        },
-        Person {
-            user: User::factory().agent().create().await?,
-            site: "",
-            allowed: &[SignedIn, OwnAccount, Agent],
-        },
-        Person {
-            user: platform,
-            site: PLATFORM,
-            allowed: &[SignedIn, OwnAccount, StaffManager, Auditor, Platform],
-        },
-    ])
+    Ok(Person { user, site, allowed })
 }
 
 /// Every route that needs someone to sign in.
@@ -297,6 +297,7 @@ struct Records<'a> {
     discount_request: &'a DiscountRequest,
     cancellation_request: &'a CancellationRequest,
     email: &'a GuestEmail,
+    date_change_answer: &'a DateChangeAnswer,
 }
 
 /// Put the IDs into a route's address.
@@ -312,6 +313,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{booking}", &records.booking.id.to_string())
         .replace("{guest}", &records.guest.id.to_string())
         .replace("{guest_email}", &records.email.id.to_string())
+        .replace("{date_change_answer}", &records.date_change_answer.id.to_string())
         .replace("{affiliate_code}", &records.code.id.to_string())
         .replace("{cancellation_request}", &records.cancellation_request.id.to_string())
         .replace("{discount_request}", &records.discount_request.id.to_string());
@@ -370,6 +372,11 @@ async fn fill_with_new_records(uri: &str, person: Option<&User>) -> laravel::Res
                 .create()
                 .await?,
             email: &create!(GuestEmail::factory().failed() { booking: &booking }).await?,
+            date_change_answer: &create!(DateChangeAnswer::factory() {
+                booking: &booking,
+                date_change: DateChange::factory().for_(DateChange::departure, &departure).cancelled_trip(),
+            })
+            .await?,
             booking: &booking,
             photo: &PackagePhoto::factory()
                 .for_(PackagePhoto::tour_package, &package)
@@ -482,7 +489,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = neighbour_with_history().await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 16);
+    assert_eq!(before.len(), 18);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -505,6 +512,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 discount_request: &other.discount_request,
                 cancellation_request: &other.cancellation_request,
                 email: &other.email,
+                date_change_answer: &other.date_change_answer,
             },
         );
         let person = if access == Agent { &pia } else { &ana };
@@ -568,26 +576,48 @@ async fn no_page_shows_another_companys_records(app: Application) -> laravel::Re
     Ok(())
 }
 
-#[laravel::test]
-async fn each_role_opens_only_what_it_may(app: Application) -> laravel::Result<()> {
+/// A test of its own for each role, because one long test gets slower with every record it leaves behind.
+macro_rules! each_role_opens_only_what_it_may {
+    ($($name:ident: $role:expr,)*) => {$(
+        #[laravel::test]
+        async fn $name(app: Application) -> laravel::Result<()> {
+            opens_only_what_it_may(app, $role).await
+        }
+    )*};
+}
+
+each_role_opens_only_what_it_may! {
+    an_admin_opens_only_what_they_may: Role::Admin,
+    a_manager_opens_only_what_they_may: Role::Manager,
+    support_opens_only_what_it_may: Role::Support,
+    field_staff_open_only_what_they_may: Role::FieldStaff,
+    an_agent_opens_only_what_they_may: Role::Agent,
+    the_platform_team_opens_only_what_it_may: Role::PlatformAdmin,
+}
+
+async fn opens_only_what_it_may(app: Application, role: Role) -> laravel::Result<()> {
     let _mail = mail::fake();
     let home = red_carabao().await?;
+    let person = person(role).await?;
 
-    for person in everyone().await? {
-        for (method, uri, access) in private_routes() {
-            let path = fill_with_new_records(uri, Some(&person.user).filter(|user| user.role == Role::Agent)).await?;
-            let before = everything_of(&home).await?;
-            let status = send(&app, method, &format!("{}{path}", person.site), Some(&person.user))
-                .await
-                .status();
-            let role = person.user.role;
+    for (method, uri, access) in private_routes() {
+        let path = fill_with_new_records(uri, Some(&person.user).filter(|user| user.role == Role::Agent)).await?;
+        let is_allowed = person.allowed.contains(&access);
+        // Reading everything is slow, and matters only when nothing may change...
+        let before = if is_allowed {
+            Vec::new()
+        } else {
+            everything_of(&home).await?
+        };
+        let status = send(&app, method, &format!("{}{path}", person.site), Some(&person.user))
+            .await
+            .status();
 
-            if person.allowed.contains(&access) {
-                assert_ne!(status, 403, "{role:?} may use {method} {uri}");
-            } else {
-                assert_eq!(status, 403, "{role:?} may not use {method} {uri}");
-                assert_eq!(everything_of(&home).await?, before, "{method} {uri} changed something");
-            }
+        if is_allowed {
+            assert_ne!(status, 403, "{role:?} may use {method} {uri}");
+        } else {
+            assert_eq!(status, 403, "{role:?} may not use {method} {uri}");
+            assert_eq!(everything_of(&home).await?, before, "{method} {uri} changed something");
         }
     }
 
