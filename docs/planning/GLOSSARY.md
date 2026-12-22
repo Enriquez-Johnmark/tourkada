@@ -64,6 +64,12 @@ _Avoid_: lock, temporary booking
 
 **Confirmed**: The booking's seats are secured. This is separate from how much was paid.
 
+**Expired**: A seat hold ran out before anyone confirmed. Others can book the seats.
+_Avoid_: lapsed, timed out
+
+**Over capacity**: More seats are taken than the departure has, because a Manager allowed it with a reason.
+_Avoid_: overbooked
+
 **Guest list**: Everyone on a departure, for staff to view, print or export.
 _Avoid_: manifest
 

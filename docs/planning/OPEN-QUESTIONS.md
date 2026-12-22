@@ -7,7 +7,6 @@ Questions only the owner, a lawyer or an accountant can answer. When one is answ
 | ID | Question | Suggested answer | Blocks |
 | --- | --- | --- | --- |
 | OQ-001 | Which email service sends real emails? Until then, emails are only written to the log. | Compare Postmark, Resend and Amazon SES by price and delivery before the first client uses the app | W11.1 |
-| OQ-002 | While payments are on hold, how long does a booking from the public site hold its seats before a Manager confirms it? | 24 hours, the same as a booking a Manager creates | W5.2, W6.5 |
 | OQ-003 | Where are pictures and logos stored? | A private S3-compatible storage bucket, with one folder per company | W1.6, W3.4 |
 | OQ-004 | Where does Tourkada run? | A managed host with PostgreSQL, daily backups and a region close to the Philippines | W14.1 |
 

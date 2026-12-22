@@ -12,12 +12,13 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/routes/web.rs`: routes, grouped by who may open them.
 - `src/http/handlers/`: request handlers, one file per resource.
 - `src/http/middleware/`: `site.rs` enters the company, `staff_access.rs` checks roles, `handle_inertia_requests.rs` shares props with every page.
-- `src/actions/`: rules that span several steps, such as staff changes, package states, departure states, company changes and the audit log.
+- `src/actions/`: rules that span several steps, such as staff changes, package states, departure states, bookings and seats, company changes and the audit log.
 - `src/models/`: models, with their factories and policies in the same file.
 - `src/listeners/`: records sign-in events in the audit log.
 - `src/mail.rs`: emails. Their templates are in `resources/views/mail/`.
 - `src/config/`: configuration structs.
 - `src/console/`: console commands, such as `platform:admin`.
+- `src/rules.rs`: validation rules used by several forms, such as phone numbers and countries.
 - `src/testing.rs`: the test application and the company most tests use.
 - `database/migrations/` and `database/seeders/`: tables, and sample data for local use.
 - `resources/js/`: pages, layouts, components (shadcn/ui in `components/ui/`) and `lib/`.
@@ -43,6 +44,8 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Show dates and times in Philippine time (`Asia/Manila`), with `formatDay` for calendar days and `formatDateTime` for moments.
 - Write an audit entry with `actions::audit` in the same transaction as every change to staff or business data.
 - New portal routes go inside the `require_manager`, `require_admin` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check. Add each new route to `ROUTES` in `tests/isolation.rs`.
+- Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
+- Keep guests' birthdays, addresses, emails and phone numbers out of logs, errors and the audit log. The audit log only names the details that changed.
 - Booking, seat, cancellation and agent rules are in `docs/planning/BUSINESS-RULES.md`. Never invent one: if it isn't there, ask the owner.
 
 ## Conventions

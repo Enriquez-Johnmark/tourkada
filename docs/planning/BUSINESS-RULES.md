@@ -13,7 +13,7 @@ The rule numbers come from the first specification, so they have gaps.
 - **BR-1.** Customers don't need an account. The booking reference and a guest's last name open a limited view of the booking. Personal details and changes also need a one-time code sent to the lead guest's email.
 - **BR-1a.** A one-time code has 6 digits, works for 10 minutes and locks after 5 wrong tries. Changing the lead guest's email needs a code sent to the old address. If the customer can't reach it, a Manager checks who they are and makes the change.
 - **BR-1b.** Failed look-ups never say which detail was wrong.
-- **BR-1c.** For each guest, checkout asks for full name, birthday, address, nationality, email, contact number and WhatsApp number. It also asks for one emergency contact per booking. Names are entered as on the guest's passport or ID, and a guest may have only one name.
+- **BR-1c.** For each guest, checkout asks for full name, birthday, address, nationality, email, contact number and WhatsApp number. It also asks for one emergency contact per booking. Names are entered as on the guest's passport or ID, and a guest may have only one name. A booking a Manager takes needs only the lead guest's name and an email address or contact number to start (D-034).
 
 ## Seats
 
@@ -23,12 +23,15 @@ The rule numbers come from the first specification, so they have gaps.
   - A hold ends at the booking cutoff if that comes first.
 - **BR-14b.** Seats left = capacity − confirmed seats − active holds. Checking and holding happen in one database transaction, so a seat is never sold twice.
 - **BR-14c.** An expired hold stops counting at once, even if the job that cleans it up runs late.
-- **BR-14d.** A Manager may go over capacity, with a recorded reason.
+- **BR-14d.** A Manager may go over capacity, with a recorded reason. A departure's capacity can't be set lower than the seats taken (D-033).
+- **BR-14e.** Every guest has a seat of their own: Held, Confirmed, Expired or Cancelled. The booking shows the first of Confirmed, Held, Expired and Cancelled that any of its guests has (D-031).
+- **BR-14f.** An expired booking can be confirmed or held again only while its seats are free. A cancelled one can't come back (D-031).
+- **BR-14g.** After the booking cutoff, a Manager can still add bookings and guests until the trip leaves, but only confirmed ones (D-033).
 - **BR-3.** Guests can be added until the booking cutoff if seats are free. An added guest holds a seat until confirmed. The other guests are not affected.
 
 ### While payments are on hold
 
-Customers can book, but no money moves through Tourkada. A Manager confirms each booking by hand, and its seats are released if the hold runs out first. How long a booking made on the public site is held is OQ-002.
+Customers can book, but no money moves through Tourkada. A Manager confirms each booking by hand, and its seats are released if the hold runs out first. A booking made on the public site is held for 24 hours (D-030).
 
 ## Departures
 
