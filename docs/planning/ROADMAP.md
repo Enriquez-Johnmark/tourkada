@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 28 done, 1 partly done, 52 pending and 13 on hold.
+**Now:** 94 work items: 30 done, 1 partly done, 50 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -63,7 +63,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 6 | Public booking site | Guests find a tour and book it | Pending |
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
 | 8 | Changes and cancellations | Plans change without losing guests | Pending, 1 on hold |
-| 9 | Field staff | The day itself runs from a phone | Pending, 1 on hold |
+| 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | Pending, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | Pending |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | Pending, 1 on hold |
@@ -226,8 +226,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W9.1](#w91-my-departures) | My departures | W4.5, W5.7 | Pending |
-| [W9.2](#w92-arrived-or-no-show) | Arrived or no-show | W9.1 | Pending |
+| [W9.1](#w91-my-departures) | My departures | W4.5, W5.7 | Done |
+| [W9.2](#w92-arrived-or-no-show) | Arrived or no-show | W9.1 | Done |
 | [W9.3](#w93-collect-balances) | Collect balances | W9.1, W13.6 | On hold |
 
 **Stage 10: Agents**
@@ -880,23 +880,25 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W9.1 My departures
 
-**Status:** Pending · **Depends on:** W4.5, W5.7 · **Rules:** BR-15b
+**Status:** Done · **Depends on:** W4.5, W5.7 · **Rules:** BR-15b
 
 **Scope:** The departures someone runs, with their guests.
 
-- [ ] They see only their own departures.
-- [ ] Birthdays and addresses are never sent to their phone.
-- [ ] It is readable outdoors and usable with one hand.
+- [x] They see only their own departures (`field_staff_see_only_the_trips_they_run`).
+- [x] Birthdays and addresses are never sent to their phone (`a_guide_never_receives_details_that_stay_in_the_office`).
+- [x] It is readable outdoors and usable with one hand. Text is dark and large, and the two buttons for each guest fill the width of a phone (checked at 390px).
+
+**Note:** Balances come with payments, which are on hold. A mark that isn't saved because of a weak signal says so.
 
 #### W9.2 Arrived or no-show
 
-**Status:** Pending · **Depends on:** W9.1 · **Rules:** BR-15, D-018, OQ-010
+**Status:** Done · **Depends on:** W9.1 · **Rules:** BR-15, D-018, D-035 to D-037
 
 **Scope:** Mark each guest on arrival.
 
-- [ ] A mark can be undone until the departure is completed.
-- [ ] Marking the same guest from two phones doesn't cause an error.
-- [ ] A Manager can override a no-show with a reason.
+- [x] A mark can be undone until the departure is completed (`a_mark_can_be_undone_until_the_departure_is_completed`).
+- [x] Marking the same guest from two phones doesn't cause an error (`marking_the_same_guest_from_two_phones_is_fine`).
+- [x] A Manager can override a no-show with a reason (`a_manager_overrides_a_no_show_with_a_reason`).
 
 #### W9.3 Collect balances
 

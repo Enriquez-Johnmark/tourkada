@@ -76,6 +76,8 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-15.** Staff mark each guest as arrived or no-show. A no-show counts as cancelling with zero days left, unless a Manager overrides it with a reason (D-018).
 - **BR-15a.** A guest whose balance is unpaid at check-in can't join and counts as a no-show, unless a Manager makes an exception with a reason (D-022, on hold).
 - **BR-15b.** Field staff see only their assigned departures. They see each guest's name, contact number, emergency contact and balance, never birthdays, addresses or proof of payment. They can't change prices, edit bookings, give refunds or export guests.
+- **BR-15c.** Marks can be made and changed from the day of the trip until the departure is completed. A Manager can override a no-show even after that (D-035).
+- **BR-15d.** Field staff lose access to a trip's guests once it is completed (D-036).
 
 ## Agents
 

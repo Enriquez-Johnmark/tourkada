@@ -19,7 +19,6 @@ Questions only the owner, a lawyer or an accountant can answer. When one is answ
 | OQ-007 | Does the public booking site open before online payments exist? | Yes, for one company first, with a clear note on how to pay | Gate 2 |
 | OQ-008 | How long are guest details kept after a trip? | Ask a lawyer; delete what the law doesn't require | W14.5 |
 | OQ-009 | Must Tourkada and its companies register with the National Privacy Commission, and do privacy laws in guests' home countries apply? | Ask a lawyer | W14.6 |
-| OQ-010 | Are passports, IDs or waivers needed at check-in? | No, unless a package asks for them | W9.2 |
 
 ## Needed for later stages
 
