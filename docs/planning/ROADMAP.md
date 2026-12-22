@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 42 done, 39 pending and 13 on hold.
+**Now:** 94 work items: 43 done, 38 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -62,7 +62,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
 | 6 | Public booking site | Guests find a tour and book it | Pending |
 | 7 | Manage My Booking | Guests help themselves without an account | Pending |
-| 8 | Changes and cancellations | Plans change without losing guests | 1 of 6 done, 1 on hold |
+| 8 | Changes and cancellations | Plans change without losing guests | 2 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 3 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | Pending |
@@ -219,7 +219,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W8.2](#w82-guests-answer-by-link) | Guests answer by link | W8.1 | Pending |
 | [W8.3](#w83-cancel-a-departure) | Cancel a departure | W5.6, W11.1 | Pending |
 | [W8.4](#w84-cancellation-fees) | Cancellation fees | W3.5, W5.6 | Done |
-| [W8.5](#w85-cancellation-requests) | Cancellation requests | W8.4 | Pending |
+| [W8.5](#w85-cancellation-requests) | Cancellation requests | W8.4 | Done |
 | [W8.6](#w86-refunds) | Refunds | W8.5, W13.1 | On hold |
 
 **Stage 9: Field staff**
@@ -863,12 +863,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W8.5 Cancellation requests
 
-**Status:** Pending · **Depends on:** W8.4 · **Rules:** BR-2, BR-2e, BR-2f
+**Status:** Done · **Depends on:** W8.4 · **Rules:** BR-2, BR-2e, BR-2f, D-049
 
 **Scope:** A list of requests for staff to decide.
 
-- [ ] Seats are released when it is decided.
-- [ ] Dismissing needs a reason.
+- [x] Seats are released when it is decided (`seats_are_released_when_a_manager_accepts`).
+- [x] Dismissing needs a reason (`dismissing_needs_a_reason_and_keeps_the_booking`).
+
+**Note:** Agents send requests now. Guests will from their own page (W7.5).
 
 #### W8.6 Refunds
 
