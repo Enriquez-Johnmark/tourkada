@@ -4,7 +4,9 @@
 use std::collections::BTreeSet;
 
 use app::actions::audit;
-use app::models::{AuditAction, BlackoutDate, Company, Departure, DepartureSchedule, TourPackage, User};
+use app::models::{
+    AuditAction, BlackoutDate, Booking, Company, Departure, DepartureSchedule, Guest, TourPackage, User,
+};
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
 use laravel::testing::TestResponse;
@@ -69,6 +71,23 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/departures/{departure}/completion", Manager),
     ("POST", "/departures/{departure}/cancellation", Manager),
     ("PUT", "/departures/{departure}/staff", Manager),
+    ("GET", "/departures/{departure}/guests", Manager),
+    ("GET", "/departures/{departure}/guests/export", Manager),
+    ("GET", "/departures/{departure}/bookings/create", Manager),
+    ("POST", "/departures/{departure}/bookings", Manager),
+    ("GET", "/bookings", Manager),
+    ("GET", "/bookings/create", Manager),
+    ("GET", "/bookings/{booking}", Manager),
+    ("PUT", "/bookings/{booking}", Manager),
+    ("POST", "/bookings/{booking}/confirmation", Manager),
+    ("PUT", "/bookings/{booking}/hold", Manager),
+    ("POST", "/bookings/{booking}/cancellation", Manager),
+    ("GET", "/bookings/{booking}/guests/create", Manager),
+    ("POST", "/bookings/{booking}/guests", Manager),
+    ("GET", "/bookings/{booking}/guests/{guest}/edit", Manager),
+    ("PUT", "/bookings/{booking}/guests/{guest}", Manager),
+    ("POST", "/bookings/{booking}/guests/{guest}/cancellation", Manager),
+    ("PUT", "/bookings/{booking}/guests/{guest}/lead", Manager),
     ("GET", "/schedules", Manager),
     ("GET", "/schedules/create", Manager),
     ("POST", "/schedules", Manager),
@@ -166,6 +185,8 @@ struct Records<'a> {
     departure: &'a Departure,
     schedule: &'a DepartureSchedule,
     blackout: &'a BlackoutDate,
+    booking: &'a Booking,
+    guest: &'a Guest,
 }
 
 /// Put the IDs into a route's address.
@@ -176,7 +197,9 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{tour_package}", &records.package.id.to_string())
         .replace("{departure}", &records.departure.id.to_string())
         .replace("{departure_schedule}", &records.schedule.id.to_string())
-        .replace("{blackout_date}", &records.blackout.id.to_string());
+        .replace("{blackout_date}", &records.blackout.id.to_string())
+        .replace("{booking}", &records.booking.id.to_string())
+        .replace("{guest}", &records.guest.id.to_string());
     assert!(
         !filled.contains('{'),
         "{uri} takes a new kind of ID: add it to `Records`"
@@ -188,6 +211,11 @@ fn fill(uri: &str, records: Records) -> String {
 /// Fill in records nobody has touched yet, since the request before may have changed or deleted the last ones.
 async fn fill_with_new_records(uri: &str) -> laravel::Result<String> {
     let package = TourPackage::factory().create().await?;
+    let departure = Departure::factory()
+        .for_(Departure::tour_package, &package)
+        .create()
+        .await?;
+    let booking = Booking::factory().for_(Booking::departure, &departure).create().await?;
 
     Ok(fill(
         uri,
@@ -203,6 +231,8 @@ async fn fill_with_new_records(uri: &str) -> laravel::Result<String> {
                 .create()
                 .await?,
             blackout: &BlackoutDate::factory().create().await?,
+            guest: &Guest::factory().lead().for_(Guest::booking, &booking).create().await?,
+            booking: &booking,
             package: &package,
         },
     ))
@@ -309,7 +339,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let ana = User::factory().admin().create().await?;
     let other = neighbour_with_history().await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 8);
+    assert_eq!(before.len(), 10);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -325,6 +355,8 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 departure: &other.departure,
                 schedule: &other.schedule,
                 blackout: &other.blackout,
+                booking: &other.booking,
+                guest: &other.guest,
             },
         );
         let response = send(&app, method, &theirs, Some(&ana)).await;
