@@ -34,6 +34,9 @@ _Avoid_: passenger, participant; "pax", except in the column names `min_pax` and
 
 **Lead guest**: The guest who made the booking and receives its emails.
 
+**Guest details**: What says who a guest is: name, birthday, address, email, phone numbers, emergency contact and what they wrote. Deleting them leaves the booking.
+_Avoid_: personal data, PII
+
 **Customer**: The person who books and pays. Usually the lead guest.
 
 ## Trips

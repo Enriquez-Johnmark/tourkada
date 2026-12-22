@@ -46,6 +46,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/date_changes.rs` | Moving or cancelling a departure: held seats, answers by link or phone, refunds without a fee, and silence |
 | `tests/departure_alerts.rs` | One email to the Managers when a trip is below its minimum on its decision date |
 | `tests/departures.rs` | Dates in Philippine time, seats, and the only status changes that are possible |
+| `tests/guest_details.rs` | Encryption of private details, and finding, downloading and deleting what is kept about a guest |
 | `tests/data_exports.rs` | The download of everything a company owns, and its link |
 | `tests/departure_calendar.rs` | The calendar and the list show the same departures and numbers |
 | `tests/departure_staff.rs` | Who runs a departure, and warnings about two trips at once |
@@ -84,7 +85,7 @@ GitHub runs these on every push to `main`, and once a week. If one fails, the ne
 | --- | --- |
 | `scripts/check-ignored-tests.sh` | A test is switched off |
 | `scripts/check-instructions.py` | A document or skill names a file, link, script or test that doesn't exist |
-| `scripts/check-migrations.sh` | A migration or the sample data needs a database superuser, or a company table shows its rows |
+| `scripts/check-migrations.sh` | A migration or the sample data needs a database superuser, a company table shows its rows, or the audit log can be rewritten |
 | `scripts/check-coverage.py` | Tests cover less of the code than before. GitHub only |
 | `scripts/check-browser.sh` | A page has an accessibility problem, doesn't fit a phone or was never opened, or a main task stops working. Not in `check.sh`, because it takes about two minutes |
 | `cargo deny check` | A Rust package has a known problem, or a licence that `deny.toml` doesn't allow. GitHub only |

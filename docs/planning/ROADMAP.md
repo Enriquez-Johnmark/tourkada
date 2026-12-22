@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 94 work items: 67 done, 4 partly done, 10 pending and 13 on hold.
+**Now:** 94 work items: 67 done, 5 partly done, 9 pending and 13 on hold.
 **Next:** the rest of Stage 4 (departures), then Stage 5 (bookings by staff).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -68,7 +68,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 11 | Emails and support | Guests hear from the company and can reach it | 4 of 7 done, 3 partly done |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | 3 of 4 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
-| 14 | Launch | Real companies and guests can rely on it | Pending |
+| 14 | Launch | Real companies and guests can rely on it | 1 partly done |
 
 ```mermaid
 flowchart TD
@@ -283,7 +283,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W14.2](#w142-backups) | Backups | W14.1 | Pending |
 | [W14.3](#w143-error-and-downtime-alerts) | Error and downtime alerts | W14.1 | Pending |
 | [W14.4](#w144-two-company-check-by-hand) | Two-company check by hand | W14.1, W1.8 | Pending |
-| [W14.5](#w145-protect-guest-details) | Protect guest details | W5.1 | Pending |
+| [W14.5](#w145-protect-guest-details) | Protect guest details | W5.1 | Partly done |
 | [W14.6](#w146-privacy-policy-and-terms) | Privacy policy and terms | W14.5 | Pending |
 | [W14.7](#w147-speed-security-and-accessibility-review) | Speed, security and accessibility review | W6.7, Q4 | Pending |
 
@@ -1178,12 +1178,16 @@ Everything here is on hold (D-005). The rules are agreed, but acceptance criteri
 
 #### W14.5 Protect guest details
 
-**Status:** Pending · **Depends on:** W5.1 · **Rules:** OQ-008
+**Status:** Partly done · **Depends on:** W5.1 · **Rules:** OQ-008
 
 **Scope:** Encrypt sensitive details, and export or delete a guest's details on request.
 
-- [ ] Deleting removes them everywhere except where the law requires a record.
-- [ ] Old details are removed by themselves after the agreed time.
+- [x] The most private details are encrypted, and an Admin can download or delete everything about a guest.
+- [x] Deleting removes them everywhere except where the law requires a record.
+- [x] Old details are removed by themselves after the time that a company chooses.
+- [ ] A lawyer has said how long to keep them (OQ-008).
+
+**Note:** See D-066 to D-069. Backups still hold deleted details until they expire, so W14.1 must decide how long backups are kept.
 
 #### W14.6 Privacy policy and terms
 

@@ -61,6 +61,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Draw text that someone wrote in Markdown only with `components/post-text.tsx`.
 - Customers without an account change a booking only behind `require_verified_booking`, and handlers there take the booking from `my_bookings::verified`, never from the address. Pass no actor, and the audit log says "The customer".
 - Keep guests' birthdays, addresses, emails and phone numbers out of logs, errors and the audit log. The audit log only names the details that changed.
+- A new column for something personal, or a new place where someone types, must also be cleared in `actions::guest_details`. Encrypt birthdays, addresses and the like with `Encrypted`, and list such a column in `ENCRYPTED` in `data_exports.rs`.
 - Booking, seat, cancellation and agent rules are in `docs/planning/BUSINESS-RULES.md`. Never invent one: if it isn't there, ask the owner.
 
 ## Conventions
