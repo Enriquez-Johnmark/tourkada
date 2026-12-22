@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { CancelDeparture } from '@/components/cancel-departure';
 import { ConfirmButton } from '@/components/confirm-button';
 import { DepartureForm } from '@/components/departure-form';
+import { DepartureStaff, type StaffChoice } from '@/components/departure-staff';
 import { DepartureStatusBadge } from '@/components/departure-status';
 import { FieldError } from '@/components/field';
 import type { PackageChoice } from '@/components/package-select';
@@ -13,11 +14,12 @@ import type { Departure, SharedProps } from '@/types';
 interface Props {
     departure: Departure;
     packages: PackageChoice[];
+    staff: StaffChoice[];
     today: string;
     has_left: boolean;
 }
 
-export default function Edit({ departure, packages, today, has_left }: Props) {
+export default function Edit({ departure, packages, staff, today, has_left }: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const { status, tour_package: tour } = departure;
     const path = `/departures/${departure.id}`;
@@ -95,12 +97,15 @@ export default function Edit({ departure, packages, today, has_left }: Props) {
             )}
             {status === 'cancelled' && <Notice>Cancelled. Reason: {departure.cancellation_reason}</Notice>}
             {status === 'draft' || isOpen ? (
-                <DepartureForm
-                    key={`${departure.id}-${status}`}
-                    packages={packages}
-                    today={today}
-                    departure={departure}
-                />
+                <>
+                    <DepartureForm
+                        key={`${departure.id}-${status}`}
+                        packages={packages}
+                        today={today}
+                        departure={departure}
+                    />
+                    <DepartureStaff id={departure.id} staff={staff} />
+                </>
             ) : (
                 <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-[12rem_1fr]">
                     <dt className="text-muted-foreground">Minimum guests</dt>
@@ -109,6 +114,13 @@ export default function Edit({ departure, packages, today, has_left }: Props) {
                     <dd className="tabular-nums">{departure.capacity}</dd>
                     <dt className="text-muted-foreground">Decision date</dt>
                     <dd>{formatDay(departure.decision_on)}</dd>
+                    <dt className="text-muted-foreground">Staff</dt>
+                    <dd>
+                        {staff
+                            .filter((person) => person.is_assigned)
+                            .map((person) => person.name)
+                            .join(', ') || 'Nobody was chosen'}
+                    </dd>
                 </dl>
             )}
         </PortalLayout>

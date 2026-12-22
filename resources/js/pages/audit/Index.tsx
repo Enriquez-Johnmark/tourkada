@@ -70,6 +70,7 @@ const actionNames: Record<string, string> = {
     departure_confirmed: 'confirmed',
     departure_completed: 'completed',
     departure_cancelled: 'cancelled',
+    departure_staff_changed: 'changed the staff of',
     departure_deleted: 'deleted the draft',
     schedule_created: 'created the schedule for',
     schedule_updated: 'edited the schedule for',
