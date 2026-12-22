@@ -8,6 +8,7 @@ pub mod departure_cancellations;
 pub mod departure_completions;
 pub mod departure_confirmations;
 pub mod departure_publications;
+pub mod departure_staff;
 pub mod departures;
 pub mod front_door;
 pub mod home;

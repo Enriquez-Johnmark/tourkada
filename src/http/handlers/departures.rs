@@ -2,6 +2,7 @@ use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
@@ -10,6 +11,9 @@ use serde_json::{Value, json};
 use crate::actions::{self, audit};
 use crate::models::{AuditAction, Departure, DepartureStatus, PackageStatus, PortalPolicy, TourPackage, User};
 use crate::philippine_time;
+
+/// An itinerary has at most this many days, so a trip that left earlier has ended.
+const LONGEST_TRIP_DAYS: i64 = 30;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -141,6 +145,7 @@ pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
             "packages" => package_choices(Some(departure.tour_package_id)).await?,
             "today" => philippine_time::today()?,
             "has_left" => departure.has_left()?,
+            "staff" => staff_choices(&departure).await?,
             "departure" => departure,
         },
     ))
@@ -213,6 +218,63 @@ pub async fn package_choices(current: Option<u64>) -> laravel::Result<Vec<Value>
                 "min_pax": package.min_pax,
                 "max_pax": package.max_pax,
                 "decision_days": package.decision_days,
+            })
+        })
+        .collect())
+}
+
+/// Everyone who can run this departure, with the other trips they have on the same days.
+async fn staff_choices(departure: &Departure) -> laravel::Result<Vec<Value>> {
+    let last_day = departure.last_day();
+    let others: Vec<Departure> = Departure::query()
+        .with((Departure::tour_package, Departure::staff))
+        .filter(
+            Departure::id.ne(departure.id)
+                & Departure::departs_on.between(departure.departs_on - LONGEST_TRIP_DAYS.days(), last_day)
+                & Departure::status.is_in([
+                    DepartureStatus::Draft,
+                    DepartureStatus::Scheduled,
+                    DepartureStatus::Confirmed,
+                ]),
+        )
+        .order_by(Departure::departs_on.asc())
+        .order_by(Departure::departure_time.asc())
+        .get()
+        .await?
+        .into_iter()
+        .filter(|other| other.overlaps(departure))
+        .collect();
+    let assigned: Vec<u64> = departure.staff().get().await?.iter().map(|user| user.id).collect();
+    let people = User::query()
+        .filter(User::suspended_at.is_null() | User::id.is_in(assigned.iter().copied()))
+        .order_by(User::name.asc())
+        .order_by(User::id.asc())
+        .get()
+        .await?;
+
+    Ok(people
+        .iter()
+        .map(|person| {
+            let other_trips: Vec<Value> = others
+                .iter()
+                .filter(|other| other.staff.iter().any(|user| user.id == person.id))
+                .map(|other| {
+                    json!({
+                        "id": other.id,
+                        "title": other.tour_package.title,
+                        "departs_on": other.departs_on,
+                        "departure_time": other.departure_time,
+                    })
+                })
+                .collect();
+
+            json!({
+                "id": person.id,
+                "name": person.name,
+                "role": person.role,
+                "is_assigned": assigned.contains(&person.id),
+                "is_suspended": person.suspended_at.is_some(),
+                "other_trips": other_trips,
             })
         })
         .collect())
