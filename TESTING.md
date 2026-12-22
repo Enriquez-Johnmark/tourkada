@@ -40,6 +40,7 @@ A test is worth having only if it fails when the behavior breaks.
 | `tests/data_exports.rs` | The download of everything a company owns, and its link |
 | `tests/departure_calendar.rs` | The calendar and the list show the same departures and numbers |
 | `tests/departure_staff.rs` | Who runs a departure, and warnings about two trips at once |
+| `tests/referrals.rs` | What each agent brought in, and their points |
 | `tests/reports.rs` | Totals, the chosen period and the download |
 | `tests/schedules.rs` | Departures created by a schedule, never twice, and blackout dates |
 | `tests/bookings.rs` | Taking, holding, confirming and cancelling bookings, their history and search |

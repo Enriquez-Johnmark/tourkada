@@ -79,6 +79,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("DELETE", "/account/two-step", SignedIn),
     ("POST", "/account/recovery-codes", SignedIn),
     ("GET", "/agent/bookings", Agent),
+    ("GET", "/agent/referrals", Agent),
     ("GET", "/agent/bookings/create", Agent),
     ("GET", "/agent/departures/{departure}/bookings/create", Agent),
     ("POST", "/agent/departures/{departure}/bookings", Agent),
