@@ -150,6 +150,8 @@ pub enum AuditAction {
     CompanyReinstated,
     CompanyClosed,
     CompanyReopened,
+    NoticeAdded,
+    NoticeRemoved,
 }
 
 /// One line of history. The database rejects any update or delete.

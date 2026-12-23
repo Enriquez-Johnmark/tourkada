@@ -45,6 +45,22 @@ export interface SharedProps {
     auth: Auth | null;
     /** Set while Tourkada may open this company's account, for people who can see its bookings. */
     support: { until: string; visitors: string[] } | null;
+    /** The help topic about this page, for whoever is signed in. */
+    help: string | null;
+    /** What the Tourkada team tells everyone who signs in. */
+    notices: Notice[];
+}
+
+/** Something to read in `/help`. */
+export interface HelpTopic {
+    slug: string;
+    title: string;
+}
+
+export interface Notice {
+    id: number;
+    body: string;
+    shows_until: string;
 }
 
 export interface Message {

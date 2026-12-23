@@ -45,6 +45,8 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
             '/reports',
             '/account',
             '/account/two-step',
+            '/help',
+            ['/help', 'main li a'],
         ],
     ],
     [
@@ -80,7 +82,19 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
             '/agent/referrals',
         ],
     ],
-    ['owner', TEAM, ['/companies', '/companies/create', ['/companies', 'main table a'], '/staff', '/audit-log']],
+    [
+        'owner',
+        TEAM,
+        [
+            '/companies',
+            '/companies/create',
+            ['/companies', 'main table a'],
+            '/notices',
+            '/help',
+            '/staff',
+            '/audit-log',
+        ],
+    ],
 ];
 
 for (const [person, site, pages] of PAGES) {
@@ -98,6 +112,14 @@ for (const [person, site, pages] of PAGES) {
                     const href = await page.locator(link).first().getAttribute('href');
                     await page.goto(new URL(href as string, site).href);
                     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+                }
+
+                // Each page says where its own help is...
+                if (!page.url().includes('/help')) {
+                    await expect(page.getByRole('link', { name: 'Help', exact: true })).toHaveAttribute(
+                        'href',
+                        /^\/help\/./,
+                    );
                 }
 
                 await check(page);

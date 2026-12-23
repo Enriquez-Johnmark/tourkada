@@ -544,6 +544,34 @@ test('signs in with a code', async ({ page }) => {
     }).toPass({ intervals: [5_000], timeout: 50_000 });
 });
 
+test('the Tourkada team tells every company something', async ({ browser }) => {
+    const team = await browser.newContext({ storageState: session('owner') });
+    const page = await team.newPage();
+    const text = `Tourkada is closed for repairs on Sunday, from 1 to 2 AM (${suffix()}).`;
+    await page.goto(`${TEAM}/notices`);
+    await type(page.getByLabel('Notice'), text);
+    await page.getByLabel('Show until').fill('2099-01-31T09:00');
+    await press(page.getByRole('button', { name: 'Show to everyone' }));
+    await expect(page.getByRole('listitem').filter({ hasText: text })).toBeVisible();
+    await check(page);
+
+    const office = await browser.newContext({ storageState: session('manager') });
+    const portal = await office.newPage();
+    await portal.goto(`${COMPANY}/bookings`);
+    await expect(portal.getByRole('region', { name: 'Notice from Tourkada' }).filter({ hasText: text })).toBeVisible();
+    await check(portal);
+
+    // The other tests start without it...
+    const row = page.getByRole('listitem').filter({ hasText: text });
+    await press(row.getByRole('button', { name: 'Remove' }));
+    await press(page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }));
+    await expect(row).toHaveCount(0);
+    await portal.reload();
+    await expect(portal.getByText(text)).toHaveCount(0);
+    await team.close();
+    await office.close();
+});
+
 test('a button on another website opens the booking site', async ({ browser }) => {
     const context = await browser.newContext({ storageState: session('admin') });
     const page = await context.newPage();

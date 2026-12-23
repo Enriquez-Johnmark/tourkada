@@ -5,11 +5,13 @@ import {
     CalendarDays,
     ChartNoAxesColumn,
     CircleCheck,
+    CircleQuestionMark,
     CircleUser,
     ContactRound,
     History,
     ListChecks,
     Mail,
+    Megaphone,
     MessagesSquare,
     LogOut,
     Map,
@@ -44,7 +46,7 @@ const sections: [RegExp, string][] = [
 
 export function PortalLayout({ title, actions, children }: Props) {
     const { props, url, flash } = usePage<SharedProps>();
-    const { auth, site, support } = props;
+    const { auth, site, support, help, notices } = props;
 
     useEffect(() => void refreshKeptPages(), []);
 
@@ -52,6 +54,7 @@ export function PortalLayout({ title, actions, children }: Props) {
         { href: '/portal', label: 'Today', icon: Sun, visible: auth?.can.manage_packages },
         { href: '/setup', label: 'Setup', icon: ListChecks, visible: auth?.needs_setup },
         { href: '/companies', label: 'Companies', icon: Building2, visible: auth?.can.manage_companies },
+        { href: '/notices', label: 'Notices', icon: Megaphone, visible: auth?.can.manage_companies },
         { href: '/agent/bookings', label: 'Bookings', icon: Ticket, visible: auth?.can.book_as_agent },
         { href: '/agent/referrals', label: 'Referrals', icon: Tag, visible: auth?.can.book_as_agent },
         { href: '/bookings', label: 'Bookings', icon: Ticket, visible: auth?.can.manage_packages },
@@ -138,8 +141,31 @@ export function PortalLayout({ title, actions, children }: Props) {
                 <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-6">
                     <header className="flex flex-wrap items-center justify-between gap-3">
                         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-                        {actions && <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
+                        {(actions || auth) && (
+                            <div className="flex flex-wrap items-center gap-2 print:hidden">
+                                {actions}
+                                {auth && !url.startsWith('/help') && (
+                                    <Button variant="ghost" asChild>
+                                        <Link href={help ? `/help/${help}` : '/help'}>
+                                            <CircleQuestionMark aria-hidden />
+                                            Help
+                                        </Link>
+                                    </Button>
+                                )}
+                            </div>
+                        )}
                     </header>
+                    {!site.is_platform &&
+                        notices.map(({ id, body }) => (
+                            <section
+                                key={id}
+                                aria-label="Notice from Tourkada"
+                                className="flex gap-3 rounded-md border border-primary/40 bg-card px-3 py-2 print:hidden"
+                            >
+                                <Megaphone aria-hidden className="mt-1 size-4 shrink-0 text-primary" />
+                                <p className="max-w-prose whitespace-pre-line break-words">{body}</p>
+                            </section>
+                        ))}
                     {support && <SupportNotice {...support} />}
                     {typeof flash.toast === 'string' && (
                         <p role="status" className="flex items-start gap-2 rounded-md border bg-card px-3 py-2 text-sm">

@@ -4,11 +4,12 @@
 use std::collections::BTreeSet;
 
 use app::actions::audit;
+use app::help;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
     ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest,
-    Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, PackagePhoto, Post, ReportPhoto, Review, Role, Room,
-    TourPackage, TripReport, User, Vehicle, WaitingListEntry,
+    Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice, PackagePhoto, Post, ReportPhoto, Review, Role,
+    Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -352,6 +353,8 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ),
     ("GET", "/portal", SignedIn),
     ("POST", "/logout", SignedIn),
+    ("GET", "/help", SignedIn),
+    ("GET", "/help/{topic}", SignedIn),
     ("GET", "/account", OwnAccount),
     ("PUT", "/account", OwnAccount),
     ("PUT", "/account/password", OwnAccount),
@@ -556,6 +559,9 @@ const ROUTES: &[(&str, &str, Access)] = &[
         Public("Needs an Admin and a signed link: the_link_is_only_for_an_admin_of_that_company_and_expires"),
     ),
     ("GET", "/audit-log", Auditor),
+    ("GET", "/notices", Platform),
+    ("POST", "/notices", Platform),
+    ("DELETE", "/notices/{notice}", Platform),
     ("GET", "/companies", Platform),
     ("GET", "/companies/create", Platform),
     ("POST", "/companies", Platform),
@@ -642,11 +648,14 @@ struct Records<'a> {
     date_change_answer: &'a DateChangeAnswer,
     review: &'a Review,
     waiting: &'a WaitingListEntry,
+    notice: u64,
 }
 
 /// Put the IDs into a route's address.
 fn fill(uri: &str, records: Records) -> String {
     let filled = uri
+        .replace("{topic}", "account")
+        .replace("{notice}", &records.notice.to_string())
         .replace("{company}", &records.company.id.to_string())
         .replace("{user}", &records.user.id.to_string())
         .replace("{tour_package}", &records.package.id.to_string())
@@ -755,6 +764,12 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
             })
             .await?,
             waiting: &WaitingListEntry::factory().create().await?,
+            notice: create!(Notice {
+                body: "Back soon",
+                shows_until: laravel::now().timestamp()
+            })
+            .await?
+            .id,
             // Only a hidden review can be shown again...
             review: &create!(Review::factory() {
                 booking: &booking,
@@ -879,7 +894,8 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     assert_eq!(before.len(), 32);
 
     for (method, uri, access) in private_routes() {
-        if access == Platform || !uri.contains('{') {
+        // Help is the same at every company...
+        if access == Platform || !uri.contains('{') || uri.contains("{topic}") {
             continue;
         }
 
@@ -910,6 +926,8 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 date_change_answer: &other.date_change_answer,
                 review: &other.review,
                 waiting: &other.waiting,
+                // Only the Tourkada team opens an address with one...
+                notice: 0,
             },
         );
         let person = if access == Agent { &pia } else { &ana };
@@ -1025,6 +1043,11 @@ async fn opens_only_what_it_may(app: Application, role: Role) -> laravel::Result
 
         if is_allowed {
             assert_ne!(status, 403, "{role:?} may use {method} {uri}");
+            // Someone who is stuck finds an answer about the page they are on...
+            assert!(
+                method != "GET" || uri.starts_with("/help") || help::about(uri, role).is_some(),
+                "{role:?} finds no help about {uri}"
+            );
         } else {
             assert_eq!(status, 403, "{role:?} may not use {method} {uri}");
             assert_eq!(everything_of(&home).await?, before, "{method} {uri} changed something");

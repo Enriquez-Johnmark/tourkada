@@ -3,8 +3,9 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::actions::{conversations, support};
+use crate::help;
 use crate::http::handlers::setup;
-use crate::models::{PortalPolicy, Post, Review, User};
+use crate::models::{Notice, PortalPolicy, Post, Review, User};
 use crate::tenancy::{self, Site};
 
 pub struct HandleInertiaRequests;
@@ -59,7 +60,23 @@ impl inertia::Middleware for HandleInertiaRequests {
             _ => json!(null),
         };
 
+        let (help, notices) = match &user {
+            Some(user) => (
+                help::about(request.path(), user.role).map(|topic| topic.slug),
+                Box::pin(
+                    Notice::query()
+                        .filter(Notice::is_shown())
+                        .order_by(Notice::id.asc())
+                        .get(),
+                )
+                .await?,
+            ),
+            None => (None, Vec::new()),
+        };
+
         Ok(props! {
+            help => help,
+            notices => notices,
             site => json!({
                 "name": site_name,
                 "brand_color": brand_color,

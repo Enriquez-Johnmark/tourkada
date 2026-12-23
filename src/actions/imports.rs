@@ -150,7 +150,6 @@ impl Kind {
 pub async fn run(actor: &User, kind: Kind, dates: DateOrder, file: &[u8]) -> laravel::Result<usize> {
     let lines = read(kind, file)?;
 
-
     atomically(async || {
         let mut mistakes = Mistakes::default();
         let count = match kind {

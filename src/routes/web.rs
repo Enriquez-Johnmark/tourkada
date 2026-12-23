@@ -5,21 +5,22 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     about_photos, account_passwords, accounts, affiliate_codes, agent, answer_email_retries, audit_logs,
-    blackout_dates, booking_buttons, booking_cancellations, booking_confirmation_emails, booking_confirmations, booking_guests,
-    booking_holds, bookings, cancellation_acceptances, cancellation_dismissals, check_ins, companies, company_admins,
-    company_closures, company_logos, company_suspensions, conversation_answers, conversation_assignments,
-    conversation_notes, conversation_resolutions, conversations, customers, data_exports, date_change_answers,
-    date_changes, departure_bookings, departure_calendars, departure_cancellations, departure_completions,
-    departure_confirmation_emails, departure_confirmations, departure_costs, departure_date_changes, departure_emails,
-    departure_messages, departure_publications, departure_staff, departure_vehicles, departures, discount_approvals,
-    discount_refusals, front_door, guest_cancellations, guest_details, guest_email_retries, guest_emails, guest_extras,
-    guest_lists, home, imports, invitations, lead_guests, move_approvals, move_refusals, newsletter_sendings,
-    newsletter_tests, newsletters, no_show_overrides, package_archives, package_copies, package_photo_positions,
-    package_photos, package_publications, packages, passwords, pictures, post_covers, post_publications, posts, public,
-    recovery_codes, reports, review_hidings, reviews, room_guests, rooms, schedules, sessions, settings, setup,
-    site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step,
-    support_access, support_visits, ticket_checks, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
-    two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries,
+    blackout_dates, booking_buttons, booking_cancellations, booking_confirmation_emails, booking_confirmations,
+    booking_guests, booking_holds, bookings, cancellation_acceptances, cancellation_dismissals, check_ins, companies,
+    company_admins, company_closures, company_logos, company_suspensions, conversation_answers,
+    conversation_assignments, conversation_notes, conversation_resolutions, conversations, customers, data_exports,
+    date_change_answers, date_changes, departure_bookings, departure_calendars, departure_cancellations,
+    departure_completions, departure_confirmation_emails, departure_confirmations, departure_costs,
+    departure_date_changes, departure_emails, departure_messages, departure_publications, departure_staff,
+    departure_vehicles, departures, discount_approvals, discount_refusals, front_door, guest_cancellations,
+    guest_details, guest_email_retries, guest_emails, guest_extras, guest_lists, help, home, imports, invitations,
+    lead_guests, move_approvals, move_refusals, newsletter_sendings, newsletter_tests, newsletters, no_show_overrides,
+    notices, package_archives, package_copies, package_photo_positions, package_photos, package_publications, packages,
+    passwords, pictures, post_covers, post_publications, posts, public, recovery_codes, reports, review_hidings,
+    reviews, room_guests, rooms, schedules, sessions, settings, setup, site_pages, staff, staff_invitations,
+    staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits,
+    ticket_checks, trip_report_photos, trip_report_resolutions, trip_reports, two_step, two_step_challenges,
+    vehicle_retirements, vehicles, waiting_list_entries,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -205,6 +206,8 @@ fn portal(route: &mut Router, domain: &str) {
 fn company_and_team(route: &mut Router, domain: &str) {
     route.group(|route| {
         route.get("/portal", home::show).with_head(Head::new().title("Today"));
+        route.get("/help", help::index).with_head(Head::new().title("Help"));
+        route.get("/help/{topic}", help::show);
         route.middleware(require_own_account).group(|route| {
             route
                 .get("/account", accounts::edit)
@@ -634,6 +637,11 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.delete("/companies/{company}/suspension", company_suspensions::destroy);
             route.post("/companies/{company}/closure", company_closures::store);
             route.delete("/companies/{company}/closure", company_closures::destroy);
+            route
+                .get("/notices", notices::index)
+                .with_head(Head::new().title("Notices"));
+            route.post("/notices", notices::store);
+            route.delete("/notices/{notice}", notices::destroy);
         });
     });
 }
