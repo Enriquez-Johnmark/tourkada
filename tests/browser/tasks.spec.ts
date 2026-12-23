@@ -224,7 +224,10 @@ test('a customer looks through the photos of a trip', async ({ page, browser }) 
     await office.close();
 });
 
-test('a customer and the office chat', async ({ page, browser }) => {
+// One question for both, because a connection can only start a few conversations in an hour...
+test('a customer and the office chat, and an Admin deletes it', async ({ page, browser }) => {
+    const email = `hiroshi-${suffix()}@example.com`;
+    const subject = `A birthday on the boat, ${suffix()}`;
     await page.goto(COMPANY);
     const menu = page.getByRole('button', { name: 'Menu' });
 
@@ -237,8 +240,8 @@ test('a customer and the office chat', async ({ page, browser }) => {
     await expect(page.getByRole('heading', { name: 'Contact us' })).toBeVisible();
     await check(page);
     await type(page.getByLabel('Your name'), 'Hiroshi Tanaka');
-    await type(page.getByLabel('Email address'), 'hiroshi@example.com');
-    await type(page.getByLabel('What is it about?'), `A birthday on the boat, ${suffix()}`);
+    await type(page.getByLabel('Email address'), email);
+    await type(page.getByLabel('What is it about?'), subject);
     await type(page.getByLabel('Your message'), 'Can we bring a cake?');
     await press(page.getByRole('button', { name: 'Send message' }));
     await expect(page.getByText('We got your message.')).toBeVisible();
@@ -248,7 +251,7 @@ test('a customer and the office chat', async ({ page, browser }) => {
     const office = await browser.newContext({ storageState: session('manager') });
     const desk = await office.newPage();
     await desk.goto(`${COMPANY}/messages`);
-    await press(desk.getByRole('link', { name: `A birthday on the boat, ${suffix()}` }));
+    await press(desk.getByRole('link', { name: subject }));
     await type(desk.getByLabel('Private note'), 'Tell the crew.');
     await press(desk.getByRole('button', { name: 'Add note' }));
     await expect(desk.getByText('Tell the crew.')).toBeVisible();
@@ -275,36 +278,25 @@ test('a customer and the office chat', async ({ page, browser }) => {
     await check(page);
     await page.goto(emailedLink('/conversations/'));
     await expect(page.getByText('Great, thank you!')).toBeVisible();
-});
 
-test('an Admin deletes what a customer wrote', async ({ page, browser }) => {
-    const email = `goodbye-${suffix()}@example.com`;
-    await page.goto(`${COMPANY}/contact`);
-    await type(page.getByLabel('Your name'), 'Greta Lind');
-    await type(page.getByLabel('Email address'), email);
-    await type(page.getByLabel('What is it about?'), 'Please forget me');
-    await type(page.getByLabel('Your message'), 'I am not travelling after all.');
-    await press(page.getByRole('button', { name: 'Send message' }));
-    await expect(page.getByText('We got your message.')).toBeVisible();
-
-    const office = await browser.newContext({ storageState: session('admin') });
-    const desk = await office.newPage();
-    await desk.goto(`${COMPANY}/settings`);
-    await press(desk.getByRole('link', { name: "A guest's details" }));
-    await type(desk.getByRole('searchbox'), email);
-    await desk.keyboard.press('Enter');
-    await expect(desk.getByRole('link', { name: 'Please forget me' })).toBeVisible();
-    await check(desk);
-    await confirm(desk.getByRole('button', { name: 'Delete details' }), 'Delete details');
-    await expect(desk.getByText('Deleted the details in 0 bookings and 1 conversation.')).toBeVisible();
-    await desk.goto(`${COMPANY}/settings/guest-details?search=${email}`);
-    await expect(desk.getByText(/^Nothing is kept under/)).toBeVisible();
-    await check(desk);
-    await office.close();
+    const admin = await browser.newContext({ storageState: session('admin') });
+    const settings = await admin.newPage();
+    await settings.goto(`${COMPANY}/settings`);
+    await press(settings.getByRole('link', { name: "A guest's details" }));
+    await type(settings.getByRole('searchbox'), email);
+    await settings.keyboard.press('Enter');
+    await expect(settings.getByRole('link', { name: subject })).toBeVisible();
+    await check(settings);
+    await confirm(settings.getByRole('button', { name: 'Delete details' }), 'Delete details');
+    await expect(settings.getByText('Deleted the details in 0 bookings and 1 conversation.')).toBeVisible();
+    await settings.goto(`${COMPANY}/settings/guest-details?search=${email}`);
+    await expect(settings.getByText(/^Nothing is kept under/)).toBeVisible();
+    await check(settings);
+    await admin.close();
 
     // The customer's own page has nothing to show either...
     await page.goto(`${COMPANY}/conversation`);
-    await expect(page.getByText('I am not travelling after all.')).toHaveCount(0);
+    await expect(page.getByText('Great, thank you!')).toHaveCount(0);
 });
 
 test('a guest reviews a trip and the office answers', async ({ page, browser }) => {
@@ -592,14 +584,14 @@ test.describe('a Manager', () => {
         await expect(page.getByText(boat, { exact: true })).toBeVisible();
         await check(page);
 
-        // The trip of next week has guests already...
+        // The trip of next week has more guests than the boats of both screen sizes have seats...
         await page.goto(`${COMPANY}/portal`);
         await press(page.getByRole('link', { name: /^Bohol Countryside Day Tour/ }).first());
         await tabTo(page.getByRole('checkbox', { name: boat }));
         await page.keyboard.press('Space');
         await press(page.getByRole('button', { name: 'Save vans and boats' }));
         await expect(page.getByText('Vans and boats saved.')).toBeVisible();
-        await expect(page.getByText(/^The boats have 1 seat for \d+ guests\.$/)).toBeVisible();
+        await expect(page.getByText(/^The boats have \d+ seats? for \d+ guests\.$/)).toBeVisible();
         await check(page);
     });
 
