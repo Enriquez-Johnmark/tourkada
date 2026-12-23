@@ -16,6 +16,8 @@ interface PhoneMark {
 const KEY = 'tourkada.marks';
 const TRY_AGAIN_AFTER = 20_000;
 const GIVE_UP_AFTER = 15_000;
+/** A phone says that it is online a moment before anything gets through. */
+const SIGNAL_SETTLES_AFTER = 2_000;
 
 interface Marks {
     waiting: PhoneMark[];
@@ -106,10 +108,14 @@ function keepTrying(userId: number) {
 
     if (users++ === 0) {
         const timer = setInterval(send, TRY_AGAIN_AFTER);
-        window.addEventListener('online', send);
+        const sendWhenBack = () => {
+            send();
+            setTimeout(send, SIGNAL_SETTLES_AFTER);
+        };
+        window.addEventListener('online', sendWhenBack);
         stop = () => {
             clearInterval(timer);
-            window.removeEventListener('online', send);
+            window.removeEventListener('online', sendWhenBack);
         };
         send();
     }
@@ -122,10 +128,14 @@ function keepTrying(userId: number) {
 }
 
 let isSending = false;
+/** Someone asked while a try was going on, which may be failing without a signal. */
+let isWantedAgain = false;
 
 /** Send what waits, oldest first. The server ignores a mark it has already, so sending one twice is fine. */
 async function sendMarks(userId: number): Promise<void> {
     if (isSending) {
+        isWantedAgain = true;
+
         return;
     }
 
@@ -136,6 +146,11 @@ async function sendMarks(userId: number): Promise<void> {
         await (navigator.locks ? navigator.locks.request(KEY, () => sendAll(userId)) : sendAll(userId));
     } finally {
         isSending = false;
+    }
+
+    if (isWantedAgain) {
+        isWantedAgain = false;
+        await sendMarks(userId);
     }
 }
 
