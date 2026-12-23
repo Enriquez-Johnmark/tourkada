@@ -139,12 +139,17 @@ impl Booking {
             .unwrap_or(0)
     }
 
+    /// What a guest pays: their price after the discount, and their extras.
+    pub fn price_of(&self, guest: &Guest) -> i64 {
+        guest.price_centavos - self.discount_on(guest.price_centavos) + guest.extras_centavos()
+    }
+
     /// What the guests who are still coming pay. Needs the guests.
     pub fn total(&self) -> i64 {
         self.guests
             .iter()
             .filter(|guest| guest.cancelled_at.is_none())
-            .map(|guest| guest.price_centavos - self.discount_on(guest.price_centavos))
+            .map(|guest| self.price_of(guest))
             .sum()
     }
 
@@ -161,7 +166,7 @@ impl Booking {
         Ok(cancellation_fee(
             &self.cancellation_fees,
             self.non_refundable_centavos,
-            guest.price_centavos - self.discount_on(guest.price_centavos),
+            self.price_of(guest),
             days,
         ))
     }

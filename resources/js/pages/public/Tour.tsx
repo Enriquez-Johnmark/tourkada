@@ -9,7 +9,16 @@ import { CalendarDay, seatsText } from '@/components/tour-dates';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDay, formatMonth, formatPrice, formatTime, plural, rateName } from '@/lib/format';
-import type { PackagePhoto, PublicReview, Rate, SaleDate, Score, SharedProps, Terms as TermsShape } from '@/types';
+import type {
+    Extra,
+    PackagePhoto,
+    PublicReview,
+    Rate,
+    SaleDate,
+    Score,
+    SharedProps,
+    Terms as TermsShape,
+} from '@/types';
 
 /** How many dates show before someone asks for the rest. */
 const FIRST_DATES = 6;
@@ -28,6 +37,7 @@ interface Props {
         arrival_time: string | null;
         min_pax: number;
         rates: Rate[];
+        extras: Extra[];
     };
     is_offered: boolean;
     dates: SaleDate[];
@@ -122,7 +132,7 @@ export default function Tour(props: Props) {
                             aria-labelledby="dates"
                             className="grid content-start gap-6 rounded-3xl border bg-white p-5 shadow-float max-lg:row-start-1 sm:p-6 lg:sticky lg:top-24 lg:self-start"
                         >
-                            <Prices rates={tour.rates} />
+                            <Prices rates={tour.rates} extras={tour.extras} />
                             <Dates dates={dates} canBook={can_book} price={standard} />
                             <p className="text-sm text-muted-foreground">
                                 {can_book && 'You pay nothing on this site. '}
@@ -296,7 +306,7 @@ function Meeting({ tour }: { tour: Props['tour'] }) {
     );
 }
 
-function Prices({ rates }: { rates: Rate[] }) {
+function Prices({ rates, extras }: { rates: Rate[]; extras: Extra[] }) {
     return (
         <section aria-labelledby="prices" className="grid gap-2">
             <h2 id="prices" className="font-semibold">
@@ -313,6 +323,24 @@ function Prices({ rates }: { rates: Rate[] }) {
                 ))}
             </dl>
             <p className="text-sm text-muted-foreground">In Philippine pesos. This is the full price.</p>
+            {extras.length > 0 && (
+                <section aria-labelledby="extras" className="mt-2 grid gap-1 border-t pt-4">
+                    <h3 id="extras" className="font-semibold">
+                        You can add
+                    </h3>
+                    <ul className="grid gap-1">
+                        {extras.map(({ name, price_centavos, per }) => (
+                            <li key={name} className="flex items-baseline justify-between gap-4">
+                                <span className="min-w-0 break-words">
+                                    {name}
+                                    {per === 'booking' && ', for your whole group'}
+                                </span>
+                                <span className="tabular-nums">{formatPrice(price_centavos)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
         </section>
     );
 }

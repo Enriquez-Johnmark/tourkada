@@ -1,31 +1,36 @@
 import { useForm } from '@inertiajs/react';
+import { ExtraChoices, priceOfExtras } from '@/components/extra-choices';
 import { Field, FieldError } from '@/components/field';
 import { emptyGuest, GuestFields, type GuestFieldsData } from '@/components/guest-fields';
 import { SitePage } from '@/components/site-page';
 import { Button } from '@/components/ui/button';
 import { formatPesos, rateName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Rate } from '@/types';
+import type { Extra, Rate } from '@/types';
 
 interface Props {
     reference: string;
     rates: Rate[];
+    /** What someone who is added can add. */
+    extras: Extra[];
     /** Nobody when someone is added. */
     guest: ({ id: number; is_lead: boolean } & { [K in keyof typeof emptyGuest]: string | null }) | null;
     countries: string[];
 }
 
-export default function MyGuest({ reference, rates, guest, countries }: Props) {
+export default function MyGuest({ reference, rates, extras, guest, countries }: Props) {
     const form = useForm({
         guest: {
             ...(Object.fromEntries(
                 Object.keys(emptyGuest).map((name) => [name, guest?.[name] ?? '']),
             ) as GuestFieldsData),
             rate_name: rates[0]?.name ?? null,
-        } as GuestFieldsData & { rate_name: string | null },
+            extras: [],
+        } as unknown as GuestFieldsData & { rate_name: string | null } & { extras: string[] },
     });
     const errors = form.errors as Record<string, string | undefined>;
-    const change = (changes: Partial<GuestFieldsData & { rate_name: string | null }>) =>
+    const added = priceOfExtras(extras, form.data.guest.extras);
+    const change = (changes: Partial<GuestFieldsData & { rate_name: string | null }> | { extras: string[] }) =>
         form.setData('guest', { ...form.data.guest, ...changes } as typeof form.data.guest);
     const isLead = guest?.is_lead ?? false;
 
@@ -67,7 +72,9 @@ export default function MyGuest({ reference, rates, guest, countries }: Props) {
                         </Field>
                     )}
                     {!guest && rates.length === 1 && (
-                        <p className="text-lg">This adds {formatPesos(rates[0].price_centavos)} to your total.</p>
+                        <p className="text-lg">
+                            This adds {formatPesos(rates[0].price_centavos + added)} to your total.
+                        </p>
                     )}
                     <GuestFields
                         prefix="guest."
@@ -76,6 +83,13 @@ export default function MyGuest({ reference, rates, guest, countries }: Props) {
                         errors={errors}
                         countries={countries}
                         isLead={isLead}
+                    />
+                    <ExtraChoices
+                        legend="Add for this guest (optional)"
+                        extras={extras}
+                        chosen={form.data.guest.extras}
+                        onChange={(chosen) => change({ extras: chosen })}
+                        error={errors.extras}
                     />
                     <div className="grid gap-3">
                         <Button type="submit" className="h-12 w-fit px-6 text-base" disabled={form.processing}>

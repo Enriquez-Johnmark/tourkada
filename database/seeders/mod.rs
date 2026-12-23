@@ -5,8 +5,9 @@ use laravel::time::civil::date;
 
 use crate::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure,
-    DepartureSchedule, DepartureStatus, Discount, DiscountKind, ExtraRate, Guest, GuestEmail, GuestEmailKind,
-    ItineraryDay, MessageKind, Post, Question, Review, Role, TourPackage, TripRequest, User, WaitingListEntry,
+    DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, Guest, GuestEmail,
+    GuestEmailKind, ItineraryDay, MessageKind, Post, Question, Review, Role, TourPackage, TripRequest, User,
+    WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -105,6 +106,10 @@ pub async fn database() -> laravel::Result<()> {
             departure_time: "06:00",
             base_price_centavos: 180_000,
             extra_rates: vec![ExtraRate { name: "Child".into(), price_centavos: 120_000 }],
+            extras: vec![
+                Extra { name: "Kayak for an hour".into(), price_centavos: 50_000, per: ExtraPer::Guest },
+                Extra { name: "Underwater photos".into(), price_centavos: 150_000, per: ExtraPer::Booking },
+            ],
         })
         .await?;
 

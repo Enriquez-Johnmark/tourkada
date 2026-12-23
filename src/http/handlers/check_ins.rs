@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::actions;
-use crate::http::handlers::guest_lists::{bookings_on, coming};
+use crate::http::handlers::guest_lists::{bookings_on, coming, names_of};
 use crate::models::{Booking, CheckInPolicy, Departure, Guest, Mark, PortalPolicy, User};
 
 /// The page a guide uses at the meeting point. It leaves out birthdays, addresses, emails and prices, which stay in the
@@ -43,6 +43,7 @@ pub fn listed(booking: &Booking) -> Option<Value> {
                 "id": guest.id,
                 "name": guest.name(),
                 "is_lead": guest.is_lead,
+                "extras": names_of(guest),
                 "contact_number": guest.contact_number,
                 "whatsapp_number": guest.whatsapp_number,
                 "mark": guest.mark(),

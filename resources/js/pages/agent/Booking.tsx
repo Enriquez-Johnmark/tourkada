@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useForm, usePage } from '@inertiajs/react';
+import { ExtrasLine, payable } from '@/components/extra-choices';
 import { guestName, missingDetails } from '@/components/booking-guests';
 import { BookingStatusBadge } from '@/components/booking-status';
 import { AskToCancel } from '@/components/ask-to-cancel';
@@ -86,7 +87,7 @@ export default function Booking({
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const path = `/agent/bookings/${booking.id}`;
     const staying = guests.filter((guest) => guest.state !== 'cancelled');
-    const total = staying.reduce((sum, guest) => sum + guest.price_centavos - guest.discount_centavos, 0);
+    const total = staying.reduce((sum, guest) => sum + payable(guest), 0);
 
     return (
         <PortalLayout
@@ -183,6 +184,7 @@ export default function Booking({
                                         {rateName(guest.rate_name)},{' '}
                                         <GuestPrice price={guest.price_centavos} discount={guest.discount_centavos} />
                                     </p>
+                                    {guest.state !== 'cancelled' && <ExtrasLine extras={guest.extras} />}
                                     {guest.state === 'held' && guest.held_until && (
                                         <p>Seat held until {formatDateTime(guest.held_until)}</p>
                                     )}

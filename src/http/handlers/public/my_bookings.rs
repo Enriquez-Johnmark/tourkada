@@ -318,6 +318,7 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
                 "rate_name": guest.rate_name,
                 "price_centavos": guest.price_centavos,
                 "discount_centavos": booking.discount_on(guest.price_centavos),
+                "extras": guest.extras,
                 "cancellation_fee_centavos": guest.cancellation_fee_centavos,
                 "birthday": guest.birthday.as_deref(),
                 "nationality": guest.nationality,

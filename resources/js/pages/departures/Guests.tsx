@@ -13,6 +13,7 @@ interface ListedGuest {
     is_lead: boolean;
     state: SeatState;
     rate_name: string | null;
+    extras: string[];
     birthday: string | null;
     nationality: string | null;
     contact_number: string | null;
@@ -40,6 +41,8 @@ interface Waiting {
 interface Props {
     departure: Departure;
     bookings: ListedBooking[];
+    /** How many of each to bring. */
+    extras: { name: string; count: number }[];
     held: boolean;
     staff: string[];
     waiting: Waiting[];
@@ -50,7 +53,7 @@ const choices = [
     { value: 'held', label: 'Confirmed and held' },
 ];
 
-export default function Guests({ departure, bookings, held, staff, waiting }: Props) {
+export default function Guests({ departure, bookings, extras, held, staff, waiting }: Props) {
     const path = `/departures/${departure.id}/guests`;
     const query = held ? '?held=true' : '';
     const count = bookings.reduce((sum, booking) => sum + booking.guests.length, 0);
@@ -85,6 +88,12 @@ export default function Guests({ departure, bookings, held, staff, waiting }: Pr
                     {plural(count, 'guest')}, capacity {departure.capacity}.
                     {staff.length > 0 && ` Run by ${staff.join(', ')}.`}
                 </p>
+                {extras.length > 0 && (
+                    <p className="mt-2 text-sm">
+                        <strong className="font-medium">Extras to bring:</strong>{' '}
+                        {extras.map(({ name, count }) => `${name} × ${count}`).join(', ')}
+                    </p>
+                )}
             </div>
             <div className="print:hidden">
                 <FilterTabs
@@ -210,6 +219,7 @@ function GuestRow({ guest }: { guest: ListedGuest }) {
     const notes = [
         guest.is_lead && 'Lead guest',
         guest.rate_name && rateName(guest.rate_name),
+        ...guest.extras,
         guest.state === 'held' && 'Held, not confirmed',
     ].filter(Boolean);
 

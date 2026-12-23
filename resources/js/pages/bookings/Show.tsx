@@ -1,4 +1,5 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
+import { payable } from '@/components/extra-choices';
 import { type BookingGuest, BookingGuests } from '@/components/booking-guests';
 import { BookingStatusBadge } from '@/components/booking-status';
 import { CancelButton, type CancellationFees } from '@/components/cancel-button';
@@ -97,7 +98,7 @@ export default function Show({
     const expired = staying.filter((guest) => guest.state === 'expired').length;
     const isWaiting = staying.some((guest) => guest.state !== 'confirmed');
     const isFinal = ['completed', 'cancelled', 'moved'].includes(departure.status);
-    const total = staying.reduce((sum, guest) => sum + guest.price_centavos - guest.discount_centavos, 0);
+    const total = staying.reduce((sum, guest) => sum + payable(guest), 0);
     const dialog = {
         booking,
         needsSeats: expired,

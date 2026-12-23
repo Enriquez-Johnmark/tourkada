@@ -12,8 +12,8 @@ use crate::http::handlers::{
     departure_bookings, departure_calendars, departure_cancellations, departure_completions,
     departure_confirmation_emails, departure_confirmations, departure_date_changes, departure_emails,
     departure_messages, departure_publications, departure_staff, departures, discount_approvals, discount_refusals,
-    front_door, guest_cancellations, guest_details, guest_email_retries, guest_emails, guest_lists, home, invitations,
-    lead_guests, move_approvals, move_refusals, no_show_overrides, package_archives, package_copies,
+    front_door, guest_cancellations, guest_details, guest_email_retries, guest_emails, guest_extras, guest_lists, home,
+    invitations, lead_guests, move_approvals, move_refusals, no_show_overrides, package_archives, package_copies,
     package_photo_positions, package_photos, package_publications, packages, passwords, pictures, post_covers,
     post_publications, posts, public, recovery_codes, reports, review_hidings, reviews, schedules, sessions, settings,
     setup, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions,
@@ -358,6 +358,7 @@ fn company_and_team(route: &mut Router, domain: &str) {
                     guest_cancellations::store,
                 );
                 route.put("/bookings/{booking}/guests/{guest}/lead", lead_guests::update);
+                route.put("/bookings/{booking}/guests/{guest}/extras", guest_extras::update);
             });
 
             route.post(

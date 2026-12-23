@@ -8,10 +8,12 @@ use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
 use crate::actions::{
-    cancellation_requests, date_changes, departures, discounts, move_requests, office_alerts, seats, waiting_list,
+    cancellation_requests, date_changes, departures, discounts, extras, move_requests, office_alerts, seats,
+    waiting_list,
 };
 use crate::models::{
-    AuditAction, Booking, BookingSource, Departure, DepartureStatus, Guest, Rate, Role, SeatState, User,
+    AuditAction, Booking, BookingSource, Departure, DepartureStatus, Extra, ExtraPer, Guest, Rate, Role, SeatState,
+    User,
 };
 use crate::philippine_time;
 use crate::tenancy;
@@ -36,6 +38,8 @@ pub struct NewBooking {
     pub affiliate_code: Option<String>,
     /// The rate of each guest, starting with the lead guest.
     pub rate_names: Vec<Option<String>>,
+    /// The names of the extras of each guest, in the same order. It can be shorter.
+    pub extras: Vec<Vec<String>>,
     pub first_name: Option<String>,
     pub last_name: String,
     pub email: Option<String>,
@@ -46,6 +50,7 @@ pub struct NewBooking {
 
 pub struct NewGuest {
     pub rate_name: Option<String>,
+    pub extras: Vec<String>,
     pub first_name: Option<String>,
     pub last_name: Option<String>,
     pub seats: Seats,
@@ -101,15 +106,20 @@ pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) ->
         })
         .await?;
 
+        let mut total = 0;
+
         for (index, rate) in chosen.iter().enumerate() {
+            let names = new.extras.get(index).map(Vec::as_slice).unwrap_or_default();
             let guest = create!(Guest {
                 booking_id: booking.id,
                 rate_name: rate.name.clone(),
                 price_centavos: rate.price_centavos,
+                extras: extras::choose(package, names, index == 0, &[])?,
                 held_until: timing.held_until,
                 confirmed_at: timing.confirmed_at,
             })
             .await?;
+            total += booking.price_of(&guest);
 
             if index == 0 {
                 let mut lead = guest;
@@ -123,11 +133,6 @@ pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) ->
                 .await?;
             }
         }
-
-        let total: i64 = chosen
-            .iter()
-            .map(|rate| rate.price_centavos - booking.discount_on(rate.price_centavos))
-            .sum();
 
         audit::changed(
             actor,
@@ -322,6 +327,7 @@ pub async fn add_guest(actor: Option<&User>, id: u64, new: NewGuest) -> laravel:
             last_name: new.last_name,
             rate_name: rate.name.clone(),
             price_centavos: rate.price_centavos,
+            extras: extras::choose(&departure.tour_package, &new.extras, false, &[])?,
             held_until: timing.held_until,
             confirmed_at: timing.confirmed_at,
         })
@@ -335,6 +341,7 @@ pub async fn add_guest(actor: Option<&User>, id: u64, new: NewGuest) -> laravel:
                 "guest": guest.name(),
                 "rate": guest.rate_name,
                 "price_centavos": guest.price_centavos,
+                "extras": guest.extras,
                 "status": timing.state(),
                 "held_until": timing.held_until,
             }),
@@ -501,11 +508,28 @@ pub async fn choose_lead(actor: &User, id: u64, guest_id: u64) -> laravel::Resul
         let before = booking.guests.iter().find(|guest| guest.is_lead).cloned();
         let before_name = before.as_ref().and_then(Guest::name);
 
+        let mut extras = next.extras.to_vec();
+
+        // What is for the whole booking goes with the lead guest...
         if let Some(mut lead) = before {
-            update!(lead { is_lead: false }).await?;
+            let (shared, own): (Vec<Extra>, Vec<Extra>) = lead
+                .extras
+                .iter()
+                .cloned()
+                .partition(|extra| extra.per == ExtraPer::Booking);
+            extras.extend(shared);
+            update!(lead {
+                is_lead: false,
+                extras: own
+            })
+            .await?;
         }
 
-        update!(next { is_lead: true }).await?;
+        update!(next {
+            is_lead: true,
+            extras: extras
+        })
+        .await?;
 
         audit::changed(
             Some(actor),

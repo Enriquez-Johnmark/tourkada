@@ -5,7 +5,7 @@ use laravel::time::civil::{Date, Time};
 use laravel::url;
 use laravel::view::{ViewData, data, view};
 
-use crate::actions::{one_time_codes, tickets};
+use crate::actions::{extras, one_time_codes, tickets};
 use crate::http::handlers::{date_changes, invitations, public};
 use crate::models::{Conversation, DateChangeAnswer, Departure, Guest, GuestEmail, GuestEmailKind, User};
 use crate::{philippine_time, tenancy};
@@ -201,6 +201,21 @@ impl GuestMail {
         }
 
         if matches!(email.kind, GuestEmailKind::Received | GuestEmailKind::Confirmation) {
+            let extras: Vec<String> = extras::count(booking.guests.iter().filter(|guest| guest.cancelled_at.is_none()))
+                .into_iter()
+                .map(|(name, count)| {
+                    if count == 1 {
+                        name.to_owned()
+                    } else {
+                        format!("{name} × {count}")
+                    }
+                })
+                .collect();
+
+            if !extras.is_empty() {
+                facts.push(("Extras", extras.join(", ")));
+            }
+
             facts.push(("Total", pesos(booking.total())));
             terms.extend(booking.booking_terms.clone().map(|text| ("Booking terms", text)));
             terms.extend(

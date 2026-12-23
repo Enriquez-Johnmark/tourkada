@@ -31,7 +31,7 @@ pub async fn give(actor: &User, departure: &Departure) -> laravel::Result<()> {
             .guests
             .iter()
             .filter(|guest| travelled(guest))
-            .map(|guest| guest.price_centavos - booking.discount_on(guest.price_centavos))
+            .map(|guest| booking.price_of(guest))
             .sum();
         let points = paid / CENTAVOS_PER_POINT;
         let agent = booking

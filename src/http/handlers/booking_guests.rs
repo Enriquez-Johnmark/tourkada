@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use crate::actions::bookings::{NO_RATE, NewGuest, find_rate, guest_label};
 use crate::actions::{self, audit, seats};
 use crate::http::handlers::bookings::{self, SeatStatus};
-use crate::models::{AuditAction, BirthDate, Booking, Departure, Guest, PortalPolicy, User};
+use crate::models::{AuditAction, BirthDate, Booking, Departure, Extra, ExtraPer, Guest, PortalPolicy, User};
 use crate::rules::{Birthday, COUNTRIES, Country, PhoneNumber};
 
 #[laravel::input]
@@ -84,6 +84,7 @@ pub async fn store(
         booking.id,
         NewGuest {
             rate_name: form.rate_name,
+            extras: Vec::new(),
             first_name: form.first_name,
             last_name: form.last_name,
             seats: form.status.seats(form.hold_until.as_deref())?,
@@ -97,12 +98,27 @@ pub async fn store(
     Ok(redirect!(bookings::show, &booking))
 }
 
-pub async fn edit(booking: Booking, guest: Guest) -> Page {
-    edit_page(&booking, &guest, "/bookings", true)
+pub async fn edit(mut booking: Booking, guest: Guest) -> laravel::Result<Page> {
+    booking.load(Booking::departure.with(Departure::tour_package)).await?;
+    // What the guest has stays in the list, even when the package no longer offers it...
+    let mut offered: Vec<Extra> = guest.extras.to_vec();
+    offered.extend(
+        booking
+            .departure
+            .tour_package
+            .extras
+            .iter()
+            .filter(|extra| extra.per == ExtraPer::Guest || guest.is_lead)
+            .filter(|extra| guest.extras.iter().all(|own| own.name != extra.name))
+            .cloned(),
+    );
+
+    Ok(edit_page(&booking, &guest, "/bookings", Some(offered)))
 }
 
-/// `base` is where the person's bookings live: Managers and agents have pages of their own.
-pub fn edit_page(booking: &Booking, guest: &Guest, base: &str, can_change_price: bool) -> Page {
+/// `base` is where the person's bookings live: Managers and agents have pages of their own. `extras` are the ones to
+/// choose from, for someone who may change the price.
+pub fn edit_page(booking: &Booking, guest: &Guest, base: &str, extras: Option<Vec<Extra>>) -> Page {
     let countries: Vec<&str> = COUNTRIES.split_whitespace().collect();
 
     inertia::render(
@@ -121,11 +137,13 @@ pub fn edit_page(booking: &Booking, guest: &Guest, base: &str, can_change_price:
                 "contact_number": guest.contact_number,
                 "whatsapp_number": guest.whatsapp_number,
                 "rate_name": guest.rate_name,
+                "extras": guest.extras,
                 "cancelled_at": guest.cancelled_at,
             }),
             "countries" => countries,
             "base" => base,
-            "can_change_price" => can_change_price,
+            "can_change_price" => extras.is_some(),
+            "extras" => extras.unwrap_or_default(),
         },
     )
 }

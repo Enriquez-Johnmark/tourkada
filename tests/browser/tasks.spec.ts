@@ -91,18 +91,23 @@ test('a customer books for two', async ({ page }) => {
     await tabTo(child.getByLabel('Nationality'));
     await page.keyboard.type('Philippines');
 
+    await tabTo(child.getByRole('checkbox', { name: /Kayak/ }));
+    await page.keyboard.press('Space');
+    await tabTo(page.getByRole('checkbox', { name: /Underwater photos/ }));
+    await page.keyboard.press('Space');
+
     const contact = page.getByRole('group', { name: 'Emergency contact' });
     await type(contact.getByLabel('Name'), 'Rosa Santos');
     await type(contact.getByLabel('Contact number'), '+63 917 555 0144');
     await type(page.getByLabel('Requests (optional)'), 'We need a child seat');
-    await tabTo(page.getByRole('checkbox'));
+    await tabTo(page.getByRole('checkbox', { name: /accept these terms/ }));
     await page.keyboard.press('Space');
 
     // A wrong code never stops a booking...
     await type(page.getByLabel('Promo code (optional)'), 'WRONG');
     await page.keyboard.press('Tab');
     await expect(page.getByText("This code isn't valid, or its promotion has ended.")).toBeVisible();
-    await expect(page.getByText('₱3,000.00').last()).toBeVisible();
+    await expect(page.getByText('₱5,000.00').last()).toBeVisible();
 
     // A mistake keeps everything that was typed...
     await press(page.getByRole('button', { name: 'Send booking' }));
@@ -132,7 +137,7 @@ test('a customer books for two', async ({ page }) => {
     await check(page);
     await page.getByLabel('Code from the email').fill(emailedCode(reference as string));
     await press(page.getByRole('button', { name: 'Open my booking' }));
-    await expect(page.getByRole('heading', { name: '2 guests, ₱3,000.00 in all' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '2 guests, ₱5,000.00 in all' })).toBeVisible();
     await check(page);
 
     await press(page.getByRole('link', { name: 'Edit Santos' }).first());

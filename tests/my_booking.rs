@@ -1,7 +1,7 @@
 use app::mail::{AddressChanged, GuestMail, OneTimeCode, StaffAlert};
 use app::models::{
     AuditLog, Booking, BookingSource, CancellationRequest, CancellationRequestStatus, Departure, DepartureStatus,
-    ExtraRate, FeeStep, Guest, MoveRequest, MoveRequestStatus, Rate, SeatState, TourPackage, User,
+    Extra, ExtraPer, ExtraRate, FeeStep, Guest, MoveRequest, MoveRequestStatus, Rate, SeatState, TourPackage, User,
 };
 use app::testing::{isla_verde, red_carabao};
 use laravel::mail::{self, MailFake};
@@ -665,6 +665,36 @@ async fn an_added_guest_gets_a_held_seat_at_the_bookings_price(app: Application)
     assert!(leo.birthday.is_some());
     assert_eq!(site.told_office(), ["Booking ABCD2345 has another guest"]);
 
+    // They can add what is for one guest, and the lead guest has the rest...
+    let mut package = site.package.clone();
+    update!(package {
+        extras: vec![
+            Extra {
+                name: "Kayak".into(),
+                price_centavos: 50_000,
+                per: ExtraPer::Guest
+            },
+            Extra {
+                name: "Boat".into(),
+                price_centavos: 400_000,
+                per: ExtraPer::Booking
+            },
+        ],
+    })
+    .await?;
+    app.get("/my-booking/guests/create")
+        .with_cookies_from(&opened)
+        .await
+        .assert_inertia()
+        .has_count("extras", 1);
+    add(json!({ "first_name": "Kai", "extras": ["Boat"] }))
+        .await
+        .assert_invalid(&["extras"]);
+    add(json!({ "first_name": "Kai", "extras": ["Kayak"] }))
+        .await
+        .assert_valid(&[]);
+    assert_eq!(site.now().await?.total(), 1_150_000);
+
     // Somebody else took the last seat...
     create_other_guest(&site.trip).await?;
     add(json!({ "first_name": "Ana" })).await.assert_invalid(&["seats"]);
@@ -672,7 +702,7 @@ async fn an_added_guest_gets_a_held_seat_at_the_bookings_price(app: Application)
     let mut trip = site.trip.clone();
     update!(trip { capacity: 40 }).await?;
 
-    for _ in 0..7 {
+    for _ in 0..6 {
         add(json!({ "first_name": "Ana" })).await.assert_valid(&[]);
     }
 

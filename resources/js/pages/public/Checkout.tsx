@@ -1,6 +1,7 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { ExtraChoices, priceOfExtras } from '@/components/extra-choices';
 import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
 import { emptyGuest, GuestFields, type GuestFieldsData } from '@/components/guest-fields';
@@ -14,9 +15,14 @@ import { Input } from '@/components/ui/input';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDateTime, formatDiscount, formatPesos, plural, rateName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Discount, PackagePhoto, Rate, SaleDate, Terms as TermsShape } from '@/types';
+import type { Discount, Extra, PackagePhoto, Rate, SaleDate, Terms as TermsShape } from '@/types';
 
-type CheckoutGuest = GuestFieldsData & { rate_name: string | null };
+type CheckoutGuest = GuestFieldsData & { rate_name: string | null } & Chosen;
+
+interface Chosen {
+    /** The names of the extras. The lead guest has those for the whole booking. */
+    extras: string[];
+}
 
 interface CheckedCode {
     text: string;
@@ -34,11 +40,14 @@ interface Props {
     /** The guest came with the link to a trip for only their group. */
     is_private: boolean;
     rates: Rate[];
+    extras: Extra[];
     code: CheckedCode | null;
     offer: string;
     terms: TermsShape;
     countries: string[];
 }
+
+const newGuest = { ...emptyGuest, rate_name: null, extras: [] } as unknown as CheckoutGuest;
 
 export default function Checkout(props: Props) {
     const { tour, date, can_book, is_private } = props;
@@ -84,9 +93,21 @@ export default function Checkout(props: Props) {
     );
 }
 
-function CheckoutForm({ photo, tour, date, held_until, max_guests, rates, code, offer, terms, countries }: Props) {
+function CheckoutForm({
+    photo,
+    tour,
+    date,
+    held_until,
+    max_guests,
+    rates,
+    extras,
+    code,
+    offer,
+    terms,
+    countries,
+}: Props) {
     const form = useForm(`checkout-${date.id}`, {
-        guests: [{ ...emptyGuest, rate_name: null }] as CheckoutGuest[],
+        guests: [newGuest],
         emergency_contact_name: '',
         emergency_contact_number: '',
         guest_request: '',
@@ -104,11 +125,15 @@ function CheckoutForm({ photo, tour, date, held_until, max_guests, rates, code, 
 
         return { price, off: discountOn(price, usedCode?.discount) };
     });
-    const total = lines.reduce((sum, { price, off }) => sum + price - off, 0);
+    const added = data.guests.reduce((sum, guest) => sum + priceOfExtras(extras, guest.extras), 0);
+    const seats = lines.reduce((sum, { price }) => sum + price, 0);
     const discount = lines.reduce((sum, { off }) => sum + off, 0);
+    const total = seats - discount + added;
+    const forGuest = extras.filter((extra) => extra.per === 'guest');
+    const forEveryone = extras.filter((extra) => extra.per === 'booking');
     const canAdd = data.guests.length < Math.min(max_guests, date.seats_left);
 
-    const changeGuest = (index: number, changes: Partial<CheckoutGuest>) =>
+    const changeGuest = (index: number, changes: Partial<GuestFieldsData & { rate_name: string | null }> | Chosen) =>
         setData(
             'guests',
             data.guests.map((guest, other) => (other === index ? ({ ...guest, ...changes } as CheckoutGuest) : guest)),
@@ -193,6 +218,14 @@ function CheckoutForm({ photo, tour, date, held_until, max_guests, rates, code, 
                             countries={countries}
                             isLead={index === 0}
                         />
+                        <ExtraChoices
+                            legend={
+                                index === 0 ? 'Add for yourself (optional)' : `Add for guest ${index + 1} (optional)`
+                            }
+                            extras={forGuest}
+                            chosen={guest.extras}
+                            onChange={(chosen) => changeGuest(index, { extras: chosen })}
+                        />
                         {index > 0 && (
                             <Button
                                 type="button"
@@ -216,7 +249,7 @@ function CheckoutForm({ photo, tour, date, held_until, max_guests, rates, code, 
                             type="button"
                             variant="outline"
                             className="h-12 w-fit px-5 text-base"
-                            onClick={() => setData('guests', [...data.guests, { ...emptyGuest, rate_name: null }])}
+                            onClick={() => setData('guests', [...data.guests, newGuest])}
                         >
                             <Plus />
                             Add another guest
@@ -234,6 +267,20 @@ function CheckoutForm({ photo, tour, date, held_until, max_guests, rates, code, 
                     )}
                     <FieldError message={errors.guests ?? errors.seats} />
                 </div>
+
+                {forEveryone.length > 0 && (
+                    <section aria-labelledby="for-everyone" className="grid min-w-0 gap-5">
+                        <h2 id="for-everyone" className="text-2xl font-bold tracking-tight">
+                            For your whole group
+                        </h2>
+                        <ExtraChoices
+                            legend="Add for everyone (optional)"
+                            extras={forEveryone}
+                            chosen={data.guests[0].extras}
+                            onChange={(chosen) => changeGuest(0, { extras: chosen })}
+                        />
+                    </section>
+                )}
 
                 <fieldset className="grid min-w-0 gap-5">
                     <legend className="contents">
@@ -346,8 +393,9 @@ function CheckoutForm({ photo, tour, date, held_until, max_guests, rates, code, 
                     </p>
                 </Field>
                 <dl className="grid gap-2">
-                    <Row label={plural(data.guests.length, 'guest')} value={formatPesos(total + discount)} />
+                    <Row label={plural(data.guests.length, 'guest')} value={formatPesos(seats)} />
                     {discount > 0 && <Row label="Discount" value={`−${formatPesos(discount)}`} />}
+                    {added > 0 && <Row label="Extras" value={formatPesos(added)} />}
                     <div className="flex items-baseline justify-between gap-4 border-t pt-3">
                         <dt className="font-medium">Total</dt>
                         <dd className="font-display text-2xl font-bold tabular-nums" aria-live="polite">
@@ -364,7 +412,11 @@ function CheckoutForm({ photo, tour, date, held_until, max_guests, rates, code, 
                         {form.processing ? 'Sending…' : 'Send booking'}
                     </Button>
                     <FieldError
-                        message={errors.status ?? (form.hasErrors ? 'Not sent. Check the marked fields.' : undefined)}
+                        message={
+                            errors.status ??
+                            errors.extras ??
+                            (form.hasErrors ? 'Not sent. Check the marked fields.' : undefined)
+                        }
                     />
                     <p className="text-sm text-muted-foreground">
                         You pay nothing now. We hold your seats until {formatDateTime(held_until)} and write to you when

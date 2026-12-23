@@ -41,6 +41,26 @@ pub struct ExtraRate {
     pub price_centavos: i64,
 }
 
+/// Whether an extra is for one guest, such as a kayak, or for everyone on the booking, such as a private boat.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum ExtraPer {
+    Guest,
+    Booking,
+}
+
+/// Something to add to a booking for a price.
+#[laravel::input]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Extra {
+    #[validate(required, max_length(60))]
+    pub name: String,
+    #[validate(required, min_value(0), max_value(100_000_000), label = "price")]
+    pub price_centavos: i64,
+    #[validate(required)]
+    pub per: ExtraPer,
+}
+
 /// Every price is a whole number of centavos, so no amount is ever rounded.
 #[model]
 pub struct TourPackage {
@@ -65,6 +85,8 @@ pub struct TourPackage {
     pub arrival_time: Option<String>,
     pub base_price_centavos: i64,
     pub extra_rates: Json<Vec<ExtraRate>>,
+    #[default]
+    pub extras: Json<Vec<Extra>>,
     pub downpayment_type: DownpaymentType,
     pub downpayment_percent: Option<i32>,
     pub downpayment_centavos: Option<i64>,

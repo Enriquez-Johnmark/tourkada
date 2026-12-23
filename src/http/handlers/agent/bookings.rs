@@ -111,6 +111,7 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
                 "rate_name": guest.rate_name,
                 "price_centavos": guest.price_centavos,
                 "discount_centavos": booking.discount_on(guest.price_centavos),
+                "extras": guest.extras,
                 "held_until": guest.held_until,
                 "state": guest.state_at(now),
                 "cancelled_at": guest.cancelled_at,

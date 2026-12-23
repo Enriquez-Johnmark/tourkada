@@ -14,7 +14,7 @@ use crate::http::handlers::booking_guests::{GuestForm, save};
 use crate::http::handlers::public::bookings::refuse_unreachable;
 use crate::http::handlers::public::my_bookings::{self, refuse_past, staying, verified};
 use crate::mail::AddressChanged;
-use crate::models::{Booking, Guest};
+use crate::models::{Booking, Extra, ExtraPer, Guest, TourPackage};
 use crate::rules::COUNTRIES;
 
 #[laravel::input]
@@ -53,6 +53,7 @@ pub async fn store(session: Session, Valid(form): Valid<MyGuestForm>) -> laravel
             booking.id,
             NewGuest {
                 rate_name: details.rate_name.clone(),
+                extras: details.extras.clone(),
                 first_name: details.first_name.clone(),
                 last_name: Some(details.last_name.clone()),
                 seats: Seats::Hold(None),
@@ -154,6 +155,15 @@ fn guest_form(details: GuestDetails) -> GuestForm {
     }
 }
 
+/// Those for the whole booking belong to its lead guest, who is there already.
+fn extras_for_guests(package: &TourPackage) -> Vec<&Extra> {
+    package
+        .extras
+        .iter()
+        .filter(|extra| extra.per == ExtraPer::Guest)
+        .collect()
+}
+
 fn page(booking: &Booking, guest: Option<&Guest>) -> Page {
     let countries: Vec<&str> = COUNTRIES.split_whitespace().collect();
 
@@ -170,6 +180,8 @@ fn page(booking: &Booking, guest: Option<&Guest>) -> Page {
                     json!({ "name": rate.name, "price_centavos": rate.price_centavos - discount })
                 })
                 .collect::<Vec<_>>(),
+            // Only the office changes these for a guest who is there already...
+            "extras" => if guest.is_none() { extras_for_guests(&booking.departure.tour_package) } else { Vec::new() },
             "guest" => guest.map(|guest| json!({
                 "id": guest.id,
                 "is_lead": guest.is_lead,

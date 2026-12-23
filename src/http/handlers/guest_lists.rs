@@ -3,7 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::actions::audit;
+use crate::actions::{audit, extras};
 use crate::csv;
 use crate::models::{AuditAction, Booking, Departure, Guest, SeatState, User, WaitingListEntry};
 
@@ -18,8 +18,12 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
     departure.load((Departure::tour_package, Departure::staff)).await?;
 
     let now = laravel::now().timestamp();
-    let bookings: Vec<Value> = bookings_on(&departure)
-        .await?
+    let booked = bookings_on(&departure).await?;
+    let extras: Vec<Value> = extras::count(booked.iter().flat_map(|booking| coming(booking, filters.held)))
+        .into_iter()
+        .map(|(name, count)| json!({ "name": name, "count": count }))
+        .collect();
+    let bookings: Vec<Value> = booked
         .iter()
         .filter_map(|booking| {
             let guests: Vec<Value> = coming(booking, filters.held)
@@ -30,6 +34,7 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
                         "is_lead": guest.is_lead,
                         "state": guest.state_at(now),
                         "rate_name": guest.rate_name,
+                        "extras": names_of(guest),
                         "birthday": guest.birthday.as_deref(),
                         "nationality": guest.nationality,
                         "contact_number": guest.contact_number,
@@ -73,6 +78,7 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
         "departures/Guests",
         props! {
             "bookings" => bookings,
+            "extras" => extras,
             "held" => filters.held,
             "staff" => staff,
             "waiting" => waiting,
@@ -96,6 +102,7 @@ pub async fn export(
         "Lead guest",
         "Seat",
         "Price",
+        "Extras",
         "Birthday",
         "Nationality",
         "Email",
@@ -120,6 +127,7 @@ pub async fn export(
                     _ => "Held",
                 },
                 guest.rate_name.as_deref().unwrap_or("Standard"),
+                &names_of(guest).join(", "),
                 birthday.as_deref().unwrap_or_default(),
                 guest.nationality.as_deref().unwrap_or_default(),
                 guest.email.as_deref().unwrap_or_default(),
@@ -164,6 +172,11 @@ pub async fn bookings_on(departure: &Departure) -> laravel::Result<Vec<Booking>>
         .order_by(Booking::id.asc())
         .get()
         .await
+}
+
+/// The names of a guest's extras, so the crew knows what to bring.
+pub fn names_of(guest: &Guest) -> Vec<&str> {
+    guest.extras.iter().map(|extra| extra.name.as_str()).collect()
 }
 
 /// Guests with a seat, starting with the lead guest.

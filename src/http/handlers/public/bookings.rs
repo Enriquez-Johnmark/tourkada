@@ -89,6 +89,7 @@ pub async fn create(mut departure: Departure, Query(query): Query<CodeQuery>) ->
             "max_guests" => max_guests(&departure)?,
             "is_private" => departure.is_private,
             "rates" => departure.rates(),
+            "extras" => &package.extras,
             "code" => code,
             "offer" => online_bookings::offer(&company, &departure),
             "terms" => json!({

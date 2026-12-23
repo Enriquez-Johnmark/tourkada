@@ -263,6 +263,10 @@ function displayValue(field: string, value: unknown): string {
         return value.map((item) => displayValue(field, item)).join('\n');
     }
 
+    if (field === 'per') {
+        return value === 'booking' ? 'for the whole booking' : 'for one guest';
+    }
+
     if (typeof value === 'object') {
         return Object.entries(value)
             .map(([key, item]) => displayValue(key, item))

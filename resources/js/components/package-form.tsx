@@ -13,9 +13,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { plural } from '@/lib/format';
 import { focusFirstError, splitWords, toSlug } from '@/lib/forms';
-import type { DownpaymentType, FeeStep, TourPackage } from '@/types';
+import type { DownpaymentType, Extra, FeeStep, TourPackage } from '@/types';
 
 type ListItem<T> = T & { key: string };
+
+type ExtraItem = ListItem<{ name: string; price_centavos: number | null; per: Extra['per'] }>;
 
 interface FormData {
     title: string;
@@ -33,6 +35,7 @@ interface FormData {
     arrival_time: string;
     base_price_centavos: number | null;
     extra_rates: ListItem<{ name: string; price_centavos: number | null }>[];
+    extras: ExtraItem[];
     downpayment_type: DownpaymentType;
     downpayment_percent: string;
     downpayment_centavos: number | null;
@@ -86,6 +89,7 @@ function initialData(tour?: TourPackage): FormData {
         arrival_time: tour?.arrival_time ?? '',
         base_price_centavos: tour?.base_price_centavos ?? null,
         extra_rates: (tour?.extra_rates ?? []).map(withKey),
+        extras: (tour?.extras ?? []).map(withKey),
         downpayment_type: tour?.downpayment_type ?? 'percent',
         downpayment_percent: String(tour?.downpayment_percent ?? 30),
         downpayment_centavos: tour?.downpayment_centavos ?? null,
@@ -141,6 +145,7 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
         kinds: splitWords(data.kinds),
         itinerary: data.itinerary.map(({ title, description }) => ({ title, description })),
         extra_rates: data.extra_rates.map(({ name, price_centavos }) => ({ name, price_centavos })),
+        extras: data.extras.map(({ name, price_centavos, per }) => ({ name, price_centavos, per })),
         inclusions: toLines(data.inclusions),
         exclusions: toLines(data.exclusions),
         downpayment_percent: data.downpayment_type === 'percent' ? data.downpayment_percent : null,
@@ -471,6 +476,17 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
                         }
                     />
                 </div>
+                <ExtrasFields
+                    extras={data.extras}
+                    errors={errors}
+                    onChange={(extras) => setData('extras', extras)}
+                    onAdd={() =>
+                        setData('extras', [
+                            ...data.extras,
+                            withKey<Omit<ExtraItem, 'key'>>({ name: '', price_centavos: null, per: 'guest' }),
+                        ])
+                    }
+                />
                 <Field id="fee_source" label="Cancellation fees">
                     <Select
                         value={data.cancellation_fees ? 'own' : 'company'}
@@ -585,6 +601,86 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
                 <Plus />
                 {label}
             </Button>
+        </div>
+    );
+}
+
+interface ExtrasProps {
+    extras: ExtraItem[];
+    errors: Record<string, string | undefined>;
+    onChange: (extras: ExtraItem[]) => void;
+    onAdd: () => void;
+}
+
+/** What guests can add to the trip for a price. */
+function ExtrasFields({ extras, errors, onChange, onAdd }: ExtrasProps) {
+    const change = (key: string, changes: Partial<ExtraItem>) =>
+        onChange(extras.map((item) => (item.key === key ? { ...item, ...changes } : item)));
+
+    return (
+        <div className="grid gap-3">
+            <div>
+                <p className="text-sm font-medium">Extras</p>
+                <p className="text-xs text-muted-foreground">
+                    Optional. What guests can add for a price, such as a kayak or a private boat. Discounts don't apply
+                    to these.
+                </p>
+            </div>
+            {extras.map(({ key, name, price_centavos, per }, index) => {
+                const error = (field: string) => errors[`extras.${index}.${field}`];
+
+                return (
+                    <div key={key} className="grid gap-1">
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                            <div className="col-span-2 grid gap-2 sm:col-span-1">
+                                <Label htmlFor={`${key}-name`}>Extra</Label>
+                                <Input
+                                    id={`${key}-name`}
+                                    aria-invalid={error('name') ? true : undefined}
+                                    required
+                                    maxLength={60}
+                                    value={name}
+                                    onChange={(event) => change(key, { name: event.target.value })}
+                                />
+                            </div>
+                            <div className="col-span-2 grid gap-2 sm:col-span-1">
+                                <Label htmlFor={`${key}-price`}>Price of the extra</Label>
+                                <MoneyInput
+                                    id={`${key}-price`}
+                                    aria-invalid={error('price_centavos') ? true : undefined}
+                                    required
+                                    centavos={price_centavos}
+                                    onCentavosChange={(price_centavos) => change(key, { price_centavos })}
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor={`${key}-per`}>For</Label>
+                                <Select value={per} onValueChange={(per) => change(key, { per: per as Extra['per'] })}>
+                                    <SelectTrigger id={`${key}-per`} className="w-full">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="guest">One guest</SelectItem>
+                                        <SelectItem value="booking">The whole booking</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Remove extra ${index + 1}`}
+                                onClick={() => onChange(extras.filter((item) => item.key !== key))}
+                            >
+                                <X />
+                            </Button>
+                        </div>
+                        <FieldError message={error('name') ?? error('price_centavos') ?? error('per')} />
+                    </div>
+                );
+            })}
+            <FieldError message={errors.extras} />
+            <AddButton label="Add an extra" onClick={onAdd} />
         </div>
     );
 }

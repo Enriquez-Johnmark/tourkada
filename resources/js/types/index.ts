@@ -108,6 +108,7 @@ export interface TourPackage {
     arrival_time: string | null;
     base_price_centavos: number;
     extra_rates: { name: string; price_centavos: number }[];
+    extras: Extra[];
     downpayment_type: DownpaymentType;
     downpayment_percent: number | null;
     downpayment_centavos: number | null;
@@ -291,6 +292,14 @@ export interface Booking {
     created_at: string;
 }
 
+/** Something to add to a trip for a price. */
+export interface Extra {
+    name: string;
+    price_centavos: number;
+    /** One guest, such as a kayak, or everyone on the booking, such as a private boat. */
+    per: 'guest' | 'booking';
+}
+
 export interface Guest {
     id: number;
     is_lead: boolean;
@@ -306,6 +315,8 @@ export interface Guest {
     price_centavos: number;
     /** The larger discount, which comes off the price. */
     discount_centavos: number;
+    /** What they added, at the price of the day they did. No discount applies to these. */
+    extras: Extra[];
     held_until: string | null;
     confirmed_at: string | null;
     cancelled_at: string | null;

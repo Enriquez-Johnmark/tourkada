@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useMemo } from 'react';
+import { ExtraChoices } from '@/components/extra-choices';
 import { Field } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { RateSelect } from '@/components/rate-select';
@@ -10,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { countryName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Booking, Guest } from '@/types';
+import type { Booking, Extra, Guest } from '@/types';
 
 const textFields = [
     'first_name',
@@ -27,14 +28,16 @@ type TextField = (typeof textFields)[number];
 
 interface Props {
     booking: Pick<Booking, 'id' | 'reference' | 'rates'>;
-    guest: Pick<Guest, 'id' | 'is_lead' | 'rate_name' | 'cancelled_at' | TextField>;
+    guest: Pick<Guest, 'id' | 'is_lead' | 'rate_name' | 'extras' | 'cancelled_at' | TextField>;
     countries: string[];
     /** Where the person's bookings live: Managers and agents have pages of their own. */
     base: string;
     can_change_price: boolean;
+    /** What the guest has and can add. */
+    extras: Extra[];
 }
 
-export default function EditGuest({ booking, guest, countries, base, can_change_price }: Props) {
+export default function EditGuest({ booking, guest, countries, base, can_change_price, extras }: Props) {
     const form = useForm({
         ...(Object.fromEntries(textFields.map((name) => [name, guest[name] ?? ''])) as Record<TextField, string>),
         rate_name: guest.rate_name,
@@ -160,6 +163,39 @@ export default function EditGuest({ booking, guest, countries, base, can_change_
                     />
                 </form>
             )}
+            {can_change_price && !guest.cancelled_at && extras.length > 0 && (
+                <ExtrasForm href={`${base}/${booking.id}/guests/${guest.id}/extras`} guest={guest} extras={extras} />
+            )}
         </PortalLayout>
+    );
+}
+
+function ExtrasForm({ href, guest, extras }: { href: string; guest: Pick<Guest, 'extras'>; extras: Extra[] }) {
+    const form = useForm({ names: guest.extras.map((extra) => extra.name) });
+    const errors = form.errors as Record<string, string | undefined>;
+
+    return (
+        <form
+            className="mt-10 border-t pt-10"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.put(href, { preserveScroll: true });
+            }}
+        >
+            <Section title="Extras">
+                <ExtraChoices
+                    legend="What this guest added. Each keeps the price of the day it was added."
+                    extras={extras}
+                    chosen={form.data.names}
+                    onChange={(names) => form.setData('names', names)}
+                    error={errors.extras ?? errors.status}
+                />
+                <div>
+                    <Button type="submit" variant="outline" disabled={form.processing}>
+                        Save extras
+                    </Button>
+                </div>
+            </Section>
+        </form>
     );
 }

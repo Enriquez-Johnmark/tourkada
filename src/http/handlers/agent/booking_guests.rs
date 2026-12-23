@@ -46,6 +46,7 @@ pub async fn store(
         booking.id,
         NewGuest {
             rate_name: form.rate_name,
+            extras: Vec::new(),
             first_name: form.first_name,
             last_name: form.last_name,
             seats: Seats::Hold(None),
@@ -59,7 +60,7 @@ pub async fn store(
 }
 
 pub async fn edit(booking: Booking, guest: Guest) -> Page {
-    edit_page(&booking, &guest, "/agent/bookings", false)
+    edit_page(&booking, &guest, "/agent/bookings", None)
 }
 
 pub async fn update(

@@ -38,7 +38,7 @@ pub fn total_with(booking: &Booking, rates: &[Rate]) -> i64 {
         .map(|guest| {
             let price = MoveRequest::price_of(rates, guest);
 
-            price - booking.discount_on(price)
+            price - booking.discount_on(price) + guest.extras_centavos()
         })
         .sum()
 }

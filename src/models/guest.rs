@@ -6,7 +6,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::Booking;
+use crate::models::{Booking, Extra};
 
 /// What a guest's seat is worth now. Only `Confirmed` and `Held` take a seat.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -54,6 +54,9 @@ pub struct Guest {
     pub whatsapp_number: Option<String>,
     pub rate_name: Option<String>,
     pub price_centavos: i64,
+    /// What they added, at the price of the day they did. Discounts leave these alone.
+    #[default]
+    pub extras: Json<Vec<Extra>>,
     pub held_until: Option<Timestamp>,
     pub confirmed_at: Option<Timestamp>,
     pub cancelled_at: Option<Timestamp>,
@@ -72,6 +75,11 @@ pub struct Guest {
 }
 
 impl Guest {
+    /// Needs nothing else. `Booking::price_of` adds the rest.
+    pub fn extras_centavos(&self) -> i64 {
+        self.extras.iter().map(|extra| extra.price_centavos).sum()
+    }
+
     pub fn name(&self) -> Option<String> {
         let names: Vec<&str> = [&self.first_name, &self.last_name]
             .into_iter()

@@ -47,6 +47,7 @@ pub mod guest_cancellations;
 pub mod guest_details;
 pub mod guest_email_retries;
 pub mod guest_emails;
+pub mod guest_extras;
 pub mod guest_lists;
 pub mod home;
 pub mod invitations;

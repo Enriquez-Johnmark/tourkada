@@ -54,6 +54,11 @@ pub struct GuestDetails {
     pub whatsapp_number: Option<String>,
     #[validate(max_length(60), label = "price")]
     pub rate_name: Option<String>,
+    /// The names of what they add.
+    #[fill(skip)]
+    #[serde(default)]
+    #[validate(max_items(20), each(max_length(60)))]
+    pub extras: Vec<String>,
 }
 
 pub struct OnlineBooking {
@@ -74,6 +79,7 @@ pub fn offer(company: &Company, departure: &Departure) -> String {
     let mut hasher = DefaultHasher::new();
     json!([
         departure.rates(),
+        package.extras,
         company.booking_terms,
         company.cancellation_policy,
         package.cancellation_fees.as_ref().unwrap_or(&company.cancellation_fees),
@@ -138,6 +144,7 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
                 agent_id: None,
                 affiliate_code,
                 rate_names: new.guests.iter().map(|guest| guest.rate_name.clone()).collect(),
+                extras: new.guests.iter().map(|guest| guest.extras.clone()).collect(),
                 first_name: lead.first_name.clone(),
                 last_name: lead.last_name.clone(),
                 email: lead.email.clone(),

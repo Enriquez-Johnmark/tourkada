@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { BookingStatusBadge } from '@/components/booking-status';
 import { CancelButton, type CancellationFees } from '@/components/cancel-button';
 import { GuestPrice } from '@/components/discounts';
+import { ExtrasLine } from '@/components/extra-choices';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { countryName, formatDateTime, formatPesos, rateName, telLink } from '@/lib/format';
@@ -61,6 +62,7 @@ export function BookingGuests({ bookingId, guests, isFinal, cancellation }: Prop
                                     <GuestPrice price={guest.price_centavos} discount={guest.discount_centavos} />
                                     {guest.nationality && ` · ${countryName(guest.nationality)}`}
                                 </p>
+                                {!isCancelled && <ExtrasLine extras={guest.extras} />}
                                 {(guest.contact_number || guest.email) && (
                                     <p className="flex flex-wrap gap-x-4">
                                         {guest.contact_number && (

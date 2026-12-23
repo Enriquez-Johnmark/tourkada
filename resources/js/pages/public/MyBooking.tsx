@@ -1,6 +1,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Ticket as TicketIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { ExtrasLine } from '@/components/extra-choices';
 import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
 import { GuestRequest } from '@/components/guest-request';
@@ -21,7 +22,7 @@ import {
     rateName,
 } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { CancellationRequest, SeatState, SharedProps, Terms as TermsShape } from '@/types';
+import type { CancellationRequest, Extra, SeatState, SharedProps, Terms as TermsShape } from '@/types';
 
 export interface MyTrip {
     title: string;
@@ -48,6 +49,7 @@ interface MyGuest {
     rate_name: string | null;
     price_centavos: number;
     discount_centavos: number;
+    extras: Extra[];
     cancellation_fee_centavos: number | null;
     birthday: string | null;
     nationality: string | null;
@@ -319,6 +321,7 @@ function GuestRow({ guest, canChange }: { guest: MyGuest; canChange: boolean }) 
                         ? `Cancellation fee ${formatPesos(guest.cancellation_fee_centavos ?? 0)}`
                         : `${rateName(guest.rate_name)}, ${formatPesos(guest.price_centavos - guest.discount_centavos)}`}
                 </p>
+                {!isGone && <ExtrasLine extras={guest.extras} />}
                 {!isGone && details.length > 0 && (
                     <p className="break-words text-muted-foreground">{details.join(', ')}</p>
                 )}

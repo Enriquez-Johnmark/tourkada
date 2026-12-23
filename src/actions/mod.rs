@@ -10,6 +10,7 @@ pub mod date_changes;
 pub mod departure_alerts;
 pub mod departures;
 pub mod discounts;
+pub mod extras;
 pub mod guest_details;
 pub mod guest_emails;
 pub mod move_requests;

@@ -276,6 +276,7 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
                 "arrival_time": package.arrival_time,
                 "min_pax": package.min_pax,
                 "rates": rates_of(&package),
+                "extras": package.extras,
             }),
         },
     ))

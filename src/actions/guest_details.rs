@@ -298,6 +298,13 @@ pub async fn sheet(actor: &User, search: &str) -> laravel::Result<String> {
             add(&about, "Contact number", guest.contact_number.as_deref());
             add(&about, "WhatsApp number", guest.whatsapp_number.as_deref());
             add(&about, "Price", Some(&price));
+
+            for extra in guest.extras.iter() {
+                let price = extra.price_centavos;
+                let text = format!("{}, PHP {}.{:02}", extra.name, price / 100, price % 100);
+                add(&about, "Extra", Some(&text));
+            }
+
             add(&about, "Cancelled because", guest.cancellation_reason.as_deref());
         }
 
