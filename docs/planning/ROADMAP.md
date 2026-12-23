@@ -173,6 +173,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W3.7](#w37-extras) | Extras | W3.2, W5.3, W6.5 | Done |
 | [W3.8](#w38-copy-a-package) | Copy a package | W3.1 | Done |
 | [W3.9](#w39-activity-level-and-highlights) | Activity level and highlights | W3.1, W6.2 | Done |
+| [W3.10](#w310-who-a-trip-suits) | Who a trip suits | W3.9 | Done |
 
 **Stage 4: Departures**
 
@@ -670,6 +671,16 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] A Manager sets both, and may leave both out (`a_manager_says_how_active_a_trip_is_and_names_its_highlights`).
 - [x] The level is on the trip's card and page, in words and not only as a picture (`a trip says how active it is and what is best about it`).
 - [x] Changing them emails nobody, because the trip stays the same (`guests_hear_what_changed_about_a_trip_they_booked`).
+
+#### W3.10 Who a trip suits
+
+**Status:** Done · **Depends on:** W3.9 · **Rules:** D-112
+
+**Scope:** A package says who enjoys the trip and who should choose another one. Guests read it under "Is this trip right for you?".
+
+- [x] A Manager writes both lists, and may leave them out (`a_manager_says_who_a_trip_suits`).
+- [x] The trip's page shows them together with how active the trip is, and a link to ask the company (`a trip says who it suits`).
+- [x] They advise and never stop a booking. Changing them emails nobody (`guests_hear_what_changed_about_a_trip_they_booked`).
 
 ### Stage 4: Departures
 

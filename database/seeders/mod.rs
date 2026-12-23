@@ -106,6 +106,11 @@ pub async fn database() -> laravel::Result<()> {
             ]
             .map(str::to_owned)
             .to_vec(),
+            good_for: vec![
+                "Families, also with small children".to_owned(),
+                "People who like to see a lot in one day".into(),
+            ],
+            not_for: vec!["People who get sick on winding roads".to_owned()],
         })
         .await?;
         let island = create!(TourPackage::factory().published() {
@@ -157,6 +162,15 @@ pub async fn database() -> laravel::Result<()> {
                 "A swim under Cambugahay Falls".to_owned(),
                 "The reef at Tulapos, with a guide from the village".into(),
                 "Two nights by the beach".into(),
+            ],
+            good_for: vec![
+                "People who like quiet places and slow mornings".to_owned(),
+                "Swimmers, also beginners".into(),
+                "Children of 7 and older".into(),
+            ],
+            not_for: vec![
+                "People who can't take the steep steps to the falls".to_owned(),
+                "Anyone who needs a strong phone signal every day".into(),
             ],
             itinerary: [
                 (

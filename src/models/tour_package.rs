@@ -139,6 +139,12 @@ pub struct TourPackage {
     /// The best moments of the trip, a short line each.
     #[default]
     pub highlights: Json<Vec<String>>,
+    /// Who enjoys the trip, a short line each.
+    #[default]
+    pub good_for: Json<Vec<String>>,
+    /// Who should choose another trip, a short line each.
+    #[default]
+    pub not_for: Json<Vec<String>>,
     pub itinerary: Json<Vec<ItineraryDay>>,
     pub inclusions: Json<Vec<String>>,
     pub exclusions: Json<Vec<String>>,

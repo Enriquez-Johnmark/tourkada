@@ -185,6 +185,8 @@ const fieldNames: Record<string, string> = {
     kinds: 'Kinds',
     activity_level: 'Activity level',
     highlights: 'Highlights',
+    good_for: 'Good for',
+    not_for: 'Not for',
     shows_until: 'Shows until',
     own_price_centavos: 'Price of this date',
     starts_on: 'First day',

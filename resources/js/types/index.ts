@@ -148,6 +148,8 @@ export interface TourPackage {
     kinds: string[];
     activity_level: ActivityLevel | null;
     highlights: string[];
+    good_for: string[];
+    not_for: string[];
     itinerary: ItineraryDay[];
     inclusions: string[];
     exclusions: string[];

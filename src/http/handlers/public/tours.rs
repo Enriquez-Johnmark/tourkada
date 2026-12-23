@@ -307,6 +307,8 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
                 "place_slug": package.place.as_deref().map(places::slug_of).filter(|slug| !slug.is_empty()),
                 "activity_level": package.activity_level,
                 "highlights": package.highlights,
+                "good_for": package.good_for,
+                "not_for": package.not_for,
                 "itinerary": package.itinerary,
                 "inclusions": package.inclusions,
                 "exclusions": package.exclusions,

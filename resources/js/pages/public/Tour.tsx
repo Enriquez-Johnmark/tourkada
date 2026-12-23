@@ -43,6 +43,8 @@ interface Props {
         place_slug: string | null;
         activity_level: ActivityLevel | null;
         highlights: string[];
+        good_for: string[];
+        not_for: string[];
         itinerary: ItineraryDay[];
         inclusions: string[];
         exclusions: string[];
@@ -211,10 +213,10 @@ export default function Tour(props: Props) {
                                 </ul>
                             </section>
                         )}
-                        {tour.activity_level && <Activity level={tour.activity_level} />}
+                        <Suitability tour={tour} />
                         {tour.itinerary.length > 0 && <Itinerary days={tour.itinerary} />}
                         <div className="grid gap-10 sm:grid-cols-2">
-                            <Things title="Included" items={tour.inclusions} isIncluded />
+                            <Things title="Included" items={tour.inclusions} isGood />
                             <Things title="Not included" items={tour.exclusions} />
                         </div>
                         <Meeting tour={tour} />
@@ -420,7 +422,37 @@ function DayDetails({ day, firstNumber = 1 }: { day: ItineraryDay; firstNumber?:
     );
 }
 
-function Activity({ level }: { level: ActivityLevel }) {
+/** Helps someone see before they book whether the trip suits them. */
+function Suitability({ tour }: { tour: Props['tour'] }) {
+    const hasLists = tour.good_for.length > 0 || tour.not_for.length > 0;
+    const activity = tour.activity_level && <Activity level={tour.activity_level} heading={hasLists ? 'h3' : 'h2'} />;
+
+    if (!hasLists) {
+        return activity;
+    }
+
+    return (
+        <section aria-labelledby="suitability" className="grid gap-7">
+            <h2 id="suitability" className={sectionTitle}>
+                Is this trip right for you?
+            </h2>
+            <div className="grid gap-10 sm:grid-cols-2">
+                <Things title="Good for" items={tour.good_for} heading="h3" isGood />
+                <Things title="Not for" items={tour.not_for} heading="h3" />
+            </div>
+            {activity}
+            <p className="text-lg">
+                Not sure?{' '}
+                <Link href="/contact" className="underline underline-offset-4">
+                    Ask us before you book
+                </Link>
+                .
+            </p>
+        </section>
+    );
+}
+
+function Activity({ level, heading: Heading }: { level: ActivityLevel; heading: 'h2' | 'h3' }) {
     const { name, description, step } = describeActivity(level);
 
     return (
@@ -430,31 +462,38 @@ function Activity({ level }: { level: ActivityLevel }) {
         >
             <ActivityMeter level={level} className="h-12" />
             <div className="grid gap-1">
-                <h2 id="activity" className="text-xl font-bold tracking-tight">
+                <Heading id="activity" className="text-xl font-bold tracking-tight">
                     How active it is: {name.toLowerCase()}, {step} of 5
-                </h2>
+                </Heading>
                 <p className="max-w-[52ch] text-lg text-pretty">{description}</p>
             </div>
         </section>
     );
 }
 
-function Things({ title, items, isIncluded }: { title: string; items: string[]; isIncluded?: boolean }) {
+interface ThingsProps {
+    title: string;
+    items: string[];
+    heading?: 'h2' | 'h3';
+    isGood?: boolean;
+}
+
+function Things({ title, items, heading: Heading = 'h2', isGood }: ThingsProps) {
     if (items.length === 0) {
         return null;
     }
 
-    const Icon = isIncluded ? Check : X;
+    const Icon = isGood ? Check : X;
 
     return (
         <section className="grid content-start gap-4">
-            <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
+            <Heading className="text-2xl font-bold tracking-tight">{title}</Heading>
             <ul className="grid gap-3 text-lg">
                 {items.map((item) => (
                     <li key={item} className="flex gap-3">
                         <Icon
                             aria-hidden="true"
-                            className={`mt-0.5 size-5 shrink-0 ${isIncluded ? 'text-primary' : 'text-muted-foreground'}`}
+                            className={`mt-0.5 size-5 shrink-0 ${isGood ? 'text-primary' : 'text-muted-foreground'}`}
                         />
                         {item}
                     </li>

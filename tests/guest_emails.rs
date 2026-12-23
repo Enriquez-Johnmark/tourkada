@@ -405,6 +405,7 @@ async fn guests_hear_what_changed_about_a_trip_they_booked(app: Application) -> 
     form["base_price_centavos"] = 400_000.into();
     form["activity_level"] = "light".into();
     form["highlights"] = json!(["Sunrise over the hills"]);
+    form["not_for"] = json!(["Children under 7"]);
     put(&form).await.assert_redirect();
     office.mail.assert_nothing_sent();
 

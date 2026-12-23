@@ -26,7 +26,16 @@ Think of the hardest part of the trip, not the average. Someone who can't keep u
 
 **Highlights** are the best moments, up to six short lines. Guests see them right under the summary. Promise only what happens on every trip.
 
-Both are optional, and changing them sends no email to guests who already booked.
+**Good for** and **Not for** answer the question every guest has: is this trip right for me? Write up to six short lines in each. Think of:
+
+- the youngest age, and whether small children enjoy it
+- long drives, winding roads and rough water
+- steep steps, mud, caves and small boats
+- food, toilets and phone signal on the way
+
+An honest "Not for" costs you a booking now and then, and saves you an unhappy guest. It doesn't stop anyone from booking, so say what is a strict rule in your booking terms too.
+
+All of these are optional, and changing them sends no email to guests who already booked.
 
 ## The route map
 

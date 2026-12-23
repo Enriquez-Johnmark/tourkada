@@ -226,6 +226,21 @@ test('a trip says how active it is and what is best about it', async ({ page }) 
     await expect(highlights).toHaveCount(0);
 });
 
+test('a trip says who it suits', async ({ page }) => {
+    await page.goto(`${COMPANY}/tours/siquijor-long-weekend`);
+    const suitability = page.getByRole('region', { name: 'Is this trip right for you?' });
+    await expect(suitability.getByRole('heading', { name: 'Good for' })).toBeVisible();
+    await expect(suitability.getByRole('heading', { name: 'Not for' })).toBeVisible();
+    await expect(suitability.getByRole('listitem')).toHaveCount(5);
+    await expect(suitability.getByRole('heading', { name: /How active it is/ })).toBeVisible();
+    await expect(suitability.getByRole('link', { name: 'Ask us before you book' })).toBeVisible();
+
+    // A trip that only says how active it is asks no question...
+    await page.goto(`${COMPANY}/tours/panglao-island-hopping`);
+    await expect(page.getByRole('heading', { name: 'How active it is: light, 2 of 5' })).toBeVisible();
+    await expect(suitability).toHaveCount(0);
+});
+
 const itinerary = /"itinerary":\[.*?"stay":(?:null|"[^"]*")\}\],"inclusions"/;
 const plainDay = { title: 'Out and back', description: null, stops: [], meals: [], stay: null };
 

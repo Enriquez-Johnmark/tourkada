@@ -52,6 +52,9 @@ _Avoid_: difficulty, fitness, grade
 
 **Highlights**: The best moments of a package, up to six short lines.
 
+**Good for, not for**: Who enjoys a package and who should choose another one, in the company's own words. Advice, not a rule.
+_Avoid_: requirements, restrictions
+
 **Departure**: One package on one date, with its own seats, status and staff.
 _Avoid_: trip date, slot, batch
 

@@ -480,3 +480,44 @@ async fn a_manager_says_how_active_a_trip_is_and_names_its_highlights(app: Appli
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_manager_says_who_a_trip_suits(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
+    let manager = User::factory().create().await?;
+    let package = TourPackage::factory().published().create().await?;
+    let save = async |changes: Value| {
+        app.put(format!("/packages/{}", package.id))
+            .json(form(changes))
+            .acting_as(&manager)
+            .await
+    };
+
+    for field in ["good_for", "not_for"] {
+        save(json!({ field: ["a", "b", "c", "d", "e", "f", "g"] }))
+            .await
+            .assert_invalid(&[field]);
+        save(json!({ field: ["x".repeat(121)] }))
+            .await
+            .assert_invalid(&[&format!("{field}.0")]);
+    }
+
+    save(json!({ "good_for": ["Early risers"], "not_for": ["Children under 7"] }))
+        .await
+        .assert_redirect();
+    app.get("/tours/bohol-day-tour")
+        .await
+        .assert_inertia()
+        .equals("tour.good_for", json!(["Early risers"]))
+        .equals("tour.not_for", json!(["Children under 7"]));
+
+    // Neither is needed...
+    save(json!({})).await.assert_redirect();
+    app.get("/tours/bohol-day-tour")
+        .await
+        .assert_inertia()
+        .equals("tour.good_for", json!([]))
+        .equals("tour.not_for", json!([]));
+
+    Ok(())
+}

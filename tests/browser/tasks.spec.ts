@@ -834,6 +834,8 @@ test.describe('a Manager', () => {
         await choose(page.getByLabel('Activity level (optional)'), '3. Moderate');
         await expect(page.getByText('Guests read: A few hours of walking or swimming a day')).toBeVisible();
         await type(page.getByLabel('Highlights (optional)'), 'A swim under the falls\nThe oldest tree of the island');
+        await type(page.getByLabel('Good for (optional)'), 'Swimmers\nFamilies');
+        await type(page.getByLabel('Not for (optional)'), 'Children under 7');
         await press(page.getByRole('button', { name: 'Add a day' }));
         await type(page.getByLabel('Title', { exact: true }).nth(1), 'Around the island');
         await type(page.getByLabel('What happens'), 'We leave the port at 8 and are back before dark.');

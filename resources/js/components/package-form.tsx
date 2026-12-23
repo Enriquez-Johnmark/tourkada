@@ -33,6 +33,8 @@ interface FormData {
     kinds: string;
     activity_level: ActivityLevel | null;
     highlights: string;
+    good_for: string;
+    not_for: string;
     itinerary: DayItem[];
     inclusions: string;
     exclusions: string;
@@ -89,6 +91,8 @@ function initialData(tour?: TourPackage): FormData {
         kinds: (tour?.kinds ?? []).join(', '),
         activity_level: tour?.activity_level ?? null,
         highlights: (tour?.highlights ?? []).join('\n'),
+        good_for: (tour?.good_for ?? []).join('\n'),
+        not_for: (tour?.not_for ?? []).join('\n'),
         itinerary: (tour?.itinerary ?? []).map((day) =>
             withKey({
                 title: day.title,
@@ -173,6 +177,8 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
         ...data,
         kinds: splitWords(data.kinds),
         highlights: toLines(data.highlights),
+        good_for: toLines(data.good_for),
+        not_for: toLines(data.not_for),
         itinerary: data.itinerary.map(({ title, description, stops, meals, stay }) => ({
             title,
             description,
@@ -323,6 +329,32 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
                         aria-invalid={listError('highlights') ? true : undefined}
                     />
                 </Field>
+                <Pair>
+                    <Field
+                        id="good_for"
+                        label="Good for (optional)"
+                        hint="Who enjoys this trip, up to 6. One per line."
+                        error={listError('good_for')}
+                    >
+                        <Textarea
+                            {...text('good_for')}
+                            rows={4}
+                            aria-invalid={listError('good_for') ? true : undefined}
+                        />
+                    </Field>
+                    <Field
+                        id="not_for"
+                        label="Not for (optional)"
+                        hint="Who should choose another trip, up to 6. One per line, such as Children under 7."
+                        error={listError('not_for')}
+                    >
+                        <Textarea
+                            {...text('not_for')}
+                            rows={4}
+                            aria-invalid={listError('not_for') ? true : undefined}
+                        />
+                    </Field>
+                </Pair>
             </Section>
 
             <Section title="Itinerary">

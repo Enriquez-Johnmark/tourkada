@@ -41,6 +41,12 @@ pub struct PackageForm {
     #[validate(max_items(6), each(required, max_length(120)))]
     highlights: Vec<String>,
     #[serde(default)]
+    #[validate(max_items(6), each(required, max_length(120)))]
+    good_for: Vec<String>,
+    #[serde(default)]
+    #[validate(max_items(6), each(required, max_length(120)))]
+    not_for: Vec<String>,
+    #[serde(default)]
     #[validate(max_items(30))]
     itinerary: Vec<ItineraryDay>,
     #[serde(default)]
