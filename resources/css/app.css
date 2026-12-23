@@ -3,6 +3,9 @@
 
 @source '../js';
 
+/* Enough height for something that stays on the screen while the page moves. */
+@custom-variant tall (@media (min-height: 36rem));
+
 @source not '../../src';
 @source not '../../storage';
 @source not '../../target';

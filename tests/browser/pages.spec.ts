@@ -241,6 +241,32 @@ test('a trip says who it suits', async ({ page }) => {
     await expect(suitability).toHaveCount(0);
 });
 
+test('links lead to the parts of a trip and say where you are', async ({ page }) => {
+    await page.goto(`${COMPANY}/tours/siquijor-long-weekend`);
+    const links = page.getByRole('navigation', { name: 'On this page' });
+    await expect(links.locator('[aria-current]')).toHaveCount(0);
+
+    for (const link of await links.getByRole('link').all()) {
+        const heading = page.locator((await link.getAttribute('href'))!);
+        await link.click();
+        await expect(link).toHaveAttribute('aria-current', 'location');
+        await expect(link).toBeInViewport({ ratio: 1 });
+        // Below the links, and not far below...
+        const bar = (await links.boundingBox())!;
+        const top = (await heading.boundingBox())!.y;
+        expect(top).toBeGreaterThanOrEqual(bar.y + bar.height);
+        expect(top).toBeLessThan(bar.y + bar.height + 60);
+    }
+
+    await expect(links.locator('[aria-current]')).toHaveCount(1);
+    await check(page);
+
+    // On a screen that is not high, such as a phone on its side, they go away with the page.
+    await page.setViewportSize({ width: 800, height: 380 });
+    await page.getByRole('heading', { name: 'Before you book' }).scrollIntoViewIfNeeded();
+    await expect(links).not.toBeInViewport();
+});
+
 const itinerary = /"itinerary":\[.*?"stay":(?:null|"[^"]*")\}\],"inclusions"/;
 const plainDay = { title: 'Out and back', description: null, stops: [], meals: [], stay: null };
 

@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 134 work items: 103 done, 5 partly done, 12 pending and 14 on hold.
+**Now:** 136 work items: 105 done, 5 partly done, 12 pending and 14 on hold.
 **Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)). Then an email service (W11.1). Without anything from outside, only more languages can be built, once the owner chooses which (OQ-025).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -60,7 +60,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | Done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
-| 6 | Public booking site | Guests find a tour and book it | 18 of 19 done |
+| 6 | Public booking site | Guests find a tour and book it | 19 of 20 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 4 of 5 done, 1 on hold |
@@ -227,6 +227,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.17](#w617-the-first-page-in-the-companys-own-words) | The first page in the company's own words | W6.1, W12.6 | Done |
 | [W6.18](#w618-a-companys-own-text-about-a-place) | A company's own text about a place | W6.16, W12.6 | Done |
 | [W6.19](#w619-themes-for-the-booking-site) | Themes for the booking site | W6.1, W1.5 | Done |
+| [W6.20](#w620-links-to-the-parts-of-a-trip) | Links to the parts of a trip | W6.2 | Done |
 
 **Stage 7: Manage My Booking**
 
@@ -1072,6 +1073,16 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] Only a listed theme and a color that white words are easy to read on are saved (`an_admin_chooses_the_look_of_the_site`).
 - [x] Every theme passes the accessibility checks on the pages that sell a trip, on a computer and a phone (`the booking site in Lagoon` and the others).
 - [x] A company that chooses nothing keeps the look it had.
+
+#### W6.20 Links to the parts of a trip
+
+**Status:** Done · **Depends on:** W6.2 · **Rules:** none
+
+**Scope:** A trip's page is long, so a row of links stays at the top. It leads to each part and marks the one on the screen.
+
+- [x] Each link stops with its heading in view, on a computer and a phone (`links lead to the parts of a trip and say where you are`).
+- [x] Only the parts that the trip has get a link.
+- [x] On a screen that is not high, the row goes away with the page, so it never covers what someone reads.
 
 ### Stage 7: Manage My Booking
 

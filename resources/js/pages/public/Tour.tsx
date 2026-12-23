@@ -9,6 +9,7 @@ import { Gallery } from '@/components/gallery';
 import { QuestionList } from '@/components/question-list';
 import { ReviewList, ScoreSummary, ShortScore } from '@/components/review-list';
 import { hasRoute, RouteMap } from '@/components/route-map';
+import { type SectionLink, SectionLinks } from '@/components/section-links';
 import { ShareButton } from '@/components/share-button';
 import { BackLink } from '@/components/site-page';
 import { Terms } from '@/components/terms';
@@ -138,10 +139,11 @@ export default function Tour(props: Props) {
                     )}
                 </div>
                 <Gallery photos={photos} title={tour.title} trip={tour.slug} />
+                <SectionLinks links={sections(props)} />
                 <div className="grid gap-x-20 gap-y-14 pt-4 lg:grid-cols-[1fr_24rem] lg:gap-y-16 lg:pt-8">
                     {is_offered && (
                         <section aria-labelledby="dates" className="grid min-w-0 content-start gap-5">
-                            <h2 id="dates" className={`${sectionTitle} scroll-mt-28`}>
+                            <h2 id="dates" className={sectionTitle}>
                                 Choose a date
                             </h2>
                             {dates.length > 0 ? (
@@ -159,7 +161,7 @@ export default function Tour(props: Props) {
                     )}
                     {is_offered && (
                         <aside aria-label="Book this trip" className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-                            <div className="grid gap-5 rounded-3xl border bg-white p-5 shadow-float sm:p-6 lg:sticky lg:top-24">
+                            <div className="grid gap-5 rounded-3xl border bg-white p-5 shadow-float sm:p-6 lg:sticky lg:top-24 lg:tall:top-40">
                                 <BookingCard
                                     key={chosen}
                                     rates={tour.rates}
@@ -215,14 +217,14 @@ export default function Tour(props: Props) {
                         )}
                         <Suitability tour={tour} />
                         {tour.itinerary.length > 0 && <Itinerary days={tour.itinerary} />}
-                        <div className="grid gap-10 sm:grid-cols-2">
+                        <div id="included" className={`${linked} grid gap-10 sm:grid-cols-2`}>
                             <Things title="Included" items={tour.inclusions} isGood />
                             <Things title="Not included" items={tour.exclusions} />
                         </div>
                         <Meeting tour={tour} />
                         {score && (
                             <section aria-labelledby="reviews" className="grid gap-8">
-                                <h2 id="reviews" className={`${sectionTitle} scroll-mt-28`}>
+                                <h2 id="reviews" className={sectionTitle}>
                                     What guests say
                                 </h2>
                                 <div className="grid gap-10 sm:grid-cols-[auto_1fr] sm:gap-14">
@@ -274,7 +276,28 @@ export default function Tour(props: Props) {
     );
 }
 
-const sectionTitle = 'text-[clamp(1.75rem,3.5vw,2.5rem)] leading-tight font-bold tracking-[-0.03em]';
+/** What a link leads to stops below the bars that stay at the top. */
+const linked = 'scroll-mt-36';
+const sectionTitle = `${linked} text-[clamp(1.75rem,3.5vw,2.5rem)] leading-tight font-bold tracking-[-0.03em]`;
+
+/** The parts that this trip's page has, in order. */
+function sections({ tour, is_offered, score, questions }: Props): SectionLink[] {
+    const suits = tour.good_for.length > 0 || tour.not_for.length > 0;
+    const parts: [boolean, string, string][] = [
+        [is_offered, 'dates', 'Dates'],
+        [tour.highlights.length > 0, 'highlights', 'Highlights'],
+        [suits, 'suitability', 'Right for you?'],
+        [!suits && tour.activity_level !== null, 'activity', 'How active'],
+        [tour.itinerary.length > 0, 'itinerary', tour.itinerary.length > 1 ? 'Day by day' : 'The day'],
+        [tour.inclusions.length > 0 || tour.exclusions.length > 0, 'included', "What's included"],
+        [Boolean(tour.meeting_point || tour.check_in_info), 'meeting', 'Where we meet'],
+        [score !== null, 'reviews', 'What guests say'],
+        [true, 'terms', 'Before you book'],
+        [is_offered && questions.length > 0, 'questions', 'Questions'],
+    ];
+
+    return parts.filter(([isThere]) => isThere).map(([, id, label]) => ({ id, label }));
+}
 
 /** On a phone, the price and the way to the dates stay at hand until the dates are on the screen. */
 function DatesBar({ prices }: { prices: number[] }) {
@@ -462,7 +485,7 @@ function Activity({ level, heading: Heading }: { level: ActivityLevel; heading: 
         >
             <ActivityMeter level={level} className="h-12" />
             <div className="grid gap-1">
-                <Heading id="activity" className="text-xl font-bold tracking-tight">
+                <Heading id="activity" className="scroll-mt-40 text-xl font-bold tracking-tight">
                     How active it is: {name.toLowerCase()}, {step} of 5
                 </Heading>
                 <p className="max-w-[52ch] text-lg text-pretty">{description}</p>
