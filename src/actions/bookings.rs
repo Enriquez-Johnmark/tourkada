@@ -73,7 +73,13 @@ pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) ->
             Some(code) => Some(discounts::find_code(code, actor).await?),
             None => None,
         };
-        let today = philippine_time::today()?;
+        let code_discount = match &code {
+            Some(code) => {
+                discounts::lock_limited(code).await?;
+                discounts::of_code(code).await?
+            }
+            None => None,
+        };
         let timing = Timing::of(new.seats, &departure)?;
         let reason = seats::reserve(&departure, chosen.len(), new.over_capacity_reason.as_deref()).await?;
         let company = tenancy::company().await?;
@@ -91,7 +97,7 @@ pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) ->
             created_by: actor.map(|actor| actor.id),
             agent_id: new.agent_id,
             affiliate_code_id: code.as_ref().map(|code| code.id),
-            code_discount: code.as_ref().and_then(|code| code.discount_on(today)),
+            code_discount: code_discount,
         })
         .await?;
 

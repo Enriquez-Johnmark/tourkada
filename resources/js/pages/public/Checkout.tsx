@@ -327,7 +327,7 @@ function CheckoutForm({ photo, tour, date, held_until, max_guests, rates, code, 
                     <p>{tripTimes(date)}</p>
                     {tour.meeting_point && <p>{tour.meeting_point}</p>}
                 </div>
-                <Field id="affiliate_code" label="Affiliate code (optional)" error={errors.affiliate_code}>
+                <Field id="affiliate_code" label="Promo code (optional)" error={errors.affiliate_code}>
                     <Input
                         id="affiliate_code"
                         className="h-11 bg-white text-base uppercase"
@@ -387,7 +387,7 @@ function Row({ label, value }: { label: string; value: string }) {
 
 function codeText({ is_known, discount }: CheckedCode): string {
     if (!is_known) {
-        return "This code isn't valid. Correct it, or book without it.";
+        return "This code isn't valid, or its promotion has ended. Correct it, or book without it.";
     }
 
     return discount ? `${formatDiscount(discount)} for each guest.` : 'Thank you. This code gives no discount today.';

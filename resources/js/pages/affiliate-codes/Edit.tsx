@@ -10,12 +10,20 @@ import { PortalLayout } from '@/layouts/portal-layout';
 import { focusFirstError } from '@/lib/forms';
 import type { AffiliateCode, SharedProps } from '@/types';
 
-export default function Edit({ code, is_used }: { code: AffiliateCode; is_used: boolean }) {
+interface Props {
+    code: AffiliateCode;
+    is_used: boolean;
+    /** How many bookings have its discount now. */
+    discounted: number;
+}
+
+export default function Edit({ code, is_used, discounted }: Props) {
     const page = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const form = useForm({
-        ...discountData(code.discount, 'none'),
+        ...discountData(code.discount, code.agent ? 'none' : 'percent'),
         starts_on: code.starts_on ?? '',
         ends_on: code.ends_on ?? '',
+        max_bookings: String(code.max_bookings ?? ''),
         is_active: code.is_active,
     });
     const { data, setData } = form;
@@ -25,6 +33,7 @@ export default function Edit({ code, is_used }: { code: AffiliateCode; is_used: 
         ...discountToSend(data),
         starts_on: data.discount_kind === 'none' ? null : data.starts_on,
         ends_on: data.discount_kind === 'none' ? null : data.ends_on,
+        max_bookings: data.discount_kind === 'none' ? null : data.max_bookings || null,
         is_active: data.is_active,
     }));
 
@@ -50,7 +59,8 @@ export default function Edit({ code, is_used }: { code: AffiliateCode; is_used: 
         >
             <FieldError message={page.errors.status} />
             <p className="max-w-prose text-muted-foreground">
-                Belongs to {code.agent.name}. Bookings that already used it keep the discount they got.
+                {code.agent ? `Belongs to ${code.agent.name}.` : 'A promo code of your company.'} Bookings that already
+                used it keep the discount they got.
             </p>
             <form
                 className="grid gap-10"
@@ -64,8 +74,27 @@ export default function Edit({ code, is_used }: { code: AffiliateCode; is_used: 
                         data={data}
                         onChange={(changes) => setData({ ...data, ...changes })}
                         errors={errors}
-                        canBeNone
+                        canBeNone={code.agent !== null}
                     />
+                    {data.discount_kind !== 'none' && (
+                        <Field
+                            id="max_bookings"
+                            label="Limit (optional)"
+                            hint={`How many bookings can get the discount. ${discounted} ${discounted === 1 ? 'has' : 'have'} it now. A cancelled booking gives its discount back.`}
+                            error={errors.max_bookings}
+                        >
+                            <Input
+                                id="max_bookings"
+                                type="number"
+                                className="sm:max-w-40"
+                                min={1}
+                                max={100000}
+                                aria-invalid={errors.max_bookings ? true : undefined}
+                                value={data.max_bookings}
+                                onChange={(event) => setData('max_bookings', event.target.value)}
+                            />
+                        </Field>
+                    )}
                     {data.discount_kind !== 'none' && (
                         <Pair>
                             <Field
@@ -85,7 +114,9 @@ export default function Edit({ code, is_used }: { code: AffiliateCode; is_used: 
                             <Field
                                 id="ends_on"
                                 label="Last day (optional)"
-                                hint="After it, the code still records who sent the customer."
+                                hint={
+                                    code.agent ? 'After it, the code still records who sent the customer.' : undefined
+                                }
                                 error={errors.ends_on}
                             >
                                 <Input

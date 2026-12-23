@@ -57,7 +57,7 @@ export function PortalLayout({ title, actions, children }: Props) {
         },
         { href: '/departures', label: 'Departures', icon: CalendarDays, visible: auth?.can.manage_packages },
         { href: '/packages', label: 'Packages', icon: Map, visible: auth?.can.manage_packages },
-        { href: '/affiliate-codes', label: 'Affiliate codes', icon: Tag, visible: auth?.can.manage_packages },
+        { href: '/affiliate-codes', label: 'Codes', icon: Tag, visible: auth?.can.manage_packages },
         { href: '/guest-reviews', label: 'Reviews', icon: Star, visible: auth?.can.manage_packages },
         { href: '/posts', label: 'Blog', icon: Newspaper, visible: auth?.can.manage_packages },
         { href: '/reports', label: 'Reports', icon: ChartNoAxesColumn, visible: auth?.can.manage_packages },

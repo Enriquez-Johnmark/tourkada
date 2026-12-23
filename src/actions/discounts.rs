@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -9,27 +11,95 @@ use crate::models::{
     AffiliateCode, AuditAction, Booking, Departure, Discount, DiscountRequest, DiscountRequestStatus, Guest, Role,
     SeatState, User,
 };
+use crate::philippine_time;
 
 /// The largest share of a price that a Manager may take off by themselves.
 const MANAGER_PERCENT: i64 = 10;
 
-/// The code as its agent shares it, if it still works.
+/// How many bookings have the discount of each of these codes and still have a seat.
+pub async fn bookings_with(codes: &[u64]) -> laravel::Result<HashMap<u64, i64>> {
+    if codes.is_empty() {
+        return Ok(HashMap::new());
+    }
+
+    let now = laravel::now().timestamp();
+    let rows = db::query!(
+        "SELECT affiliate_code_id, count(*) AS bookings
+         FROM bookings
+         WHERE affiliate_code_id IN ({...codes})
+           AND code_discount IS NOT NULL
+           AND EXISTS (
+               SELECT FROM guests
+               WHERE guests.booking_id = bookings.id
+                 AND guests.cancelled_at IS NULL
+                 AND (guests.confirmed_at IS NOT NULL OR guests.held_until > {now})
+           )
+         GROUP BY affiliate_code_id"
+    )
+    .select()
+    .await?;
+
+    rows.iter()
+        .map(|row| {
+            Ok((
+                row.try_get::<i64>("affiliate_code_id")?.try_into()?,
+                row.try_get("bookings")?,
+            ))
+        })
+        .collect()
+}
+
+/// What a new booking with this code gets now. To be sure of a limit, `lock_limited` the code first.
+pub async fn of_code(code: &AffiliateCode) -> laravel::Result<Option<Discount>> {
+    let Some(discount) = code.discount_on(philippine_time::today()?) else {
+        return Ok(None);
+    };
+
+    if let Some(max) = code.max_bookings
+        && bookings_with(&[code.id]).await?.get(&code.id).copied().unwrap_or(0) >= i64::from(max)
+    {
+        return Ok(None);
+    }
+
+    Ok(Some(discount))
+}
+
+/// Two people who use the last discount of a code at once take turns, until the surrounding transaction ends.
+pub async fn lock_limited(code: &AffiliateCode) -> laravel::Result<()> {
+    if code.max_bookings.is_some() {
+        AffiliateCode::query()
+            .filter(AffiliateCode::id.eq(code.id))
+            .lock_for_update()
+            .first()
+            .await?;
+    }
+
+    Ok(())
+}
+
+/// The code as someone shares it, if it still works. A promo code only works while it gives a discount.
 pub async fn active_code(code: &str) -> laravel::Result<Option<AffiliateCode>> {
     let found = AffiliateCode::query()
         .with(AffiliateCode::agent)
         .filter(AffiliateCode::code.eq(code.trim().to_uppercase()) & AffiliateCode::is_active.eq(true))
         .first()
-        .await?
-        .filter(|code| code.agent.role == Role::Agent && code.agent.is_active());
+        .await?;
+    let Some(code) = found else {
+        return Ok(None);
+    };
+    let works = match code.agent.as_ref() {
+        Some(agent) => agent.role == Role::Agent && agent.is_active(),
+        None => of_code(&code).await?.is_some(),
+    };
 
-    Ok(found)
+    Ok(works.then_some(code))
 }
 
 /// Find the code a customer gave. An agent may only use codes of their own.
 pub async fn find_code(code: &str, actor: Option<&User>) -> laravel::Result<AffiliateCode> {
     let found = active_code(code)
         .await?
-        .filter(|code| actor.is_none_or(|actor| actor.role != Role::Agent || code.agent_id == actor.id));
+        .filter(|code| actor.is_none_or(|actor| actor.role != Role::Agent || code.agent_id == Some(actor.id)));
     let Some(found) = found else {
         invalid!(affiliate_code => "No active code matches this one. Check the spelling, or leave it empty.");
     };

@@ -119,8 +119,8 @@ export default function New({ departure, rates, seats, is_open, can_hold }: Prop
                         </Field>
                         <Field
                             id="affiliate_code"
-                            label="Affiliate code (optional)"
-                            hint="If an agent sent the guest. Its discount comes off the prices above."
+                            label="Code (optional)"
+                            hint="Of an agent who sent the guest, or a promo code. Its discount comes off the prices above."
                             error={errors.affiliate_code}
                         >
                             <Input

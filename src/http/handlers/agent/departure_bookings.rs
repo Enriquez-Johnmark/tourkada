@@ -3,11 +3,10 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::actions::bookings::{NewBooking, Seats};
-use crate::actions::{self, seats};
+use crate::actions::{self, discounts, seats};
 use crate::http::handlers::agent::bookings::{self, trip};
 use crate::http::handlers::departure_bookings::{SeatCount, rate_names};
 use crate::models::{AffiliateCode, BookingSource, Departure, PortalPolicy, User};
-use crate::philippine_time;
 use crate::rules::PhoneNumber;
 
 #[laravel::input]
@@ -37,15 +36,16 @@ pub async fn create(Authenticated(agent): Authenticated<User>, mut departure: De
     // One that isn't on sale is the company's own business...
     laravel::abort_unless(departure.takes_bookings()? && !departure.is_private, 404)?;
 
-    let today = philippine_time::today()?;
-    let codes: Vec<Value> = AffiliateCode::query()
+    let mut codes: Vec<Value> = Vec::new();
+
+    for code in AffiliateCode::query()
         .filter(AffiliateCode::agent_id.eq(agent.id) & AffiliateCode::is_active.eq(true))
         .order_by(AffiliateCode::code.asc())
         .get()
         .await?
-        .iter()
-        .map(|code| json!({ "code": code.code, "discount": code.discount_on(today) }))
-        .collect();
+    {
+        codes.push(json!({ "code": code.code, "discount": discounts::of_code(&code).await? }));
+    }
 
     Ok(inertia::render(
         "agent/NewBooking",

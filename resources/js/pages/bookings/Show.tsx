@@ -59,7 +59,7 @@ interface Props extends CancellationFees {
     history: Entry[];
     /** The agent who brought it. */
     agent: string | null;
-    code: { id: number; code: string; agent: string } | null;
+    code: { id: number; code: string; agent: string | null } | null;
     requests: DiscountRequest[];
     cancellation_requests: CancellationRequest[];
     move_requests: MoveRequest[];
@@ -231,7 +231,12 @@ export default function Show({
                     <Discounts
                         given={[
                             ...(code
-                                ? [{ from: `Code ${code.code} of ${code.agent}`, discount: booking.code_discount }]
+                                ? [
+                                      {
+                                          from: `Code ${code.code}${code.agent ? ` of ${code.agent}` : ''}`,
+                                          discount: booking.code_discount,
+                                      },
+                                  ]
                                 : []),
                             ...(booking.approved_discount
                                 ? [{ from: 'Approved for the agent', discount: booking.approved_discount }]

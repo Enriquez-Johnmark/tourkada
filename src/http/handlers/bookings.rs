@@ -277,7 +277,7 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
             "booked_on" => philippine_time::day_of(booking.created_at)?,
             "fees" => fees,
             "code" => booking.affiliate_code.as_ref().map(|code| {
-                json!({ "id": code.id, "code": code.code, "agent": code.agent.name })
+                json!({ "id": code.id, "code": code.code, "agent": code.agent.as_ref().map(|agent| &agent.name) })
             }),
             "requests" => discount_requests(&booking).await?,
             "cancellation_requests" => cancellation_requests(&booking, departs_on).await?,

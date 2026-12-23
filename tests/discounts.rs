@@ -446,3 +446,104 @@ async fn a_cancelled_booking_or_a_trip_that_left_gets_no_discount(app: Applicati
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_promo_code_belongs_to_the_company_and_always_has_a_discount(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    post(&app, &office.marco, "/affiliate-codes", json!({ "code": "summer10" }))
+        .await
+        .assert_redirect();
+    let promo = AffiliateCode::query().first_or_fail().await?;
+    assert_eq!((promo.code.as_str(), promo.agent_id), ("SUMMER10", None));
+    // Nothing yet, so nobody can use it...
+    office
+        .book(&app, &office.marco, "SUMMER10")
+        .await
+        .assert_invalid(&["affiliate_code"]);
+
+    let address = format!("/affiliate-codes/{}", promo.id);
+    let set = async |form: Value| app.put(&address).json(form).acting_as(&office.marco).await;
+    set(json!({ "is_active": true }))
+        .await
+        .assert_invalid(&["discount_kind"]);
+    set(json!({ "discount_kind": "percent", "discount_percent": 10, "ends_on": "2027-01-05", "is_active": true }))
+        .await
+        .assert_redirect();
+    office
+        .book(&app, &office.pilar, "SUMMER10")
+        .await
+        .assert_invalid(&["affiliate_code"]);
+    office.book(&app, &office.marco, "summer10").await.assert_redirect();
+    let booking = latest_booking().await?;
+    assert_eq!(booking.total(), 225_000 + 135_000);
+
+    // It sends nobody to the company, so nobody gets points for it...
+    app.get(format!("/bookings/{}", booking.id))
+        .acting_as(&office.marco)
+        .await
+        .assert_inertia()
+        .equals("code.agent", Value::Null);
+    let mut guests = Guest::query().filter(Guest::booking_id.eq(booking.id)).get().await?;
+    for guest in &mut guests {
+        update!(guest {
+            confirmed_at: laravel::now(),
+            held_until: None::<Timestamp>
+        })
+        .await?;
+    }
+    app::actions::points::give(&office.marco, &office.trip).await?;
+    assert_eq!(latest_booking().await?.agent_points, None);
+
+    app.travel_to("2027-01-06T01:00:00Z".parse::<Timestamp>()?);
+    office
+        .book(&app, &office.marco, "SUMMER10")
+        .await
+        .assert_invalid(&["affiliate_code"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_code_stops_at_its_limit_and_starts_again_when_a_booking_ends(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    let mut pilars = code(&office.pilar, "PILAR", Some(percent(10))).await?;
+    update!(pilars { max_bookings: 1 }).await?;
+    let mut promo = create!(AffiliateCode {
+        code: "PROMO",
+        discount: percent(10),
+        max_bookings: 1
+    })
+    .await?;
+
+    for text in ["PILAR", "PROMO"] {
+        office.book(&app, &office.marco, text).await.assert_redirect();
+        assert!(latest_booking().await?.code_discount.is_some());
+    }
+
+    // The agent sent this one too, but it costs the full price...
+    office.book(&app, &office.marco, "PILAR").await.assert_redirect();
+    let booking = latest_booking().await?;
+    assert_eq!(booking.affiliate_code_id, Some(pilars.id));
+    assert_eq!(booking.code_discount, None);
+    office
+        .book(&app, &office.marco, "PROMO")
+        .await
+        .assert_invalid(&["affiliate_code"]);
+
+    // Two days later nobody holds a seat any more, so the discounts are free again...
+    app.travel_to("2027-01-04T01:00:00Z".parse::<Timestamp>()?);
+    for text in ["PILAR", "PROMO"] {
+        office.book(&app, &office.marco, text).await.assert_redirect();
+        assert!(latest_booking().await?.code_discount.is_some());
+    }
+
+    update!(promo { max_bookings: 2 }).await?;
+    office.book(&app, &office.marco, "PROMO").await.assert_redirect();
+    app.get("/affiliate-codes")
+        .acting_as(&office.marco)
+        .await
+        .assert_inertia()
+        .equals(format!("discounted.{}", promo.id).as_str(), 2);
+
+    Ok(())
+}

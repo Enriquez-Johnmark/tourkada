@@ -5,8 +5,8 @@ use laravel::time::civil::date;
 
 use crate::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure,
-    DepartureSchedule, DepartureStatus, ExtraRate, Guest, GuestEmail, GuestEmailKind, ItineraryDay, MessageKind, Post,
-    Question, Review, Role, TourPackage, TripRequest, User, WaitingListEntry,
+    DepartureSchedule, DepartureStatus, Discount, DiscountKind, ExtraRate, Guest, GuestEmail, GuestEmailKind,
+    ItineraryDay, MessageKind, Post, Question, Review, Role, TourPackage, TripRequest, User, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -111,6 +111,15 @@ pub async fn database() -> laravel::Result<()> {
         let today = philippine_time::today()?;
         let agent = User::query().filter(User::role.eq(Role::Agent)).first_or_fail().await?;
         create!(AffiliateCode::factory() { agent: &agent, code: "PILAR" }).await?;
+        create!(AffiliateCode {
+            code: "WELCOME10",
+            discount: (Discount {
+                kind: DiscountKind::Percent,
+                amount: 10
+            }),
+            max_bookings: 50,
+        })
+        .await?;
         create!(Post::factory().published() {
             title: "What to bring when you go island hopping",
             slug: "what-to-bring-island-hopping",

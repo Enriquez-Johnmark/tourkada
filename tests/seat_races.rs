@@ -2,7 +2,7 @@
 //! transaction, where requests can only take turns, so these commit to a database of their own.
 
 use app::actions::seats;
-use app::models::{Booking, Departure, DepartureStatus, Guest, User};
+use app::models::{AffiliateCode, Booking, Departure, DepartureStatus, Discount, DiscountKind, Guest, User};
 use app::tenancy::{self, Tenant};
 use app::testing::{configure_with_commits, red_carabao};
 use laravel::model::create;
@@ -77,6 +77,39 @@ async fn many_people_taking_the_last_seat_never_sell_it_twice(app: Application) 
         assert_eq!(taken(inside, &trip).await?, 1);
     }
 
+    // One discount is left, and everyone wants it for a trip of their own, so the lock on a trip can't help...
+    let trips = tenancy::within(inside, async || {
+        create!(AffiliateCode {
+            code: "PROMO",
+            discount: (Discount {
+                kind: DiscountKind::Percent,
+                amount: 10
+            }),
+            max_bookings: 1
+        })
+        .await?;
+        let mut trips = Vec::new();
+
+        for _ in 0..PEOPLE {
+            trips.push(trip(inside).await?);
+        }
+
+        Ok(trips)
+    })
+    .await?;
+    stream::iter(trips.iter().map(|trip| book(&app, trip, &manager, Some("PROMO"))))
+        .buffer_unordered(PEOPLE)
+        .collect::<Vec<bool>>()
+        .await;
+    let discounted = tenancy::within(inside, async || {
+        Booking::query()
+            .filter(Booking::code_discount.is_not_null())
+            .count()
+            .await
+    })
+    .await?;
+    assert_eq!(discounted, 1);
+
     Ok(())
 }
 
@@ -93,7 +126,7 @@ async fn taken(inside: Tenant, trip: &Departure) -> laravel::Result<i64> {
 
 /// How many of these people got a seat.
 async fn book_at_once(app: &Application, trip: &Departure, manager: &User, people: usize) -> usize {
-    let answers: Vec<bool> = stream::iter((0..people).map(|_| book(app, trip, manager)))
+    let answers: Vec<bool> = stream::iter((0..people).map(|_| book(app, trip, manager, None)))
         .buffer_unordered(people)
         .collect()
         .await;
@@ -102,7 +135,7 @@ async fn book_at_once(app: &Application, trip: &Departure, manager: &User, peopl
 }
 
 /// Whether this person got the seat.
-async fn book(app: &Application, trip: &Departure, manager: &User) -> bool {
+async fn book(app: &Application, trip: &Departure, manager: &User, code: Option<&str>) -> bool {
     let response = app
         .post(format!("/departures/{}/bookings", trip.id))
         .json(json!({
@@ -111,6 +144,7 @@ async fn book(app: &Application, trip: &Departure, manager: &User) -> bool {
             "last_name": "Reyes",
             "contact_number": "+63 917 555 0101",
             "status": "held",
+            "affiliate_code": code,
         }))
         .acting_as(manager)
         .await;

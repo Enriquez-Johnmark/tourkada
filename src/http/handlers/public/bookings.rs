@@ -11,7 +11,7 @@ use crate::connection;
 use crate::http::handlers::public::{my_bookings, tours};
 use crate::models::{Booking, Departure, DepartureStatus, PackageStatus};
 use crate::rules::{COUNTRIES, PhoneNumber};
-use crate::{philippine_time, tenancy};
+use crate::tenancy;
 
 /// Where the session keeps the booking that was just made.
 pub const BOOKED: &str = "booked";
@@ -62,13 +62,16 @@ pub async fn create(mut departure: Departure, Query(query): Query<CodeQuery>) ->
     let left = i64::from(departure.capacity) - seats::taken_on(&departure).await?.total();
     let code = match query.code.as_deref().map(str::trim).filter(|code| !code.is_empty()) {
         Some(text) => {
-            let today = philippine_time::today()?;
             let found = discounts::active_code(text).await?;
+            let discount = match &found {
+                Some(code) => discounts::of_code(code).await?,
+                None => None,
+            };
 
             Some(json!({
                 "text": text,
                 "is_known": found.is_some(),
-                "discount": found.and_then(|code| code.discount_on(today)),
+                "discount": discount,
             }))
         }
         None => None,

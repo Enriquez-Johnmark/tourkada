@@ -19,7 +19,8 @@ pub async fn give(actor: &User, departure: &Departure) -> laravel::Result<()> {
         ))
         .filter(
             Booking::departure_id.eq(departure.id)
-                & (Booking::agent_id.is_not_null() | Booking::affiliate_code_id.is_not_null()),
+                & (Booking::agent_id.is_not_null()
+                    | Booking::affiliate_code.exists_where(AffiliateCode::agent_id.is_not_null())),
         )
         .order_by(Booking::id.asc())
         .get()
@@ -36,7 +37,7 @@ pub async fn give(actor: &User, departure: &Departure) -> laravel::Result<()> {
         let agent = booking
             .agent
             .as_ref()
-            .or(booking.affiliate_code.as_ref().map(|code| &*code.agent))
+            .or(booking.affiliate_code.as_ref().and_then(|code| code.agent.as_ref()))
             .map(|agent| agent.name.clone());
 
         update!(booking { agent_points: points }).await?;

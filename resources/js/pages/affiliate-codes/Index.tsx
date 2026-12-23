@@ -4,15 +4,22 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDay, formatDiscount } from '@/lib/format';
+import { formatDay, formatDiscount, plural } from '@/lib/format';
 import type { AffiliateCode, Paginated } from '@/types';
 
 type Code = AffiliateCode & { bookings_count: number };
 
-export default function Index({ codes, today }: { codes: Paginated<Code>; today: string }) {
+interface Props {
+    codes: Paginated<Code>;
+    /** How many bookings have the discount of each code with a limit. */
+    discounted: Record<number, number>;
+    today: string;
+}
+
+export default function Index({ codes, discounted, today }: Props) {
     return (
         <PortalLayout
-            title="Affiliate codes"
+            title="Codes"
             actions={
                 <Button asChild>
                     <Link href="/affiliate-codes/create">New code</Link>
@@ -21,7 +28,8 @@ export default function Index({ codes, today }: { codes: Paginated<Code>; today:
         >
             {codes.data.length === 0 ? (
                 <p className="max-w-prose text-muted-foreground">
-                    No codes yet. A code shows which agent sent a customer, and it can give the customer a discount.
+                    No codes yet. An agent's code shows who sent a customer, and it can give the customer a discount. A
+                    promo code of your own only gives a discount.
                 </p>
             ) : (
                 <div className="rounded-lg border bg-card">
@@ -44,11 +52,16 @@ export default function Index({ codes, today }: { codes: Paginated<Code>; today:
                                             {code.code}
                                         </Link>{' '}
                                         {!code.is_active && <Badge variant="secondary">Off</Badge>}
-                                        <p className="text-muted-foreground">{code.agent.name}</p>
+                                        <p className="text-muted-foreground">{code.agent?.name ?? 'Promo code'}</p>
                                     </TableCell>
                                     <TableCell className="whitespace-normal">
                                         {code.discount ? formatDiscount(code.discount) : 'None'}
                                         {code.discount && <p className="text-muted-foreground">{days(code, today)}</p>}
+                                        {code.max_bookings && (
+                                            <p className="text-muted-foreground tabular-nums">
+                                                {discounted[code.id] ?? 0} of {plural(code.max_bookings, 'booking')}
+                                            </p>
+                                        )}
                                     </TableCell>
                                     <TableCell className="text-right tabular-nums">{code.bookings_count}</TableCell>
                                 </TableRow>

@@ -6,15 +6,16 @@ use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde_json::{Value, json};
 
-use crate::actions::audit;
+use crate::actions::{audit, discounts};
 use crate::models::{AffiliateCode, AuditAction, Booking, Discount, DiscountKind, PortalPolicy, Role, User};
 use crate::philippine_time;
 
 #[laravel::input]
 #[validate(authorize(PortalPolicy::manage_packages))]
 pub struct NewCodeForm {
-    #[validate(required, exists(User::id), label = "agent")]
-    agent_id: u64,
+    /// Empty for a promo code of the company itself.
+    #[validate(exists(User::id), label = "agent")]
+    agent_id: Option<u64>,
     #[transform(uppercase)]
     #[validate(
         required,
@@ -45,11 +46,10 @@ pub struct CodeForm {
     discount_centavos: Option<i64>,
     #[validate(label = "first day")]
     starts_on: Option<Date>,
-    #[validate(
-        after_or_equal(starts_on).message("The last day can't be before the first day."),
-        label = "last day"
-    )]
+    #[validate(label = "last day")]
     ends_on: Option<Date>,
+    #[validate(between(1, 100_000), label = "limit")]
+    max_bookings: Option<i32>,
     #[validate(required)]
     is_active: bool,
 }
@@ -78,9 +78,16 @@ pub async fn index() -> laravel::Result<Page> {
         .paginate(25)
         .await?;
 
+    let limited: Vec<u64> = codes
+        .items()
+        .iter()
+        .filter(|code| code.max_bookings.is_some())
+        .map(|code| code.id)
+        .collect();
+
     Ok(inertia::render(
         "affiliate-codes/Index",
-        props! { "codes" => codes, "today" => philippine_time::today()? },
+        props! { "codes" => codes, "discounted" => discounts::bookings_with(&limited).await?, "today" => philippine_time::today()? },
     ))
 }
 
@@ -103,15 +110,21 @@ pub async fn store(
     Authenticated(actor): Authenticated<User>,
     Valid(new): Valid<NewCodeForm>,
 ) -> laravel::Result<Redirect> {
-    let agent = User::find_or_fail(new.agent_id).await?;
+    let agent = match new.agent_id {
+        Some(id) => Some(User::find_or_fail(id).await?),
+        None => None,
+    };
 
-    if agent.role != Role::Agent || agent.suspended_at.is_some() {
+    if agent
+        .as_ref()
+        .is_some_and(|agent| agent.role != Role::Agent || agent.suspended_at.is_some())
+    {
         invalid!(agent_id => "Choose an agent who isn't suspended.");
     }
 
     let code = db::transaction(async |_| {
         let code = create!(AffiliateCode {
-            agent_id: agent.id,
+            agent_id: agent.as_ref().map(|agent| agent.id),
             code: &new.code,
         })
         .await?;
@@ -120,7 +133,7 @@ pub async fn store(
             AuditAction::AffiliateCodeCreated,
             &code,
             None,
-            json!({ "agent": agent.name }),
+            json!({ "agent": agent.as_ref().map(|agent| &agent.name) }),
         )
         .await?;
 
@@ -129,7 +142,10 @@ pub async fn store(
     .await?;
     inertia::flash(
         "toast",
-        format!("{} works now. Choose its discount, if it has one.", code.code),
+        match &agent {
+            Some(_) => format!("{} works now. Choose its discount, if it has one.", code.code),
+            None => format!("Choose the discount of {}. It works from then on.", code.code),
+        },
     )?;
 
     Ok(redirect!(edit, &code))
@@ -138,10 +154,11 @@ pub async fn store(
 pub async fn edit(mut affiliate_code: AffiliateCode) -> laravel::Result<Page> {
     affiliate_code.load(AffiliateCode::agent).await?;
     let is_used = is_used(&affiliate_code).await?;
+    let discounted = discounts::bookings_with(&[affiliate_code.id]).await?;
 
     Ok(inertia::render(
         "affiliate-codes/Edit",
-        props! { "code" => affiliate_code, "is_used" => is_used },
+        props! { "code" => affiliate_code, "is_used" => is_used, "discounted" => discounted.values().sum::<i64>() },
     ))
 }
 
@@ -152,11 +169,24 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
         let before = lock(affiliate_code.id).await?;
+
+        // The rule for this refuses a last day without a first one...
+        if let (Some(first), Some(last)) = (form.starts_on, form.ends_on)
+            && last < first
+        {
+            invalid!(ends_on => "The last day can't be before the first day.");
+        }
+
+        if before.agent_id.is_none() && form.discount().is_none() {
+            invalid!(discount_kind => "A promo code needs a discount. To stop it, turn it off below.");
+        }
+
         let mut code = before.clone();
         update!(code {
             discount: form.discount(),
             starts_on: form.starts_on,
             ends_on: form.ends_on,
+            max_bookings: form.discount().and(form.max_bookings),
             is_active: form.is_active,
         })
         .await?;

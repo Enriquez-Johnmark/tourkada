@@ -328,8 +328,11 @@ export interface AffiliateCode {
     discount: Discount | null;
     starts_on: string | null;
     ends_on: string | null;
+    /** How many bookings can get the discount. */
+    max_bookings: number | null;
     is_active: boolean;
-    agent: { id: number; name: string };
+    /** Nobody for a promo code of the company itself. */
+    agent: { id: number; name: string } | null;
 }
 
 export interface CancellationRequest {
