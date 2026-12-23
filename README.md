@@ -80,10 +80,13 @@ Emails are written to the log until you choose a mail service with `MAIL_MAILER`
 
 ## Before going live
 
+[docs/laravel-cloud.md](docs/laravel-cloud.md) has the steps for Laravel Cloud. On any server:
+
+- Run `cargo run -- platform:check` before each release. It names the settings below that aren't safe, and stops the release.
 - Set `APP_ENV=production`, `APP_DEBUG=false` and `APP_URL` to the main domain, such as `https://tourkada.com`.
 - Point both the domain and `*.<domain>` at the server, with an HTTPS certificate that covers both.
 - Leave `SESSION_DOMAIN` empty, so a sign-in at one company is never sent to another.
-- Give the app a plain database login that owns its database and can't skip row policies. A host's own login often can. [Why](docs/planning/HOSTING.md#the-database-login).
+- Give the app a plain database login that owns its database and can't skip row policies. `cargo run -- platform:database-login` makes one on an empty database. [Why](docs/planning/HOSTING.md#the-database-login).
 - Set `QUEUE_CONNECTION`, `CACHE_STORE` and `SESSION_DRIVER` to `database`.
 - Set up a mail service, and keep the queue worker running (`cargo run -- queue:work`). Without it, no email is sent.
 - Run `cargo run -- schedule:run` every minute, from cron. It sends reminders, among other things.

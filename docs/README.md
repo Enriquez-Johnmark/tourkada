@@ -11,6 +11,7 @@ Nothing in this folder is built or served.
 | [planning/HOSTING.md](planning/HOSTING.md) | Where the app could run, and what that costs |
 | [planning/GLOSSARY.md](planning/GLOSSARY.md) | Which words we use, and which we avoid |
 | [adr/](adr/README.md) | Why the decisions that are hard to reverse were made |
+| [laravel-cloud.md](laravel-cloud.md) | How to put the app on Laravel Cloud, step by step |
 | [data-breach-plan.md](data-breach-plan.md) | What to do when guest details leak |
 | [licenses/](licenses/laravel-starter.md) | The license of the starter files we built on |
 | [agents/](agents/domain.md) | Settings for the engineering skills |
