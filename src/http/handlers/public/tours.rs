@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 
 use crate::actions::online_bookings::MAX_GUESTS;
 use crate::actions::reviews::Score;
+use crate::actions::visits::{self, Step};
 use crate::actions::{reviews, seats};
 use crate::http::handlers::packages::distinct;
 use crate::http::handlers::public::{self, posts};
@@ -201,7 +202,7 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
     ))
 }
 
-pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
+pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Result<Page> {
     let package = TourPackage::query()
         .filter(
             TourPackage::slug.eq(&slug)
@@ -222,6 +223,8 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
         .iter()
         .map(|departure| date(departure, left[&departure.id]))
         .collect::<laravel::Result<Vec<Value>>>()?;
+
+    visits::count(&request, package.id, Step::Opened).await?;
 
     let photos = photos_of([package.id]).await?.remove(&package.id).unwrap_or_default();
     let mut open_prices = Vec::new();

@@ -1,4 +1,5 @@
 use laravel::Application;
+use laravel::db;
 use laravel::foundation::ApplicationBuilder;
 use laravel::model::create;
 use laravel::testing::TestResponse;
@@ -113,6 +114,10 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             author_name: "Isla Verde Guide",
         })
         .await?;
+
+        db::query!("INSERT INTO visits (tour_package_id, day, opened) VALUES ({package.id}, '2027-01-01', 1)")
+            .insert()
+            .await?;
 
         let waiver = create!(Waiver::factory() {
             booking: &booking,

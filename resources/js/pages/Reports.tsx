@@ -32,12 +32,14 @@ interface Props {
     };
     /** Of every departure, also those called off. */
     money: Money;
+    /** What visitors did on the booking site on these days. */
+    visits: { title: string; opened: number; started: number; booked: number }[];
     sources: { source: BookingSource; bookings: number; guests: number }[];
     agents: { name: string; bookings: number; guests: number; points: number }[];
     departures: Row[];
 }
 
-export default function Reports({ from, to, today, totals, money, sources, agents, departures }: Props) {
+export default function Reports({ from, to, today, totals, money, visits, sources, agents, departures }: Props) {
     const filled = totals.capacity === 0 ? 0 : Math.round((totals.confirmed / totals.capacity) * 100);
     const facts: [string, string, string][] = [
         [
@@ -175,6 +177,37 @@ export default function Reports({ from, to, today, totals, money, sources, agent
                     </div>
                     <p className="text-sm text-muted-foreground">
                         The totals above leave out departures that were called off or moved.
+                    </p>
+                </section>
+            )}
+            {visits.length > 0 && (
+                <section className="grid gap-3">
+                    <h2 className="font-semibold">On your booking site in these days</h2>
+                    <div className="max-w-3xl rounded-lg border bg-card">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Package</TableHead>
+                                    <TableHead className="text-right">Opened</TableHead>
+                                    <TableHead className="text-right">Started</TableHead>
+                                    <TableHead className="text-right">Booked</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {visits.map((row) => (
+                                    <TableRow key={row.title}>
+                                        <TableCell className="whitespace-normal">{row.title}</TableCell>
+                                        <TableCell className="text-right tabular-nums">{row.opened}</TableCell>
+                                        <TableCell className="text-right tabular-nums">{row.started}</TableCell>
+                                        <TableCell className="text-right tabular-nums">{row.booked}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    <p className="max-w-prose text-sm text-muted-foreground">
+                        How often a trip's page was opened, its booking form was opened, and a booking was sent. We
+                        count pages and not people, so the same person can count twice. Nothing about them is kept.
                     </p>
                 </section>
             )}

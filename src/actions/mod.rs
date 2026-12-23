@@ -33,5 +33,6 @@ pub mod tickets;
 pub mod trip_reports;
 pub mod two_step;
 pub mod vehicles;
+pub mod visits;
 pub mod waiting_list;
 pub mod waivers;

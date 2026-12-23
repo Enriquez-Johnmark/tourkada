@@ -9,7 +9,7 @@ use laravel::time::civil::Date;
 use serde::Serialize;
 
 use crate::actions::costs::{self, Money};
-use crate::actions::seats;
+use crate::actions::{seats, visits};
 use crate::csv;
 use crate::models::{BookingSource, Departure, DepartureStatus};
 use crate::philippine_time;
@@ -108,6 +108,7 @@ pub async fn show(Query(period): Query<Period>) -> laravel::Result<Page> {
             "totals" => totals,
             // Of every departure, because a boat can cost money even when the trip is called off...
             "money" => rows.iter().fold(Money::default(), |money, row| money + row.money),
+            "visits" => visits::between(from, to).await?,
             "sources" => sources(&ids).await?,
             "agents" => agents(&ids).await?,
             "departures" => rows,

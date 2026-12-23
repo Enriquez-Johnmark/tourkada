@@ -836,7 +836,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 29);
+    assert_eq!(before.len(), 30);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {

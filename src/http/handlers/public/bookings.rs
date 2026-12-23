@@ -6,6 +6,7 @@ use laravel::validation::{ValidRequest, invalid};
 use serde_json::json;
 
 use crate::actions::online_bookings::{self, GuestDetails, OnlineBooking, max_guests};
+use crate::actions::visits::{self, Step};
 use crate::actions::{discounts, pickups, seats};
 use crate::connection;
 use crate::http::handlers::public::{my_bookings, tours};
@@ -49,7 +50,11 @@ pub struct CheckoutForm {
     website: Option<String>,
 }
 
-pub async fn create(mut departure: Departure, Query(query): Query<CodeQuery>) -> laravel::Result<Page> {
+pub async fn create(
+    mut departure: Departure,
+    Query(query): Query<CodeQuery>,
+    request: Request,
+) -> laravel::Result<Page> {
     departure.load(Departure::tour_package).await?;
     let package = &departure.tour_package;
     let company = tenancy::company().await?;
@@ -59,6 +64,11 @@ pub async fn create(mut departure: Departure, Query(query): Query<CodeQuery>) ->
         || !departure.opens_with(query.private.as_deref())
     {
         return Err(laravel::abort(404));
+    }
+
+    // A private trip has no page that people can find...
+    if !departure.is_private {
+        visits::count(&request, package.id, Step::Started).await?;
     }
 
     let left = i64::from(departure.capacity) - seats::taken_on(&departure).await?.total();
