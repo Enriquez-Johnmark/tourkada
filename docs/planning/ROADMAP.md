@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 153 work items: 112 done, 6 partly done, 33 pending and 2 on hold.
-**Next:** a company's own email service (W11.9), then where it runs trips (W6.23). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
+**Now:** 153 work items: 113 done, 6 partly done, 32 pending and 2 on hold.
+**Next:** where a company runs trips (W6.23). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -65,7 +65,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 partly done |
 | 9 | Field staff | The day itself runs from a phone | 4 of 5 done |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
-| 11 | Emails and support | Guests hear from the company and can reach it | 4 of 12 done, 3 partly done |
+| 11 | Emails and support | Guests hear from the company and can reach it | 5 of 12 done, 3 partly done |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | 9 of 10 done |
 | 13 | Payments | Guests pay in the app | 5 of 9 done |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
@@ -296,7 +296,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W11.6](#w116-support-requests) | Support requests | W11.1, W7.2 | Partly done |
 | [W11.7](#w117-web-chat) | Web chat | W11.6 | Done |
 | [W11.8](#w118-text-messages-and-whatsapp) | Text messages and WhatsApp | W11.1, OQ-014 | Pending |
-| [W11.9](#w119-a-companys-own-email-service) | A company's own email service | W11.1 | Pending |
+| [W11.9](#w119-a-companys-own-email-service) | A company's own email service | W11.1 | Done |
 | [W11.10](#w1110-group-chat-after-confirmation) | Group chat after confirmation | W11.2 | Pending |
 | [W11.11](#w1111-meet-again-after-the-trip) | Meet again after the trip | W11.3, W12.5 | Pending |
 | [W11.12](#w1112-an-email-when-a-guest-cancels) | An email when a guest cancels | W11.2 | Pending |
@@ -1522,13 +1522,16 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W11.9 A company's own email service
 
-**Status:** Pending · **Depends on:** W11.1 · **Rules:** D-117
+**Status:** Done · **Depends on:** W11.1 · **Rules:** D-117, D-119
 
 **Scope:** An Admin enters the company's own SMTP details, so guests get email from the company's own address.
 
-- [ ] The password is encrypted, never shown again and never in an export.
-- [ ] A test email proves that it works before guests depend on it.
-- [ ] When it stops working, the office is told and the email still goes out.
+- [x] The password is encrypted, never shown again and never in an export, and a wrong one is never saved (`a_wrong_password_is_never_saved_and_a_right_one_never_shown`).
+- [x] A test email proves that it works before guests depend on it (`an_admin_sees_a_test_email_before_guests_depend_on_it`).
+- [x] When it stops working, the office is told once and the email still goes out (`a_service_that_stops_never_costs_a_guest_their_email`, `the_office_hears_once_that_its_service_stopped`).
+- [x] It only connects to real email servers, never into our own network (`only_a_real_email_server_can_be_asked`, `a_company_can_never_reach_into_our_own_network`).
+
+**Note:** Tested against a small mail server of our own. Nobody has sent through a real Gmail account yet. Tourkada's own service is still to choose (OQ-001).
 
 #### W11.10 Group chat after confirmation
 

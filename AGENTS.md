@@ -26,6 +26,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/pictures.rs`: uploaded pictures, redrawn and kept in a folder per company. Upload through it, never straight to storage.
 - `src/readable_code.rs`: random codes that people copy by hand, such as booking references.
 - `src/gateways.rs`: the payment providers. `actions::online_payments` uses it, and nothing else does.
+- `src/smtp.rs`: sending through a company's own email service. `actions::email_accounts` uses it, and nothing else does.
 - `src/help.rs`: which help topic belongs to which page and role. The texts are in `resources/help/`.
 - `src/rules.rs`: validation rules used by several forms, such as phone numbers and countries.
 - `src/testing.rs`: the test application and the company most tests use.
@@ -70,6 +71,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
 - The booking site is open to everyone, so never send it what the office keeps to itself, such as why a trip was cancelled. Book there only through `actions::online_bookings`.
 - Email a guest only through `actions::guest_emails::queue`, which keeps a copy with the booking and tries again when it fails. Say in `still_true` when a new kind is out of date. Only a one-time code, the notice about a changed address, the email to someone on a waiting list and news go out without a copy.
+- Send whatever a guest gets with `email_accounts::queue` or `email_accounts::send`, so it comes from the company's own service. Emails to staff use `mail::to` and never depend on it.
 - News goes only to someone with `confirmed_at` in `subscribers`, through `actions::news`. Having booked is never a yes.
 - Visits are only counted, in `actions::visits`. Never keep anything about who came.
 - A private departure is a secret of the office and whoever has its link. Leave it out of everything that guests or agents see, as `tests/private_trips.rs` checks.
