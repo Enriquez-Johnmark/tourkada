@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 84 done, 4 partly done, 24 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W5.12, W7.7, then the rest.
+**Now:** 126 work items: 85 done, 4 partly done, 23 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W7.7, W9.4, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -59,7 +59,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
 | 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | Done |
-| 5 | Bookings by staff | Staff take bookings without selling a seat twice | 11 of 12 done |
+| 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
 | 6 | Public booking site | Guests find a tour and book it | 10 of 12 done |
 | 7 | Manage My Booking | Guests help themselves without an account | 6 of 7 done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
@@ -200,7 +200,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W5.9](#w59-requests-and-office-notes) | Requests and office notes | W5.1, W6.5 | Done |
 | [W5.10](#w510-customers) | Customers | W5.8 | Done |
 | [W5.11](#w511-pick-up) | Pick-up | W5.9, W4.1 | Done |
-| [W5.12](#w512-rooms) | Rooms | W5.7 | Pending |
+| [W5.12](#w512-rooms) | Rooms | W5.7 | Done |
 
 **Stage 6: Public booking site**
 
@@ -844,12 +844,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W5.12 Rooms
 
-**Status:** Pending · **Depends on:** W5.7 · **Rules:** D-080
+**Status:** Done · **Depends on:** W5.7 · **Rules:** D-080
 
 **Scope:** Who shares a room on a trip with a night, with a list for the hotel.
 
-- [ ] Every guest is in one room or named as without one.
-- [ ] The list can be exported.
+- [x] Every guest is in one room or named as without one.
+- [x] The list can be exported.
 
 ### Stage 6: Public booking site
 

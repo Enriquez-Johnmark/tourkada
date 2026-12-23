@@ -66,6 +66,9 @@ _Avoid_: charter, exclusive tour
 **Pick-up place**: Where the van stops for guests before the trip, some minutes before the departure time. Guests who choose none come to the meeting point.
 _Avoid_: hotel transfer, stop
 
+**Room**: Where guests sleep on a trip with a night, with the number of guests it sleeps.
+_Avoid_: accommodation, unit
+
 ## Bookings
 
 **Booking**: One or more guests on one departure, with a reference and one lead guest.
