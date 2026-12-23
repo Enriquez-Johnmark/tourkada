@@ -69,6 +69,9 @@ _Avoid_: hotel transfer, stop
 **Room**: Where guests sleep on a trip with a night, with the number of guests it sleeps.
 _Avoid_: accommodation, unit
 
+**Waiver**: The words a guest signs before some trips, about its risks and what they promise.
+_Avoid_: disclaimer, consent form
+
 ## Bookings
 
 **Booking**: One or more guests on one departure, with a reference and one lead guest.

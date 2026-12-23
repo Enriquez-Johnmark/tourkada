@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 85 done, 4 partly done, 23 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W7.7, W9.4, then the rest.
+**Now:** 126 work items: 86 done, 4 partly done, 22 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W9.4, W9.5, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -61,7 +61,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 4 | Departures | Tours get dates and seats | Done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
 | 6 | Public booking site | Guests find a tour and book it | 10 of 12 done |
-| 7 | Manage My Booking | Guests help themselves without an account | 6 of 7 done |
+| 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 5 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
@@ -229,7 +229,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W7.4](#w74-ask-for-another-date) | Ask for another date | W7.2 | Done |
 | [W7.5](#w75-ask-to-cancel) | Ask to cancel | W7.2, W8.4 | Done |
 | [W7.6](#w76-ticket-and-calendar) | Ticket and calendar | W7.2, W9.2 | Done |
-| [W7.7](#w77-waiver) | Waiver | W7.2 | Pending |
+| [W7.7](#w77-waiver) | Waiver | W7.2 | Done |
 
 **Stage 8: Changes and cancellations**
 
@@ -1028,12 +1028,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W7.7 Waiver
 
-**Status:** Pending · **Depends on:** W7.2 · **Rules:** D-080
+**Status:** Done · **Depends on:** W7.2 · **Rules:** D-080
 
 **Scope:** Guests read and sign the company's waiver on their phone before a trip that needs one.
 
-- [ ] The guest list shows who hasn't signed.
-- [ ] A signed waiver keeps the words that were signed and when.
+- [x] The guest list shows who hasn't signed.
+- [x] A signed waiver keeps the words that were signed and when.
 
 ### Stage 8: Changes and cancellations
 
