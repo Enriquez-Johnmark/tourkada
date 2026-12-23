@@ -132,5 +132,8 @@ _Avoid_: date change (that is the company's own proposal)
 **Affiliate code**: A code that shows which agent brought a customer and may give a discount.
 _Avoid_: referral code
 
+**Extra**: Something a guest adds to a booking for a price, such as a kayak. It is for one guest or for the whole booking.
+_Avoid_: add-on, upsell
+
 **Promo code**: A code of the company itself that gives a discount. In code: an `AffiliateCode` without an agent.
 _Avoid_: voucher, coupon

@@ -115,6 +115,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-10.** A Manager sets the discount of each affiliate code: none, a percentage or a fixed amount, with optional dates. The code records the referral even without a discount, or outside its dates. A booking keeps the discount it got when it was made (D-046).
 - **BR-10c.** A promo code belongs to the company, not to an agent. It always has a discount, gives nobody points, and stops working outside its dates. Agents can't use it (D-087).
 - **BR-10d.** A code can have a limit: how many bookings can have its discount. A booking counts while someone in it has a seat. At the limit, a promo code stops, and an agent's code still records the referral (D-087).
+- **BR-10e.** Discounts and codes come off the price of the seat, never off an extra (D-088).
 - **BR-10a.** Only one discount applies to a booking: the larger one, for each guest (D-015, D-046).
 - **BR-10b.** Points are given when the departure is completed, based on the final total: 1 point for every ₱100 paid by guests who travelled (D-014, D-048).
 - **BR-8.** Agent credit is paid later, covers the full price and is blocked at the limit. Repayments restore it once a Manager checks them. Refunds go back to the credit, never to the guest (D-013, on hold).
@@ -122,6 +123,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 ## Prices and payments
 
 - **BR-11.** A package has one standard price and may have extra rates, such as foreign guest, child or senior. The booking keeps the price and terms it was sold with.
+- **BR-11b.** An extra keeps the price of the day it was added. It counts in the total, the cancellation fee and the points. When a booking moves to another date, its extras go with it at the same price. Only the office changes the extras of a guest who is on the booking already (D-088).
 - **BR-11a.** A departure can have a standard price of its own. The package's extra rates then go up or down in the same proportion, rounded to whole pesos. Bookings that exist keep their prices (D-084).
 - **BR-12.** Prices are in Philippine pesos (D-007). The site may show US dollars as a guide only.
 - **BR-5a.** The downpayment is set per package, with a default of 30% of the price. The balance is due by check-in (**setting**, D-020, on hold).

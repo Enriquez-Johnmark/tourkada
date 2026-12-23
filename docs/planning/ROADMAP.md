@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 80 done, 4 partly done, 28 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W3.7, W4.7, then the rest.
+**Now:** 126 work items: 81 done, 4 partly done, 27 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W4.7, W5.10, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -57,7 +57,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 0 | Foundation | The project runs, is checked and is written down | Done |
 | 1 | Companies | Many companies use one app without seeing each other | 11 of 18 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
-| 3 | Packages | A company describes what it sells | 7 of 8 done |
+| 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | 6 of 7 done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | 9 of 12 done |
 | 6 | Public booking site | Guests find a tour and book it | 10 of 12 done |
@@ -170,7 +170,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W3.4](#w34-photos) | Photos | W1.6, W3.1 | Done |
 | [W3.5](#w35-keep-the-price-and-terms-a-booking-was-sold-with) | Keep the price and terms a booking was sold with | W5.1 | Done |
 | [W3.6](#w36-places-and-kinds-of-trips) | Places and kinds of trips | W3.1, W6.2 | Done |
-| [W3.7](#w37-extras) | Extras | W3.2, W5.3, W6.5 | Pending |
+| [W3.7](#w37-extras) | Extras | W3.2, W5.3, W6.5 | Done |
 | [W3.8](#w38-copy-a-package) | Copy a package | W3.1 | Done |
 
 **Stage 4: Departures**
@@ -638,12 +638,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W3.7 Extras
 
-**Status:** Pending · **Depends on:** W3.2, W5.3, W6.5 · **Rules:** D-080, BR-11
+**Status:** Done · **Depends on:** W3.2, W5.3, W6.5 · **Rules:** D-088, BR-10e, BR-11b
 
 **Scope:** Things to add to a booking for a price, such as a kayak or a private boat, per guest or per booking.
 
-- [ ] A booking keeps the price of its extras.
-- [ ] Extras count in the total, the cancellation fee and the guest list.
+- [x] A booking keeps the price of its extras.
+- [x] Extras count in the total, the cancellation fee and the guest list.
 
 #### W3.8 Copy a package
 
