@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 153 work items: 110 done, 6 partly done, 35 pending and 2 on hold.
-**Next:** paying online with a company's own provider (W13.1, W13.2), then its own email service (W11.9) and where it runs trips (W6.23). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
+**Now:** 153 work items: 112 done, 6 partly done, 33 pending and 2 on hold.
+**Next:** a company's own email service (W11.9), then where it runs trips (W6.23). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -67,7 +67,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 4 of 12 done, 3 partly done |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | 9 of 10 done |
-| 13 | Payments | Guests pay in the app | 3 of 9 done |
+| 13 | Payments | Guests pay in the app | 5 of 9 done |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
 | 15 | Growth | Companies sell in more places and languages | Pending |
 | 16 | Boats and vans | Companies rent out a whole boat or van | Pending |
@@ -320,8 +320,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W13.1](#w131-payment-provider-and-each-companys-account) | Payment provider and each company's account | W6.5 | Pending |
-| [W13.2](#w132-pay-at-checkout) | Pay at checkout | W13.1 | Pending |
+| [W13.1](#w131-payment-provider-and-each-companys-account) | Payment provider and each company's account | W6.5 | Done |
+| [W13.2](#w132-pay-at-checkout) | Pay at checkout | W13.1 | Done |
 | [W13.3](#w133-payment-links) | Payment links | W13.1 | Pending |
 | [W13.4](#w134-transfer-with-proof) | Transfer with proof | W13.6 | Done |
 | [W13.5](#w135-pay-for-added-guests) | Pay for added guests | W13.6 | Done |
@@ -1657,21 +1657,26 @@ The owner reopened guests' payments (D-114). Money always goes to the company's 
 
 #### W13.1 Payment provider and each company's account
 
-**Status:** Pending · **Depends on:** W6.5 · **Rules:** D-114
+**Status:** Done · **Depends on:** W6.5 · **Rules:** D-114
 
 **Scope:** An Admin chooses a provider and enters the company's own keys. Cards, GCash and QR Ph, paid to that company.
 
-- [ ] The keys are encrypted, never shown again and never in an export.
-- [ ] A test mode that only staff can use, so a company tries it before guests see it.
+- [x] The keys are encrypted, never shown again and never in an export, and a wrong one is never saved (`a_wrong_key_is_never_saved_and_a_right_one_never_shown`).
+- [x] A test mode that only an Admin can use, so a company tries it before guests see it (`test_money_never_reaches_a_guest`).
+- [x] The office hears once when the provider stops working (`a_provider_that_fails_is_known_to_the_office_once`).
+
+**Note:** Built from the providers' own documentation, and tested against answers written like theirs. Nobody has paid through a real account yet. The owner or the first company does that with **Try a payment** before launch (gate 3).
 
 #### W13.2 Pay at checkout
 
-**Status:** Pending · **Depends on:** W13.1 · **Rules:** BR-5, BR-5a
+**Status:** Done · **Depends on:** W13.1 · **Rules:** BR-5, BR-5a
 
 **Scope:** A downpayment or the full price.
 
-- [ ] A payment counts only after we asked the provider itself, and only once.
-- [ ] Paying for the last seat at the same moment never sells it twice.
+- [x] A payment counts only after we asked the provider itself, and only once (`a_guest_pays_online_and_has_their_seat_at_once`).
+- [x] A guest who never comes back from their e-wallet still has their seat (`money_that_needs_a_person_reaches_the_office`, `keys_go_once_nothing_waits_for_them`).
+- [x] Paying at the same moment, or from many tabs, counts once and never sells a seat twice (`many_people_taking_the_last_seat_never_sell_it_twice`).
+- [x] Pressing twice opens one page (`pressing_twice_opens_one_page_and_another_amount_closes_it`).
 
 #### W13.3 Payment links
 

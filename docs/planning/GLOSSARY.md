@@ -159,6 +159,9 @@ _Avoid_: proof of payment
 
 **Refund**: Money that the company sent back.
 
+**Provider**: The business that takes cards and e-wallets for a company, such as PayMongo.
+_Avoid_: gateway, processor
+
 **Agent credit**: What an agent may book without paying first. Repaid later.
 
 **Affiliate code**: A code that shows which agent brought a customer and may give a discount.

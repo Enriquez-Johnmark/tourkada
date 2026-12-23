@@ -142,6 +142,7 @@ It is held for 24 hours (D-030). An accepted payment that covers the downpayment
 - **BR-5c.** Payment status is worked out from the total and the payments, never typed in.
 - **BR-5d.** A payment counts once. The same receipt number is refused for any other booking of the company, and accepted money can't be changed or deleted (D-115).
 - **BR-5e.** Money for seats that someone else has by now is kept as paid, and never confirms those seats. The office then offers another date or gives it back (D-115).
+- **BR-5f.** An online payment counts when the provider itself says that the money is there (D-118).
 
 ## Not decided
 
