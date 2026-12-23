@@ -10,7 +10,7 @@ use crate::models::{Booking, CheckInPolicy, Departure, Guest, Mark, PortalPolicy
 /// office.
 pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Departure) -> laravel::Result<Page> {
     user.authorize(CheckInPolicy::open, &departure).await?;
-    departure.load(Departure::tour_package).await?;
+    departure.load((Departure::tour_package, Departure::vehicles)).await?;
 
     let bookings: Vec<Value> = bookings_on(&departure).await?.iter().filter_map(listed).collect();
     let package = &departure.tour_package;
@@ -30,6 +30,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
                 "meeting_point": package.meeting_point,
                 "check_in_info": package.check_in_info,
                 "briefing_info": package.briefing_info,
+                "vehicles": departure.vehicles.iter().map(|vehicle| &vehicle.name).collect::<Vec<_>>(),
             }),
         },
     ))

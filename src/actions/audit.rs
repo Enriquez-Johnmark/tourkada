@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 
 use crate::models::{
     AffiliateCode, AuditAction, AuditArea, AuditLog, BlackoutDate, Booking, Company, Conversation, Departure, Post,
-    TourPackage, User,
+    TourPackage, User, Vehicle,
 };
 
 pub const IP_ADDRESS: &str = "audit_ip_address";
@@ -126,6 +126,18 @@ impl Auditable for Booking {
 
     fn audit_label(&self) -> Cow<'_, str> {
         self.reference.as_str().into()
+    }
+}
+
+impl Auditable for Vehicle {
+    const AREA: AuditArea = AuditArea::Departure;
+
+    fn audit_id(&self) -> u64 {
+        self.id
+    }
+
+    fn audit_label(&self) -> Cow<'_, str> {
+        self.name.as_str().into()
     }
 }
 

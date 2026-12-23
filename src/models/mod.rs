@@ -19,6 +19,7 @@ mod post;
 mod review;
 mod tour_package;
 mod user;
+mod vehicle;
 mod waiting_list_entry;
 
 pub use affiliate_code::{AffiliateCode, AffiliateCodeFactory};
@@ -49,4 +50,5 @@ pub use tour_package::{
     DownpaymentType, Extra, ExtraPer, ExtraRate, ItineraryDay, PackageStatus, TourPackage, TourPackageFactory,
 };
 pub use user::{PortalPolicy, Role, User, UserFactory};
+pub use vehicle::{Vehicle, VehicleFactory, VehicleKind};
 pub use waiting_list_entry::{WaitingListEntry, WaitingListEntryFactory};

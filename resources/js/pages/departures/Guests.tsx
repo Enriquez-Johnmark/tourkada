@@ -45,6 +45,8 @@ interface Props {
     extras: { name: string; count: number }[];
     held: boolean;
     staff: string[];
+    /** The names of the vans and boats. */
+    vehicles: string[];
     waiting: Waiting[];
 }
 
@@ -53,7 +55,7 @@ const choices = [
     { value: 'held', label: 'Confirmed and held' },
 ];
 
-export default function Guests({ departure, bookings, extras, held, staff, waiting }: Props) {
+export default function Guests({ departure, bookings, extras, held, staff, vehicles, waiting }: Props) {
     const path = `/departures/${departure.id}/guests`;
     const query = held ? '?held=true' : '';
     const count = bookings.reduce((sum, booking) => sum + booking.guests.length, 0);
@@ -87,6 +89,7 @@ export default function Guests({ departure, bookings, extras, held, staff, waiti
                     {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)} Philippine time.{' '}
                     {plural(count, 'guest')}, capacity {departure.capacity}.
                     {staff.length > 0 && ` Run by ${staff.join(', ')}.`}
+                    {vehicles.length > 0 && ` With ${vehicles.join(' and ')}.`}
                 </p>
                 {extras.length > 0 && (
                     <p className="mt-2 text-sm">

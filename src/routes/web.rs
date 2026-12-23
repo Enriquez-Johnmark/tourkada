@@ -11,13 +11,14 @@ use crate::http::handlers::{
     conversation_notes, conversation_resolutions, conversations, data_exports, date_change_answers, date_changes,
     departure_bookings, departure_calendars, departure_cancellations, departure_completions,
     departure_confirmation_emails, departure_confirmations, departure_date_changes, departure_emails,
-    departure_messages, departure_publications, departure_staff, departures, discount_approvals, discount_refusals,
-    front_door, guest_cancellations, guest_details, guest_email_retries, guest_emails, guest_extras, guest_lists, home,
-    invitations, lead_guests, move_approvals, move_refusals, no_show_overrides, package_archives, package_copies,
-    package_photo_positions, package_photos, package_publications, packages, passwords, pictures, post_covers,
-    post_publications, posts, public, recovery_codes, reports, review_hidings, reviews, schedules, sessions, settings,
-    setup, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions,
-    staff_two_step, support_access, support_visits, ticket_checks, two_step, two_step_challenges, waiting_list_entries,
+    departure_messages, departure_publications, departure_staff, departure_vehicles, departures, discount_approvals,
+    discount_refusals, front_door, guest_cancellations, guest_details, guest_email_retries, guest_emails, guest_extras,
+    guest_lists, home, invitations, lead_guests, move_approvals, move_refusals, no_show_overrides, package_archives,
+    package_copies, package_photo_positions, package_photos, package_publications, packages, passwords, pictures,
+    post_covers, post_publications, posts, public, recovery_codes, reports, review_hidings, reviews, schedules,
+    sessions, settings, setup, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions,
+    staff_suspensions, staff_two_step, support_access, support_visits, ticket_checks, two_step, two_step_challenges,
+    vehicle_retirements, vehicles, waiting_list_entries,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -295,6 +296,7 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.post("/departures/{departure}/completion", departure_completions::store);
             route.post("/departures/{departure}/cancellation", departure_cancellations::store);
             route.put("/departures/{departure}/staff", departure_staff::update);
+            route.put("/departures/{departure}/vehicles", departure_vehicles::update);
             route
                 .get("/reports", reports::show)
                 .with_head(Head::new().title("Reports"));
@@ -436,6 +438,17 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .with_head(Head::new().title("Blackout dates"));
             route.post("/blackout-dates", blackout_dates::store);
             route.delete("/blackout-dates/{blackout_date}", blackout_dates::destroy);
+
+            route
+                .get("/vehicles", vehicles::index)
+                .with_head(Head::new().title("Vans and boats"));
+            route.post("/vehicles", vehicles::store);
+            route
+                .get("/vehicles/{vehicle}/edit", vehicles::edit)
+                .with_head(Head::new().title("Edit van or boat"));
+            route.put("/vehicles/{vehicle}", vehicles::update);
+            route.post("/vehicles/{vehicle}/retirement", vehicle_retirements::store);
+            route.delete("/vehicles/{vehicle}/retirement", vehicle_retirements::destroy);
 
             route
                 .get("/packages", packages::index)

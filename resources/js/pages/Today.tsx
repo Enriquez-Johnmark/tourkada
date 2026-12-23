@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { type Shortage, shortageText } from '@/components/departure-vehicles';
 import { leftText } from '@/components/seats-left';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay, formatTime, plural } from '@/lib/format';
@@ -32,18 +33,27 @@ interface Props {
     coming: Trip[];
     /** Below their minimum when the day to decide has come. */
     undecided: Trip[];
+    /** More guests than the vans or the boats have seats. */
+    crowded: (Trip & { shortages: Shortage[] })[];
     /** Trips that ended and nobody completed. */
     unfinished: Trip[];
     more_unfinished: number;
     waiting: { messages: number; requests: number; held: number; failed_emails: number };
 }
 
-export default function Today({ today, now, coming, undecided, unfinished, more_unfinished, waiting }: Props) {
+export default function Today({ today, now, coming, undecided, crowded, unfinished, more_unfinished, waiting }: Props) {
     const everything: (Task | false)[] = [
         ...undecided.map((trip) => ({
             href: `/departures/${trip.id}/edit`,
             text: `Decide whether ${trip.title} on ${formatDay(trip.departs_on)} runs`,
             detail: `${trip.seats.confirmed} of at least ${plural(trip.min_pax, 'guest')} confirmed`,
+        })),
+        ...crowded.map((trip) => ({
+            href: `/departures/${trip.id}/edit`,
+            text: `Find more seats for ${trip.title} on ${formatDay(trip.departs_on)}`,
+            detail: trip.shortages
+                .map((shortage) => shortageText(shortage, trip.seats.confirmed + trip.seats.held))
+                .join(' '),
         })),
         waiting.messages > 0 && {
             href: '/messages',

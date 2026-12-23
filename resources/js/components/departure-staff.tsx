@@ -1,10 +1,11 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { FieldError } from '@/components/field';
 import { Section } from '@/components/form-section';
+import { OtherTrips, type OtherTrip } from '@/components/other-trips';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { formatDay, formatTime, roleNames } from '@/lib/format';
+import { roleNames } from '@/lib/format';
 import type { Role } from '@/types';
 
 export interface StaffChoice {
@@ -13,7 +14,7 @@ export interface StaffChoice {
     role: Role;
     is_assigned: boolean;
     is_suspended: boolean;
-    other_trips: { id: number; title: string; departs_on: string; departure_time: string }[];
+    other_trips: OtherTrip[];
 }
 
 export function DepartureStaff({ id, staff }: { id: number; staff: StaffChoice[] }) {
@@ -62,20 +63,7 @@ export function DepartureStaff({ id, staff }: { id: number; staff: StaffChoice[]
                                                 Suspended after being chosen. Save to remove them.
                                             </p>
                                         )}
-                                        {isChosen &&
-                                            person.other_trips.map((trip) => (
-                                                <p key={trip.id} className="pb-2">
-                                                    Also runs{' '}
-                                                    <Link
-                                                        href={`/departures/${trip.id}/edit`}
-                                                        className="underline underline-offset-4"
-                                                    >
-                                                        {trip.title}
-                                                    </Link>
-                                                    , which leaves {formatDay(trip.departs_on)},{' '}
-                                                    {formatTime(trip.departure_time)}.
-                                                </p>
-                                            ))}
+                                        {isChosen && <OtherTrips trips={person.other_trips} start="Also runs" />}
                                     </div>
                                 </li>
                             );

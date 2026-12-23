@@ -581,6 +581,28 @@ test.describe('a Manager', () => {
         await expect(page.getByRole('heading', { name: 'Everyone has answered' })).toBeVisible();
     });
 
+    test('chooses a boat, and hears that it is too small', async ({ page }) => {
+        const boat = `MB Amihan ${suffix()}`;
+        await page.goto(`${COMPANY}/departures`);
+        await press(page.getByRole('link', { name: 'Vans and boats' }));
+        await type(page.getByLabel('Name'), boat);
+        await choose(page.getByLabel('Kind'), 'Boat');
+        await type(page.getByLabel('Seats for guests'), '1');
+        await press(page.getByRole('button', { name: 'Add', exact: true }));
+        await expect(page.getByText(boat, { exact: true })).toBeVisible();
+        await check(page);
+
+        // The trip of next week has guests already...
+        await page.goto(`${COMPANY}/portal`);
+        await press(page.getByRole('link', { name: /^Bohol Countryside Day Tour/ }).first());
+        await tabTo(page.getByRole('checkbox', { name: boat }));
+        await page.keyboard.press('Space');
+        await press(page.getByRole('button', { name: 'Save vans and boats' }));
+        await expect(page.getByText('Vans and boats saved.')).toBeVisible();
+        await expect(page.getByText(/^The boats have 1 seat for \d+ guests\.$/)).toBeVisible();
+        await check(page);
+    });
+
     test('takes a booking', async ({ page }) => {
         await page.goto(`${COMPANY}/bookings`);
         await press(page.getByRole('link', { name: 'New booking' }));

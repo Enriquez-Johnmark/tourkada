@@ -292,6 +292,18 @@ export interface Booking {
     created_at: string;
 }
 
+/** Road is a van, bus or car. */
+export type VehicleKind = 'road' | 'boat';
+
+/** What carries guests. */
+export interface Vehicle {
+    id: number;
+    name: string;
+    kind: VehicleKind;
+    seats: number;
+    retired_at: string | null;
+}
+
 /** Something to add to a trip for a price. */
 export interface Extra {
     name: string;

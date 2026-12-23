@@ -6,8 +6,8 @@ use laravel::time::civil::date;
 use crate::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure,
     DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, Guest, GuestEmail,
-    GuestEmailKind, ItineraryDay, MessageKind, Post, Question, Review, Role, TourPackage, TripRequest, User,
-    WaitingListEntry,
+    GuestEmailKind, ItineraryDay, MessageKind, Post, Question, Review, Role, TourPackage, TripRequest, User, Vehicle,
+    VehicleKind, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -214,6 +214,9 @@ pub async fn database() -> laravel::Result<()> {
         })
         .await?;
 
+        let van = create!(Vehicle::factory() { name: "White van", seats: 12 }).await?;
+        create!(Vehicle::factory() { name: "MB Amihan", kind: VehicleKind::Boat, seats: 20 }).await?;
+
         for (days, status) in [
             (-7, DepartureStatus::Confirmed),
             (5, DepartureStatus::Confirmed),
@@ -229,6 +232,7 @@ pub async fn database() -> laravel::Result<()> {
 
             if status == DepartureStatus::Confirmed {
                 departure.staff().attach(&guide).await?;
+                departure.vehicles().attach(&van).await?;
             }
 
             if status != DepartureStatus::Draft {

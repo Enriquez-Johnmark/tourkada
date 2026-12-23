@@ -33,7 +33,7 @@ interface Props {
 
 /** Pages whose address doesn't start with the menu link they belong to. */
 const sections: [RegExp, string][] = [
-    [/^\/(schedules|blackout-dates)/, '/departures'],
+    [/^\/(schedules|blackout-dates|vehicles)/, '/departures'],
     [/^\/departures\/\d+\/bookings/, '/bookings'],
     [/^\/agent\/departures/, '/agent/bookings'],
     [/^\/ticket-checks/, '/departures'],

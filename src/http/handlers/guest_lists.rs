@@ -15,7 +15,9 @@ pub struct GuestListFilters {
 }
 
 pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilters>) -> laravel::Result<Page> {
-    departure.load((Departure::tour_package, Departure::staff)).await?;
+    departure
+        .load((Departure::tour_package, Departure::staff, Departure::vehicles))
+        .await?;
 
     let now = laravel::now().timestamp();
     let booked = bookings_on(&departure).await?;
@@ -72,6 +74,7 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
             })
         })
         .collect();
+    let vehicles: Vec<&str> = departure.vehicles.iter().map(|vehicle| vehicle.name.as_str()).collect();
     let staff: Vec<&str> = departure.staff.iter().map(|person| person.name.as_str()).collect();
 
     Ok(inertia::render(
@@ -81,6 +84,7 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
             "extras" => extras,
             "held" => filters.held,
             "staff" => staff,
+            "vehicles" => vehicles,
             "waiting" => waiting,
             "departure" => &departure,
         },

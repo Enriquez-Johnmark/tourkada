@@ -5,7 +5,7 @@ use laravel::time::ToSpan;
 use serde_json::{Value, json};
 
 use crate::actions::seats::{self, Taken};
-use crate::actions::{check_ins, conversations};
+use crate::actions::{check_ins, conversations, vehicles};
 use crate::http::handlers::bookings::needs_answer;
 use crate::models::{Booking, Departure, DepartureStatus, GuestEmail, GuestEmailStatus, SeatState};
 use crate::philippine_time;
@@ -21,7 +21,7 @@ pub async fn page() -> laravel::Result<Page> {
     let today = philippine_time::today()?;
     let will_run = || Departure::status.is_in([DepartureStatus::Scheduled, DepartureStatus::Confirmed]);
     let soon = Departure::query()
-        .with((Departure::tour_package, Departure::staff))
+        .with((Departure::tour_package, Departure::staff, Departure::vehicles))
         .filter(will_run() & Departure::departs_on.le(today + DAYS_AHEAD.days()))
         .order_by(Departure::departs_on.asc())
         .order_by(Departure::departure_time.asc())
@@ -42,9 +42,18 @@ pub async fn page() -> laravel::Result<Page> {
     let ids: Vec<u64> = soon.iter().chain(&to_decide).map(|departure| departure.id).collect();
     let taken = seats::taken(&ids).await?;
     let (mut now, mut coming, mut unfinished) = (Vec::new(), Vec::new(), Vec::new());
+    let mut crowded = Vec::new();
 
     for departure in &soon {
         let mut row = summary(departure, &taken);
+        let guests = taken.get(&departure.id).map_or(0, |taken| taken.total());
+        let shortages = vehicles::shortages(departure.vehicles.iter(), guests);
+
+        if !shortages.is_empty() && departure.last_day() >= today {
+            let mut row = row.clone();
+            row["shortages"] = json!(shortages);
+            crowded.push(row);
+        }
 
         if departure.departs_on > today {
             coming.push(row);
@@ -73,6 +82,7 @@ pub async fn page() -> laravel::Result<Page> {
             "now" => now,
             "coming" => coming,
             "undecided" => undecided,
+            "crowded" => crowded,
             "more_unfinished" => unfinished.len().saturating_sub(NAMED),
             "unfinished" => unfinished.into_iter().take(NAMED).collect::<Vec<_>>(),
             "waiting" => json!({

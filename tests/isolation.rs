@@ -7,7 +7,7 @@ use app::actions::audit;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
     ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest,
-    Guest, GuestEmail, HiddenBecause, MoveRequest, PackagePhoto, Post, Review, Role, TourPackage, User,
+    Guest, GuestEmail, HiddenBecause, MoveRequest, PackagePhoto, Post, Review, Role, TourPackage, User, Vehicle,
     WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
@@ -414,6 +414,13 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/blackout-dates", Manager),
     ("POST", "/blackout-dates", Manager),
     ("DELETE", "/blackout-dates/{blackout_date}", Manager),
+    ("GET", "/vehicles", Manager),
+    ("POST", "/vehicles", Manager),
+    ("GET", "/vehicles/{vehicle}/edit", Manager),
+    ("PUT", "/vehicles/{vehicle}", Manager),
+    ("POST", "/vehicles/{vehicle}/retirement", Manager),
+    ("DELETE", "/vehicles/{vehicle}/retirement", Manager),
+    ("PUT", "/departures/{departure}/vehicles", Manager),
     ("GET", "/packages", Manager),
     ("GET", "/packages/create", Manager),
     ("POST", "/packages", Manager),
@@ -556,6 +563,7 @@ struct Records<'a> {
     departure: &'a Departure,
     schedule: &'a DepartureSchedule,
     blackout: &'a BlackoutDate,
+    vehicle: &'a Vehicle,
     booking: &'a Booking,
     guest: &'a Guest,
     code: &'a AffiliateCode,
@@ -583,6 +591,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{departure}", &records.departure.id.to_string())
         .replace("{departure_schedule}", &records.schedule.id.to_string())
         .replace("{blackout_date}", &records.blackout.id.to_string())
+        .replace("{vehicle}", &records.vehicle.id.to_string())
         .replace("{booking}", &records.booking.id.to_string())
         .replace("{guest}", &records.guest.id.to_string())
         .replace("{guest_email}", &records.email.id.to_string())
@@ -638,6 +647,7 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
                 .await?,
             post: &Post::factory().create().await?,
             blackout: &BlackoutDate::factory().create().await?,
+            vehicle: &Vehicle::factory().create().await?,
             guest: &Guest::factory().lead().for_(Guest::booking, &booking).create().await?,
             code: &AffiliateCode::factory().create().await?,
             cancellation_request: &CancellationRequest::factory()
@@ -786,7 +796,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 24);
+    assert_eq!(before.len(), 26);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -804,6 +814,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 departure: &other.departure,
                 schedule: &other.schedule,
                 blackout: &other.blackout,
+                vehicle: &other.vehicle,
                 booking: &other.booking,
                 guest: &other.guest,
                 code: &other.code,

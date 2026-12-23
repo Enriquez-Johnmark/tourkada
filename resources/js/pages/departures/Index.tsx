@@ -67,6 +67,9 @@ export default function Index({ departures, seats, undecided, packages, package:
                     <Button variant="outline" asChild>
                         <Link href="/blackout-dates">Blackout dates</Link>
                     </Button>
+                    <Button variant="outline" asChild>
+                        <Link href="/vehicles">Vans and boats</Link>
+                    </Button>
                     <Button asChild>
                         <Link href="/departures/create">New departure</Link>
                     </Button>

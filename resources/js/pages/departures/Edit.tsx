@@ -5,6 +5,7 @@ import { ConfirmButton } from '@/components/confirm-button';
 import { DepartureForm } from '@/components/departure-form';
 import { DepartureStaff, type StaffChoice } from '@/components/departure-staff';
 import { DepartureStatusBadge } from '@/components/departure-status';
+import { DepartureVehicles, type VehicleChoice } from '@/components/departure-vehicles';
 import { FieldError } from '@/components/field';
 import { SeatsLeft } from '@/components/seats-left';
 import { Badge } from '@/components/ui/badge';
@@ -19,6 +20,7 @@ interface Props {
     departure: Departure;
     packages: PackageChoice[];
     staff: StaffChoice[];
+    vehicles: VehicleChoice[];
     today: string;
     has_left: boolean;
     seats: Taken;
@@ -36,6 +38,7 @@ export default function Edit(props: Props) {
         departure,
         packages,
         staff,
+        vehicles,
         today,
         has_left,
         seats,
@@ -190,6 +193,7 @@ export default function Edit(props: Props) {
                         departure={departure}
                     />
                     <DepartureStaff id={departure.id} staff={staff} />
+                    <DepartureVehicles id={departure.id} vehicles={vehicles} guests={taken} />
                 </>
             ) : (
                 <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-[12rem_1fr]">

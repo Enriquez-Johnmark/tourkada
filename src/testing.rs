@@ -8,7 +8,7 @@ use crate::actions::two_step;
 use crate::models::{
     AffiliateCode, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage, DateChange,
     DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest,
-    PackagePhoto, Post, Question, Review, TourPackage, User, WaitingListEntry,
+    PackagePhoto, Post, Question, Review, TourPackage, User, Vehicle, WaitingListEntry,
 };
 use crate::tenancy::{self, Tenant};
 
@@ -36,6 +36,7 @@ pub struct Neighbour {
     pub departure: Departure,
     pub schedule: DepartureSchedule,
     pub blackout: BlackoutDate,
+    pub vehicle: Vehicle,
     pub booking: Booking,
     pub guest: Guest,
     pub code: AffiliateCode,
@@ -86,6 +87,8 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         let post =
             create!(Post::factory().published() { title: "Isla Verde Stories", slug: "isla-verde-stories" }).await?;
         let blackout = create!(BlackoutDate::factory() { reason: "Isla Verde Fiesta" }).await?;
+        let vehicle = create!(Vehicle::factory() { name: "Isla Verde Boat" }).await?;
+        departure.vehicles().attach(&vehicle).await?;
 
         let booking = create!(Booking::factory() {
             departure: &departure,
@@ -148,6 +151,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             departure,
             schedule,
             blackout,
+            vehicle,
             booking,
             guest,
             code,

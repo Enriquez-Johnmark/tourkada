@@ -67,8 +67,11 @@ export function dayFromNow(days: number): string {
 /** Choose from a list by typing the start of an option. */
 export async function choose(list: Locator, option: string) {
     await press(list);
-    await expect(list.page().getByRole('option', { name: option, exact: true })).toBeVisible();
+    const choice = list.page().getByRole('option', { name: option, exact: true });
+    // The list opens on the choice of now. A key pressed before that is lost...
+    await expect(list.page().locator('[role="option"]:focus')).toBeVisible();
     await list.page().keyboard.type(option);
+    await expect(choice).toBeFocused();
     await list.page().keyboard.press('Enter');
 }
 

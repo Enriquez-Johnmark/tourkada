@@ -5,7 +5,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Booking, Guest, PortalPolicy, Rate, TourPackage, User, rates_of};
+use crate::models::{Booking, Guest, PortalPolicy, Rate, TourPackage, User, Vehicle, rates_of};
 use crate::philippine_time;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -93,6 +93,9 @@ pub struct Departure {
     /// The people who run it.
     #[belongs_to_many]
     pub staff: BelongsToMany<User>,
+    /// What carries its guests.
+    #[belongs_to_many]
+    pub vehicles: BelongsToMany<Vehicle>,
 }
 
 impl Departure {

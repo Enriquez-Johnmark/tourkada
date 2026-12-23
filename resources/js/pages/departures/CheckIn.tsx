@@ -15,6 +15,7 @@ interface Props {
         meeting_point: string | null;
         check_in_info: string | null;
         briefing_info: string | null;
+        vehicles: string[];
     };
     bookings: ListedBooking[];
     /** Marks can change now. */
@@ -44,6 +45,7 @@ export default function CheckIn({ trip, bookings, is_open, is_manager }: Props) 
                     {formatDay(trip.departs_on)}, {formatTime(trip.departure_time)} Philippine time
                 </p>
                 {trip.meeting_point && <p>Meet at {trip.meeting_point}</p>}
+                {trip.vehicles.length > 0 && <p>With {trip.vehicles.join(' and ')}</p>}
             </div>
             {(trip.check_in_info || trip.briefing_info) && (
                 <div className="grid gap-1">

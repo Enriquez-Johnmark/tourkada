@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::actions::{self, audit, check_ins, seats};
 use crate::models::{
     AuditAction, Conversation, DateChange, Departure, DepartureStatus, PackageStatus, PortalPolicy, Role, TourPackage,
-    User,
+    User, Vehicle,
 };
 use crate::{philippine_time, readable_code, tenancy};
 
@@ -195,6 +195,7 @@ pub async fn store(
 pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
     departure.load(Departure::tour_package).await?;
     let seats = seats::taken_on(&departure).await?;
+    let others = overlapping(&departure).await?;
 
     Ok(inertia::render(
         "departures/Edit",
@@ -202,7 +203,8 @@ pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
             "packages" => package_choices(Some(departure.tour_package_id)).await?,
             "today" => philippine_time::today()?,
             "has_left" => departure.has_left()?,
-            "staff" => staff_choices(&departure).await?,
+            "staff" => staff_choices(&departure, &others).await?,
+            "vehicles" => vehicle_choices(&departure, &others).await?,
             "needs_decision" => departure.needs_decision(seats.confirmed)?,
             "has_date_change" => has_date_change(departure.id).await?,
             "seats" => seats,
@@ -331,11 +333,11 @@ pub async fn package_choices(current: Option<u64>) -> laravel::Result<Vec<Value>
         .collect())
 }
 
-/// Everyone who can run this departure, with the other trips they have on the same days.
-async fn staff_choices(departure: &Departure) -> laravel::Result<Vec<Value>> {
+/// The other trips on the same days, with who runs them and what carries their guests.
+async fn overlapping(departure: &Departure) -> laravel::Result<Vec<Departure>> {
     let last_day = departure.last_day();
-    let others: Vec<Departure> = Departure::query()
-        .with((Departure::tour_package, Departure::staff))
+    let others = Departure::query()
+        .with((Departure::tour_package, Departure::staff, Departure::vehicles))
         .filter(
             Departure::id.ne(departure.id)
                 & Departure::departs_on.between(departure.departs_on - LONGEST_TRIP_DAYS.days(), last_day)
@@ -348,10 +350,61 @@ async fn staff_choices(departure: &Departure) -> laravel::Result<Vec<Value>> {
         .order_by(Departure::departs_on.asc())
         .order_by(Departure::departure_time.asc())
         .get()
+        .await?;
+
+    Ok(others.into_iter().filter(|other| other.overlaps(departure)).collect())
+}
+
+/// Those of the other trips that need the same person or vehicle.
+fn trips_of(others: &[Departure], needs_it: impl Fn(&Departure) -> bool) -> Vec<Value> {
+    others
+        .iter()
+        .filter(|other| needs_it(other))
+        .map(|other| {
+            json!({
+                "id": other.id,
+                "title": other.tour_package.title,
+                "departs_on": other.departs_on,
+                "departure_time": other.departure_time,
+            })
+        })
+        .collect()
+}
+
+/// Everything that can carry the guests of this departure.
+async fn vehicle_choices(departure: &Departure, others: &[Departure]) -> laravel::Result<Vec<Value>> {
+    let assigned: Vec<u64> = departure
+        .vehicles()
+        .get()
         .await?
-        .into_iter()
-        .filter(|other| other.overlaps(departure))
+        .iter()
+        .map(|vehicle| vehicle.id)
         .collect();
+    let vehicles = Vehicle::query()
+        .filter(Vehicle::retired_at.is_null() | Vehicle::id.is_in(assigned.iter().copied()))
+        .order_by(Vehicle::name.asc())
+        .order_by(Vehicle::id.asc())
+        .get()
+        .await?;
+
+    Ok(vehicles
+        .iter()
+        .map(|vehicle| {
+            json!({
+                "id": vehicle.id,
+                "name": vehicle.name,
+                "kind": vehicle.kind,
+                "seats": vehicle.seats,
+                "is_assigned": assigned.contains(&vehicle.id),
+                "is_retired": vehicle.retired_at.is_some(),
+                "other_trips": trips_of(others, |other| other.vehicles.iter().any(|used| used.id == vehicle.id)),
+            })
+        })
+        .collect())
+}
+
+/// Everyone who can run this departure, with the other trips they have on the same days.
+async fn staff_choices(departure: &Departure, others: &[Departure]) -> laravel::Result<Vec<Value>> {
     let assigned: Vec<u64> = departure.staff().get().await?.iter().map(|user| user.id).collect();
     let people = User::query()
         .filter(
@@ -366,26 +419,13 @@ async fn staff_choices(departure: &Departure) -> laravel::Result<Vec<Value>> {
     Ok(people
         .iter()
         .map(|person| {
-            let other_trips: Vec<Value> = others
-                .iter()
-                .filter(|other| other.staff.iter().any(|user| user.id == person.id))
-                .map(|other| {
-                    json!({
-                        "id": other.id,
-                        "title": other.tour_package.title,
-                        "departs_on": other.departs_on,
-                        "departure_time": other.departure_time,
-                    })
-                })
-                .collect();
-
             json!({
                 "id": person.id,
                 "name": person.name,
                 "role": person.role,
                 "is_assigned": assigned.contains(&person.id),
                 "is_suspended": person.suspended_at.is_some(),
-                "other_trips": other_trips,
+                "other_trips": trips_of(others, |other| other.staff.iter().any(|user| user.id == person.id)),
             })
         })
         .collect())
