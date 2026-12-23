@@ -77,7 +77,7 @@ test('a customer books for two', async ({ page }) => {
     await page.keyboard.type('05041990');
     await tabTo(page.getByLabel('Nationality'));
     await page.keyboard.type('Philippines');
-    await type(page.getByLabel('Email'), `maya-${suffix()}@example.com`);
+    await type(page.getByLabel('Email', { exact: true }), `maya-${suffix()}@example.com`);
     await type(page.getByLabel('Contact number', { exact: true }).first(), '0917');
     await type(page.getByLabel('Address'), '12 Mabini Street, Cebu City');
 
