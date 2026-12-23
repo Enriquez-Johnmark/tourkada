@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 131 work items: 97 done, 5 partly done, 15 pending and 14 on hold.
-**Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)). Then an email service (W11.1). Everything that needs nothing from outside is built, except more languages (OQ-025).
+**Now:** 131 work items: 98 done, 5 partly done, 14 pending and 14 on hold.
+**Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)). Then an email service (W11.1). Without anything from outside, these can be built: the route map (W6.15), a page for each place (W6.16) and more languages (OQ-025).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -60,7 +60,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | Done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
-| 6 | Public booking site | Guests find a tour and book it | 13 of 17 done |
+| 6 | Public booking site | Guests find a tour and book it | 14 of 17 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 4 of 5 done, 1 on hold |
@@ -222,7 +222,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.14](#w614-fuller-trip-page) | Fuller trip page | W6.3, W12.6 | Done |
 | [W6.15](#w615-route-map-and-what-each-day-includes) | Route map and what each day includes | W6.14 | Pending |
 | [W6.16](#w616-a-page-for-each-place) | A page for each place | W3.6, W12.5 | Pending |
-| [W6.17](#w617-the-first-page-in-the-companys-own-words) | The first page in the company's own words | W6.1, W12.6 | Pending |
+| [W6.17](#w617-the-first-page-in-the-companys-own-words) | The first page in the company's own words | W6.1, W12.6 | Done |
 
 **Stage 7: Manage My Booking**
 
@@ -1013,12 +1013,13 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W6.17 The first page in the company's own words
 
-**Status:** Pending · **Depends on:** W6.1, W12.6 · **Rules:** none yet
+**Status:** Done · **Depends on:** W6.1, W12.6 · **Rules:** D-106
 
-**Scope:** An Admin chooses the large photo, the headline and the line under it. Today the photo is the next trip's, and the words are the same for every company.
+**Scope:** An Admin chooses the large photo, the headline and the line under it.
 
-- [ ] An Admin sees the first page as it will look before saving it.
-- [ ] A company that writes nothing keeps the page of today.
+- [x] An Admin sees the first page as it will look before saving it, also with a photo that isn't sent yet (`an Admin sees the first page before saving it`).
+- [x] A company that writes nothing keeps our words and the photo of its next trip (`a_company_chooses_the_top_of_its_first_page`).
+- [x] When someone sends the site to a friend, the company's own photo goes with it.
 
 ### Stage 7: Manage My Booking
 

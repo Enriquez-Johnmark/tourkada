@@ -673,6 +673,47 @@ test('the Tourkada team tells every company something', async ({ browser }) => {
     await office.close();
 });
 
+test('an Admin sees the first page before saving it', async ({ page, browser }) => {
+    const context = await browser.newContext({ storageState: session('admin') });
+    const office = await context.newPage();
+    await office.goto(`${COMPANY}/settings/site`);
+    const picture = await office.screenshot();
+    await press(office.getByRole('link', { name: 'First page', exact: true }));
+    await expect(office.getByText('When do you want to go?')).toBeVisible();
+
+    const headline = `Slow days on the islands of Bohol ${suffix()}`;
+    await type(office.getByLabel('Headline', { exact: true }), headline);
+    await office.locator('#photo').setInputFiles({ name: 'boat.png', mimeType: 'image/png', buffer: picture });
+    await type(office.getByLabel('What it shows'), 'A boat at noon');
+    await expect(office.getByText(headline)).toBeVisible();
+    await expect(office.locator('img[src^="blob:"]')).toBeVisible();
+    await check(office);
+
+    // Visitors still see the saved one...
+    await page.goto(COMPANY);
+    await expect(page.getByRole('heading', { level: 1, name: 'When do you want to go?' })).toBeVisible();
+
+    await press(office.getByRole('button', { name: 'Save first page' }));
+    await expect(office.getByText('First page saved.')).toBeVisible();
+    await expect(office.locator('img[src^="blob:"]')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: headline })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'A boat at noon' })).toBeVisible();
+    await check(page);
+
+    await office.getByLabel('Headline', { exact: true }).fill('');
+    await press(office.getByRole('button', { name: "Use the next trip's photo" }));
+    const saved = office.waitForResponse((response) => response.request().method() === 'POST');
+    await press(office.getByRole('button', { name: 'Save first page' }));
+    await saved;
+    await expect(office.getByText('When do you want to go?')).toBeVisible();
+    await expect(office.getByLabel('What it shows')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'When do you want to go?' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'A boat at noon' })).toHaveCount(0);
+    await context.close();
+});
+
 test('a button on another website opens the booking site', async ({ browser }) => {
     const context = await browser.newContext({ storageState: session('admin') });
     const page = await context.newPage();

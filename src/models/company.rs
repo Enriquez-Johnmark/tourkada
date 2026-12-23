@@ -4,6 +4,7 @@ use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
 use crate::models::{Cover, FeeStep};
 
@@ -66,6 +67,10 @@ pub struct Company {
     /// Markdown for the company's own page. The site has that page once there is text.
     pub about: Option<String>,
     pub about_photo: Option<Json<Cover>>,
+    /// The top of the site's first page. What is empty shows our own words, and the photo of the next trip.
+    pub headline: Option<String>,
+    pub headline_text: Option<String>,
+    pub headline_photo: Option<Json<Cover>>,
     #[default]
     pub questions: Json<Vec<Question>>,
     /// Guests' details are deleted this long after their trip. Kept until someone deletes them when empty.
@@ -105,6 +110,11 @@ impl Company {
         .into_iter()
         .filter_map(|(step, done)| (!done).then_some(step))
         .collect()
+    }
+
+    /// What the company chose for the top of its site.
+    pub fn first_page(&self) -> Value {
+        json!({ "headline": self.headline, "text": self.headline_text, "photo": self.headline_photo })
     }
 
     /// The sender shown on the company's emails. The address stays ours, so mail providers accept it.

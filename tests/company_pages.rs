@@ -9,6 +9,7 @@ use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 const PAGE: &str = "/settings/site";
+const FIRST_PAGE: &str = "/settings/site/first-page";
 
 #[laravel::test]
 async fn an_admin_writes_the_pages_that_visitors_read(app: Application) -> laravel::Result<()> {
@@ -132,6 +133,87 @@ async fn the_photo_of_a_company_is_replaced_and_removed(app: Application) -> lar
         .await
         .assert_inertia()
         .equals("photo", Value::Null);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_company_chooses_the_top_of_its_first_page(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    red_carabao().await?;
+    isla_verde("owner@isla-verde.test").await?;
+    let admin = User::factory().admin().create().await?;
+    let nothing = json!({ "headline": null, "text": null, "photo": null });
+    let send = async |fields: &[(&str, &str)], photo: Option<&str>| {
+        let request = app.post(FIRST_PAGE).acting_as(&admin);
+        let request = match photo {
+            Some(name) => request.attach("photo", Attachment::fake_image(name, 1200, 800)),
+            None => request,
+        };
+
+        request.form(fields).await
+    };
+    let files = async || {
+        tenancy::company()
+            .await
+            .map(|company| company.headline_photo.map(|photo| photo.files()).unwrap_or_default())
+    };
+
+    app.get("/").await.assert_inertia().equals("first_page", &nothing);
+
+    send(&[("headline", &"a".repeat(71))], None)
+        .await
+        .assert_invalid(&["headline"]);
+    send(&[("headline", "Bohol by boat")], Some("boat.png"))
+        .await
+        .assert_invalid(&["description"]);
+    assert_eq!(files().await?, Vec::<String>::new());
+
+    let words = [
+        ("headline", "Bohol by boat"),
+        ("headline_text", "With people who live here."),
+    ];
+    let boat = [&words[..], &[("description", "A boat"), ("removes_photo", "0")]].concat();
+    send(&boat, Some("boat.png")).await.assert_valid(&[]);
+    let first = files().await?;
+    let page = app.get("/").await;
+    page.assert_see(&format!("/pictures/{}", first.last().expect("a file")));
+    page.assert_inertia()
+        .equals("first_page.headline", "Bohol by boat")
+        .equals("first_page.text", "With people who live here.")
+        .equals("first_page.photo.description", "A boat");
+
+    // Only the words change, and the photo stays...
+    send(&[("headline", "Bohol at sea"), ("description", "A white boat")], None)
+        .await
+        .assert_valid(&[]);
+    assert_eq!(files().await?, first);
+    send(&[("headline", "Bohol at sea")], None)
+        .await
+        .assert_invalid(&["description"]);
+    let entry = AuditLog::query().order_by(AuditLog::id.desc()).first_or_fail().await?;
+    assert_eq!(
+        entry.after,
+        Some(json!({ "headline": "Bohol at sea", "headline_text": null, "headline_photo": "A white boat" }))
+    );
+
+    send(&boat, Some("other.png")).await.assert_valid(&[]);
+    let second = files().await?;
+    app.get(format!("/pictures/{}", first[0])).await.assert_not_found();
+    app.get(format!("/pictures/{}", second[0])).await.assert_ok();
+    let export = data_exports::zip().await?;
+    assert!(String::from_utf8_lossy(&export).contains(second.last().expect("a file")));
+
+    // Another company's site keeps its own first page...
+    app.get("http://isla-verde.tourkada.test/")
+        .await
+        .assert_dont_see("Bohol by boat")
+        .assert_inertia()
+        .equals("first_page", &nothing);
+
+    send(&[("removes_photo", "1")], None).await.assert_valid(&[]);
+    app.get(format!("/pictures/{}", second[0])).await.assert_not_found();
+    app.get("/").await.assert_inertia().equals("first_page", &nothing);
 
     Ok(())
 }

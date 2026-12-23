@@ -191,10 +191,14 @@ pub async fn zip() -> laravel::Result<Vec<u8>> {
     Ok(archive.finish()?.into_inner())
 }
 
-/// The logo, and the largest copy of the company's photo, of each package photo and of the photos in trip reports.
+/// The logo, and the largest copy of the company's own photos, of each package photo and of the photos in trip reports.
 async fn pictures() -> laravel::Result<Vec<String>> {
     let company = tenancy::company().await?;
-    let about = company.about_photo.as_ref().and_then(|photo| photo.files().pop());
+    let own: Vec<String> = [&company.about_photo, &company.headline_photo]
+        .into_iter()
+        .flatten()
+        .filter_map(|photo| photo.files().pop())
+        .collect();
     let photos = PackagePhoto::query().order_by(PackagePhoto::id.asc()).get().await?;
     let photos = photos.iter().filter_map(|photo| photo.files().pop());
 
@@ -204,7 +208,7 @@ async fn pictures() -> laravel::Result<Vec<String>> {
     Ok(company
         .logo
         .into_iter()
-        .chain(about)
+        .chain(own)
         .chain(photos)
         .chain(reports)
         .collect())

@@ -47,6 +47,7 @@ pub mod departure_vehicles;
 pub mod departures;
 pub mod discount_approvals;
 pub mod discount_refusals;
+pub mod first_pages;
 pub mod front_door;
 pub mod guest_cancellations;
 pub mod guest_details;

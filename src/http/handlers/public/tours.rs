@@ -126,13 +126,18 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
         .map(|departure| departure.departs_on);
     let photos = photos_of(tours.iter().map(|(id, _)| *id)).await?;
 
+    let company = tenancy::company().await?;
     // The photo that fills the top of the page...
-    if let Some(photo) = tours.iter().find_map(|(id, _)| photos.get(id)?.first()) {
-        head::merge(Head::new().link(pictures::preload(
-            &photo.name,
-            photo.width,
-            "(min-width: 1024px) 100vw, 130vw",
-        )));
+    let top = match &company.headline_photo {
+        Some(photo) => Some((&photo.name, photo.width)),
+        None => tours
+            .iter()
+            .find_map(|(id, _)| photos.get(id)?.first())
+            .map(|photo| (&photo.name, photo.width)),
+    };
+
+    if let Some((name, width)) = top {
+        head::merge(Head::new().link(pictures::preload(name, width, "(min-width: 1024px) 100vw, 130vw")));
     }
 
     let ratings = reviews::ratings().await?;
@@ -153,12 +158,12 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
         None => Vec::new(),
     };
 
-    let company = tenancy::company().await?;
     head::merge(about_company(&company));
 
     Ok(inertia::render(
         "public/Tours",
         props! {
+            "first_page" => company.first_page(),
             "tours" => tours,
             "week" => week,
             "posts" => posts::newest(None).await?,
@@ -176,6 +181,17 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
             "can_book" => company.takes_online_bookings,
         },
     ))
+}
+
+/// The trips that someone can book from today, as the first page shows them before anyone chooses anything.
+pub async fn bookable() -> laravel::Result<Vec<Value>> {
+    let today = philippine_time::today()?;
+    let departures = upcoming(today).await?;
+    let left = seats_left(&departures).await?;
+    let tours = open_tours(&departures, &left, today, 1)?;
+    let photos = photos_of(tours.iter().map(|(id, _)| *id)).await?;
+
+    cards(tours, &packages_of(&departures), &photos, &reviews::ratings().await?)
 }
 
 pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Result<Page> {
@@ -308,8 +324,16 @@ fn about_company(company: &Company) -> Head {
         agency = agency.set("logo", format!("{site}/pictures/{logo}"));
     }
 
-    Head::new()
-        .title("Trips you can book")
+    let mut head = Head::new();
+
+    // What shows when someone sends the site to a friend...
+    if let Some(photo) = &company.headline_photo
+        && let Some(file) = photo.files().pop()
+    {
+        head = head.og_image(OgImage::new(format!("{site}/pictures/{file}")).alt(&photo.description));
+    }
+
+    head.title("Trips you can book")
         .description(format!(
             "See the dates, prices and seats left on {} trips in the Philippines.",
             company.name

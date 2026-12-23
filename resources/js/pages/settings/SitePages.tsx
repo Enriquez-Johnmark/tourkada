@@ -26,6 +26,9 @@ export default function SitePages({ about, photo, questions }: Props) {
             title="Pages of your site"
             actions={
                 <>
+                    <Button asChild variant="outline">
+                        <Link href="/settings/site/first-page">First page</Link>
+                    </Button>
                     {about && (
                         <Button asChild variant="outline">
                             <a href="/about">See About</a>
