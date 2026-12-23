@@ -84,7 +84,10 @@ pub async fn show(Params((_, id)): Params<(String, u64)>, request: Request) -> l
             "offer" => offer.as_ref().map(when),
             "reason" => &change.reason,
             "answer_by" => change.answer_by,
-            "other_dates" => other_dates.iter().map(|(departure, _)| when(departure)).collect::<Vec<_>>(),
+            "other_dates" => other_dates
+                .iter()
+                .filter(|(departure, _)| !departure.is_private)
+                .map(|(departure, _)| when(departure)).collect::<Vec<_>>(),
         },
     ))
 }

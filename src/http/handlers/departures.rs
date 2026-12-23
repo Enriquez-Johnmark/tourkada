@@ -10,12 +10,16 @@ use serde_json::{Value, json};
 
 use crate::actions::{self, audit, check_ins, seats};
 use crate::models::{
-    AuditAction, DateChange, Departure, DepartureStatus, PackageStatus, PortalPolicy, Role, TourPackage, User,
+    AuditAction, Conversation, DateChange, Departure, DepartureStatus, PackageStatus, PortalPolicy, Role, TourPackage,
+    User,
 };
-use crate::philippine_time;
+use crate::{philippine_time, readable_code, tenancy};
 
 /// An itinerary has at most this many days, so a trip that left earlier has ended.
 const LONGEST_TRIP_DAYS: i64 = 30;
+
+/// Too long to guess, because the link alone opens a private trip.
+const PRIVATE_CODE_LENGTH: usize = 16;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -31,6 +35,12 @@ pub struct DepartureFilters {
     #[default]
     show: Period,
     package: Option<u64>,
+}
+
+#[laravel::query]
+pub struct PlanQuery {
+    /// The conversation in which someone asked for a private trip.
+    conversation: Option<u64>,
 }
 
 #[laravel::input(fills = Departure)]
@@ -54,6 +64,8 @@ pub struct DepartureForm {
     own_price_centavos: Option<i64>,
     #[validate(required, before_or_equal(departs_on), label = "decision date")]
     decision_on: Date,
+    #[serde(default)]
+    is_private: bool,
 }
 
 impl DepartureForm {
@@ -61,6 +73,12 @@ impl DepartureForm {
         self.tour_package_id != departure.tour_package_id
             || self.departs_on != departure.departs_on
             || self.departure_time != departure.departure_time
+    }
+
+    /// The code of its link: the one it has, or a new one when it becomes private.
+    fn private_code(&self, current: Option<String>) -> Option<String> {
+        self.is_private
+            .then(|| current.unwrap_or_else(|| readable_code::generate(PRIVATE_CODE_LENGTH)))
     }
 
     async fn check_package_and_date(&self) -> laravel::Result<()> {
@@ -134,10 +152,19 @@ pub async fn index(Query(filters): Query<DepartureFilters>) -> laravel::Result<P
     ))
 }
 
-pub async fn create() -> laravel::Result<Page> {
+pub async fn create(Query(query): Query<PlanQuery>) -> laravel::Result<Page> {
+    let conversation = match query.conversation {
+        Some(id) => Conversation::find(id).await?,
+        None => None,
+    };
+
     Ok(inertia::render(
         "departures/Create",
-        props! { "packages" => package_choices(None).await?, "today" => philippine_time::today()? },
+        props! {
+            "packages" => package_choices(None).await?,
+            "today" => philippine_time::today()?,
+            "wish" => conversation.and_then(|conversation| conversation.trip_request),
+        },
     ))
 }
 
@@ -148,7 +175,11 @@ pub async fn store(
     let departure = db::transaction(async |_| {
         form.check_package_and_date().await?;
 
-        let mut departure = create!(Departure { ..&form }).await?;
+        let mut departure = create!(Departure {
+            private_code: form.private_code(None),
+            ..&form
+        })
+        .await?;
         departure.load(Departure::tour_package).await?;
         audit::created(Some(&actor), AuditAction::DepartureCreated, &departure).await?;
 
@@ -177,6 +208,14 @@ pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
             "seats" => seats,
             "takes_bookings" => departure.takes_bookings()?,
             "unmarked" => check_ins::unmarked(&departure).await?,
+            "private_link" => match &departure.private_code {
+                Some(code) => Some(format!(
+                    "{}/book/{}?private={code}",
+                    tenancy::company_url(&tenancy::company().await?.slug),
+                    departure.id
+                )),
+                None => None,
+            },
             "departure" => departure,
         },
     ))
@@ -203,6 +242,10 @@ pub async fn update(
             form.check_package_and_date().await?;
         }
 
+        if form.is_private != before.is_private && before.status != DepartureStatus::Draft {
+            invalid!(status => "Who can book can't change once a departure is scheduled.");
+        }
+
         if form.capacity < before.capacity {
             let taken = seats::taken_on(&before).await?.total();
 
@@ -212,7 +255,11 @@ pub async fn update(
         }
 
         let mut changed = before.clone();
-        update!(changed { ..&form }).await?;
+        update!(changed {
+            private_code: form.private_code(before.private_code.clone()),
+            ..&form
+        })
+        .await?;
         changed.load(Departure::tour_package).await?;
 
         audit::updated(&actor, AuditAction::DepartureUpdated, &before, &changed).await

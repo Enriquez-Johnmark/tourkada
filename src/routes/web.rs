@@ -94,6 +94,7 @@ fn public_site(route: &mut Router) {
     route.get("/about", public::about::show);
     route.get("/questions", public::questions::index);
     route.get("/reviews", public::reviews::index);
+    route.get("/private-trips", public::private_trips::create);
     route.get("/blog", public::posts::index);
     route.get("/blog/{slug}", public::posts::show);
 
@@ -114,6 +115,7 @@ fn public_site(route: &mut Router) {
             .get("/booked", public::bookings::show)
             .with_head(Head::new().title("Your booking"));
         route.post("/contact", public::conversations::store);
+        route.post("/private-trips", public::private_trips::store);
         route
             .get("/conversation", public::conversations::show)
             .with_head(Head::new().title("Your conversation"));

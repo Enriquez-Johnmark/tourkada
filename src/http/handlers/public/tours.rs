@@ -343,6 +343,7 @@ async fn upcoming(from: Date, package_id: Option<u64>) -> laravel::Result<Vec<De
         )
         .filter(
             Departure::departs_on.between(from, from + 1.year())
+                & Departure::is_private.eq(false)
                 & Departure::status.is_in([
                     DepartureStatus::Scheduled,
                     DepartureStatus::Confirmed,

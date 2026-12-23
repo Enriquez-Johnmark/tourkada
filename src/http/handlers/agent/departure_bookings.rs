@@ -35,7 +35,7 @@ pub struct AgentBookingForm {
 pub async fn create(Authenticated(agent): Authenticated<User>, mut departure: Departure) -> laravel::Result<Page> {
     departure.load(Departure::tour_package).await?;
     // One that isn't on sale is the company's own business...
-    laravel::abort_unless(departure.takes_bookings()?, 404)?;
+    laravel::abort_unless(departure.takes_bookings()? && !departure.is_private, 404)?;
 
     let today = philippine_time::today()?;
     let codes: Vec<Value> = AffiliateCode::query()
@@ -65,6 +65,7 @@ pub async fn store(
     departure: Departure,
     Valid(form): Valid<AgentBookingForm>,
 ) -> laravel::Result<Redirect> {
+    laravel::abort_unless(!departure.is_private, 404)?;
     let booking = actions::bookings::create(
         Some(&agent),
         departure.id,

@@ -28,7 +28,8 @@ pub use booking::{Booking, BookingFactory, BookingSource, Rate, rates_of};
 pub use cancellation_request::{CancellationRequest, CancellationRequestFactory, CancellationRequestStatus};
 pub use company::{Company, CompanyFactory, CompanyStatus, Question, SetupStep};
 pub use conversation::{
-    Conversation, ConversationFactory, ConversationMessage, ConversationMessageFactory, ConversationStatus, MessageKind,
+    Conversation, ConversationFactory, ConversationMessage, ConversationMessageFactory, ConversationStatus,
+    MessageKind, TripRequest,
 };
 pub use date_change::{
     Answer, DateChange, DateChangeAnswer, DateChangeAnswerFactory, DateChangeFactory, DateChangeStatus,

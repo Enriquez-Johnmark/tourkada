@@ -6,7 +6,7 @@ use laravel::time::civil::date;
 use crate::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure,
     DepartureSchedule, DepartureStatus, ExtraRate, Guest, GuestEmail, GuestEmailKind, ItineraryDay, MessageKind, Post,
-    Question, Review, Role, TourPackage, User, WaitingListEntry,
+    Question, Review, Role, TourPackage, TripRequest, User, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -32,6 +32,7 @@ pub async fn database() -> laravel::Result<()> {
                     from you.",
                 takes_online_bookings: true,
                 asks_for_reviews: true,
+                takes_private_trips: true,
                 about: "We are a small team from Tagbilaran, and most of our guides grew up in the towns we visit.\n\n\
                     ## How we travel\n\n\
                     - Small groups, so everyone hears the guide\n\
@@ -135,6 +136,24 @@ pub async fn database() -> laravel::Result<()> {
             body: "We are four, and our youngest can't swim yet. Do you have life vests in her size?",
         })
         .await?;
+        let wish = TripRequest {
+            tour_package_id: Some(island.id),
+            day: Some(today + 50.days()),
+            guests: 14,
+        };
+        let conversation = create!(Conversation::factory() {
+            name: "Joel Reyes",
+            email: "joel@example.com",
+            subject: "Private trip for 14 guests: Panglao Island Hopping",
+            trip_request: wish,
+        })
+        .await?;
+        create!(ConversationMessage {
+            conversation_id: conversation.id,
+            kind: MessageKind::Customer,
+            body: "Our whole family comes home for a reunion. Can we have the boat to ourselves?",
+        })
+        .await?;
         // Nobody has booked this one yet, so the guests of another trip can move to it...
         create!(Departure::factory().status(DepartureStatus::Scheduled) {
             tour_package: &tour,
@@ -143,12 +162,14 @@ pub async fn database() -> laravel::Result<()> {
         })
         .await?;
 
-        for days in [28, 35] {
+        // The second date is in a busy week, so it costs more...
+        for (days, own_price_centavos) in [(28, None), (35, Some(225_000))] {
             create!(Departure::factory().status(DepartureStatus::Scheduled) {
                 tour_package: &island,
                 departs_on: today + days.days(),
                 decision_on: today + (days - 7).days(),
                 departure_time: "06:00",
+                own_price_centavos: own_price_centavos,
             })
             .await?;
         }

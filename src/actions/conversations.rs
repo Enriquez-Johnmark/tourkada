@@ -10,7 +10,8 @@ use crate::actions::audit;
 use crate::jobs::{AlertOffice, SendAnswer};
 use crate::mail::{ConversationMail, StaffAlert};
 use crate::models::{
-    AuditAction, Conversation, ConversationMessage, ConversationStatus, GuestEmailStatus, MessageKind, Role, User,
+    AuditAction, Conversation, ConversationMessage, ConversationStatus, GuestEmailStatus, MessageKind, Role,
+    TripRequest, User,
 };
 use crate::{readable_code, tenancy};
 
@@ -28,6 +29,7 @@ pub struct NewConversation {
     pub email: String,
     pub subject: String,
     pub booking_reference: Option<String>,
+    pub trip_request: Option<TripRequest>,
     pub text: String,
 }
 
@@ -40,6 +42,7 @@ pub async fn start(new: NewConversation) -> laravel::Result<Conversation> {
             email: new.email,
             subject: new.subject,
             booking_reference: new.booking_reference,
+            trip_request: new.trip_request,
             last_message_at: laravel::now(),
         })
         .await?;

@@ -147,11 +147,13 @@ pub struct OnSale {
     pub today: Date,
 }
 
-pub async fn departures_on_sale(filters: DepartureFilters) -> laravel::Result<OnSale> {
+/// Private ones only show up for the office.
+pub async fn departures_on_sale(filters: DepartureFilters, for_office: bool) -> laravel::Result<OnSale> {
     let today = philippine_time::today()?;
     let from = filters.from.unwrap_or(today).max(today);
     let departures = Departure::query()
         .with(Departure::tour_package)
+        .filter(Departure::is_private.is_in(if for_office { vec![false, true] } else { vec![false] }))
         .filter(
             Departure::departs_on.ge(from)
                 & Departure::is_moving.eq(false)
@@ -174,7 +176,7 @@ pub async fn departures_on_sale(filters: DepartureFilters) -> laravel::Result<On
 }
 
 pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<Page> {
-    let choices = departures_on_sale(filters).await?;
+    let choices = departures_on_sale(filters, true).await?;
 
     Ok(inertia::render(
         "bookings/Create",

@@ -30,13 +30,18 @@ export default function Edit({ company, url }: { company: Company; url: string }
         cancellation_fees: company.cancellation_fees,
         takes_online_bookings: company.takes_online_bookings,
         asks_for_reviews: company.asks_for_reviews,
+        takes_private_trips: company.takes_private_trips,
         guest_details_months: company.guest_details_months,
     });
 
     const bind = (
         name: Exclude<
             keyof typeof data,
-            'cancellation_fees' | 'takes_online_bookings' | 'asks_for_reviews' | 'guest_details_months'
+            | 'cancellation_fees'
+            | 'takes_online_bookings'
+            | 'asks_for_reviews'
+            | 'takes_private_trips'
+            | 'guest_details_months'
         >,
     ) => ({
         id: name,
@@ -187,6 +192,19 @@ export default function Edit({ company, url }: { company: Company; url: string }
                         <p className="max-w-prose text-xs text-muted-foreground">
                             One email per booking, the day after the trip. Reviews appear on your site at once, good or
                             bad, and you can reply to them.
+                        </p>
+                    </div>
+                    <div>
+                        <label className="flex min-h-11 items-center gap-3 text-sm">
+                            <Checkbox
+                                checked={data.takes_private_trips}
+                                onCheckedChange={(checked) => setData('takes_private_trips', checked === true)}
+                            />
+                            Let groups ask for a private trip
+                        </label>
+                        <p className="max-w-prose text-xs text-muted-foreground">
+                            Adds a page with a form to your site. Requests arrive in Messages, and you decide about each
+                            one.
                         </p>
                     </div>
                 </Section>

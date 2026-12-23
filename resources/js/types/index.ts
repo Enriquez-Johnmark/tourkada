@@ -30,7 +30,7 @@ export interface SharedProps {
             dot_accreditation: string | null;
         } | null;
         /** The pages that have something to read. */
-        has: { posts: boolean; reviews: boolean; about: boolean; questions: boolean };
+        has: { posts: boolean; reviews: boolean; about: boolean; questions: boolean; private_trips: boolean };
         /** Whether someone at the company has Messages open, so a question gets an answer at once. */
         is_answering: boolean;
     };
@@ -72,6 +72,7 @@ export interface Company {
     cancellation_fees: FeeStep[];
     takes_online_bookings: boolean;
     asks_for_reviews: boolean;
+    takes_private_trips: boolean;
     guest_details_months: number | null;
     created_at: string;
 }
@@ -194,6 +195,8 @@ export interface Departure {
     decision_on: string;
     /** Set when this date doesn't use the package's price. */
     own_price_centavos: number | null;
+    /** Only people with its link can see and book it. */
+    is_private: boolean;
     cancellation_reason: string | null;
     /** Its guests are being asked to move, so it takes no bookings. */
     is_moving: boolean;

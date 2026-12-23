@@ -38,6 +38,8 @@ pub struct SettingsForm {
     takes_online_bookings: bool,
     #[serde(default)]
     asks_for_reviews: bool,
+    #[serde(default)]
+    takes_private_trips: bool,
     #[validate(min_value(12), max_value(120), label = "time")]
     guest_details_months: Option<i32>,
 }

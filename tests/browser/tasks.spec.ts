@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import {
+    COMPANY,
+    TEAM,
     check,
     choose,
     code,
-    COMPANY,
     confirm,
+    dayFromNow,
     emailedCode,
     emailedLink,
     expect,
@@ -12,7 +14,6 @@ import {
     session,
     site,
     tabTo,
-    TEAM,
     test,
     type,
 } from './support';
@@ -363,6 +364,42 @@ test('a customer waits for seats on a full date', async ({ page }) => {
     await confirm(entry.getByRole('button', { name: 'Remove' }), 'Remove');
     await expect(entry).toHaveCount(0);
     await office.close();
+});
+
+test('a group asks for a trip of its own and gets a link to book it', async ({ page, browser }) => {
+    const group = `Reunion ${suffix()}`;
+    await page.goto(`${COMPANY}/tours/panglao-island-hopping`);
+    await press(page.getByRole('link', { name: 'Ask for a private trip' }));
+    await expect(page.getByRole('heading', { level: 1, name: 'A trip for only your group' })).toBeVisible();
+    await check(page);
+    await type(page.getByLabel('How many of you?'), '14');
+    await type(page.getByLabel('Your name'), group);
+    await type(page.getByLabel('Email address'), 'reunion@example.com');
+    await press(page.getByRole('button', { name: 'Ask for this trip' }));
+    await expect(page.getByText('Group: 14 guests')).toBeVisible();
+
+    const office = await browser.newContext({ storageState: session('manager') });
+    const desk = await office.newPage();
+    await desk.goto(`${COMPANY}/messages?search=${encodeURIComponent(group)}`);
+    await press(desk.getByRole('link', { name: 'Private trip for 14 guests: Panglao Island Hopping' }));
+    await check(desk);
+    await press(desk.getByRole('link', { name: 'Plan this trip' }));
+    await expect(desk.getByRole('checkbox', { name: 'Private trip' })).toBeChecked();
+    await desk.getByLabel('Date', { exact: true }).fill(dayFromNow(60));
+    await desk.getByLabel('Decision date').fill(dayFromNow(60));
+    await type(desk.getByLabel('Price per guest on this date (optional)'), '1500');
+    await check(desk);
+    await press(desk.getByRole('button', { name: 'Save as draft' }));
+    await confirm(desk.getByRole('button', { name: 'Schedule' }), 'Schedule');
+    const link = await desk.getByRole('textbox', { name: 'Link' }).inputValue();
+    await check(desk);
+    await office.close();
+
+    await page.goto(link);
+    await expect(page.getByText(/^A private trip for your group/)).toBeVisible();
+    await check(page);
+    await page.goto(link.split('?')[0]);
+    await expect(page.getByRole('heading', { name: 'Book Panglao Island Hopping' })).toHaveCount(0);
 });
 
 test('a guest shows a ticket and the guide checks it', async ({ page, browser }) => {

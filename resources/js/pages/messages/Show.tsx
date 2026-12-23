@@ -30,6 +30,8 @@ interface Props {
         email: string;
         subject: string;
         booking_reference: string | null;
+        /** They asked for a trip for only their group. */
+        is_trip_request: boolean;
         status: 'open' | 'resolved';
         is_waiting: boolean;
         assignee: Person | null;
@@ -98,6 +100,17 @@ export default function Show({ conversation, booking, messages, people }: Props)
                     )}
                 </div>
                 <div className="grid content-start gap-6">
+                    {conversation.is_trip_request && (
+                        <section aria-labelledby="private" className="grid gap-3 rounded-lg border bg-card p-4 text-sm">
+                            <h2 id="private" className="text-base font-semibold">
+                                Private trip
+                            </h2>
+                            <p>Plan it with your price and send them its link. Only people with the link can book.</p>
+                            <Button asChild variant="outline" className="w-fit">
+                                <Link href={`/departures/create?conversation=${conversation.id}`}>Plan this trip</Link>
+                            </Button>
+                        </section>
+                    )}
                     <section aria-labelledby="customer" className="grid gap-1 text-sm">
                         <h2 id="customer" className="text-base font-semibold">
                             {conversation.name}

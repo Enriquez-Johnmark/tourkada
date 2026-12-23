@@ -8,7 +8,7 @@ use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::actions::bookings::{NewGuest, Seats, find_rate};
-use crate::actions::online_bookings::{GuestDetails, MAX_GUESTS};
+use crate::actions::online_bookings::{GuestDetails, max_guests};
 use crate::actions::{self, booking_codes, office_alerts};
 use crate::http::handlers::booking_guests::{GuestForm, save};
 use crate::http::handlers::public::bookings::refuse_unreachable;
@@ -35,8 +35,10 @@ pub async fn store(session: Session, Valid(form): Valid<MyGuestForm>) -> laravel
     let booking = verified(&session).await?.or_abort(403)?;
     refuse_past(&booking)?;
 
-    if staying(&booking).len() >= MAX_GUESTS {
-        invalid!(status => format!("A booking here has up to {MAX_GUESTS} guests. Contact us for a larger group."));
+    let max_guests = max_guests(&booking.departure)?;
+
+    if staying(&booking).len() >= max_guests {
+        invalid!(status => format!("A booking here has up to {max_guests} guests. Contact us for a larger group."));
     }
 
     if actions::date_changes::active_guests(&booking).is_empty() {

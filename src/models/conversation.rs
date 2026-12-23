@@ -1,6 +1,8 @@
+use laravel::db::Json;
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{GuestEmailStatus, User};
@@ -14,6 +16,15 @@ pub enum ConversationStatus {
     Resolved,
 }
 
+/// A trip that a group wants for itself.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TripRequest {
+    /// Empty when they want something that isn't on the site.
+    pub tour_package_id: Option<u64>,
+    pub day: Option<Date>,
+    pub guests: i32,
+}
+
 /// A customer's question and everything written about it since.
 #[model]
 pub struct Conversation {
@@ -24,6 +35,8 @@ pub struct Conversation {
     pub subject: String,
     /// As the customer typed it, so it may name no booking.
     pub booking_reference: Option<String>,
+    /// Set when they asked for a private trip.
+    pub trip_request: Option<Json<TripRequest>>,
     #[default]
     pub status: ConversationStatus,
     /// The customer wrote last, so someone has to answer.

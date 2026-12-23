@@ -13,6 +13,7 @@ pub mod my_guests;
 pub mod my_moves;
 pub mod my_reviews;
 pub mod posts;
+pub mod private_trips;
 pub mod questions;
 pub mod reviews;
 pub mod search_engines;

@@ -82,11 +82,28 @@ pub async fn store(session: Session, input: ValidRequest<ContactForm>) -> larave
         invalid!(text => "We couldn't take this message. Call us and we'll help.");
     }
 
+    start(
+        &session,
+        &request,
+        NewConversation {
+            name: form.name,
+            email: form.email,
+            subject: form.subject,
+            booking_reference: form.booking_reference.map(|text| my_bookings::tidy(&text)),
+            trip_request: None,
+            text: form.text,
+        },
+    )
+    .await
+}
+
+/// Keep what a customer wrote and open the conversation for them.
+pub async fn start(session: &Session, request: &Request, new: NewConversation) -> laravel::Result<Redirect> {
     // The address gets an email each time, so nobody may fill a stranger's inbox through us...
     for (key, limit) in [
-        (format!("contact:{}", connection::of(&request)), Limit::per(5, 1.hour())),
+        (format!("contact:{}", connection::of(request)), Limit::per(5, 1.hour())),
         (
-            format!("contact:{}:{}", tenancy::company().await?.id, form.email.to_lowercase()),
+            format!("contact:{}:{}", tenancy::company().await?.id, new.email.to_lowercase()),
             Limit::per(5, 24.hours()),
         ),
     ] {
@@ -96,15 +113,8 @@ pub async fn store(session: Session, input: ValidRequest<ContactForm>) -> larave
     }
 
     context::add_hidden(audit::CUSTOMER, true);
-    let conversation = conversations::start(NewConversation {
-        name: form.name,
-        email: form.email,
-        subject: form.subject,
-        booking_reference: form.booking_reference.map(|text| my_bookings::tidy(&text)),
-        text: form.text,
-    })
-    .await?;
-    open(&session, conversation.id)?;
+    let conversation = conversations::start(new).await?;
+    open(session, conversation.id)?;
     // On a shared computer, the back button must not bring the filled-in form back...
     inertia::clear_history()?;
     inertia::flash("toast", "We got your message.")?;

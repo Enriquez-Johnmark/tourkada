@@ -76,8 +76,9 @@ pub async fn store(mut departure: Departure, input: ValidRequest<WaitingListForm
 /// What the site doesn't show has no list either.
 async fn refuse_hidden(departure: &mut Departure) -> laravel::Result<()> {
     departure.load(Departure::tour_package).await?;
-    let is_shown =
-        departure.status != DepartureStatus::Draft && departure.tour_package.status == PackageStatus::Published;
+    let is_shown = !departure.is_private
+        && departure.status != DepartureStatus::Draft
+        && departure.tour_package.status == PackageStatus::Published;
 
     laravel::abort_unless(is_shown && tenancy::company().await?.takes_online_bookings, 404)
 }

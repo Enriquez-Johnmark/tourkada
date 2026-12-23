@@ -120,7 +120,7 @@ function Footer() {
     const contact = site.contact;
 
     return (
-        <footer id="contact" className="mt-24 grid print:hidden gap-2 px-3 pb-3 sm:px-4 sm:pb-4 lg:mt-32">
+        <footer id="contact" className="mt-24 grid gap-2 px-3 pb-3 print:hidden sm:px-4 sm:pb-4 lg:mt-32">
             <div className="relative isolate overflow-hidden rounded-[2rem] bg-primary text-primary-foreground">
                 <IslandChart
                     seed={site.name}
@@ -164,6 +164,14 @@ function Footer() {
                 {contact?.address && <p className="py-2 whitespace-pre-line md:mr-auto">{contact.address}</p>}
                 {contact?.dot_accreditation && <p>DOT accreditation {contact.dot_accreditation}</p>}
                 <p>All times are Philippine time.</p>
+                {site.has.private_trips && (
+                    <Link
+                        href="/private-trips"
+                        className={`${focus} inline-flex min-h-11 items-center rounded-sm underline underline-offset-4`}
+                    >
+                        Private trips
+                    </Link>
+                )}
                 {site.has.questions && (
                     <Link
                         href="/questions"

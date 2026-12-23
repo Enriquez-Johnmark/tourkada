@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Check, Clock, type LucideIcon, MapPin, Users, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Gallery } from '@/components/gallery';
@@ -9,7 +9,7 @@ import { CalendarDay, seatsText } from '@/components/tour-dates';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDay, formatMonth, formatPrice, formatTime, plural, rateName } from '@/lib/format';
-import type { PackagePhoto, PublicReview, Rate, SaleDate, Score, Terms as TermsShape } from '@/types';
+import type { PackagePhoto, PublicReview, Rate, SaleDate, Score, SharedProps, Terms as TermsShape } from '@/types';
 
 /** How many dates show before someone asks for the rest. */
 const FIRST_DATES = 6;
@@ -41,6 +41,7 @@ interface Props {
 export default function Tour(props: Props) {
     const { tour, is_offered, dates, photos, score, reviews, can_book, max_guests, terms } = props;
     const days = Math.max(tour.itinerary.length, 1);
+    const { site } = usePage<SharedProps>().props;
     const standard = tour.rates[0]?.price_centavos ?? 0;
     const open = dates.filter(({ availability }) => availability === 'open');
 
@@ -120,11 +121,27 @@ export default function Tour(props: Props) {
                             <Prices rates={tour.rates} />
                             <Dates dates={dates} canBook={can_book} price={standard} />
                             <p className="text-sm text-muted-foreground">
-                                {can_book && 'You pay nothing on this site. '}More than {max_guests} of you?{' '}
-                                <a href="#contact" className="underline underline-offset-4">
-                                    Contact us
-                                </a>
-                                .
+                                {can_book && 'You pay nothing on this site. '}
+                                {site.has.private_trips ? (
+                                    <>
+                                        Only your own group, or more than {max_guests} of you?{' '}
+                                        <Link
+                                            href={`/private-trips?trip=${tour.slug}`}
+                                            className="underline underline-offset-4"
+                                        >
+                                            Ask for a private trip
+                                        </Link>
+                                        .
+                                    </>
+                                ) : (
+                                    <>
+                                        More than {max_guests} of you?{' '}
+                                        <a href="#contact" className="underline underline-offset-4">
+                                            Contact us
+                                        </a>
+                                        .
+                                    </>
+                                )}
                             </p>
                         </aside>
                     )}

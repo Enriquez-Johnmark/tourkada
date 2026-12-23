@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ReasonButton } from '@/components/reason-button';
 import { ConfirmButton } from '@/components/confirm-button';
 import { DepartureForm } from '@/components/departure-form';
@@ -7,7 +7,9 @@ import { DepartureStaff, type StaffChoice } from '@/components/departure-staff';
 import { DepartureStatusBadge } from '@/components/departure-status';
 import { FieldError } from '@/components/field';
 import { SeatsLeft } from '@/components/seats-left';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import type { PackageChoice } from '@/components/package-select';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay, formatTime, plural } from '@/lib/format';
@@ -25,6 +27,8 @@ interface Props {
     has_date_change: boolean;
     /** Confirmed guests nobody has marked as arrived or no-show. */
     unmarked: number;
+    /** Opens the booking page of a private trip. */
+    private_link: string | null;
 }
 
 export default function Edit(props: Props) {
@@ -39,6 +43,7 @@ export default function Edit(props: Props) {
         needs_decision,
         has_date_change,
         unmarked,
+        private_link,
     } = props;
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const { status, tour_package: tour } = departure;
@@ -52,6 +57,7 @@ export default function Edit(props: Props) {
             title={tour.title}
             actions={
                 <>
+                    {departure.is_private && <Badge variant="outline">Private</Badge>}
                     <DepartureStatusBadge status={status} />
                     {status === 'draft' && (
                         <>
@@ -164,6 +170,7 @@ export default function Edit(props: Props) {
                     {taken > 0 ? ', move its guests to another date' : ''} or cancel it.
                 </Notice>
             )}
+            {isOpen && takes_bookings && private_link && <PrivateLink link={private_link} />}
             {departure.is_moving && (
                 <Notice>Its guests are asked to move to another date, so it takes no bookings.</Notice>
             )}
@@ -202,6 +209,45 @@ export default function Edit(props: Props) {
                 </dl>
             )}
         </PortalLayout>
+    );
+}
+
+/** Whoever has this link can book, so it goes only to the group. */
+function PrivateLink({ link }: { link: string }) {
+    const [isCopied, setIsCopied] = useState(false);
+
+    return (
+        <section aria-labelledby="link" className="grid gap-3 rounded-lg border bg-card px-4 py-4">
+            <h2 id="link" className="font-semibold">
+                Link to book this private trip
+            </h2>
+            <p className="max-w-prose text-sm">
+                Send it only to the group. They see the date, the price and your terms, and book their seats.
+            </p>
+            <div className="flex flex-wrap gap-2">
+                <Input
+                    readOnly
+                    aria-label="Link"
+                    className="max-w-xl min-w-0 flex-1 basis-64"
+                    value={link}
+                    onFocus={(event) => event.target.select()}
+                />
+                <Button
+                    variant="outline"
+                    onClick={() =>
+                        void navigator.clipboard.writeText(link).then(
+                            () => setIsCopied(true),
+                            () => document.querySelector<HTMLInputElement>('input[aria-label="Link"]')?.focus(),
+                        )
+                    }
+                >
+                    {isCopied ? 'Copied' : 'Copy'}
+                </Button>
+            </div>
+            <p role="status" className="sr-only">
+                {isCopied && 'The link is copied.'}
+            </p>
+        </section>
     );
 }
 

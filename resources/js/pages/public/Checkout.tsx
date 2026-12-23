@@ -31,6 +31,8 @@ interface Props {
     can_book: boolean;
     held_until: string;
     max_guests: number;
+    /** The guest came with the link to a trip for only their group. */
+    is_private: boolean;
     rates: Rate[];
     code: CheckedCode | null;
     offer: string;
@@ -39,16 +41,22 @@ interface Props {
 }
 
 export default function Checkout(props: Props) {
-    const { tour, date, can_book } = props;
+    const { tour, date, can_book, is_private } = props;
 
     return (
         <SiteLayout>
             <div className="mx-auto grid max-w-7xl gap-3 px-5 pt-3 sm:px-8 sm:pt-6">
-                <BackLink href={`/tours/${tour.slug}`} label="Back to the trip" />
+                <BackLink
+                    href={`/tours/${tour.slug}`}
+                    label={is_private ? 'Read about the trip' : 'Back to the trip'}
+                />
                 <h1 className="max-w-[22ch] text-[clamp(2.25rem,5vw,3.5rem)] font-bold leading-[1.02] tracking-[-0.035em]">
                     Book {tour.title}
                 </h1>
-                <p className="text-lg text-muted-foreground sm:text-xl">{tripTimes(date)}</p>
+                <p className="text-lg text-muted-foreground sm:text-xl">
+                    {is_private && 'A private trip for your group. '}
+                    {tripTimes(date)}
+                </p>
             </div>
             {can_book && date.availability === 'open' ? (
                 <CheckoutForm {...props} />
@@ -136,7 +144,10 @@ function CheckoutForm({ photo, tour, date, held_until, max_guests, rates, code, 
                     offer,
                     total_centavos: total,
                 }));
-                form.post(`/book/${date.id}`, { preserveScroll: 'errors', onError: focusFirstError });
+                form.post(`/book/${date.id}${window.location.search}`, {
+                    preserveScroll: 'errors',
+                    onError: focusFirstError,
+                });
             }}
         >
             <div className="grid min-w-0 content-start gap-12">

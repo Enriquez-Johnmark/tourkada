@@ -57,7 +57,7 @@ pub async fn index(
 }
 
 pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<Page> {
-    let choices = bookings::departures_on_sale(filters).await?;
+    let choices = bookings::departures_on_sale(filters, false).await?;
     let departures = choices.departures.map(|departure| {
         let taken = choices.seats.get(&departure.id).copied().unwrap_or_default();
 

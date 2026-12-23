@@ -113,6 +113,7 @@ export default function Index({ departures, seats, undecided, packages, package:
                                         </TableCell>
                                         <TableCell>
                                             <DepartureStatusBadge status={departure.status} />
+                                            {departure.is_private && <p className="mt-1 text-xs">Private</p>}
                                             {departure.is_moving && (
                                                 <p className="mt-1 text-xs">Asking guests to move</p>
                                             )}

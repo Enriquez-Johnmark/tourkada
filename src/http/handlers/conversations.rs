@@ -123,6 +123,7 @@ pub async fn show(mut conversation: Conversation) -> laravel::Result<Page> {
                 "email": conversation.email,
                 "subject": conversation.subject,
                 "booking_reference": conversation.booking_reference,
+                "is_trip_request": conversation.trip_request.is_some(),
                 "status": conversation.status,
                 "is_waiting": conversation.is_waiting,
                 "assignee": conversation.assignee.as_ref().map(|user| json!({ "id": user.id, "name": user.name })),

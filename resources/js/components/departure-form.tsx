@@ -4,6 +4,7 @@ import { Field } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { type PackageChoice, PackageSelect } from '@/components/package-select';
 import { MoneyInput } from '@/components/money-input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { daysBefore, formatPesos } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
@@ -17,22 +18,34 @@ interface FormData {
     capacity: string;
     decision_on: string;
     own_price_centavos: number | null;
+    is_private: boolean;
+}
+
+/** A private trip that a group asked for. */
+export interface Wish {
+    tour_package_id: number | null;
+    day: string | null;
+    guests: number;
 }
 
 interface Props {
     packages: PackageChoice[];
     today: string;
     departure?: Departure;
+    wish?: Wish;
 }
 
-export function DepartureForm({ packages, today, departure }: Props) {
+export function DepartureForm({ packages, today, departure, wish }: Props) {
+    const wished = packages.find((tour) => tour.id === wish?.tour_package_id);
     const form = useForm<FormData>({
-        tour_package_id: String(departure?.tour_package_id ?? ''),
-        departs_on: departure?.departs_on ?? '',
-        departure_time: departure?.departure_time ?? '',
-        min_pax: String(departure?.min_pax ?? ''),
-        capacity: String(departure?.capacity ?? ''),
-        decision_on: departure?.decision_on ?? '',
+        tour_package_id: String(departure?.tour_package_id ?? wished?.id ?? ''),
+        departs_on: departure?.departs_on ?? wish?.day ?? '',
+        departure_time: departure?.departure_time ?? wished?.departure_time ?? '',
+        // One group decides together, so any of them is enough to run it...
+        min_pax: String(departure?.min_pax ?? (wish ? 1 : '')),
+        capacity: String(departure?.capacity ?? wish?.guests ?? ''),
+        decision_on: departure?.decision_on ?? wish?.day ?? '',
+        is_private: departure?.is_private ?? wish !== undefined,
         own_price_centavos: departure?.own_price_centavos ?? null,
     });
     const [decisionEdited, setDecisionEdited] = useState(departure !== undefined);
@@ -40,7 +53,7 @@ export function DepartureForm({ packages, today, departure }: Props) {
     const errors = form.errors as Record<string, string | undefined>;
     const isFixed = departure !== undefined && departure.status !== 'draft';
 
-    const text = (name: Exclude<keyof FormData, 'own_price_centavos'>) => ({
+    const text = (name: Exclude<keyof FormData, 'own_price_centavos' | 'is_private'>) => ({
         id: name,
         value: data[name],
         'aria-invalid': errors[name] ? true : undefined,
@@ -89,8 +102,8 @@ export function DepartureForm({ packages, today, departure }: Props) {
                                 ...data,
                                 tour_package_id: String(tour.id),
                                 departure_time: tour.departure_time ?? data.departure_time,
-                                min_pax: String(tour.min_pax),
-                                capacity: String(tour.max_pax),
+                                min_pax: data.is_private ? data.min_pax || '1' : String(tour.min_pax),
+                                capacity: data.is_private && data.capacity ? data.capacity : String(tour.max_pax),
                                 decision_on: decisionDate(tour, data.departs_on),
                             })
                         }
@@ -117,6 +130,19 @@ export function DepartureForm({ packages, today, departure }: Props) {
                             <Input {...text('departure_time')} type="time" required />
                         </Field>
                     </Pair>
+                    <div>
+                        <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+                            <Checkbox
+                                checked={data.is_private}
+                                onCheckedChange={(checked) => setData('is_private', checked === true)}
+                            />
+                            Private trip
+                        </label>
+                        <p className="max-w-prose text-xs text-muted-foreground">
+                            For one group. It isn't on your site, and agents don't see it. You get a link to send to the
+                            group once it is scheduled.
+                        </p>
+                    </div>
                 </Section>
             )}
 

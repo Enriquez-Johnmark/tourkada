@@ -136,6 +136,8 @@ const fieldNames: Record<string, string> = {
     about_photo: 'Photo of the About page',
     questions: 'Common questions',
     asks_for_reviews: 'Asks for reviews',
+    takes_private_trips: 'Offers private trips',
+    is_private: 'Private trip',
     hidden_because: 'Reason',
     cover: 'Photo',
     min_pax: 'Minimum guests',

@@ -74,6 +74,12 @@ pub struct Departure {
     /// Its guests are being asked to move, so nobody else can book it.
     #[default]
     pub is_moving: bool,
+    /// For one group, who book it with a link. Nobody else learns that it exists.
+    #[default]
+    pub is_private: bool,
+    /// What the link has. Pages that show the link add it themselves.
+    #[serde(skip)]
+    pub private_code: Option<String>,
     /// When the Managers were told that it is below its minimum.
     #[serde(skip)]
     pub decision_alerted_at: Option<Timestamp>,
@@ -114,6 +120,11 @@ impl Departure {
         }
 
         rates
+    }
+
+    /// Whether someone with this code, or without one, may see it on the booking site.
+    pub fn opens_with(&self, code: Option<&str>) -> bool {
+        !self.is_private || (code.is_some() && code == self.private_code.as_deref())
     }
 
     /// Needs the package.

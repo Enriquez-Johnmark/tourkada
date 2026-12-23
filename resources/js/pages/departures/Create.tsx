@@ -1,12 +1,19 @@
 import { Link } from '@inertiajs/react';
-import { DepartureForm } from '@/components/departure-form';
+import { DepartureForm, type Wish } from '@/components/departure-form';
 import { Button } from '@/components/ui/button';
 import type { PackageChoice } from '@/components/package-select';
 import { PortalLayout } from '@/layouts/portal-layout';
 
-export default function Create({ packages, today }: { packages: PackageChoice[]; today: string }) {
+interface Props {
+    packages: PackageChoice[];
+    today: string;
+    /** What someone asked for in Messages. */
+    wish: Wish | null;
+}
+
+export default function Create({ packages, today, wish }: Props) {
     return (
-        <PortalLayout title="New departure">
+        <PortalLayout title={wish ? 'New private trip' : 'New departure'}>
             {packages.length === 0 ? (
                 <div className="grid justify-items-start gap-4">
                     <p className="text-muted-foreground">
@@ -17,7 +24,7 @@ export default function Create({ packages, today }: { packages: PackageChoice[];
                     </Button>
                 </div>
             ) : (
-                <DepartureForm packages={packages} today={today} />
+                <DepartureForm packages={packages} today={today} wish={wish ?? undefined} />
             )}
         </PortalLayout>
     );

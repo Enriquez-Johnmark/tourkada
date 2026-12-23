@@ -5,7 +5,7 @@ use laravel::time::ToSpan;
 use laravel::validation::{ValidRequest, invalid};
 use serde_json::json;
 
-use crate::actions::online_bookings::{self, GuestDetails, MAX_GUESTS, OnlineBooking};
+use crate::actions::online_bookings::{self, GuestDetails, OnlineBooking, max_guests};
 use crate::actions::{discounts, seats};
 use crate::connection;
 use crate::http::handlers::public::{my_bookings, tours};
@@ -20,6 +20,8 @@ pub const BOOKED: &str = "booked";
 pub struct CodeQuery {
     /// An affiliate code to check. A link can carry one too.
     code: Option<String>,
+    /// What the link to a private trip has.
+    private: Option<String>,
 }
 
 #[laravel::input]
@@ -50,7 +52,10 @@ pub async fn create(mut departure: Departure, Query(query): Query<CodeQuery>) ->
     let package = &departure.tour_package;
     let company = tenancy::company().await?;
 
-    if departure.status == DepartureStatus::Draft || package.status != PackageStatus::Published {
+    if departure.status == DepartureStatus::Draft
+        || package.status != PackageStatus::Published
+        || !departure.opens_with(query.private.as_deref())
+    {
         return Err(laravel::abort(404));
     }
 
@@ -78,7 +83,8 @@ pub async fn create(mut departure: Departure, Query(query): Query<CodeQuery>) ->
             "date" => tours::date(&departure, left)?,
             "can_book" => company.takes_online_bookings,
             "held_until" => (laravel::now().timestamp() + 24.hours()).min(departure.booking_cutoff()?),
-            "max_guests" => MAX_GUESTS,
+            "max_guests" => max_guests(&departure)?,
+            "is_private" => departure.is_private,
             "rates" => departure.rates(),
             "code" => code,
             "offer" => online_bookings::offer(&company, &departure),
@@ -96,9 +102,12 @@ pub async fn create(mut departure: Departure, Query(query): Query<CodeQuery>) ->
 pub async fn store(
     departure: Departure,
     session: Session,
+    Query(query): Query<CodeQuery>,
     input: ValidRequest<CheckoutForm>,
 ) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
+    laravel::abort_unless(departure.opens_with(query.private.as_deref()), 404)?;
+    let max_guests = max_guests(&departure)?;
     let from = connection::of(&request);
 
     // An error page would lose everything they typed, so it is an error on the form...
@@ -113,8 +122,8 @@ pub async fn store(
         invalid!(status => "We couldn't take this booking. Contact us and we'll help.");
     }
 
-    let Some(lead) = form.guests.first().filter(|_| form.guests.len() <= MAX_GUESTS) else {
-        invalid!(guests => format!("Book for 1 to {MAX_GUESTS} guests. Contact us for a larger group."));
+    let Some(lead) = form.guests.first().filter(|_| form.guests.len() <= max_guests) else {
+        invalid!(guests => format!("Book for 1 to {max_guests} guests. Contact us for a larger group."));
     };
 
     refuse_unreachable("guests.0", lead)?;

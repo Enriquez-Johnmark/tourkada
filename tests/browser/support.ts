@@ -59,6 +59,11 @@ export async function press(button: Locator) {
     await button.page().keyboard.press('Enter');
 }
 
+/** A calendar day in the Philippines, as a date field wants it. */
+export function dayFromNow(days: number): string {
+    return new Date(Date.now() + days * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+}
+
 /** Choose from a list by typing the start of an option. */
 export async function choose(list: Locator, option: string) {
     await press(list);

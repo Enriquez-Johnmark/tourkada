@@ -41,7 +41,7 @@ const FILES: [(&str, &str); 23] = [
     ),
     (
         "departures.csv",
-        "SELECT row_to_json(t)::text AS row FROM departures t ORDER BY id",
+        "SELECT (to_jsonb(t) - 'private_code')::text AS row FROM departures t ORDER BY id",
     ),
     (
         "departure-staff.csv",

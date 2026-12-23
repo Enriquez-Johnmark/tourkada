@@ -41,6 +41,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "reviews": Box::pin(Review::query().filter(Review::is_shown()).exists()).await?,
                     "about": company.about.is_some(),
                     "questions": !company.questions.is_empty(),
+                    "private_trips": company.takes_private_trips,
                 });
                 is_answering = Box::pin(conversations::office_is_here()).await?;
 

@@ -17,6 +17,15 @@ use crate::tenancy;
 /// Larger groups talk to the company first (D-057).
 pub const MAX_GUESTS: usize = 10;
 
+/// Someone with the link to a private trip has talked to the company already, so they can take every seat.
+pub fn max_guests(departure: &Departure) -> laravel::Result<usize> {
+    if departure.is_private {
+        return Ok(usize::try_from(departure.capacity)?);
+    }
+
+    Ok(MAX_GUESTS)
+}
+
 /// One email address can hold seats for this many bookings that nobody confirmed yet (D-057).
 const MAX_WAITING: u64 = 3;
 
@@ -111,7 +120,7 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
             .await?
             .map_or(0, |quota| quota.remaining());
 
-        if usize::try_from(left)? < new.guests.len() {
+        if !departure.is_private && usize::try_from(left)? < new.guests.len() {
             invalid!(status => "There were too many bookings for this date from your connection. Contact us to book.");
         }
 

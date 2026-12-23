@@ -55,6 +55,9 @@ pub struct Company {
     /// Whether guests get an email after their trip that asks for a review.
     #[default]
     pub asks_for_reviews: bool,
+    /// Its site has a form to ask for a trip for one group.
+    #[default]
+    pub takes_private_trips: bool,
     /// Markdown for the company's own page. The site has that page once there is text.
     pub about: Option<String>,
     pub about_photo: Option<Json<Cover>>,

@@ -166,6 +166,12 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "/waiting-list/{departure}",
         Public("trips on the site: a_waiting_list_opens_only_for_what_the_site_shows"),
     ),
+    ("GET", "/private-trips", Public("the form")),
+    (
+        "POST",
+        "/private-trips",
+        Public("writes to this company: a_private_trip_starts_as_a_message"),
+    ),
     (
         "GET",
         "/reviews",
