@@ -101,7 +101,7 @@ test('a customer books for two', async ({ page }) => {
     // A wrong code never stops a booking...
     await type(page.getByLabel('Promo code (optional)'), 'WRONG');
     await page.keyboard.press('Tab');
-    await expect(page.getByText("This code isn't valid.")).toBeVisible();
+    await expect(page.getByText("This code isn't valid, or its promotion has ended.")).toBeVisible();
     await expect(page.getByText('₱3,000.00').last()).toBeVisible();
 
     // A mistake keeps everything that was typed...
