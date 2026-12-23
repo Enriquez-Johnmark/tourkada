@@ -259,6 +259,7 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
             "max_guests" => MAX_GUESTS,
             "terms" => json!({
                 "booking_terms": company.booking_terms,
+                "waiver": company.waiver.as_ref().filter(|_| package.needs_waiver),
                 "cancellation_policy": company.cancellation_policy,
                 "cancellation_fees": package.cancellation_fees.as_ref().unwrap_or(&company.cancellation_fees),
                 "non_refundable_centavos": package.non_refundable_centavos,

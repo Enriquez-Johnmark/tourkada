@@ -15,6 +15,8 @@ interface ListedGuest {
     state: SeatState;
     rate_name: string | null;
     extras: string[];
+    /** Empty when this trip needs none. */
+    waiver: 'signed' | 'missing' | null;
     birthday: string | null;
     nationality: string | null;
     contact_number: string | null;
@@ -60,6 +62,7 @@ const choices = [
 export default function Guests({ departure, bookings, extras, pickups, held, staff, vehicles, waiting }: Props) {
     const path = `/departures/${departure.id}/guests`;
     const query = held ? '?held=true' : '';
+    const unsigned = bookings.flatMap((booking) => booking.guests).filter((guest) => guest.waiver === 'missing').length;
     const count = bookings.reduce((sum, booking) => sum + booking.guests.length, 0);
 
     return (
@@ -93,6 +96,12 @@ export default function Guests({ departure, bookings, extras, pickups, held, sta
                     {staff.length > 0 && ` Run by ${staff.join(', ')}.`}
                     {vehicles.length > 0 && ` With ${vehicles.join(' and ')}.`}
                 </p>
+                {unsigned > 0 && (
+                    <p className="mt-2 text-sm">
+                        <strong className="font-medium">{plural(unsigned, 'guest')}</strong> still{' '}
+                        {unsigned === 1 ? 'has' : 'have'} to sign the waiver. The link is in their emails.
+                    </p>
+                )}
                 {extras.length > 0 && (
                     <p className="mt-2 text-sm">
                         <strong className="font-medium">Extras to bring:</strong>{' '}
@@ -227,6 +236,7 @@ function GuestRow({ guest }: { guest: ListedGuest }) {
         guest.rate_name && rateName(guest.rate_name),
         ...guest.extras,
         guest.state === 'held' && 'Held, not confirmed',
+        guest.waiver === 'signed' && 'Waiver signed',
     ].filter(Boolean);
 
     return (
@@ -236,6 +246,11 @@ function GuestRow({ guest }: { guest: ListedGuest }) {
                 {notes.length > 0 && (
                     <span className="block text-xs text-muted-foreground print:text-foreground">
                         {notes.join(', ')}
+                    </span>
+                )}
+                {guest.waiver === 'missing' && (
+                    <span className="block text-xs font-medium text-destructive print:text-foreground">
+                        Waiver not signed
                     </span>
                 )}
             </td>

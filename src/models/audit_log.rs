@@ -92,6 +92,7 @@ pub enum AuditAction {
     DiscountApproved,
     DiscountRefused,
     PointsGiven,
+    WaiverSigned,
     ReviewWritten,
     ReviewChanged,
     ReviewDeleted,

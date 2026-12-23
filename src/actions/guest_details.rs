@@ -11,6 +11,7 @@ use crate::http::handlers::public::my_bookings::tidy;
 use crate::models::{
     AuditAction, BirthDate, Booking, CancellationRequest, Conversation, ConversationMessage, Departure,
     DepartureStatus, DiscountRequest, Guest, GuestEmail, MessageKind, MoveRequest, SeatState, User, WaitingListEntry,
+    Waiver,
 };
 use crate::{csv, philippine_time};
 
@@ -211,6 +212,7 @@ async fn forget(actor: Option<&User>, id: u64, guest_ids: &[u64]) -> laravel::Re
                 no_show_override_reason: reasons.1.then_some(DELETED),
             })
             .await?;
+            update!(Waiver::query().filter(Waiver::guest_id.eq(guest.id)) { signed_by: None::<String> }).await?;
         }
 
         if is_everyone {
@@ -306,6 +308,13 @@ pub async fn sheet(actor: &User, search: &str) -> laravel::Result<String> {
             }
 
             add(&about, "Cancelled because", guest.cancellation_reason.as_deref());
+
+            if let Some(waiver) = Waiver::query().filter(Waiver::guest_id.eq(guest.id)).first().await? {
+                let signed_on = philippine_time::day_of(waiver.signed_at)?.to_string();
+                add(&about, "Waiver signed by", waiver.signed_by.as_deref());
+                add(&about, "Waiver signed on", Some(&signed_on));
+                add(&about, "Waiver", Some(&waiver.body));
+            }
         }
 
         if !is_everyone {

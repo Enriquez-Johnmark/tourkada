@@ -26,6 +26,10 @@
         {{ mail.button("See your booking", booking_url) }}
     {% endif %}
 
+    {% if waiver_url %}
+        <p><strong>Please sign before the trip.</strong> Every guest signs our waiver first. <a href="{{ waiver_url }}">Read and sign it</a> on your phone. It takes a minute.</p>
+    {% endif %}
+
     {% for title, text in terms %}
         <h2>{{ title }}</h2>
         <p>{{ lines(text) }}</p>

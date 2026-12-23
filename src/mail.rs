@@ -6,7 +6,7 @@ use laravel::url;
 use laravel::view::{ViewData, data, view};
 
 use crate::actions::pickups::{self, Pickup};
-use crate::actions::{extras, one_time_codes, tickets};
+use crate::actions::{extras, one_time_codes, tickets, waivers};
 use crate::http::handlers::{date_changes, invitations, public};
 use crate::models::{Conversation, DateChangeAnswer, Departure, Guest, GuestEmail, GuestEmailKind, User};
 use crate::{philippine_time, tenancy};
@@ -139,6 +139,8 @@ pub struct GuestMail {
     pub review_url: Option<String>,
     /// The ticket of a confirmed booking.
     pub ticket_url: Option<String>,
+    /// Where the guests sign the waiver, while one of them still has to.
+    pub waiver_url: Option<String>,
     /// Where the guest can look after the booking themselves.
     booking_url: String,
 }
@@ -252,9 +254,14 @@ impl GuestMail {
         } else {
             None
         };
+        let waiver_url = match ticket_url {
+            Some(_) => waivers::link(booking).await?,
+            None => None,
+        };
 
         Ok(Self {
             ticket_url,
+            waiver_url,
             booking_url: format!(
                 "{}/my-booking?reference={}",
                 tenancy::company_url(&sender.label),
@@ -286,6 +293,7 @@ impl Mailable for GuestMail {
                 answer_url => self.answer_url,
                 review_url => self.review_url,
                 ticket_url => self.ticket_url,
+                waiver_url => self.waiver_url,
                 review_days => REVIEW_LINK_DAYS,
                 booking_url => self.booking_url,
             },

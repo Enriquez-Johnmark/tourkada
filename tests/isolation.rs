@@ -199,6 +199,16 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ),
     (
         "GET",
+        "{company}.tourkada.test/my-waiver/{id}",
+        Public("signed link: guests_sign_with_the_link_and_the_lists_show_who_has_not"),
+    ),
+    (
+        "POST",
+        "{company}.tourkada.test/my-waiver/{id}",
+        Public("signed link: guests_sign_with_the_link_and_the_lists_show_who_has_not"),
+    ),
+    (
+        "GET",
         "{company}.tourkada.test/my-ticket/{id}/calendar",
         Public("signed link: a_ticket_needs_its_link_and_a_confirmed_seat"),
     ),
@@ -808,7 +818,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 27);
+    assert_eq!(before.len(), 28);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {

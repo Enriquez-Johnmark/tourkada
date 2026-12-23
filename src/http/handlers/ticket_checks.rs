@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 
 use crate::actions::rooms;
 use crate::actions::tickets::{self, Refusal};
+use crate::actions::waivers;
 use crate::http::handlers::check_ins;
 use crate::http::handlers::public::my_bookings;
 use crate::models::{Booking, Departure, PortalPolicy, User};
@@ -29,10 +30,14 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(query): Query<
     };
     let good: Option<Value> = match booking.filter(|_| refusal.is_none()) {
         Some(booking) => Some(json!({
-            "departure_id": booking.departure_id,
-            "title": booking.departure.tour_package.title,
-            "booking": check_ins::listed(&booking, &rooms::of(&booking.departure).await?),
-        })),
+                    "departure_id": booking.departure_id,
+                    "title": booking.departure.tour_package.title,
+                    "booking": check_ins::listed(
+        &booking,
+        &rooms::of(&booking.departure).await?,
+        &waivers::of(&booking.departure.tour_package, [&booking]).await?,
+        ).await?,
+                })),
         None => None,
     };
 

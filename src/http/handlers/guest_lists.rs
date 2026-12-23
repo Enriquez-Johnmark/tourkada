@@ -3,6 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+use crate::actions::waivers::{self, WaiverState};
 use crate::actions::{audit, extras, pickups};
 use crate::csv;
 use crate::models::{AuditAction, Booking, Departure, Guest, SeatState, User, WaitingListEntry};
@@ -21,6 +22,7 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
 
     let now = laravel::now().timestamp();
     let booked = bookings_on(&departure).await?;
+    let signed = waivers::of(&departure.tour_package, &booked).await?;
     let extras: Vec<Value> = extras::count(booked.iter().flat_map(|booking| coming(booking, filters.held)))
         .into_iter()
         .map(|(name, count)| json!({ "name": name, "count": count }))
@@ -37,6 +39,7 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
                         "state": guest.state_at(now),
                         "rate_name": guest.rate_name,
                         "extras": names_of(guest),
+                        "waiver": signed.state_of(guest),
                         "birthday": guest.birthday.as_deref(),
                         "nationality": guest.nationality,
                         "contact_number": guest.contact_number,
@@ -119,10 +122,14 @@ pub async fn export(
         "Request",
         "Pick-up",
         "Pick-up time",
+        "Waiver",
     ]);
     let mut count = 0;
 
-    for booking in &bookings_on(&departure).await? {
+    let booked = bookings_on(&departure).await?;
+    let signed = waivers::of(&departure.tour_package, &booked).await?;
+
+    for booking in &booked {
         let pickup = pickups::of(booking, &departure)?;
 
         for guest in coming(booking, filters.held) {
@@ -159,6 +166,11 @@ pub async fn export(
                     .as_ref()
                     .and_then(|pickup| pickup.time.as_deref())
                     .unwrap_or_default(),
+                match signed.state_of(guest) {
+                    Some(WaiverState::Signed) => "Signed",
+                    Some(WaiverState::Missing) => "Not signed",
+                    None => "",
+                },
             ]));
             count += 1;
         }

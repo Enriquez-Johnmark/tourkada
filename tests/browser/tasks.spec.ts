@@ -410,7 +410,7 @@ test('a group asks for a trip of its own and gets a link to book it', async ({ p
     await expect(page.getByRole('heading', { name: 'Book Panglao Island Hopping' })).toHaveCount(0);
 });
 
-test('a guest shows a ticket and the guide checks it', async ({ page, browser }) => {
+test('a guest shows a ticket and signs the waiver', async ({ page, browser }) => {
     const office = await browser.newContext({ storageState: session('manager') });
     const desk = await office.newPage();
     await desk.goto(`${COMPANY}/bookings?show=confirmed&search=Santos`);
@@ -424,6 +424,25 @@ test('a guest shows a ticket and the guide checks it', async ({ page, browser })
     await expect(page.getByRole('heading', { level: 1, name: 'Your ticket' })).toBeVisible();
     await check(page);
     const reference = (await page.getByAltText(/^Code of booking/).getAttribute('alt'))!.split(' ').at(-1)!;
+
+    await press(page.getByRole('link', { name: 'Read and sign' }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Read and sign' })).toBeVisible();
+
+    // Each screen size signs for one of the two guests, and the last one is chosen already...
+    const guest = page.getByRole('group', { name: 'Who are you signing for?' }).getByRole('checkbox').first();
+
+    if (!(await guest.isChecked())) {
+        await tabTo(guest);
+        await page.keyboard.press('Space');
+    }
+
+    await type(page.getByLabel('Your full name'), 'Maria Santos');
+    await tabTo(page.getByRole('checkbox', { name: /^I have read this/ }));
+    await page.keyboard.press('Space');
+    await check(page);
+    await press(page.getByRole('button', { name: 'Sign' }));
+    await expect(page.getByText(/signed by Maria Santos on/).first()).toBeVisible();
+    await check(page);
 
     const tour = await browser.newContext({ storageState: session('field') });
     const guide = await tour.newPage();

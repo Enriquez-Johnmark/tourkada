@@ -27,6 +27,7 @@ export default function Edit({ company, url }: { company: Company; url: string }
         email_sender_name: company.email_sender_name ?? '',
         booking_terms: company.booking_terms ?? '',
         cancellation_policy: company.cancellation_policy ?? '',
+        waiver: company.waiver ?? '',
         cancellation_fees: company.cancellation_fees,
         takes_online_bookings: company.takes_online_bookings,
         asks_for_reviews: company.asks_for_reviews,
@@ -156,6 +157,14 @@ export default function Edit({ company, url }: { company: Company; url: string }
                         error={errors.cancellation_policy}
                     >
                         <Textarea {...bind('cancellation_policy')} rows={6} maxLength={20000} />
+                    </Field>
+                    <Field
+                        id="waiver"
+                        label="Waiver"
+                        hint="Guests sign these words before a trip whose package asks for it. Let a lawyer read them first."
+                        error={errors.waiver}
+                    >
+                        <Textarea {...bind('waiver')} rows={6} maxLength={20000} />
                     </Field>
                     <FeeTable
                         steps={data.cancellation_fees}

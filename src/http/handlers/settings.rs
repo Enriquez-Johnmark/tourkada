@@ -32,6 +32,8 @@ pub struct SettingsForm {
     booking_terms: Option<String>,
     #[validate(max_length(20000))]
     cancellation_policy: Option<String>,
+    #[validate(max_length(20000))]
+    waiver: Option<String>,
     #[validate(required, max_items(8), FeeTable)]
     cancellation_fees: Vec<FeeStep>,
     #[serde(default)]

@@ -69,6 +69,7 @@ export interface Company {
     email_sender_name: string | null;
     booking_terms: string | null;
     cancellation_policy: string | null;
+    waiver: string | null;
     cancellation_fees: FeeStep[];
     takes_online_bookings: boolean;
     asks_for_reviews: boolean;
@@ -101,6 +102,7 @@ export interface TourPackage {
     itinerary: { title: string; description: string | null }[];
     inclusions: string[];
     exclusions: string[];
+    needs_waiver: boolean;
     check_in_info: string | null;
     briefing_info: string | null;
     meeting_point: string | null;
@@ -230,6 +232,8 @@ export interface Terms {
     cancellation_policy: string | null;
     cancellation_fees: FeeStep[];
     non_refundable_centavos: number;
+    /** What every guest signs before the trip. */
+    waiver?: string | null;
 }
 
 export type AnswerKind = 'waiting' | 'accepted' | 'other_date' | 'refund' | 'cancelled' | 'no_answer' | 'withdrawn';

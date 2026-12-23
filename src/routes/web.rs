@@ -68,6 +68,10 @@ pub fn routes(route: &mut Router, domain: &str) {
                     route.post("/reviews/{id}", public::my_reviews::store);
                     route.delete("/reviews/{id}", public::my_reviews::destroy);
                     route
+                        .get("/my-waiver/{id}", public::my_waivers::show)
+                        .with_head(Head::new().title("Sign the waiver"));
+                    route.post("/my-waiver/{id}", public::my_waivers::store);
+                    route
                         .get("/my-ticket/{id}", public::tickets::show)
                         .with_head(Head::new().title("Your ticket"));
                     route.get("/my-ticket/{id}/calendar", public::ticket_calendars::show);

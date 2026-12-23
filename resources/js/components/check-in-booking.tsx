@@ -12,6 +12,7 @@ interface ListedGuest {
     is_lead: boolean;
     extras: string[];
     room: string | null;
+    waiver: 'signed' | 'missing' | null;
     contact_number: string | null;
     whatsapp_number: string | null;
     mark: Mark | null;
@@ -24,6 +25,8 @@ export interface ListedBooking {
     emergency_contact_number: string | null;
     guest_request: string | null;
     guests: ListedGuest[];
+    /** Where the guests who haven't signed the waiver do so. */
+    waiver_url: string | null;
 }
 
 /** The guests of one booking, with buttons to mark who is here. */
@@ -49,6 +52,11 @@ export function CheckInBooking({
                     <GuestRow key={guest.id} guest={guest} isOpen={isOpen} canOverride={canOverride} />
                 ))}
             </ul>
+            {booking.waiver_url && (
+                <Button variant="outline" className="h-12 w-fit text-base" asChild>
+                    <a href={booking.waiver_url}>Let them sign on this phone</a>
+                </Button>
+            )}
             <EmergencyContact booking={booking} />
         </li>
     );
@@ -86,6 +94,7 @@ function GuestRow({ guest, isOpen, canOverride }: { guest: ListedGuest; isOpen: 
                 <p className="text-lg font-semibold">{name}</p>
                 {guest.extras.length > 0 && <p>With {guest.extras.join(', ')}</p>}
                 {guest.room && <p>Sleeps in {guest.room}</p>}
+                {guest.waiver === 'missing' && <p className="font-medium text-destructive">Waiver not signed</p>}
                 {guest.is_lead && <p className="text-sm">Lead guest</p>}
                 {guest.no_show_override_reason && (
                     <p className="text-sm">No-show overridden. Reason: {guest.no_show_override_reason}</p>

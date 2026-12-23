@@ -12,6 +12,7 @@ pub mod my_cancellations;
 pub mod my_guests;
 pub mod my_moves;
 pub mod my_reviews;
+pub mod my_waivers;
 pub mod posts;
 pub mod private_trips;
 pub mod questions;

@@ -2,6 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+use crate::actions::waivers::{self, Signed};
 use crate::actions::{self, pickups};
 use crate::http::handlers::guest_lists::{bookings_on, coming, names_of};
 use crate::http::handlers::rooms;
@@ -15,7 +16,13 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
 
     let booked = bookings_on(&departure).await?;
     let rooms = actions::rooms::of(&departure).await?;
-    let bookings: Vec<Value> = booked.iter().filter_map(|booking| listed(booking, &rooms)).collect();
+    let signed = waivers::of(&departure.tour_package, &booked).await?;
+    let mut bookings: Vec<Value> = Vec::new();
+
+    for booking in &booked {
+        bookings.extend(listed(booking, &rooms, &signed).await?);
+    }
+
     let package = &departure.tour_package;
 
     Ok(inertia::render(
@@ -41,7 +48,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
 }
 
 /// What field staff may know about a booking, if anyone on it is coming. Needs the guests.
-pub fn listed(booking: &Booking, rooms: &[Room]) -> Option<Value> {
+pub async fn listed(booking: &Booking, rooms: &[Room], signed: &Signed) -> laravel::Result<Option<Value>> {
     let guests: Vec<Value> = coming(booking, false)
         .map(|guest| {
             json!({
@@ -49,6 +56,7 @@ pub fn listed(booking: &Booking, rooms: &[Room]) -> Option<Value> {
                 "name": guest.name(),
                 "is_lead": guest.is_lead,
                 "extras": names_of(guest),
+                "waiver": signed.state_of(guest),
                 "room": rooms::room_of(guest, rooms).map(|room| &room.name),
                 "contact_number": guest.contact_number,
                 "whatsapp_number": guest.whatsapp_number,
@@ -58,15 +66,24 @@ pub fn listed(booking: &Booking, rooms: &[Room]) -> Option<Value> {
         })
         .collect();
 
-    (!guests.is_empty()).then(|| {
-        json!({
-            "reference": booking.reference,
-            "emergency_contact_name": booking.emergency_contact_name.as_deref(),
-            "emergency_contact_number": booking.emergency_contact_number.as_deref(),
-            "guest_request": booking.guest_request.as_deref(),
-            "guests": guests,
-        })
-    })
+    if guests.is_empty() {
+        return Ok(None);
+    }
+
+    let waiver_url = if signed.is_missing_on(booking) {
+        Some(waivers::sign_url(booking).await?)
+    } else {
+        None
+    };
+
+    Ok(Some(json!({
+        "reference": booking.reference,
+        "emergency_contact_name": booking.emergency_contact_name.as_deref(),
+        "emergency_contact_number": booking.emergency_contact_number.as_deref(),
+        "guest_request": booking.guest_request.as_deref(),
+        "waiver_url": waiver_url,
+        "guests": guests,
+    })))
 }
 
 #[laravel::input]

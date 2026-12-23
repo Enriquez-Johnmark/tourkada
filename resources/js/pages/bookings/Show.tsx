@@ -50,6 +50,14 @@ interface Entry {
     created_at: string;
 }
 
+interface SignedWaiver {
+    id: number;
+    guest: string | null;
+    signed_by: string | null;
+    signed_at: string;
+    body: string;
+}
+
 interface Props extends CancellationFees {
     booking: Booking;
     /** The lead guest, and how often they booked besides this. */
@@ -73,6 +81,9 @@ interface Props extends CancellationFees {
     /** What the guests still have to answer about their date. */
     question: DateQuestion | null;
     emails: GuestEmail[];
+    waivers: SignedWaiver[];
+    /** Where the guests who haven't signed do so. */
+    waiver_url: string | null;
     /** Who emails about this booking go to, if anyone. */
     recipient: string | null;
 }
@@ -97,6 +108,8 @@ export default function Show({
     move_requests,
     question,
     emails,
+    waivers,
+    waiver_url,
     recipient,
     fees,
     today,
@@ -287,6 +300,38 @@ export default function Show({
             )}
             <BookingDetails booking={booking} pickup={pickup} pickups={pickups} departsOn={departure.departs_on} />
             <SoldWith booking={booking} />
+            {(waivers.length > 0 || waiver_url) && (
+                <section className="grid gap-3">
+                    <h2 className="font-semibold">Waiver</h2>
+                    {waiver_url && (
+                        <p className="max-w-prose text-sm">
+                            Someone still has to sign. Guests get the link in their emails, or can{' '}
+                            <a href={waiver_url} className="font-medium underline">
+                                sign on this screen
+                            </a>
+                            .
+                        </p>
+                    )}
+                    {waivers.length > 0 && (
+                        <ul className="divide-y rounded-lg border bg-card">
+                            {waivers.map(({ id, guest, signed_by, signed_at, body }) => (
+                                <li key={id} className="px-4 py-3 text-sm">
+                                    <p className="font-medium break-words">{guest ?? 'No name'}</p>
+                                    <p className="break-words text-muted-foreground">
+                                        Signed{signed_by && ` by ${signed_by}`} on {formatDateTime(signed_at)}
+                                    </p>
+                                    <details>
+                                        <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-4">
+                                            What they signed
+                                        </summary>
+                                        <p className="max-w-prose pb-2 break-words whitespace-pre-line">{body}</p>
+                                    </details>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            )}
             <section className="grid gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="font-semibold">Emails</h2>

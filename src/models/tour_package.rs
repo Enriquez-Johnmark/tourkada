@@ -89,6 +89,9 @@ pub struct TourPackage {
     pub itinerary: Json<Vec<ItineraryDay>>,
     pub inclusions: Json<Vec<String>>,
     pub exclusions: Json<Vec<String>>,
+    /// Every guest signs the company's waiver before the trip.
+    #[default]
+    pub needs_waiver: bool,
     pub check_in_info: Option<String>,
     pub briefing_info: Option<String>,
     pub meeting_point: Option<String>,

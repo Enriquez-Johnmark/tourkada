@@ -15,10 +15,11 @@ interface Props {
     guests: (string | null)[];
     pickup: Pickup | null;
     trip: MyTrip;
+    waiver_url: string | null;
     calendar_url: string | null;
 }
 
-export default function Ticket({ reference, is_valid, code, guests, pickup, trip, calendar_url }: Props) {
+export default function Ticket({ reference, is_valid, code, guests, pickup, trip, waiver_url, calendar_url }: Props) {
     if (!is_valid || !code) {
         return (
             <SitePage title="This ticket isn't valid" intro={trip.title}>
@@ -38,6 +39,14 @@ export default function Ticket({ reference, is_valid, code, guests, pickup, trip
     return (
         <SitePage title="Your ticket" intro="Show this when you check in, on your phone or on paper.">
             <div className="mx-auto max-w-7xl px-5 pt-8 sm:px-8">
+                {waiver_url && (
+                    <div className="mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-4 rounded-3xl bg-(--brand-tint) px-6 py-5 text-lg print:hidden">
+                        <p className="max-w-[40ch]">Before the trip, every guest signs our waiver.</p>
+                        <Button asChild className="h-12 px-6 text-base">
+                            <a href={waiver_url}>Read and sign</a>
+                        </Button>
+                    </div>
+                )}
                 <div className="grid max-w-3xl overflow-hidden rounded-3xl border bg-white shadow-float sm:grid-cols-[17rem_minmax(0,1fr)] print:shadow-none">
                     <div className="grid content-center justify-items-center gap-3 bg-(--brand-tint) p-6">
                         <img

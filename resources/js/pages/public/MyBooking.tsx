@@ -72,6 +72,7 @@ interface Everything {
     can_add: boolean;
     can_move: boolean;
     ticket_url: string | null;
+    waiver_url: string | null;
     /** Where to answer the company's question about the date. */
     answer_url: string | null;
     moving: { departs_on: string; departure_time: string; asked_on: string; total_centavos: number } | null;
@@ -261,6 +262,14 @@ function Details({ reference, details, departsOn }: { reference: string; details
                         Open my ticket
                     </a>
                 </Button>
+            )}
+            {details.waiver_url && (
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-(--brand-tint) px-6 py-5 text-lg">
+                    <p className="max-w-[40ch]">Before the trip, every guest signs our waiver.</p>
+                    <Button asChild variant="outline" className="h-12 px-6 text-base">
+                        <a href={details.waiver_url}>Read and sign</a>
+                    </Button>
+                </div>
             )}
             <section aria-labelledby="guests" className="grid gap-4">
                 <h2 id="guests" className="text-2xl font-bold tracking-tight">

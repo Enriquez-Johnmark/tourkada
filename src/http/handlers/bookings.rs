@@ -11,14 +11,14 @@ use serde_json::{Value, json};
 
 use crate::actions::bookings::{Details, OfficeDetails, Seats, guest_label};
 use crate::actions::seats::Taken;
-use crate::actions::{self, pickups, seats};
+use crate::actions::{self, pickups, seats, waivers};
 use crate::http::handlers::customers;
 use crate::http::handlers::date_changes::question as question_of;
 use crate::http::handlers::guest_emails;
 use crate::models::{
     AffiliateCode, AuditArea, AuditLog, Booking, BookingSource, CancellationRequest, CancellationRequestStatus,
     Departure, DepartureStatus, DiscountRequest, DiscountRequestStatus, Guest, GuestEmail, GuestEmailStatus,
-    MoveRequest, MoveRequestStatus, PortalPolicy, SeatState, User,
+    MoveRequest, MoveRequestStatus, PortalPolicy, SeatState, User, Waiver,
 };
 use crate::philippine_time;
 use crate::rules::PhoneNumber;
@@ -289,6 +289,24 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
             })
         })
         .collect();
+    let waivers: Vec<Value> = Waiver::query()
+        .filter(Waiver::booking_id.eq(booking.id))
+        .order_by(Waiver::id.asc())
+        .get()
+        .await?
+        .iter()
+        .map(|waiver| {
+            let guest = booking.guests.iter().find(|guest| guest.id == waiver.guest_id);
+
+            json!({
+                "id": waiver.id,
+                "guest": guest.and_then(Guest::name),
+                "signed_by": waiver.signed_by,
+                "signed_at": waiver.signed_at,
+                "body": waiver.body,
+            })
+        })
+        .collect();
     let cutoff = booking.departure.booking_cutoff()?;
     let mut details = json!(booking.without_relations());
     details["emergency_contact_name"] = json!(booking.emergency_contact_name.as_deref());
@@ -321,6 +339,8 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
             "cutoff" => cutoff,
             "history" => history,
             "emails" => guest_emails::of_booking(booking.id).await?,
+            "waivers" => waivers,
+            "waiver_url" => waivers::link(&booking).await?,
             "recipient" => actions::guest_emails::recipient(&booking).map(str::to_owned),
             "today" => today,
             "booked_on" => philippine_time::day_of(booking.created_at)?,

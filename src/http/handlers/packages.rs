@@ -55,6 +55,8 @@ pub struct PackageForm {
     #[serde(default)]
     #[validate(max_items(20))]
     pickup_places: Vec<PickupPlace>,
+    #[serde(default)]
+    needs_waiver: bool,
     #[validate(date_format("%H:%M"))]
     departure_time: Option<String>,
     #[validate(date_format("%H:%M"))]

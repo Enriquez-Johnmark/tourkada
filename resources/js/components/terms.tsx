@@ -23,6 +23,13 @@ export function Terms({ terms }: { terms: TermsShape }) {
                     <p className="max-w-[70ch] whitespace-pre-line">{terms.booking_terms}</p>
                 </div>
             )}
+            {terms.waiver && (
+                <div className="grid gap-2">
+                    <h3 className="text-lg font-bold">Waiver</h3>
+                    <p>Every guest signs this on their phone before the trip:</p>
+                    <p className="max-w-[70ch] whitespace-pre-line">{terms.waiver}</p>
+                </div>
+            )}
         </div>
     );
 }

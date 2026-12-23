@@ -47,6 +47,8 @@ pub struct Company {
     pub logo: Option<String>,
     pub booking_terms: Option<String>,
     pub cancellation_policy: Option<String>,
+    /// What guests sign before a trip that needs it.
+    pub waiver: Option<String>,
     #[default]
     pub cancellation_fees: Json<Vec<FeeStep>>,
     /// Whether customers can book on the company's site. Until then it only shows the trips.

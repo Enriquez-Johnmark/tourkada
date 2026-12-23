@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::actions;
 use crate::actions::bookings::{Details, guest_label};
-use crate::actions::{booking_codes, date_changes, move_requests, pickups, tickets};
+use crate::actions::{booking_codes, date_changes, move_requests, pickups, tickets, waivers};
 use crate::http::handlers;
 use crate::models::{Booking, Departure, Guest, MoveRequest, SeatState};
 use crate::rules::PhoneNumber;
@@ -350,6 +350,7 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
         "can_move": is_open && !date_changes::active_guests(booking).is_empty(),
         "answer_url": answer_url,
         "ticket_url": if tickets::is_valid(booking)? { Some(tickets::link(booking).await?) } else { None },
+        "waiver_url": waivers::link(booking).await?,
         "moving": moving,
         "cancelling": cancelling,
         "days_left_when_moved": booking.days_left_when_moved,

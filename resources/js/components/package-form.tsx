@@ -29,6 +29,7 @@ interface FormData {
     itinerary: ListItem<{ title: string; description: string }>[];
     inclusions: string;
     exclusions: string;
+    needs_waiver: boolean;
     check_in_info: string;
     briefing_info: string;
     meeting_point: string;
@@ -84,6 +85,7 @@ function initialData(tour?: TourPackage): FormData {
         ),
         inclusions: (tour?.inclusions ?? []).join('\n'),
         exclusions: (tour?.exclusions ?? []).join('\n'),
+        needs_waiver: tour?.needs_waiver ?? false,
         check_in_info: tour?.check_in_info ?? '',
         briefing_info: tour?.briefing_info ?? '',
         meeting_point: tour?.meeting_point ?? '',
@@ -345,6 +347,18 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
                         setData('pickup_places', [...data.pickup_places, withKey({ name: '', minutes_before: '' })])
                     }
                 />
+                <div>
+                    <Label className="min-h-11 gap-3 font-normal">
+                        <Checkbox
+                            checked={data.needs_waiver}
+                            onCheckedChange={(checked) => setData('needs_waiver', checked === true)}
+                        />
+                        Every guest signs our waiver before the trip
+                    </Label>
+                    <p className="max-w-prose text-xs text-muted-foreground">
+                        The words are in Settings, under Policies. Guests sign on their phone.
+                    </p>
+                </div>
                 <Field id="check_in_info" label="Check-in information" error={errors.check_in_info}>
                     <Textarea {...text('check_in_info')} rows={3} />
                 </Field>

@@ -22,6 +22,7 @@ mod tour_package;
 mod user;
 mod vehicle;
 mod waiting_list_entry;
+mod waiver;
 
 pub use affiliate_code::{AffiliateCode, AffiliateCodeFactory};
 pub use audit_log::{AuditAction, AuditArea, AuditLog};
@@ -55,3 +56,4 @@ pub use tour_package::{
 pub use user::{PortalPolicy, Role, User, UserFactory};
 pub use vehicle::{Vehicle, VehicleFactory, VehicleKind};
 pub use waiting_list_entry::{WaitingListEntry, WaitingListEntryFactory};
+pub use waiver::{Waiver, WaiverFactory};

@@ -31,6 +31,9 @@ pub async fn database() -> laravel::Result<()> {
                 booking_terms: "Bring a valid ID or passport.\nChildren under 12 need an adult with them.",
                 cancellation_policy: "Write or call us as early as you can. The fees below depend on the day we hear \
                     from you.",
+                waiver: "Boats, water and narrow roads have risks, also with a good crew and fine weather.\n\n\
+                    I am fit enough for this trip. I will tell the guide about any illness, injury or medicine that \
+                    matters. I will do what the crew asks.",
                 takes_online_bookings: true,
                 asks_for_reviews: true,
                 takes_private_trips: true,
@@ -85,6 +88,7 @@ pub async fn database() -> laravel::Result<()> {
         let tour = create!(TourPackage::factory().published() {
             title: "Bohol Countryside Day Tour",
             slug: "bohol-countryside-day-tour",
+            needs_waiver: true,
             place: "Bohol",
             kinds: vec!["For families".to_owned(), "Culture".into()],
             pickup_places: vec![
@@ -97,6 +101,7 @@ pub async fn database() -> laravel::Result<()> {
         let island = create!(TourPackage::factory().published() {
             title: "Panglao Island Hopping",
             slug: "panglao-island-hopping",
+            needs_waiver: true,
             place: "Panglao",
             kinds: vec!["For families".to_owned(), "Snorkeling".into()],
             summary: "Dolphins at sunrise, snorkeling at Balicasag, and lunch on Virgin Island.",
