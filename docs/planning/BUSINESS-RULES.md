@@ -113,6 +113,8 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-9c.** A suspended agent loses access at once, and their bookings stay. An agent who brought bookings can't be deleted (D-045).
 - **BR-9.** A discount an agent asks for has no effect until a Manager approves it. Above 10% of any guest's price, an Admin has to. Nobody answers their own request (D-047).
 - **BR-10.** A Manager sets the discount of each affiliate code: none, a percentage or a fixed amount, with optional dates. The code records the referral even without a discount, or outside its dates. A booking keeps the discount it got when it was made (D-046).
+- **BR-10c.** A promo code belongs to the company, not to an agent. It always has a discount, gives nobody points, and stops working outside its dates. Agents can't use it (D-087).
+- **BR-10d.** A code can have a limit: how many bookings can have its discount. A booking counts while someone in it has a seat. At the limit, a promo code stops, and an agent's code still records the referral (D-087).
 - **BR-10a.** Only one discount applies to a booking: the larger one, for each guest (D-015, D-046).
 - **BR-10b.** Points are given when the departure is completed, based on the final total: 1 point for every ₱100 paid by guests who travelled (D-014, D-048).
 - **BR-8.** Agent credit is paid later, covers the full price and is blocked at the limit. Repayments restore it once a Manager checks them. Refunds go back to the credit, never to the guest (D-013, on hold).

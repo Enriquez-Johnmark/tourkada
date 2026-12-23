@@ -130,4 +130,7 @@ _Avoid_: date change (that is the company's own proposal)
 **Agent credit**: What an agent may book without paying first. Repaid later.
 
 **Affiliate code**: A code that shows which agent brought a customer and may give a discount.
-_Avoid_: promo code, voucher
+_Avoid_: referral code
+
+**Promo code**: A code of the company itself that gives a discount. In code: an `AffiliateCode` without an agent.
+_Avoid_: voucher, coupon
