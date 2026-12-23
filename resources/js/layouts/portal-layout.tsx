@@ -6,6 +6,7 @@ import {
     ChartNoAxesColumn,
     CircleCheck,
     CircleUser,
+    ContactRound,
     History,
     ListChecks,
     MessagesSquare,
@@ -49,6 +50,7 @@ export function PortalLayout({ title, actions, children }: Props) {
         { href: '/agent/bookings', label: 'Bookings', icon: Ticket, visible: auth?.can.book_as_agent },
         { href: '/agent/referrals', label: 'Referrals', icon: Tag, visible: auth?.can.book_as_agent },
         { href: '/bookings', label: 'Bookings', icon: Ticket, visible: auth?.can.manage_packages },
+        { href: '/customers', label: 'Customers', icon: ContactRound, visible: auth?.can.manage_packages },
         {
             href: '/messages',
             label: auth?.messages_waiting ? `Messages (${auth.messages_waiting})` : 'Messages',

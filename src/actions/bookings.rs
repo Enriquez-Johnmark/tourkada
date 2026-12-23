@@ -42,6 +42,8 @@ pub struct NewBooking {
     pub extras: Vec<Vec<String>>,
     pub first_name: Option<String>,
     pub last_name: String,
+    /// A guest that the lead guest was on an earlier booking, whose other details they still have.
+    pub customer_id: Option<u64>,
     pub email: Option<String>,
     pub contact_number: Option<String>,
     pub seats: Seats,
@@ -122,7 +124,23 @@ pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) ->
             total += booking.price_of(&guest);
 
             if index == 0 {
+                let known = match new.customer_id {
+                    Some(id) => Guest::find(id).await?,
+                    None => None,
+                };
                 let mut lead = guest;
+
+                // The office can type someone else over the name...
+                if let Some(known) = known.filter(|known| known.last_name.as_ref() == Some(&new.last_name)) {
+                    update!(lead {
+                        birthday: known.birthday,
+                        address: known.address,
+                        nationality: known.nationality,
+                        whatsapp_number: known.whatsapp_number,
+                    })
+                    .await?;
+                }
+
                 update!(lead {
                     is_lead: true,
                     first_name: new.first_name.clone(),

@@ -304,6 +304,16 @@ export interface Vehicle {
     retired_at: string | null;
 }
 
+/** Someone who booked before and books again. */
+export interface ReturningCustomer {
+    id: number;
+    name: string;
+    first_name: string | null;
+    last_name: string;
+    email: string | null;
+    contact_number: string | null;
+}
+
 /** Something to add to a trip for a price. */
 export interface Extra {
     name: string;

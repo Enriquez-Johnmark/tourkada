@@ -77,6 +77,7 @@ pub async fn store(
             extras: Vec::new(),
             first_name: form.first_name,
             last_name: form.last_name,
+            customer_id: None,
             email: form.email,
             contact_number: form.contact_number,
             seats: Seats::Hold(None),

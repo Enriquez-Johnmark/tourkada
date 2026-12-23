@@ -147,6 +147,7 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
                 extras: new.guests.iter().map(|guest| guest.extras.clone()).collect(),
                 first_name: lead.first_name.clone(),
                 last_name: lead.last_name.clone(),
+                customer_id: None,
                 email: lead.email.clone(),
                 contact_number: lead.contact_number.clone(),
                 seats: Seats::Hold(None),

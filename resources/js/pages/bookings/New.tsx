@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay, formatTime, sourceNames } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { BookingSource, Departure, Rate, Taken } from '@/types';
+import type { BookingSource, Departure, Rate, ReturningCustomer, Taken } from '@/types';
 
 interface Props {
     departure: Departure;
@@ -18,21 +18,31 @@ interface Props {
     seats: Taken;
     is_open: boolean;
     can_hold: boolean;
+    customer: ReturningCustomer | null;
 }
 
 interface FormData extends SeatData, NewGuests {
     source: BookingSource | '';
     affiliate_code: string;
+    /** Whose other details the lead guest starts with. */
+    customer_id: number | null;
 }
 
 /** Bookings from the site and from agents are not made here. */
 const sources: BookingSource[] = ['walk_in', 'phone', 'social_media', 'email'];
 
-export default function New({ departure, rates, seats, is_open, can_hold }: Props) {
+export default function New({ departure, rates, seats, is_open, can_hold, customer }: Props) {
     const form = useForm<FormData>({
         source: '',
         affiliate_code: '',
         ...emptyGuests(rates),
+        ...(customer && {
+            first_name: customer.first_name ?? '',
+            last_name: customer.last_name,
+            email: customer.email ?? '',
+            contact_number: customer.contact_number ?? '',
+        }),
+        customer_id: customer?.id ?? null,
         status: can_hold ? 'held' : 'confirmed',
         hold_until: '',
         over_capacity_reason: '',
@@ -47,7 +57,9 @@ export default function New({ departure, rates, seats, is_open, can_hold }: Prop
             title="New booking"
             actions={
                 <Button variant="outline" asChild>
-                    <Link href="/bookings/create">Choose another departure</Link>
+                    <Link href={`/bookings/create${customer ? `?customer=${customer.id}` : ''}`}>
+                        Choose another departure
+                    </Link>
                 </Button>
             }
         >
@@ -94,6 +106,12 @@ export default function New({ departure, rates, seats, is_open, can_hold }: Prop
                             />
                         )}
                     </Section>
+                    {customer && (
+                        <p className="max-w-prose">
+                            {customer.name} booked before. Their birthday, nationality, address and WhatsApp number come
+                            along from the last time.
+                        </p>
+                    )}
                     <LeadGuest data={data} onChange={(changes) => setData({ ...data, ...changes })} errors={errors} />
                     <Section title="Booking">
                         <Field id="source" label="Where it came from" error={errors.source}>

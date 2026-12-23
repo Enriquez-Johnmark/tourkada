@@ -8,8 +8,8 @@ use crate::http::handlers::{
     blackout_dates, booking_cancellations, booking_confirmation_emails, booking_confirmations, booking_guests,
     booking_holds, bookings, cancellation_acceptances, cancellation_dismissals, check_ins, companies, company_admins,
     company_closures, company_logos, company_suspensions, conversation_answers, conversation_assignments,
-    conversation_notes, conversation_resolutions, conversations, data_exports, date_change_answers, date_changes,
-    departure_bookings, departure_calendars, departure_cancellations, departure_completions,
+    conversation_notes, conversation_resolutions, conversations, customers, data_exports, date_change_answers,
+    date_changes, departure_bookings, departure_calendars, departure_cancellations, departure_completions,
     departure_confirmation_emails, departure_confirmations, departure_date_changes, departure_emails,
     departure_messages, departure_publications, departure_staff, departure_vehicles, departures, discount_approvals,
     discount_refusals, front_door, guest_cancellations, guest_details, guest_email_retries, guest_emails, guest_extras,
@@ -438,6 +438,13 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .with_head(Head::new().title("Blackout dates"));
             route.post("/blackout-dates", blackout_dates::store);
             route.delete("/blackout-dates/{blackout_date}", blackout_dates::destroy);
+
+            route
+                .get("/customers", customers::index)
+                .with_head(Head::new().title("Customers"));
+            route
+                .get("/customers/{guest}", customers::show)
+                .with_head(Head::new().title("Customer"));
 
             route
                 .get("/vehicles", vehicles::index)

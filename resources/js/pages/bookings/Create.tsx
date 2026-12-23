@@ -5,18 +5,19 @@ import { leftText } from '@/components/seats-left';
 import { Input } from '@/components/ui/input';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay, formatTime } from '@/lib/format';
-import type { Departure, Paginated, Taken } from '@/types';
+import type { Departure, Paginated, ReturningCustomer, Taken } from '@/types';
 
 interface Props {
     departures: Paginated<Departure>;
     seats: Record<string, Taken>;
     from: string;
     today: string;
+    customer: ReturningCustomer | null;
 }
 
-export default function Create({ departures, seats, from, today }: Props) {
+export default function Create({ departures, seats, from, today, customer }: Props) {
     return (
-        <PortalLayout title="New booking">
+        <PortalLayout title={customer ? `New booking for ${customer.name}` : 'New booking'}>
             <Field id="from" label="Leaving on or after">
                 <Input
                     id="from"
@@ -28,7 +29,7 @@ export default function Create({ departures, seats, from, today }: Props) {
                         event.target.value &&
                         router.get(
                             '/bookings/create',
-                            { from: event.target.value },
+                            { from: event.target.value, ...(customer && { customer: customer.id }) },
                             { preserveState: true, replace: true },
                         )
                     }
@@ -52,7 +53,7 @@ export default function Create({ departures, seats, from, today }: Props) {
                             return (
                                 <li key={departure.id}>
                                     <Link
-                                        href={`/departures/${departure.id}/bookings/create`}
+                                        href={`/departures/${departure.id}/bookings/create${customer ? `?customer=${customer.id}` : ''}`}
                                         className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-accent"
                                     >
                                         <span>

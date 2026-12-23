@@ -25,6 +25,7 @@ pub mod conversation_assignments;
 pub mod conversation_notes;
 pub mod conversation_resolutions;
 pub mod conversations;
+pub mod customers;
 pub mod data_exports;
 pub mod date_change_answers;
 pub mod date_changes;

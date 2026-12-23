@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::actions::{self, bookings::NewBooking, seats};
-use crate::http::handlers::bookings::{self, SeatStatus};
+use crate::http::handlers::bookings::{self, Returning, SeatStatus};
 use crate::models::{BookingSource, Departure, PortalPolicy, User};
 use crate::rules::PhoneNumber;
 
@@ -18,6 +18,8 @@ pub struct NewBookingForm {
     first_name: Option<String>,
     #[validate(required, max_length(100))]
     last_name: String,
+    /// A guest that they were on an earlier booking.
+    customer_id: Option<u64>,
     #[transform(lowercase)]
     #[validate(
         required_without(contact_number).message("Enter an email address or a contact number."),
@@ -63,7 +65,7 @@ pub fn rate_names(seats: &[SeatCount]) -> laravel::Result<Vec<Option<String>>> {
     Ok(names)
 }
 
-pub async fn create(mut departure: Departure) -> laravel::Result<Page> {
+pub async fn create(mut departure: Departure, Query(returning): Query<Returning>) -> laravel::Result<Page> {
     departure.load(Departure::tour_package).await?;
 
     Ok(inertia::render(
@@ -73,6 +75,7 @@ pub async fn create(mut departure: Departure) -> laravel::Result<Page> {
             "seats" => seats::taken_on(&departure).await?,
             "is_open" => departure.takes_bookings()?,
             "can_hold" => departure.booking_cutoff()? > laravel::now().timestamp(),
+            "customer" => returning.contact().await?,
             "departure" => departure,
         },
     ))
@@ -94,6 +97,7 @@ pub async fn store(
             extras: Vec::new(),
             first_name: form.first_name,
             last_name: form.last_name,
+            customer_id: form.customer_id,
             email: form.email,
             contact_number: form.contact_number,
             seats: form.status.seats(form.hold_until.as_deref())?,

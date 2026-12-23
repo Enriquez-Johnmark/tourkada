@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use crate::actions::bookings::{Details, OfficeDetails, Seats, guest_label};
 use crate::actions::seats::Taken;
 use crate::actions::{self, seats};
+use crate::http::handlers::customers;
 use crate::http::handlers::date_changes::question as question_of;
 use crate::http::handlers::guest_emails;
 use crate::models::{
@@ -71,6 +72,34 @@ pub struct BookingFilters {
     show: Show,
     #[default]
     search: String,
+}
+
+/// Someone who booked before and books again.
+#[laravel::query]
+pub struct Returning {
+    /// Any guest that they were, because it says who they are.
+    pub customer: Option<u64>,
+}
+
+impl Returning {
+    /// What a new booking starts with, or nothing when their details were deleted.
+    pub async fn contact(&self) -> laravel::Result<Option<Value>> {
+        let guest = match self.customer {
+            Some(id) => Guest::find(id).await?,
+            None => None,
+        };
+
+        Ok(guest.filter(|guest| guest.last_name.is_some()).map(|guest| {
+            json!({
+                "id": guest.id,
+                "name": guest.name(),
+                "first_name": guest.first_name,
+                "last_name": guest.last_name,
+                "email": guest.email,
+                "contact_number": guest.contact_number,
+            })
+        }))
+    }
 }
 
 #[laravel::query]
@@ -175,7 +204,10 @@ pub async fn departures_on_sale(filters: DepartureFilters, for_office: bool) -> 
     })
 }
 
-pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<Page> {
+pub async fn create(
+    Query(filters): Query<DepartureFilters>,
+    Query(returning): Query<Returning>,
+) -> laravel::Result<Page> {
     let choices = departures_on_sale(filters, true).await?;
 
     Ok(inertia::render(
@@ -185,6 +217,7 @@ pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<
             "departures" => choices.departures,
             "from" => choices.from,
             "today" => choices.today,
+            "customer" => returning.contact().await?,
         },
     ))
 }
@@ -261,9 +294,21 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
     details["guest_request"] = json!(booking.guest_request.as_deref());
     details["office_note"] = json!(booking.office_note.as_deref());
 
+    let customer = match booking.guests.iter().find(|guest| guest.is_lead) {
+        Some(lead) => Some(json!({
+            "id": lead.id,
+            "other_bookings": Booking::query()
+                .filter(customers::made_by(lead.id) & Booking::id.ne(booking.id))
+                .count()
+                .await?,
+        })),
+        None => None,
+    };
+
     Ok(inertia::render(
         "bookings/Show",
         props! {
+            "customer" => customer,
             "guests" => guests,
             "state" => booking.state(),
             "seats" => seats::taken_on(&booking.departure).await?,
@@ -430,6 +475,18 @@ pub async fn discount_requests(booking: &Booking) -> laravel::Result<Vec<Value>>
 /// Bookings whose reference, or one of whose guests' name, email or phone number, contains the text.
 pub fn matches(search: &str) -> db::Condition {
     let reference: String = search.chars().filter(char::is_ascii_alphanumeric).collect();
+    let found = Booking::guests.exists_where(is_guest(search));
+
+    // A shorter word is more likely to be a name...
+    if reference.len() >= 4 {
+        found | Booking::reference.contains(&reference)
+    } else {
+        found
+    }
+}
+
+/// Guests with this in their name, address or number.
+pub fn is_guest(search: &str) -> db::Condition {
     // People write one number as 0917, 917 or +63 917, so compare the digits after the zero...
     let digits: String = search.chars().filter(char::is_ascii_digit).collect();
     let digits = digits.trim_start_matches('0');
@@ -445,12 +502,5 @@ pub fn matches(search: &str) -> db::Condition {
         ));
     }
 
-    let found = Booking::guests.exists_where(guest);
-
-    // A shorter word is more likely to be a name...
-    if reference.len() >= 4 {
-        found | Booking::reference.contains(&reference)
-    } else {
-        found
-    }
+    guest
 }

@@ -50,6 +50,8 @@ interface Entry {
 
 interface Props extends CancellationFees {
     booking: Booking;
+    /** The lead guest, and how often they booked besides this. */
+    customer: { id: number; other_bookings: number } | null;
     departure: Departure;
     guests: BookingGuest[];
     state: SeatState;
@@ -75,6 +77,7 @@ export default function Show({
     booking,
     departure,
     guests,
+    customer,
     state,
     seats,
     is_open,
@@ -154,6 +157,14 @@ export default function Show({
                 <Notice>The guests' details were deleted on {formatDateTime(booking.guest_details_deleted_at)}.</Notice>
             )}
             {agent && <Notice>Brought by {agent}, an agent.</Notice>}
+            {customer !== null && customer.other_bookings > 0 && (
+                <Notice>
+                    The lead guest has {plural(customer.other_bookings, 'other booking')}.{' '}
+                    <Link href={`/customers/${customer.id}`} className="underline underline-offset-4">
+                        See this customer
+                    </Link>
+                </Notice>
+            )}
             {booking.guest_request && (
                 <Notice>
                     <strong className="font-semibold">The guests ask:</strong>{' '}
