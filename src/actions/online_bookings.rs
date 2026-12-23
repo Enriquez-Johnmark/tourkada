@@ -147,6 +147,7 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
                 agent_id: None,
                 affiliate_code,
                 rate_names: new.guests.iter().map(|guest| guest.rate_name.clone()).collect(),
+                prices: Vec::new(),
                 extras: new.guests.iter().map(|guest| guest.extras.clone()).collect(),
                 first_name: lead.first_name.clone(),
                 last_name: lead.last_name.clone(),

@@ -10,6 +10,7 @@ publish = false
 name = "app"
 
 [dependencies]
+csv = "1"
 hmac = "0.13"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 laravel-rust = { version = "=0.4.0", features = ["database-postgres", "redis", "sqs"] }

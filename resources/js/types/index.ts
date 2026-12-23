@@ -273,7 +273,7 @@ export interface BlackoutDate {
     reason: string;
 }
 
-export type BookingSource = 'walk_in' | 'phone' | 'social_media' | 'email' | 'website' | 'agent';
+export type BookingSource = 'walk_in' | 'phone' | 'social_media' | 'email' | 'website' | 'agent' | 'imported';
 export type SeatState = 'confirmed' | 'held' | 'expired' | 'cancelled';
 export type Mark = 'arrived' | 'no_show';
 
@@ -293,6 +293,8 @@ export interface Booking {
     guest_request: string | null;
     pickup_place: string | null;
     /** Only Managers read it. */
+    /** The number it had before the company came to Tourkada. */
+    old_reference: string | null;
     office_note: string | null;
     rates: Rate[];
     booking_terms: string | null;

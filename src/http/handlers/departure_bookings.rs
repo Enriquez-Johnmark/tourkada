@@ -94,6 +94,7 @@ pub async fn store(
             agent_id: None,
             affiliate_code: form.affiliate_code,
             rate_names: rate_names(&form.seats)?,
+            prices: Vec::new(),
             extras: Vec::new(),
             first_name: form.first_name,
             last_name: form.last_name,

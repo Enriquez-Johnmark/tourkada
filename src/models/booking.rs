@@ -24,6 +24,8 @@ pub enum BookingSource {
     Email,
     Website,
     Agent,
+    /// Made before the company came to Tourkada.
+    Imported,
 }
 
 /// A price per guest. The standard one has no name.
@@ -40,6 +42,9 @@ pub struct Booking {
     pub departure_id: u64,
     pub reference: String,
     pub source: BookingSource,
+    /// The company's own number for a booking it made before Tourkada.
+    #[serde(skip)]
+    pub old_reference: Option<String>,
     #[serde(skip)]
     pub emergency_contact_name: Option<Encrypted<String>>,
     #[serde(skip)]

@@ -542,6 +542,33 @@ test('signs in with a code', async ({ page }) => {
     }).toPass({ intervals: [5_000], timeout: 50_000 });
 });
 
+test('an Admin brings a spreadsheet along', async ({ browser }) => {
+    const context = await browser.newContext({ storageState: session('admin') });
+    const page = await context.newPage();
+    const title = `Camiguin by ${suffix()}`;
+    const file = (text: string) => ({ name: 'packages.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
+    await page.goto(`${COMPANY}/settings`);
+    await press(page.getByRole('link', { name: 'Bring your data along' }));
+
+    // Where most people start...
+    const example = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Get an example file' }).first().click();
+    expect(readFileSync(await (await example).path(), 'utf8')).toContain('"Title","Price","Summary"');
+
+    await page.getByLabel('File with packages').setInputFiles(file(`Title,Price\n${title},cheap\n`));
+    await press(page.getByRole('button', { name: 'Read in packages' }));
+    await expect(page.getByText('Nothing was saved. Fix 1 line and send the file again.')).toBeVisible();
+    await expect(page.getByText(/^Price "cheap" isn't clear/)).toBeVisible();
+    await check(page);
+
+    await page.getByLabel('File with packages').setInputFiles(file(`Title,Price\n${title},"3,500"\n`));
+    await press(page.getByRole('button', { name: 'Read in packages' }));
+    await expect(page.getByText('Saved 1 draft package.')).toBeVisible();
+    await page.goto(`${COMPANY}/packages`);
+    await expect(page.getByRole('link', { name: title })).toBeVisible();
+    await context.close();
+});
+
 test.describe('a Manager', () => {
     test.use({ storageState: session('manager') });
 

@@ -68,6 +68,9 @@ export default function Edit({ company, url }: { company: Company; url: string }
                         <Link href="/settings/guest-details">A guest's details</Link>
                     </Button>
                     <Button variant="outline" asChild>
+                        <Link href="/settings/import">Bring your data along</Link>
+                    </Button>
+                    <Button variant="outline" asChild>
                         <Link href="/settings/export">Download your data</Link>
                     </Button>
                 </>

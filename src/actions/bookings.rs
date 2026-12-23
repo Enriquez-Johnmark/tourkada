@@ -38,6 +38,8 @@ pub struct NewBooking {
     pub affiliate_code: Option<String>,
     /// The rate of each guest, starting with the lead guest.
     pub rate_names: Vec<Option<String>>,
+    /// What each guest pays when they agreed on another price before, in the same order. It can be shorter.
+    pub prices: Vec<Option<i64>>,
     /// The names of the extras of each guest, in the same order. It can be shorter.
     pub extras: Vec<Vec<String>>,
     pub first_name: Option<String>,
@@ -115,7 +117,7 @@ pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) ->
             let guest = create!(Guest {
                 booking_id: booking.id,
                 rate_name: rate.name.clone(),
-                price_centavos: rate.price_centavos,
+                price_centavos: new.prices.get(index).copied().flatten().unwrap_or(rate.price_centavos),
                 extras: extras::choose(package, names, index == 0, &[])?,
                 held_until: timing.held_until,
                 confirmed_at: timing.confirmed_at,

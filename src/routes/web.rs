@@ -13,12 +13,12 @@ use crate::http::handlers::{
     departure_confirmation_emails, departure_confirmations, departure_costs, departure_date_changes, departure_emails,
     departure_messages, departure_publications, departure_staff, departure_vehicles, departures, discount_approvals,
     discount_refusals, front_door, guest_cancellations, guest_details, guest_email_retries, guest_emails, guest_extras,
-    guest_lists, home, invitations, lead_guests, move_approvals, move_refusals, newsletter_sendings, newsletter_tests,
-    newsletters, no_show_overrides, package_archives, package_copies, package_photo_positions, package_photos,
-    package_publications, packages, passwords, pictures, post_covers, post_publications, posts, public, recovery_codes,
-    reports, review_hidings, reviews, room_guests, rooms, schedules, sessions, settings, setup, site_pages, staff,
-    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
-    support_visits, ticket_checks, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
+    guest_lists, home, imports, invitations, lead_guests, move_approvals, move_refusals, newsletter_sendings,
+    newsletter_tests, newsletters, no_show_overrides, package_archives, package_copies, package_photo_positions,
+    package_photos, package_publications, packages, passwords, pictures, post_covers, post_publications, posts, public,
+    recovery_codes, reports, review_hidings, reviews, room_guests, rooms, schedules, sessions, settings, setup,
+    site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step,
+    support_access, support_visits, ticket_checks, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
     two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries,
 };
 use crate::http::middleware::{
@@ -590,6 +590,10 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .with_head(Head::new().title("Find a guest's details"));
             route.delete("/settings/guest-details", guest_details::destroy);
             route.get("/settings/guest-details/download", guest_details::download);
+            route
+                .get("/settings/import", imports::show)
+                .with_head(Head::new().title("Bring your data along"));
+            route.post("/settings/import", imports::store);
             route
                 .get("/settings/export", data_exports::show)
                 .with_head(Head::new().title("Download your data"));

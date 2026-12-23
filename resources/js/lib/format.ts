@@ -24,6 +24,7 @@ export const sourceNames: Record<BookingSource, string> = {
     email: 'Email',
     website: 'Booking site',
     agent: 'Agent',
+    imported: 'Brought along from before',
 };
 
 export const hiddenReasons: Record<HiddenBecause, string> = {

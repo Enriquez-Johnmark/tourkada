@@ -68,6 +68,12 @@ export default function Setup({ missing }: { missing: Step[] }) {
                     );
                 })}
             </ul>
+            <p>
+                Do you have your packages and bookings in a spreadsheet?{' '}
+                <Link href="/settings/import" className="underline underline-offset-4">
+                    Bring them along
+                </Link>
+            </p>
         </PortalLayout>
     );
 }

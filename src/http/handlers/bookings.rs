@@ -310,6 +310,7 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
         .collect();
     let cutoff = booking.departure.booking_cutoff()?;
     let mut details = json!(booking.without_relations());
+    details["old_reference"] = json!(booking.old_reference);
     details["emergency_contact_name"] = json!(booking.emergency_contact_name.as_deref());
     details["emergency_contact_number"] = json!(booking.emergency_contact_number.as_deref());
     details["guest_request"] = json!(booking.guest_request.as_deref());
@@ -501,7 +502,7 @@ pub async fn discount_requests(booking: &Booking) -> laravel::Result<Vec<Value>>
 /// Bookings whose reference, or one of whose guests' name, email or phone number, contains the text.
 pub fn matches(search: &str) -> db::Condition {
     let reference: String = search.chars().filter(char::is_ascii_alphanumeric).collect();
-    let found = Booking::guests.exists_where(is_guest(search));
+    let found = Booking::guests.exists_where(is_guest(search)) | Booking::old_reference.eq(search);
 
     // A shorter word is more likely to be a name...
     if reference.len() >= 4 {

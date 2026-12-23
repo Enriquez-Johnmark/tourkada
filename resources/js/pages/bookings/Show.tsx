@@ -191,6 +191,12 @@ export default function Show({
                     <span className="break-words whitespace-pre-wrap">{booking.guest_request}</span>
                 </Notice>
             )}
+            {booking.old_reference && (
+                <Notice>
+                    <strong className="font-semibold">Your old number:</strong>{' '}
+                    <span className="break-words">{booking.old_reference}</span>
+                </Notice>
+            )}
             {booking.office_note && (
                 <Notice>
                     <strong className="font-semibold">Office note:</strong>{' '}
