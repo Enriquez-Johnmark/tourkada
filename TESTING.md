@@ -87,7 +87,7 @@ GitHub runs these on every push to `main`, and once a week. If one fails, the ne
 | --- | --- |
 | `scripts/check-ignored-tests.sh` | A test is switched off |
 | `scripts/check-instructions.py` | A document or skill names a file, link, script or test that doesn't exist |
-| `scripts/check-migrations.sh` | A migration or the sample data needs a database superuser, a company table shows its rows, or the audit log can be rewritten |
+| `scripts/check-migrations.sh` | A migration or the sample data needs a database superuser, a new server's own login isn't made or can skip row policies, a company table shows its rows, or the audit log can be rewritten |
 | `scripts/check-coverage.py` | Tests cover less of the code than before. GitHub only |
 | `scripts/check-browser.sh` | A page has an accessibility problem, doesn't fit a phone or was never opened, or a main task stops working. Not in `check.sh`, because it takes about two minutes |
 | `cargo deny check` | A Rust package has a known problem, or a licence that `deny.toml` doesn't allow. GitHub only |

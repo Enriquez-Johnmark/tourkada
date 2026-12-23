@@ -1,28 +1,33 @@
 #!/usr/bin/env bash
-# Migrates and seeds the way a hosted database does: as an ordinary user, not a superuser.
+# Sets up a hosted database, then migrates and seeds it as an ordinary user, not a superuser.
 #
 # The tests connect as a superuser, who skips row policies and may do anything. A migration
 # that needs those powers passes every test and then fails on the real server.
 #
 # DATABASE_URL (from the shell or .env) must name a superuser on a test server. This creates
-# one user and one database there, and removes both at the end.
+# two users and one database there, and removes them at the end.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ADMIN_URL=${DATABASE_URL:-$(sed -n 's/^DATABASE_URL=//p' .env)}
 SERVER=$(sed -E 's#^postgres(ql)?://([^@]*@)?([^/]+)/.*$#\3#' <<<"$ADMIN_URL")
 OWNER=tourkada_migration_check
-OWNER_URL="postgres://$OWNER:$OWNER@$SERVER/$OWNER"
+HOST=tourkada_host_check
 
 admin() { psql -X -q -v ON_ERROR_STOP=1 "$ADMIN_URL" "$@"; }
 cleanup() {
-  admin -c "DROP DATABASE IF EXISTS $OWNER WITH (FORCE)" -c "DROP ROLE IF EXISTS $OWNER" >/dev/null 2>&1 || true
+  admin -c "DROP DATABASE IF EXISTS $OWNER WITH (FORCE)" -c "DROP ROLE IF EXISTS $OWNER, $HOST" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 cleanup
 
-# Hosted databases let their main user create roles, which the first migration needs.
-admin -c "CREATE ROLE $OWNER LOGIN CREATEROLE PASSWORD '$OWNER'" -c "CREATE DATABASE $OWNER OWNER $OWNER"
+# A host hands out a login like this one. It may create roles, and it skips row policies.
+admin -c "CREATE ROLE $HOST LOGIN CREATEROLE CREATEDB BYPASSRLS PASSWORD '$HOST'" -c "CREATE DATABASE $OWNER OWNER $HOST"
+
+# So the app gets a login of its own.
+export APP_ENV=local APP_KEY=
+OWNER_URL=$(DATABASE_URL="postgres://$HOST:$HOST@$SERVER/$OWNER" \
+  cargo run --locked --quiet -- platform:database-login --name "$OWNER" | grep '^postgres')
 
 # Roles belong to the whole server. If another database here already made this one, only a superuser can share it.
 if [[ $(admin -At -c "SELECT count(*) FROM pg_roles WHERE rolname = 'tourkada_app'") == 1 ]]; then
@@ -30,9 +35,14 @@ if [[ $(admin -At -c "SELECT count(*) FROM pg_roles WHERE rolname = 'tourkada_ap
 fi
 
 # The migrations themselves must not need a key. The sample guests do, because their birthdays are encrypted.
-export DATABASE_URL=$OWNER_URL APP_ENV=local APP_KEY=
+export DATABASE_URL=$OWNER_URL
 cargo run --locked --quiet -- migrate
 APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" cargo run --locked --quiet -- db:seed
+
+# The settings of a test server fail this check, but its login may not.
+if cargo run --locked --quiet -- platform:check 2>&1 | grep -q 'database login can skip'; then
+  echo "The app's own login can skip row policies." >&2; exit 1
+fi
 
 owner() { psql -X -q -At -v ON_ERROR_STOP=1 "$OWNER_URL" "$@"; }
 
