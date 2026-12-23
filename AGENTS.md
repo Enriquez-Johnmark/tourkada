@@ -58,7 +58,8 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - New portal routes go inside the `require_agent`, `require_company_staff`, `require_manager`, `require_admin`, `require_staff_manager` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check. Add each new route to `ROUTES` in `tests/isolation.rs`.
 - Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
 - The booking site is open to everyone, so never send it what the office keeps to itself, such as why a trip was cancelled. Book there only through `actions::online_bookings`.
-- Email a guest only through `actions::guest_emails::queue`, which keeps a copy with the booking and tries again when it fails. Say in `still_true` when a new kind is out of date. Only a one-time code, the notice about a changed address and the email to someone on a waiting list go out without a copy.
+- Email a guest only through `actions::guest_emails::queue`, which keeps a copy with the booking and tries again when it fails. Say in `still_true` when a new kind is out of date. Only a one-time code, the notice about a changed address, the email to someone on a waiting list and news go out without a copy.
+- News goes only to someone with `confirmed_at` in `subscribers`, through `actions::news`. Having booked is never a yes.
 - Visits are only counted, in `actions::visits`. Never keep anything about who came.
 - A private departure is a secret of the office and whoever has its link. Leave it out of everything that guests or agents see, as `tests/private_trips.rs` checks.
 - Every public form that sends an email or takes a seat needs a limit, per connection and per booking or address.

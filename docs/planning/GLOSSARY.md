@@ -152,3 +152,9 @@ _Avoid_: add-on, upsell
 
 **Promo code**: A code of the company itself that gives a discount. In code: an `AffiliateCode` without an agent.
 _Avoid_: voucher, coupon
+
+**Subscriber**: Someone who said yes to a company's news from their own inbox. They don't have to be a guest.
+_Avoid_: contact, lead
+
+**News**: An email about new trips and offers for every subscriber. In code: a `Newsletter`.
+_Avoid_: campaign, blast

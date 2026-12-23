@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 90 done, 4 partly done, 18 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W12.10, W1.17, then the rest.
+**Now:** 126 work items: 91 done, 4 partly done, 17 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W1.17, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -66,7 +66,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 9 | Field staff | The day itself runs from a phone | 4 of 5 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 4 of 8 done, 3 partly done |
-| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 8 of 10 done, 1 on hold |
+| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 9 of 10 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
 | 15 | Growth | Companies sell in more places and languages | Pending |
@@ -289,7 +289,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W12.7](#w127-today-page) | Today page | W5.8, W4.4 | Done |
 | [W12.8](#w128-costs-and-profit) | Costs and profit | W12.3 | Done |
 | [W12.9](#w129-visits) | Visits | W6.1 | Done |
-| [W12.10](#w1210-news-by-email) | News by email | W11.1 | Pending |
+| [W12.10](#w1210-news-by-email) | News by email | W11.1 | Done |
 
 **Stage 13: Payments**
 
@@ -1378,11 +1378,11 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W12.10 News by email
 
-**Status:** Pending · **Depends on:** W11.1 · **Rules:** D-080
+**Status:** Done · **Depends on:** W11.1 · **Rules:** BR-14p, D-080, D-098
 
 **Scope:** Offers to guests who agreed to get them.
 
-- [ ] Nobody gets one without having said yes, and one press stops them.
+- [x] Nobody gets one without having said yes, and one press stops them.
 
 ### Stage 13: Payments
 
