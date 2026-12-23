@@ -9,8 +9,8 @@ use serde::Serialize;
 
 use crate::actions::{self, audit, guest_emails, package_photos};
 use crate::models::{
-    AuditAction, DownpaymentType, Extra, ExtraRate, FeeStep, ItineraryDay, PackageStatus, PortalPolicy, TourPackage,
-    User,
+    AuditAction, DownpaymentType, Extra, ExtraRate, FeeStep, ItineraryDay, PackageStatus, PickupPlace, PortalPolicy,
+    TourPackage, User,
 };
 use crate::rules::FeeTable;
 use crate::tenancy;
@@ -52,6 +52,9 @@ pub struct PackageForm {
     briefing_info: Option<String>,
     #[validate(max_length(255))]
     meeting_point: Option<String>,
+    #[serde(default)]
+    #[validate(max_items(20))]
+    pickup_places: Vec<PickupPlace>,
     #[validate(date_format("%H:%M"))]
     departure_time: Option<String>,
     #[validate(date_format("%H:%M"))]
@@ -118,6 +121,11 @@ impl PackageForm {
         // A booking finds its extras by name...
         if distinct(self.extras.iter().map(|extra| extra.name.clone())).len() < self.extras.len() {
             invalid!(extras => "Give each extra its own name.");
+        }
+
+        // ...and its pick-up place too.
+        if distinct(self.pickup_places.iter().map(|place| place.name.clone())).len() < self.pickup_places.len() {
+            invalid!(pickup_places => "Give each place its own name.");
         }
 
         Ok(rules.field("slug", [unique.into(), Rule::regex("^[a-z0-9]+(-[a-z0-9]+)*$")?]))

@@ -33,6 +33,8 @@ interface Props {
         inclusions: string[];
         exclusions: string[];
         meeting_point: string | null;
+        /** Their names. The times depend on the date. */
+        pickup_places: string[];
         check_in_info: string | null;
         arrival_time: string | null;
         min_pax: number;
@@ -272,6 +274,8 @@ function Things({ title, items, isIncluded }: { title: string; items: string[]; 
     );
 }
 
+const listed = (names: string[]) => new Intl.ListFormat('en', { type: 'disjunction' }).format(names);
+
 function Meeting({ tour }: { tour: Props['tour'] }) {
     if (!tour.meeting_point && !tour.check_in_info) {
         return null;
@@ -297,6 +301,12 @@ function Meeting({ tour }: { tour: Props['tour'] }) {
                         </a>
                     </Button>
                 </div>
+            )}
+            {tour.pickup_places.length > 0 && (
+                <p className="max-w-[65ch] leading-relaxed">
+                    We can also pick you up at {listed(tour.pickup_places)}. Choose the place when you book, and see
+                    what time we come.
+                </p>
             )}
             {tour.check_in_info && (
                 <p className="max-w-[65ch] whitespace-pre-line leading-relaxed">{tour.check_in_info}</p>

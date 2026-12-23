@@ -47,6 +47,8 @@ pub struct Booking {
     /// What the guests want the company to know, such as food, health or their hotel.
     #[serde(skip)]
     pub guest_request: Option<Encrypted<String>>,
+    /// One of the package's pick-up places. Nothing means that they come to the meeting point.
+    pub pickup_place: Option<String>,
     /// What only Managers read.
     #[serde(skip)]
     pub office_note: Option<Encrypted<String>>,

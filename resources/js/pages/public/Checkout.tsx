@@ -10,12 +10,13 @@ import { BackLink } from '@/components/site-page';
 import { Terms } from '@/components/terms';
 import { seatsText, tripTimes } from '@/components/tour-dates';
 import { TourPicture } from '@/components/tour-picture';
+import { PickupChoice, pickupText } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDateTime, formatDiscount, formatPesos, plural, rateName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Discount, Extra, PackagePhoto, Rate, SaleDate, Terms as TermsShape } from '@/types';
+import type { Discount, Extra, PackagePhoto, Rate, SaleDate, Terms as TermsShape, Pickup } from '@/types';
 
 type CheckoutGuest = GuestFieldsData & { rate_name: string | null } & Chosen;
 
@@ -32,6 +33,7 @@ interface CheckedCode {
 
 interface Props {
     photo: PackagePhoto | null;
+    pickups: Pickup[];
     tour: { slug: string; title: string; meeting_point: string | null };
     date: SaleDate;
     can_book: boolean;
@@ -97,6 +99,7 @@ function CheckoutForm({
     photo,
     tour,
     date,
+    pickups,
     held_until,
     max_guests,
     rates,
@@ -111,6 +114,7 @@ function CheckoutForm({
         emergency_contact_name: '',
         emergency_contact_number: '',
         guest_request: '',
+        pickup_place: '',
         affiliate_code: code?.text ?? '',
         accepts_terms: false,
         website: '',
@@ -118,6 +122,7 @@ function CheckoutForm({
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
     const [isChecking, setIsChecking] = useState(false);
+    const pickup = pickups.find(({ place }) => place === data.pickup_place);
     const typedCode = data.affiliate_code.trim();
     const usedCode = code && code.text === typedCode ? code : null;
     const lines = data.guests.map((guest) => {
@@ -324,6 +329,13 @@ function CheckoutForm({
                     <legend className="contents">
                         <span className="font-display text-2xl font-bold tracking-tight">Anything we should know?</span>
                     </legend>
+                    <PickupChoice
+                        pickups={pickups}
+                        departsOn={date.departs_on}
+                        value={data.pickup_place}
+                        onChange={(place) => setData('pickup_place', place)}
+                        error={errors.pickup_place}
+                    />
                     <GuestRequest
                         value={data.guest_request}
                         onChange={(text) => setData('guest_request', text)}
@@ -372,7 +384,11 @@ function CheckoutForm({
                     <h2 className="text-2xl font-bold tracking-tight">Your booking</h2>
                     <p className="font-medium">{tour.title}</p>
                     <p>{tripTimes(date)}</p>
-                    {tour.meeting_point && <p>{tour.meeting_point}</p>}
+                    {pickup ? (
+                        <p>Pick-up: {pickupText(pickup, date.departs_on)}</p>
+                    ) : (
+                        tour.meeting_point && <p>{tour.meeting_point}</p>
+                    )}
                 </div>
                 <Field id="affiliate_code" label="Promo code (optional)" error={errors.affiliate_code}>
                     <Input

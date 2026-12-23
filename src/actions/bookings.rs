@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
 use crate::actions::{
-    cancellation_requests, date_changes, departures, discounts, extras, move_requests, office_alerts, seats,
+    cancellation_requests, date_changes, departures, discounts, extras, move_requests, office_alerts, pickups, seats,
     waiting_list,
 };
 use crate::models::{
@@ -186,6 +186,7 @@ pub struct Details {
     pub emergency_contact_name: Option<String>,
     pub emergency_contact_number: Option<String>,
     pub guest_request: Option<String>,
+    pub pickup_place: Option<String>,
     /// What only the office changes. Nothing keeps it as it is.
     pub office: Option<OfficeDetails>,
 }
@@ -198,11 +199,17 @@ pub struct OfficeDetails {
 pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> laravel::Result<()> {
     db::transaction(async |_| {
         let (departure, before) = lock(id).await?;
+        pickups::refuse_unknown(
+            &departure.tour_package,
+            details.pickup_place.as_deref(),
+            before.pickup_place.as_deref(),
+        )?;
         let mut after = before.clone();
         update!(after {
             emergency_contact_name: details.emergency_contact_name,
             emergency_contact_number: details.emergency_contact_number,
             guest_request: details.guest_request,
+            pickup_place: details.pickup_place,
             // Someone typed new details, so there is something to delete again...
             guest_details_deleted_at: None::<Timestamp>,
         })
@@ -221,6 +228,13 @@ pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> 
         if before.source != after.source {
             old["source"] = json!(before.source);
             new["source"] = json!(after.source);
+        }
+
+        let has_new_pickup = before.pickup_place != after.pickup_place;
+
+        if has_new_pickup {
+            old["pickup_place"] = json!(before.pickup_place);
+            new["pickup_place"] = json!(after.pickup_place);
         }
 
         let contact = |booking: &Booking| {
@@ -250,12 +264,20 @@ pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> 
         audit::changed(actor, AuditAction::BookingUpdated, &after, Some(old), new).await?;
 
         // The office reads a booking when it arrives, so a request that comes later needs to be pointed out...
-        if has_new_request && actor.is_none_or(|actor| actor.role == Role::Agent) {
+        if (has_new_request || has_new_pickup) && actor.is_none_or(|actor| actor.role == Role::Agent) {
+            let (what, message) = if has_new_request {
+                ("request", "Read what the guests want you to know about their trip.")
+            } else {
+                (
+                    "pick-up",
+                    "The guests want to wait somewhere else. Check the pick-up list of the trip.",
+                )
+            };
             office_alerts::send(
                 &before,
                 &departure,
-                &format!("A request changed on booking {}", before.reference),
-                "Read what the guests want you to know about their trip.",
+                &format!("A {what} changed on booking {}", before.reference),
+                message,
             )
             .await?;
         }

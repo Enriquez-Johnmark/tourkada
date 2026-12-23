@@ -272,6 +272,7 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
                 "inclusions": package.inclusions,
                 "exclusions": package.exclusions,
                 "meeting_point": package.meeting_point,
+                "pickup_places": package.pickup_places.iter().map(|place| &place.name).collect::<Vec<_>>(),
                 "check_in_info": package.check_in_info,
                 "arrival_time": package.arrival_time,
                 "min_pax": package.min_pax,

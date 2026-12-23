@@ -61,6 +61,17 @@ pub struct Extra {
     pub per: ExtraPer,
 }
 
+/// Where the van stops for guests. It keeps minutes instead of a time, because a date can leave at a time of its own.
+#[laravel::input]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct PickupPlace {
+    #[validate(required, max_length(100))]
+    pub name: String,
+    /// How long before the trip leaves.
+    #[validate(required, between(0, 720), label = "minutes")]
+    pub minutes_before: i32,
+}
+
 /// Every price is a whole number of centavos, so no amount is ever rounded.
 #[model]
 pub struct TourPackage {
@@ -81,6 +92,8 @@ pub struct TourPackage {
     pub check_in_info: Option<String>,
     pub briefing_info: Option<String>,
     pub meeting_point: Option<String>,
+    #[default]
+    pub pickup_places: Json<Vec<PickupPlace>>,
     pub departure_time: Option<String>,
     pub arrival_time: Option<String>,
     pub base_price_centavos: i64,
@@ -111,6 +124,7 @@ impl TourPackage {
             || self.inclusions != before.inclusions
             || self.exclusions != before.exclusions
             || self.meeting_point != before.meeting_point
+            || self.pickup_places != before.pickup_places
             || self.check_in_info != before.check_in_info
     }
 

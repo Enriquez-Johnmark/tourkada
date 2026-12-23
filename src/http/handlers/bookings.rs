@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::actions::bookings::{Details, OfficeDetails, Seats, guest_label};
 use crate::actions::seats::Taken;
-use crate::actions::{self, seats};
+use crate::actions::{self, pickups, seats};
 use crate::http::handlers::customers;
 use crate::http::handlers::date_changes::question as question_of;
 use crate::http::handlers::guest_emails;
@@ -118,6 +118,8 @@ pub struct BookingForm {
     emergency_contact_number: Option<String>,
     #[validate(max_length(1000), label = "request")]
     guest_request: Option<String>,
+    #[validate(max_length(100), label = "pick-up")]
+    pickup_place: Option<String>,
     #[validate(max_length(2000), label = "note")]
     office_note: Option<String>,
 }
@@ -309,6 +311,8 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
         "bookings/Show",
         props! {
             "customer" => customer,
+            "pickup" => pickups::of(&booking, &booking.departure)?,
+            "pickups" => pickups::offered(&booking.departure)?,
             "guests" => guests,
             "state" => booking.state(),
             "seats" => seats::taken_on(&booking.departure).await?,
@@ -347,6 +351,7 @@ pub async fn update(
             emergency_contact_name: form.emergency_contact_name,
             emergency_contact_number: form.emergency_contact_number,
             guest_request: form.guest_request,
+            pickup_place: form.pickup_place,
             office: Some(OfficeDetails {
                 source: form.source,
                 note: form.office_note,

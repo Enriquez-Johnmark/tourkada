@@ -154,6 +154,7 @@ const fieldNames: Record<string, string> = {
     decision_on: 'Decision date',
     max_bookings: 'Limit',
     place: 'Place',
+    pickup_place: 'Pick-up',
     kinds: 'Kinds',
     own_price_centavos: 'Price of this date',
     starts_on: 'First day',

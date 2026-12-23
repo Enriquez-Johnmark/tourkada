@@ -47,7 +47,8 @@ pub use package_photo::{PackagePhoto, PackagePhotoFactory};
 pub use post::{Cover, Post, PostFactory};
 pub use review::{HiddenBecause, Review, ReviewFactory};
 pub use tour_package::{
-    DownpaymentType, Extra, ExtraPer, ExtraRate, ItineraryDay, PackageStatus, TourPackage, TourPackageFactory,
+    DownpaymentType, Extra, ExtraPer, ExtraRate, ItineraryDay, PackageStatus, PickupPlace, TourPackage,
+    TourPackageFactory,
 };
 pub use user::{PortalPolicy, Role, User, UserFactory};
 pub use vehicle::{Vehicle, VehicleFactory, VehicleKind};

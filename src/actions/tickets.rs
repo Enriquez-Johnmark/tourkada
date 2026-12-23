@@ -6,6 +6,7 @@ use laravel::time::civil::Date;
 use laravel::url;
 use serde::Serialize;
 
+use crate::actions::pickups;
 use crate::http::handlers::public;
 use crate::models::{Booking, CheckInPolicy, DepartureStatus, SeatState, User};
 use crate::{philippine_time, tenancy};
@@ -91,6 +92,15 @@ pub async fn calendar(booking: &Booking) -> laravel::Result<String> {
     let departure = &booking.departure;
     let package = &departure.tour_package;
     let leaves = philippine_time::moment(departure.departs_on, &departure.departure_time)?;
+    let pickup = pickups::of(booking, departure)?;
+    // Their day starts where the van picks them up...
+    let starts = match pickup.as_ref().map(|pickup| (pickup.day, &pickup.time)) {
+        Some((Some(day), Some(time))) => philippine_time::moment(day, time)?,
+        _ => leaves,
+    };
+    let place = pickup
+        .map(|pickup| pickup.place)
+        .or_else(|| package.meeting_point.clone());
     let ends = match &package.arrival_time {
         Some(time) => philippine_time::moment(departure.last_day(), time)?,
         None => philippine_time::moment(departure.last_day() + 1.day(), "00:00")?,
@@ -105,7 +115,7 @@ pub async fn calendar(booking: &Booking) -> laravel::Result<String> {
         "BEGIN:VEVENT".to_owned(),
         format!("UID:{}@{}", booking.reference, company.slug),
         format!("DTSTAMP:{}", stamp(laravel::now().timestamp())),
-        format!("DTSTART:{}", stamp(leaves)),
+        format!("DTSTART:{}", stamp(starts)),
         format!("DTEND:{}", stamp(ends.max(leaves))),
         format!("SUMMARY:{}", escaped(&format!("{}, {}", package.title, company.name))),
         format!(
@@ -117,12 +127,7 @@ pub async fn calendar(booking: &Booking) -> laravel::Result<String> {
             ))
         ),
     ];
-    lines.extend(
-        package
-            .meeting_point
-            .as_ref()
-            .map(|place| format!("LOCATION:{}", escaped(place))),
-    );
+    lines.extend(place.map(|place| format!("LOCATION:{}", escaped(&place))));
     lines.extend(["END:VEVENT".to_owned(), "END:VCALENDAR".to_owned()]);
 
     Ok(lines.iter().map(|line| folded(line)).collect())

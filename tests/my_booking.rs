@@ -1,7 +1,8 @@
 use app::mail::{AddressChanged, GuestMail, OneTimeCode, StaffAlert};
 use app::models::{
     AuditLog, Booking, BookingSource, CancellationRequest, CancellationRequestStatus, Departure, DepartureStatus,
-    Extra, ExtraPer, ExtraRate, FeeStep, Guest, MoveRequest, MoveRequestStatus, Rate, SeatState, TourPackage, User,
+    Extra, ExtraPer, ExtraRate, FeeStep, Guest, MoveRequest, MoveRequestStatus, PickupPlace, Rate, SeatState,
+    TourPackage, User,
 };
 use app::testing::{isla_verde, red_carabao};
 use laravel::mail::{self, MailFake};
@@ -585,15 +586,24 @@ async fn guests_correct_their_details(app: Application) -> laravel::Result<()> {
         .equals("is_verified", true)
         .equals("details.guests.0.email", "new@example.com");
 
+    let mut package = site.package.clone();
+    update!(package {
+        pickup_places: vec![PickupPlace {
+            name: "Alona Beach".to_owned(),
+            minutes_before: 45
+        }]
+    })
+    .await?;
     app.put("/my-booking")
         .with_cookies_from(&changed)
         .form([
             ("emergency_contact_name", "Rosa Santos"),
             ("emergency_contact_number", "+63 917 555 0144"),
             ("guest_request", "We need a child seat"),
+            ("pickup_place", "Alona Beach"),
         ])
         .await
-        .assert_valid(&[]);
+        .assert_redirect_to("/my-booking");
     // The office hears of it, in an email without their words...
     let alert = &site.mail.queued::<StaffAlert>()[0];
     assert!(!alert.html().unwrap().contains("child seat"));
@@ -606,6 +616,7 @@ async fn guests_correct_their_details(app: Application) -> laravel::Result<()> {
         booking.guest_request.as_deref().map(String::as_str),
         Some("We need a child seat")
     );
+    assert_eq!(booking.pickup_place.as_deref(), Some("Alona Beach"));
     assert_eq!(booking.source, BookingSource::Website);
 
     // Nothing changes after the trip has left...

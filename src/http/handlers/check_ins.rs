@@ -2,7 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::actions;
+use crate::actions::{self, pickups};
 use crate::http::handlers::guest_lists::{bookings_on, coming, names_of};
 use crate::models::{Booking, CheckInPolicy, Departure, Guest, Mark, PortalPolicy, User};
 
@@ -12,13 +12,15 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
     user.authorize(CheckInPolicy::open, &departure).await?;
     departure.load((Departure::tour_package, Departure::vehicles)).await?;
 
-    let bookings: Vec<Value> = bookings_on(&departure).await?.iter().filter_map(listed).collect();
+    let booked = bookings_on(&departure).await?;
+    let bookings: Vec<Value> = booked.iter().filter_map(listed).collect();
     let package = &departure.tour_package;
 
     Ok(inertia::render(
         "departures/CheckIn",
         props! {
             "bookings" => bookings,
+            "pickups" => pickups::list(&departure, &booked, false)?,
             "is_open" => departure.takes_check_ins()?,
             "is_manager" => user.can(PortalPolicy::manage_packages, ()).await?,
             "trip" => json!({

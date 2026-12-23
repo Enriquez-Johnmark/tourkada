@@ -11,12 +11,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { plural } from '@/lib/format';
+import { formatTime, plural } from '@/lib/format';
 import { focusFirstError, splitWords, toSlug } from '@/lib/forms';
 import type { DownpaymentType, Extra, FeeStep, TourPackage } from '@/types';
 
 type ListItem<T> = T & { key: string };
 
+type PickupItem = ListItem<{ name: string; minutes_before: string }>;
 type ExtraItem = ListItem<{ name: string; price_centavos: number | null; per: Extra['per'] }>;
 
 interface FormData {
@@ -31,6 +32,7 @@ interface FormData {
     check_in_info: string;
     briefing_info: string;
     meeting_point: string;
+    pickup_places: PickupItem[];
     departure_time: string;
     arrival_time: string;
     base_price_centavos: number | null;
@@ -85,6 +87,9 @@ function initialData(tour?: TourPackage): FormData {
         check_in_info: tour?.check_in_info ?? '',
         briefing_info: tour?.briefing_info ?? '',
         meeting_point: tour?.meeting_point ?? '',
+        pickup_places: (tour?.pickup_places ?? []).map(({ name, minutes_before }) =>
+            withKey({ name, minutes_before: String(minutes_before) }),
+        ),
         departure_time: tour?.departure_time ?? '',
         arrival_time: tour?.arrival_time ?? '',
         base_price_centavos: tour?.base_price_centavos ?? null,
@@ -108,12 +113,13 @@ function initialData(tour?: TourPackage): FormData {
 
 /** Whether guests who already booked would notice the difference on the day. */
 function changesTheTrip(data: FormData, before: FormData): boolean {
-    const trip = ({ itinerary, inclusions, exclusions, meeting_point, check_in_info }: FormData) =>
+    const trip = ({ itinerary, inclusions, exclusions, meeting_point, pickup_places, check_in_info }: FormData) =>
         JSON.stringify([
             itinerary.map(({ title, description }) => [title.trim(), description.trim()]),
             toLines(inclusions),
             toLines(exclusions),
             meeting_point.trim(),
+            pickup_places.map(({ name, minutes_before }) => [name.trim(), Number(minutes_before)]),
             check_in_info.trim(),
         ]);
 
@@ -145,6 +151,7 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
         kinds: splitWords(data.kinds),
         itinerary: data.itinerary.map(({ title, description }) => ({ title, description })),
         extra_rates: data.extra_rates.map(({ name, price_centavos }) => ({ name, price_centavos })),
+        pickup_places: data.pickup_places.map(({ name, minutes_before }) => ({ name, minutes_before })),
         extras: data.extras.map(({ name, price_centavos, per }) => ({ name, price_centavos, per })),
         inclusions: toLines(data.inclusions),
         exclusions: toLines(data.exclusions),
@@ -329,6 +336,15 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
                         <Input {...text('arrival_time')} type="time" />
                     </Field>
                 </Pair>
+                <PickupFields
+                    places={data.pickup_places}
+                    departureTime={data.departure_time}
+                    errors={errors}
+                    onChange={(places) => setData('pickup_places', places)}
+                    onAdd={() =>
+                        setData('pickup_places', [...data.pickup_places, withKey({ name: '', minutes_before: '' })])
+                    }
+                />
                 <Field id="check_in_info" label="Check-in information" error={errors.check_in_info}>
                     <Textarea {...text('check_in_info')} rows={3} />
                 </Field>
@@ -603,6 +619,100 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
             </Button>
         </div>
     );
+}
+
+interface PickupProps {
+    places: PickupItem[];
+    /** When the trip leaves, such as 08:00. */
+    departureTime: string;
+    errors: Record<string, string | undefined>;
+    onChange: (places: PickupItem[]) => void;
+    onAdd: () => void;
+}
+
+/** Where the van stops for guests before the trip. */
+function PickupFields({ places, departureTime, errors, onChange, onAdd }: PickupProps) {
+    const change = (key: string, changes: Partial<PickupItem>) =>
+        onChange(places.map((item) => (item.key === key ? { ...item, ...changes } : item)));
+
+    return (
+        <div className="grid gap-3">
+            <div>
+                <p className="text-sm font-medium">Pick-up places</p>
+                <p className="text-xs text-muted-foreground">
+                    Optional. Guests choose one when they book, or come to the meeting point. The time moves along when
+                    a date leaves earlier or later.
+                </p>
+            </div>
+            {places.map(({ key, name, minutes_before }, index) => {
+                const error = (field: string) => errors[`pickup_places.${index}.${field}`];
+                const time = timeBefore(departureTime, minutes_before);
+
+                return (
+                    <div key={key} className="grid gap-1">
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto]">
+                            <div className="col-span-2 grid gap-2 sm:col-span-1">
+                                <Label htmlFor={`${key}-name`}>Pick-up place</Label>
+                                <Input
+                                    id={`${key}-name`}
+                                    aria-invalid={error('name') ? true : undefined}
+                                    required
+                                    maxLength={100}
+                                    value={name}
+                                    onChange={(event) => change(key, { name: event.target.value })}
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor={`${key}-minutes`}>Minutes before the trip leaves</Label>
+                                <Input
+                                    id={`${key}-minutes`}
+                                    type="number"
+                                    min={0}
+                                    max={720}
+                                    aria-invalid={error('minutes_before') ? true : undefined}
+                                    aria-describedby={time ? `${key}-time` : undefined}
+                                    required
+                                    value={minutes_before}
+                                    onChange={(event) => change(key, { minutes_before: event.target.value })}
+                                />
+                            </div>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Remove pick-up place ${index + 1}`}
+                                onClick={() => onChange(places.filter((item) => item.key !== key))}
+                            >
+                                <X />
+                            </Button>
+                        </div>
+                        {time && (
+                            <p id={`${key}-time`} className="text-xs text-muted-foreground">
+                                Guests wait at {time}.
+                            </p>
+                        )}
+                        <FieldError message={error('name') ?? error('minutes_before')} />
+                    </div>
+                );
+            })}
+            <FieldError message={errors.pickup_places} />
+            <AddButton label="Add a pick-up place" onClick={onAdd} />
+        </div>
+    );
+}
+
+/** The clock so many minutes before a time such as 08:00, or nothing while either is empty. */
+function timeBefore(time: string, minutes: string): string | null {
+    const [hour, minute] = time.split(':').map(Number);
+
+    if (minute === undefined || minutes === '') {
+        return null;
+    }
+
+    const day = 24 * 60;
+    const at = (hour * 60 + minute - Number(minutes) + day) % day;
+
+    return formatTime(`${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`);
 }
 
 interface ExtrasProps {

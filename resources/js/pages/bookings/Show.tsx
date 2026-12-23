@@ -19,6 +19,7 @@ import { ReasonButton } from '@/components/reason-button';
 import { SeatDialog } from '@/components/seat-dialog';
 import { SeatsLeft } from '@/components/seats-left';
 import { SoldWith } from '@/components/sold-with';
+import { PickupChoice, pickupText } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -37,6 +38,7 @@ import type {
     SeatState,
     SharedProps,
     Taken,
+    Pickup,
 } from '@/types';
 
 interface Entry {
@@ -52,6 +54,8 @@ interface Props extends CancellationFees {
     booking: Booking;
     /** The lead guest, and how often they booked besides this. */
     customer: { id: number; other_bookings: number } | null;
+    pickup: Pickup | null;
+    pickups: Pickup[];
     departure: Departure;
     guests: BookingGuest[];
     state: SeatState;
@@ -77,6 +81,8 @@ export default function Show({
     booking,
     departure,
     guests,
+    pickup,
+    pickups,
     customer,
     state,
     seats,
@@ -165,6 +171,7 @@ export default function Show({
                     </Link>
                 </Notice>
             )}
+            {pickup && <Notice>Pick-up: {pickupText(pickup, departure.departs_on)}</Notice>}
             {booking.guest_request && (
                 <Notice>
                     <strong className="font-semibold">The guests ask:</strong>{' '}
@@ -278,7 +285,7 @@ export default function Show({
                     />
                 </Section>
             )}
-            <BookingDetails booking={booking} />
+            <BookingDetails booking={booking} pickup={pickup} pickups={pickups} departsOn={departure.departs_on} />
             <SoldWith booking={booking} />
             <section className="grid gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -351,12 +358,20 @@ function SendConfirmation({ path, recipient, sentAt }: { path: string; recipient
     );
 }
 
-function BookingDetails({ booking }: { booking: Booking }) {
+interface DetailsProps {
+    booking: Booking;
+    pickup: Pickup | null;
+    pickups: Pickup[];
+    departsOn: string;
+}
+
+function BookingDetails({ booking, pickup, pickups, departsOn }: DetailsProps) {
     const form = useForm({
         source: booking.source,
         emergency_contact_name: booking.emergency_contact_name ?? '',
         emergency_contact_number: booking.emergency_contact_number ?? '',
         guest_request: booking.guest_request ?? '',
+        pickup_place: pickup?.place ?? '',
         office_note: booking.office_note ?? '',
     });
     const { data, setData } = form;
@@ -374,6 +389,15 @@ function BookingDetails({ booking }: { booking: Booking }) {
                     data={data}
                     onChange={(changes) => setData({ ...data, ...changes })}
                     errors={errors}
+                />
+                <PickupChoice
+                    pickups={pickups}
+                    current={pickup}
+                    departsOn={departsOn}
+                    value={data.pickup_place}
+                    onChange={(place) => setData('pickup_place', place)}
+                    error={errors.pickup_place}
+                    className="h-9 sm:max-w-96"
                 />
                 <GuestRequest
                     value={data.guest_request}

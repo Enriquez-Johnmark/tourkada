@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::actions;
 use crate::actions::bookings::{Details, guest_label};
-use crate::actions::{booking_codes, date_changes, move_requests, tickets};
+use crate::actions::{booking_codes, date_changes, move_requests, pickups, tickets};
 use crate::http::handlers;
 use crate::models::{Booking, Departure, Guest, MoveRequest, SeatState};
 use crate::rules::PhoneNumber;
@@ -55,6 +55,8 @@ pub struct DetailsForm {
     emergency_contact_number: String,
     #[validate(max_length(1000), label = "request")]
     guest_request: Option<String>,
+    #[validate(max_length(100), label = "pick-up")]
+    pickup_place: Option<String>,
 }
 
 /// Each request emails the office, so one booking can send only a few.
@@ -149,7 +151,7 @@ pub async fn update(session: Session, Valid(form): Valid<DetailsForm>) -> larave
     let booking = verified(&session).await?.or_abort(403)?;
     refuse_past(&booking)?;
 
-    if form.guest_request.as_ref() != booking.guest_request.as_deref() {
+    if form.guest_request.as_ref() != booking.guest_request.as_deref() || form.pickup_place != booking.pickup_place {
         limit_requests(&booking).await?;
     }
 
@@ -160,6 +162,7 @@ pub async fn update(session: Session, Valid(form): Valid<DetailsForm>) -> larave
             emergency_contact_name: Some(form.emergency_contact_name),
             emergency_contact_number: Some(form.emergency_contact_number),
             guest_request: form.guest_request,
+            pickup_place: form.pickup_place,
             office: None,
         },
     )
@@ -340,6 +343,8 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
         "emergency_contact_name": booking.emergency_contact_name.as_deref(),
         "emergency_contact_number": booking.emergency_contact_number.as_deref(),
         "guest_request": booking.guest_request.as_deref(),
+        "pickup": pickups::of(booking, departure)?,
+        "pickups": pickups::offered(departure)?,
         "can_change": can_change,
         "can_add": is_open && departure.booking_cutoff()? > now,
         "can_move": is_open && !date_changes::active_guests(booking).is_empty(),

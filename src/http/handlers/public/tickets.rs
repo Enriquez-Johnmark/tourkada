@@ -3,7 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::actions::tickets;
+use crate::actions::{pickups, tickets};
 use crate::http::handlers::public::my_bookings;
 use crate::models::{Booking, Departure, PortalPolicy, SeatState, User};
 use crate::qr;
@@ -28,6 +28,7 @@ pub async fn show(Params((_, id)): Params<(String, u64)>) -> laravel::Result<Pag
             "is_valid" => is_valid,
             "code" => if is_valid { Some(qr::svg(&tickets::scan_url(&booking).await?)?) } else { None },
             "guests" => if is_valid { guests } else { Vec::new() },
+            "pickup" => pickups::of(&booking, &booking.departure)?,
             "trip" => my_bookings::trip(&booking.departure),
             "calendar_url" => if is_valid { Some(tickets::calendar_link(&booking).await?) } else { None },
         },

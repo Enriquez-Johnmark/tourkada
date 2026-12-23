@@ -9,7 +9,7 @@ use serde_json::json;
 
 use crate::actions::bookings::{self, NewBooking, Seats};
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{departures, discounts, office_alerts};
+use crate::actions::{departures, discounts, office_alerts, pickups};
 use crate::mail::long_moment;
 use crate::models::{BirthDate, Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, SeatState};
 use crate::tenancy;
@@ -66,6 +66,7 @@ pub struct OnlineBooking {
     pub emergency_contact_name: String,
     pub emergency_contact_number: String,
     pub guest_request: Option<String>,
+    pub pickup_place: Option<String>,
     pub affiliate_code: Option<String>,
     /// What `offer` answered when the customer read the prices and terms.
     pub offer: String,
@@ -120,6 +121,8 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
                 another one.");
         }
 
+        pickups::refuse_unknown(&departure.tour_package, new.pickup_place.as_deref(), None)?;
+
         // Counted under the departure's lock, so bookings at the same moment can't slip past it together...
         let seats_key = format!("online-seats:{}:{from}", departure.id);
         let left = rate_limit::check(&seats_key, MAX_SEATS)
@@ -165,6 +168,7 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
             emergency_contact_name: new.emergency_contact_name,
             emergency_contact_number: new.emergency_contact_number,
             guest_request: new.guest_request,
+            pickup_place: new.pickup_place,
             terms_accepted_at: laravel::now(),
         })
         .await?;

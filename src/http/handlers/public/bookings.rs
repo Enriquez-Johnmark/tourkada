@@ -6,7 +6,7 @@ use laravel::validation::{ValidRequest, invalid};
 use serde_json::json;
 
 use crate::actions::online_bookings::{self, GuestDetails, OnlineBooking, max_guests};
-use crate::actions::{discounts, seats};
+use crate::actions::{discounts, pickups, seats};
 use crate::connection;
 use crate::http::handlers::public::{my_bookings, tours};
 use crate::models::{Booking, Departure, DepartureStatus, PackageStatus};
@@ -35,6 +35,8 @@ pub struct CheckoutForm {
     emergency_contact_number: String,
     #[validate(max_length(1000), label = "request")]
     guest_request: Option<String>,
+    #[validate(max_length(100), label = "pick-up")]
+    pickup_place: Option<String>,
     #[validate(max_length(20), label = "affiliate code")]
     affiliate_code: Option<String>,
     #[validate(accepted.message("Read the terms and tick the box to book."))]
@@ -90,6 +92,7 @@ pub async fn create(mut departure: Departure, Query(query): Query<CodeQuery>) ->
             "is_private" => departure.is_private,
             "rates" => departure.rates(),
             "extras" => &package.extras,
+            "pickups" => pickups::offered(&departure)?,
             "code" => code,
             "offer" => online_bookings::offer(&company, &departure),
             "terms" => json!({
@@ -140,6 +143,7 @@ pub async fn store(
             emergency_contact_name: form.emergency_contact_name,
             emergency_contact_number: form.emergency_contact_number,
             guest_request: form.guest_request,
+            pickup_place: form.pickup_place,
             affiliate_code: form.affiliate_code,
             offer: form.offer,
             total_centavos: form.total_centavos,
@@ -201,6 +205,7 @@ pub async fn show(session: Session) -> laravel::Result<Response> {
             "email" => lead.and_then(|lead| lead.email.as_ref()),
             "guests" => booking.guests.len(),
             "total_centavos" => booking.total(),
+            "pickup" => pickups::of(&booking, departure)?,
             "tour" => json!({
                 "title": departure.tour_package.title,
                 "meeting_point": departure.tour_package.meeting_point,

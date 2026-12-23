@@ -3,7 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::actions::{audit, extras};
+use crate::actions::{audit, extras, pickups};
 use crate::csv;
 use crate::models::{AuditAction, Booking, Departure, Guest, SeatState, User, WaitingListEntry};
 
@@ -82,6 +82,7 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
         props! {
             "bookings" => bookings,
             "extras" => extras,
+            "pickups" => pickups::list(&departure, &booked, filters.held)?,
             "held" => filters.held,
             "staff" => staff,
             "vehicles" => vehicles,
@@ -116,10 +117,14 @@ pub async fn export(
         "Emergency contact",
         "Emergency number",
         "Request",
+        "Pick-up",
+        "Pick-up time",
     ]);
     let mut count = 0;
 
     for booking in &bookings_on(&departure).await? {
+        let pickup = pickups::of(booking, &departure)?;
+
         for guest in coming(booking, filters.held) {
             let birthday = guest.birthday.as_ref().map(|day| day.0.to_string());
             rows.push_str(&csv::row([
@@ -149,6 +154,11 @@ pub async fn export(
                     .map(String::as_str)
                     .unwrap_or_default(),
                 booking.guest_request.as_deref().map(String::as_str).unwrap_or_default(),
+                booking.pickup_place.as_deref().unwrap_or_default(),
+                pickup
+                    .as_ref()
+                    .and_then(|pickup| pickup.time.as_deref())
+                    .unwrap_or_default(),
             ]));
             count += 1;
         }

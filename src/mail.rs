@@ -5,6 +5,7 @@ use laravel::time::civil::{Date, Time};
 use laravel::url;
 use laravel::view::{ViewData, data, view};
 
+use crate::actions::pickups::{self, Pickup};
 use crate::actions::{extras, one_time_codes, tickets};
 use crate::http::handlers::{date_changes, invitations, public};
 use crate::models::{Conversation, DateChangeAnswer, Departure, Guest, GuestEmail, GuestEmailKind, User};
@@ -176,7 +177,10 @@ impl GuestMail {
             email.kind,
             GuestEmailKind::Message | GuestEmailKind::Refund | GuestEmailKind::ReviewRequest
         ) {
-            facts.extend(package.meeting_point.clone().map(|place| ("Meeting point", place)));
+            match pickups::of(booking, departure)? {
+                Some(pickup) => facts.push(("Pick-up", waits(&pickup)?)),
+                None => facts.extend(package.meeting_point.clone().map(|place| ("Meeting point", place))),
+            }
         }
 
         if matches!(
@@ -488,6 +492,14 @@ fn leaves(departure: &Departure) -> laravel::Result<String> {
         long_day(departure.departs_on),
         clock(&departure.departure_time)?
     ))
+}
+
+/// Where and when the guests wait, such as "Alona Beach, Tuesday, January 5, 2027, 7:15 AM Philippine time".
+fn waits(pickup: &Pickup) -> laravel::Result<String> {
+    Ok(match (pickup.day, &pickup.time) {
+        (Some(day), Some(time)) => format!("{}, {}, {} Philippine time", pickup.place, long_day(day), clock(time)?),
+        _ => format!("{}. We'll tell you the time.", pickup.place),
+    })
 }
 
 /// A moment as an email shows it, such as "Tuesday, January 5, 2027, 8:00 AM Philippine time".

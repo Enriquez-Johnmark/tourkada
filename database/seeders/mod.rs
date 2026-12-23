@@ -6,8 +6,8 @@ use laravel::time::civil::date;
 use crate::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure,
     DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, Guest, GuestEmail,
-    GuestEmailKind, ItineraryDay, MessageKind, Post, Question, Review, Role, TourPackage, TripRequest, User, Vehicle,
-    VehicleKind, WaitingListEntry,
+    GuestEmailKind, ItineraryDay, MessageKind, PickupPlace, Post, Question, Review, Role, TourPackage, TripRequest,
+    User, Vehicle, VehicleKind, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -87,6 +87,10 @@ pub async fn database() -> laravel::Result<()> {
             slug: "bohol-countryside-day-tour",
             place: "Bohol",
             kinds: vec!["For families".to_owned(), "Culture".into()],
+            pickup_places: vec![
+                PickupPlace { name: "Alona Beach, by the dive shops".into(), minutes_before: 75 },
+                PickupPlace { name: "Tagbilaran City Hall".into(), minutes_before: 30 },
+            ],
             summary: "The Chocolate Hills, a river lunch in Loboc and the oldest churches of Bohol, in one easy day.",
         })
         .await?;
@@ -276,6 +280,7 @@ async fn sample_bookings(departure: &Departure) -> laravel::Result<()> {
         source: BookingSource::SocialMedia,
         emergency_contact_name: "Rosa Santos",
         emergency_contact_number: "+63 917 555 0144",
+        pickup_place: "Alona Beach, by the dive shops",
         guest_request: "One of us doesn't eat pork. We stay at a hotel near the plaza.",
         office_note: "Asked twice about the seats at the front of the van.",
     })

@@ -1,10 +1,11 @@
 import { Link } from '@inertiajs/react';
 import { IslandChart } from '@/components/island-chart';
 import { tripTimes } from '@/components/tour-dates';
+import { pickupText } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDateTime, formatPesos, plural } from '@/lib/format';
-import type { SeatState } from '@/types';
+import type { SeatState, Pickup } from '@/types';
 
 interface Props {
     reference: string;
@@ -13,6 +14,7 @@ interface Props {
     email: string | null;
     guests: number;
     total_centavos: number;
+    pickup: Pickup | null;
     tour: { title: string; meeting_point: string | null; check_in_info: string | null };
     date: { departs_on: string; last_day: string; departure_time: string };
 }
@@ -24,7 +26,17 @@ const headings: Record<SeatState, string> = {
     cancelled: 'This booking is cancelled',
 };
 
-export default function Booked({ reference, state, held_until, email, guests, total_centavos, tour, date }: Props) {
+export default function Booked({
+    reference,
+    state,
+    held_until,
+    email,
+    guests,
+    total_centavos,
+    pickup,
+    tour,
+    date,
+}: Props) {
     return (
         <SiteLayout>
             <div className="px-3 sm:px-4">
@@ -87,7 +99,11 @@ export default function Booked({ reference, state, held_until, email, guests, to
                         {tour.title}
                     </h2>
                     <p>{tripTimes(date)}</p>
-                    {tour.meeting_point && <p className="font-medium">{tour.meeting_point}</p>}
+                    {pickup ? (
+                        <p className="font-medium">Pick-up: {pickupText(pickup, date.departs_on)}</p>
+                    ) : (
+                        tour.meeting_point && <p className="font-medium">{tour.meeting_point}</p>
+                    )}
                     {tour.check_in_info && <p className="whitespace-pre-line">{tour.check_in_info}</p>}
                     <p>
                         {plural(guests, 'guest')}, {formatPesos(total_centavos)} in all

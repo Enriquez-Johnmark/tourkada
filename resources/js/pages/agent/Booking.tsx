@@ -18,6 +18,7 @@ import { ReasonButton } from '@/components/reason-button';
 import { SoldWith } from '@/components/sold-with';
 import { TripCard } from '@/components/trip-card';
 import { Badge } from '@/components/ui/badge';
+import { PickupChoice } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
@@ -32,6 +33,7 @@ import type {
     SeatState,
     SharedProps,
     Trip,
+    Pickup,
 } from '@/types';
 
 type AgentBooking = Pick<
@@ -56,6 +58,8 @@ type AgentGuest = Omit<
 
 interface Props {
     booking: AgentBooking;
+    pickup: Pickup | null;
+    pickups: Pickup[];
     departure: Trip;
     guests: AgentGuest[];
     requests: DiscountRequest[];
@@ -74,6 +78,8 @@ export default function Booking({
     booking,
     departure,
     guests,
+    pickup,
+    pickups,
     requests,
     state,
     can_edit,
@@ -228,17 +234,27 @@ export default function Booking({
                     )}
                 </Section>
             )}
-            {can_edit && <DetailsForm booking={booking} />}
+            {can_edit && (
+                <DetailsForm booking={booking} pickup={pickup} pickups={pickups} departsOn={departure.departs_on} />
+            )}
             <SoldWith booking={booking} />
         </PortalLayout>
     );
 }
 
-function DetailsForm({ booking }: { booking: AgentBooking }) {
+interface DetailsProps {
+    booking: AgentBooking;
+    pickup: Pickup | null;
+    pickups: Pickup[];
+    departsOn: string;
+}
+
+function DetailsForm({ booking, pickup, pickups, departsOn }: DetailsProps) {
     const form = useForm({
         emergency_contact_name: booking.emergency_contact_name ?? '',
         emergency_contact_number: booking.emergency_contact_number ?? '',
         guest_request: booking.guest_request ?? '',
+        pickup_place: pickup?.place ?? '',
     });
 
     return (
@@ -253,6 +269,15 @@ function DetailsForm({ booking }: { booking: AgentBooking }) {
                     data={form.data}
                     onChange={(changes) => form.setData({ ...form.data, ...changes })}
                     errors={form.errors}
+                />
+                <PickupChoice
+                    pickups={pickups}
+                    current={pickup}
+                    departsOn={departsOn}
+                    value={form.data.pickup_place}
+                    onChange={(place) => form.setData('pickup_place', place)}
+                    error={form.errors.pickup_place}
+                    className="h-9 sm:max-w-96"
                 />
                 <GuestRequest
                     value={form.data.guest_request}

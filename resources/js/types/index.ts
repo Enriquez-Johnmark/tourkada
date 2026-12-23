@@ -104,6 +104,7 @@ export interface TourPackage {
     check_in_info: string | null;
     briefing_info: string | null;
     meeting_point: string | null;
+    pickup_places: PickupPlace[];
     departure_time: string | null;
     arrival_time: string | null;
     base_price_centavos: number;
@@ -278,6 +279,7 @@ export interface Booking {
     emergency_contact_number: string | null;
     /** What the guests want the company to know. */
     guest_request: string | null;
+    pickup_place: string | null;
     /** Only Managers read it. */
     office_note: string | null;
     rates: Rate[];
@@ -312,6 +314,19 @@ export interface ReturningCustomer {
     last_name: string;
     email: string | null;
     contact_number: string | null;
+}
+
+/** Where guests wait and when. A place that isn't offered any more has no day and time. */
+export interface Pickup {
+    place: string;
+    day: string | null;
+    time: string | null;
+}
+
+/** Where a package picks guests up. */
+export interface PickupPlace {
+    name: string;
+    minutes_before: number;
 }
 
 /** Something to add to a trip for a price. */

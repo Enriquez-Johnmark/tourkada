@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Fragment } from 'react';
 import { ConfirmButton } from '@/components/confirm-button';
 import { FilterTabs } from '@/components/filter-tabs';
+import { PickupList, type PickupStops } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { countryName, formatBirthday, formatDateTime, formatDay, formatTime, plural, rateName } from '@/lib/format';
@@ -43,6 +44,7 @@ interface Props {
     bookings: ListedBooking[];
     /** How many of each to bring. */
     extras: { name: string; count: number }[];
+    pickups: PickupStops | null;
     held: boolean;
     staff: string[];
     /** The names of the vans and boats. */
@@ -55,7 +57,7 @@ const choices = [
     { value: 'held', label: 'Confirmed and held' },
 ];
 
-export default function Guests({ departure, bookings, extras, held, staff, vehicles, waiting }: Props) {
+export default function Guests({ departure, bookings, extras, pickups, held, staff, vehicles, waiting }: Props) {
     const path = `/departures/${departure.id}/guests`;
     const query = held ? '?held=true' : '';
     const count = bookings.reduce((sum, booking) => sum + booking.guests.length, 0);
@@ -112,6 +114,7 @@ export default function Guests({ departure, bookings, extras, held, staff, vehic
                 </p>
             ) : (
                 <>
+                    {pickups && <PickupList pickups={pickups} departsOn={departure.departs_on} />}
                     <table className="w-full border-collapse text-sm max-sm:block print:text-xs">
                         <thead className="max-sm:sr-only">
                             <tr className="border-b text-left">

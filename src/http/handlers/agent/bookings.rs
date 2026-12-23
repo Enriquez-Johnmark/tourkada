@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::actions;
 use crate::actions::bookings::Details;
-use crate::actions::date_changes;
+use crate::actions::{date_changes, pickups};
 use crate::http::handlers::bookings::{self, DepartureFilters};
 use crate::http::handlers::date_changes::question as question_of;
 use crate::models::{Booking, Departure, Guest, PortalPolicy, SeatState, User};
@@ -28,6 +28,8 @@ pub struct DetailsForm {
     emergency_contact_number: Option<String>,
     #[validate(max_length(1000), label = "request")]
     guest_request: Option<String>,
+    #[validate(max_length(100), label = "pick-up")]
+    pickup_place: Option<String>,
 }
 
 pub async fn index(
@@ -150,6 +152,8 @@ pub async fn show(mut booking: Booking) -> laravel::Result<Page> {
             "fees" => fees,
             "question" => question.as_ref().map(question_of),
             "departure" => trip(departure),
+            "pickup" => pickups::of(&booking, departure)?,
+            "pickups" => pickups::offered(departure)?,
             "booking" => json!({
                 "id": booking.id,
                 "reference": booking.reference,
@@ -180,6 +184,7 @@ pub async fn update(
             emergency_contact_name: form.emergency_contact_name,
             emergency_contact_number: form.emergency_contact_number,
             guest_request: form.guest_request,
+            pickup_place: form.pickup_place,
             office: None,
         },
     )

@@ -2,6 +2,8 @@ import { Link } from '@inertiajs/react';
 import { CalendarPlus, Printer } from 'lucide-react';
 import { SitePage } from '@/components/site-page';
 import { tripTimes } from '@/components/tour-dates';
+import { pickupText } from '@/components/pickups';
+import type { Pickup } from '@/types';
 import { Button } from '@/components/ui/button';
 import type { MyTrip } from '@/pages/public/MyBooking';
 
@@ -11,11 +13,12 @@ interface Props {
     /** The picture that field staff scan. */
     code: string | null;
     guests: (string | null)[];
+    pickup: Pickup | null;
     trip: MyTrip;
     calendar_url: string | null;
 }
 
-export default function Ticket({ reference, is_valid, code, guests, trip, calendar_url }: Props) {
+export default function Ticket({ reference, is_valid, code, guests, pickup, trip, calendar_url }: Props) {
     if (!is_valid || !code) {
         return (
             <SitePage title="This ticket isn't valid" intro={trip.title}>
@@ -33,7 +36,7 @@ export default function Ticket({ reference, is_valid, code, guests, trip, calend
     }
 
     return (
-        <SitePage title="Your ticket" intro="Show this at the meeting point, on your phone or on paper.">
+        <SitePage title="Your ticket" intro="Show this when you check in, on your phone or on paper.">
             <div className="mx-auto max-w-7xl px-5 pt-8 sm:px-8">
                 <div className="grid max-w-3xl overflow-hidden rounded-3xl border bg-white shadow-float sm:grid-cols-[17rem_minmax(0,1fr)] print:shadow-none">
                     <div className="grid content-center justify-items-center gap-3 bg-(--brand-tint) p-6">
@@ -49,10 +52,10 @@ export default function Ticket({ reference, is_valid, code, guests, trip, calend
                             <h2 className="text-2xl font-bold tracking-tight">{trip.title}</h2>
                             <p>{tripTimes(trip)}</p>
                         </div>
-                        {trip.meeting_point && (
+                        {(pickup ?? trip.meeting_point) && (
                             <p>
-                                <span className="block font-bold">Meet at</span>
-                                {trip.meeting_point}
+                                <span className="block font-bold">{pickup ? 'We pick you up at' : 'Meet at'}</span>
+                                {pickup ? pickupText(pickup, trip.departs_on) : trip.meeting_point}
                             </p>
                         )}
                         <div>

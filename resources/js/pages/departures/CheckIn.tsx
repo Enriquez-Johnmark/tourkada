@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { CheckInBooking, type ListedBooking } from '@/components/check-in-booking';
+import { PickupList, type PickupStops } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay, formatTime, plural } from '@/lib/format';
@@ -18,12 +19,13 @@ interface Props {
         vehicles: string[];
     };
     bookings: ListedBooking[];
+    pickups: PickupStops | null;
     /** Marks can change now. */
     is_open: boolean;
     is_manager: boolean;
 }
 
-export default function CheckIn({ trip, bookings, is_open, is_manager }: Props) {
+export default function CheckIn({ trip, bookings, pickups, is_open, is_manager }: Props) {
     const guests = bookings.flatMap((booking) => booking.guests);
     const count = (mark: Mark | null) => guests.filter((guest) => guest.mark === mark).length;
     const isUpcoming = trip.status === 'scheduled' || trip.status === 'confirmed';
@@ -58,6 +60,7 @@ export default function CheckIn({ trip, bookings, is_open, is_manager }: Props) 
                     <Link href="/ticket-checks">Check a ticket</Link>
                 </Button>
             )}
+            {pickups && <PickupList pickups={pickups} departsOn={trip.departs_on} />}
             {!is_open && isUpcoming && (
                 <p className="rounded-md border bg-card px-3 py-2">
                     You can check guests in on {formatDay(trip.departs_on)}.

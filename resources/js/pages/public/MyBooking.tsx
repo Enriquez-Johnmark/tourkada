@@ -8,6 +8,7 @@ import { GuestRequest } from '@/components/guest-request';
 import { SitePage } from '@/components/site-page';
 import { Terms } from '@/components/terms';
 import { tripTimes } from '@/components/tour-dates';
+import { PickupChoice, pickupText } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -22,7 +23,7 @@ import {
     rateName,
 } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { CancellationRequest, Extra, SeatState, SharedProps, Terms as TermsShape } from '@/types';
+import type { CancellationRequest, Extra, SeatState, SharedProps, Terms as TermsShape, Pickup } from '@/types';
 
 export interface MyTrip {
     title: string;
@@ -65,6 +66,8 @@ interface Everything {
     emergency_contact_name: string | null;
     emergency_contact_number: string | null;
     guest_request: string | null;
+    pickup: Pickup | null;
+    pickups: Pickup[];
     can_change: boolean;
     can_add: boolean;
     can_move: boolean;
@@ -104,7 +107,11 @@ export default function MyBooking(props: Props) {
                             {trip.status === 'cancelled' ? 'This trip is cancelled' : stateNames[state]}
                         </h2>
                         <p>{tripTimes(trip)}</p>
-                        {trip.meeting_point && <p>Meet at {trip.meeting_point}</p>}
+                        {props.is_verified && props.details.pickup ? (
+                            <p>Pick-up: {pickupText(props.details.pickup, trip.departs_on)}</p>
+                        ) : (
+                            trip.meeting_point && <p>Meet at {trip.meeting_point}</p>
+                        )}
                         {trip.check_in_info && (
                             <p className="max-w-prose text-base whitespace-pre-line">{trip.check_in_info}</p>
                         )}
@@ -123,7 +130,7 @@ export default function MyBooking(props: Props) {
                         <FieldError message={errors.status} />
                     </section>
                     {props.is_verified ? (
-                        <Details reference={reference} details={props.details} />
+                        <Details reference={reference} details={props.details} departsOn={trip.departs_on} />
                     ) : (
                         <LimitedGuests guests={props.details.guests} />
                     )}
@@ -242,7 +249,7 @@ function Unlock({ sendsTo }: { sendsTo: string | null }) {
     );
 }
 
-function Details({ reference, details }: { reference: string; details: Everything }) {
+function Details({ reference, details, departsOn }: { reference: string; details: Everything; departsOn: string }) {
     const staying = details.guests.filter((guest) => guest.state !== 'cancelled');
 
     return (
@@ -270,7 +277,7 @@ function Details({ reference, details }: { reference: string; details: Everythin
                     </Button>
                 )}
             </section>
-            <TripDetails key={reference} details={details} />
+            <TripDetails key={reference} details={details} departsOn={departsOn} />
             <section aria-labelledby="terms" className="grid gap-5">
                 <h2 id="terms" className="text-2xl font-bold tracking-tight">
                     Terms you accepted
@@ -338,18 +345,21 @@ function GuestRow({ guest, canChange }: { guest: MyGuest; canChange: boolean }) 
     );
 }
 
-function TripDetails({ details }: { details: Everything }) {
+function TripDetails({ details, departsOn }: { details: Everything; departsOn: string }) {
     const form = useForm({
         emergency_contact_name: details.emergency_contact_name ?? '',
         emergency_contact_number: details.emergency_contact_number ?? '',
         guest_request: details.guest_request ?? '',
+        pickup_place: details.pickup?.place ?? '',
     });
     const { data, setData, errors } = form;
 
     return (
         <section aria-labelledby="emergency" className="grid gap-4">
             <h2 id="emergency" className="text-2xl font-bold tracking-tight">
-                Emergency contact and requests
+                {details.pickups.length > 0
+                    ? 'Emergency contact, pick-up and requests'
+                    : 'Emergency contact and requests'}
             </h2>
             {details.can_change ? (
                 <form
@@ -392,6 +402,14 @@ function TripDetails({ details }: { details: Everything }) {
                             />
                         </Field>
                     </Pair>
+                    <PickupChoice
+                        pickups={details.pickups}
+                        current={details.pickup}
+                        departsOn={departsOn}
+                        value={data.pickup_place}
+                        onChange={(place) => setData('pickup_place', place)}
+                        error={errors.pickup_place}
+                    />
                     <GuestRequest
                         value={data.guest_request}
                         onChange={(text) => setData('guest_request', text)}
@@ -409,6 +427,7 @@ function TripDetails({ details }: { details: Everything }) {
                             .filter(Boolean)
                             .join(', ') || 'Nobody yet.'}
                     </p>
+                    {details.pickup && <p>Pick-up: {pickupText(details.pickup, departsOn)}</p>}
                     {details.guest_request && (
                         <p className="max-w-prose break-words whitespace-pre-wrap">{details.guest_request}</p>
                     )}
