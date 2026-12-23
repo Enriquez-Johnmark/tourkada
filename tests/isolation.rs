@@ -8,8 +8,8 @@ use app::help;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
     ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest,
-    Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice, PackagePhoto, Post, ReportPhoto, Review, Role,
-    Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
+    Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice, PackagePhoto, PlaceText, Post, ReportPhoto,
+    Review, Role, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -570,6 +570,9 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("DELETE", "/settings/site/photo", Admin),
     ("GET", "/settings/site/first-page", Admin),
     ("POST", "/settings/site/first-page", Admin),
+    ("GET", "/settings/site/places", Admin),
+    ("GET", "/settings/site/places/{slug}/edit", Admin),
+    ("PUT", "/settings/site/places/{slug}", Admin),
     ("GET", "/settings/guest-details", Admin),
     ("DELETE", "/settings/guest-details", Admin),
     ("GET", "/settings/guest-details/download", Admin),
@@ -656,6 +659,7 @@ struct Records<'a> {
     package: &'a TourPackage,
     photo: &'a PackagePhoto,
     post: &'a Post,
+    place: &'a PlaceText,
     departure: &'a Departure,
     schedule: &'a DepartureSchedule,
     blackout: &'a BlackoutDate,
@@ -691,6 +695,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{review}", &records.review.id.to_string())
         .replace("{waiting_list_entry}", &records.waiting.id.to_string())
         .replace("{post}", &records.post.id.to_string())
+        .replace("{slug}", &records.place.slug)
         .replace("{departure}", &records.departure.id.to_string())
         .replace("{departure_schedule}", &records.schedule.id.to_string())
         .replace("{blackout_date}", &records.blackout.id.to_string())
@@ -754,6 +759,7 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
                 .create()
                 .await?,
             post: &Post::factory().create().await?,
+            place: &PlaceText::factory().create().await?,
             blackout: &BlackoutDate::factory().create().await?,
             vehicle: &Vehicle::factory().create().await?,
             newsletter: &Newsletter::factory().create().await?,
@@ -919,7 +925,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 32);
+    assert_eq!(before.len(), 33);
 
     for (method, uri, access) in private_routes() {
         // Help is the same at every company...
@@ -935,6 +941,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 package: &other.package,
                 photo: &other.photo,
                 post: &other.post,
+                place: &other.place,
                 departure: &other.departure,
                 schedule: &other.schedule,
                 blackout: &other.blackout,

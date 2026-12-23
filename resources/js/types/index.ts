@@ -528,3 +528,12 @@ export interface Newsletter {
     recipients: number | null;
     updated_at: string;
 }
+
+/** A place the company goes to, and what it says about it. */
+export interface PlaceText {
+    name: string;
+    slug: string;
+    /** Whether visitors can open its page now. */
+    has_page: boolean;
+    body: string | null;
+}

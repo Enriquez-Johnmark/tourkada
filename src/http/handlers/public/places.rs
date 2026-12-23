@@ -1,3 +1,4 @@
+use laravel::db::Builder;
 use laravel::head::schema::Breadcrumbs;
 use laravel::head::{self, Head, OgImage, OgType};
 use laravel::inertia::{self, Page, props};
@@ -7,23 +8,28 @@ use serde_json::{Value, json};
 use crate::actions::reviews;
 use crate::http::handlers::public::tours::photos_of;
 use crate::http::handlers::public::{self, posts, tours};
-use crate::models::{PackagePhoto, PackageStatus, TourPackage};
+use crate::models::{PackagePhoto, PackageStatus, PlaceText, TourPackage};
 use crate::{pictures, tenancy};
 
 /// How many photos of its trips a place shows.
 const PHOTOS: usize = 8;
 
-/// Where at least one published trip goes. It has a page for as long as that is so.
+/// Where some packages go. It has a page for as long as one of them is published.
 pub struct Place {
     pub name: String,
     pub slug: String,
     pub packages: Vec<TourPackage>,
 }
 
-/// Every place of the company, in the order of the alphabet.
+/// Every place with a page.
 pub async fn all() -> laravel::Result<Vec<Place>> {
-    let packages = TourPackage::query()
-        .filter(TourPackage::status.eq(PackageStatus::Published) & TourPackage::place.is_not_null())
+    of(TourPackage::query().filter(TourPackage::status.eq(PackageStatus::Published))).await
+}
+
+/// The places of these packages, in the order of the alphabet.
+pub async fn of(packages: Builder<TourPackage>) -> laravel::Result<Vec<Place>> {
+    let packages = packages
+        .filter(TourPackage::place.is_not_null())
         .order_by(TourPackage::title.asc())
         .order_by(TourPackage::id.asc())
         .get()
@@ -105,6 +111,10 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
     let index = places.iter().position(|place| place.slug == slug).or_abort(404)?;
     let place = places.remove(index);
     let company = tenancy::company().await?;
+    let text = PlaceText::query()
+        .filter(PlaceText::slug.eq(&place.slug))
+        .first()
+        .await?;
     let ids: Vec<u64> = place.packages.iter().map(|package| package.id).collect();
     let tours = tours::at(&place.packages).await?;
     let by_package = photos_of(ids.iter().copied()).await?;
@@ -134,6 +144,7 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
         "public/Place",
         props! {
             "place" => json!({ "name": place.name, "slug": place.slug }),
+            "text" => text.map(|text| text.body),
             "tours" => tours,
             "photos" => photos,
             "score" => score,

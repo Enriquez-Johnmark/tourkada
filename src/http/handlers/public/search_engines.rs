@@ -3,7 +3,7 @@ use laravel::view::View;
 use serde_json::{Value, json};
 
 use crate::http::handlers::public::{places, posts, tours};
-use crate::models::{CompanyStatus, PackageStatus, Post, Review, TourPackage};
+use crate::models::{CompanyStatus, PackageStatus, PlaceText, Post, Review, TourPackage};
 use crate::tenancy::{self, Site};
 
 /// Tell search engines where the list of pages is. Pages to leave out say so themselves, because a search engine
@@ -57,8 +57,16 @@ pub async fn sitemap() -> laravel::Result<View> {
             .map(|package| json!({ "url": format!("{site}{}", tours::path(package)), "changed": package.updated_at })),
     );
 
+    let texts = PlaceText::query().get().await?;
+
     for place in places::all().await? {
-        let changed = place.packages.iter().map(|package| package.updated_at).max();
+        let text = texts.iter().find(|text| text.slug == place.slug);
+        let changed = place
+            .packages
+            .iter()
+            .map(|package| package.updated_at)
+            .chain(text.map(|text| text.updated_at))
+            .max();
         pages.push(json!({ "url": format!("{site}{}", places::path(&place.slug)), "changed": changed }));
     }
 

@@ -714,6 +714,26 @@ test('an Admin sees the first page before saving it', async ({ page, browser }) 
     await context.close();
 });
 
+test('an Admin writes about a place', async ({ page, browser }) => {
+    const context = await browser.newContext({ storageState: session('admin') });
+    const office = await context.newPage();
+    const words = `White sand and slow mornings ${suffix()}`;
+    await office.goto(`${COMPANY}/settings/site`);
+    await press(office.getByRole('link', { name: 'Places', exact: true }));
+    await press(office.getByRole('link', { name: /the text about Panglao$/ }));
+    await type(office.getByLabel('Text', { exact: true }), `**${words}**`);
+    await press(office.getByRole('button', { name: 'See how the text looks' }));
+    await expect(office.locator('strong', { hasText: words })).toBeVisible();
+    await check(office);
+    await press(office.getByRole('button', { name: 'Save text' }));
+    await expect(office.getByText('Text about Panglao saved.')).toBeVisible();
+
+    await page.goto(`${COMPANY}/places/panglao`);
+    await expect(page.locator('strong', { hasText: words })).toBeVisible();
+    await check(page);
+    await context.close();
+});
+
 test('a button on another website opens the booking site', async ({ browser }) => {
     const context = await browser.newContext({ storageState: session('admin') });
     const page = await context.newPage();

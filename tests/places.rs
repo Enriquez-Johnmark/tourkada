@@ -1,10 +1,14 @@
-use app::models::{Departure, DepartureStatus, HiddenBecause, PackagePhoto, PackageStatus, Post, Review, TourPackage};
+use app::models::{
+    AuditAction, AuditLog, Departure, DepartureStatus, HiddenBecause, PackagePhoto, PackageStatus, PlaceText, Post,
+    Review, TourPackage, User,
+};
+use app::tenancy::{self, Tenant};
 use app::testing::{isla_verde, red_carabao};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::{Date, date};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 const SITE: &str = "http://red-carabao.tourkada.test";
 
@@ -170,11 +174,18 @@ async fn a_place_shows_only_its_own_company(app: Application) -> laravel::Result
     })
     .await?;
 
+    // They wrote about a place that both go to...
+    tenancy::within(Tenant::Company(other.company.id), async || {
+        create!(PlaceText::factory() { slug: "bohol", name: "Bohol", body: "Their words about Bohol." }).await
+    })
+    .await?;
+
     app.get("/places/dauin").await.assert_not_found();
     app.get("/places/bohol")
         .await
         .assert_ok()
         .assert_dont_see("Their dive")
+        .assert_dont_see("Their words")
         .assert_dont_see("Dauin");
     app.get("http://isla-verde.tourkada.test/places/dauin")
         .await
@@ -189,6 +200,88 @@ async fn a_place_shows_only_its_own_company(app: Application) -> laravel::Result
         .assert_inertia()
         .has_count("tours", 1)
         .equals("tours.0.title", "Our Bohol trip");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_admin_writes_about_a_place(app: Application) -> laravel::Result<()> {
+    company(&app).await?;
+    let mut package = package("Anda", "Bohol").await?;
+    create!(TourPackage::factory() { title: "A draft", place: "Cebu" }).await?;
+    create!(TourPackage::factory() { place: "Leyte", status: PackageStatus::Archived }).await?;
+    let admin = User::factory().admin().create().await?;
+    let save = async |place: &str, body: &str| {
+        app.put(format!("/settings/site/places/{place}"))
+            .acting_as(&admin)
+            .form([("body", body)])
+            .await
+    };
+    let list = async || {
+        app.get("/settings/site/places")
+            .acting_as(&admin)
+            .await
+            .assert_inertia()
+    };
+
+    list()
+        .await
+        .component("place-texts/Index")
+        .has_count("places", 2)
+        .equals("places.0.name", "Bohol")
+        .equals("places.0.has_page", true)
+        .equals("places.0.body", Value::Null)
+        .equals("places.1.name", "Cebu")
+        .equals("places.1.has_page", false);
+    app.get("/places/bohol")
+        .await
+        .assert_inertia()
+        .equals("text", Value::Null);
+
+    save("bohol", &"a".repeat(2001)).await.assert_invalid(&["body"]);
+    save("leyte", "Nobody goes there now.").await.assert_not_found();
+    save("bohol", "Hills and **rivers**.").await.assert_valid(&[]);
+    app.get("/places/bohol")
+        .await
+        .assert_inertia()
+        .equals("text", "Hills and **rivers**.");
+    app.get("/settings/site/places/bohol/edit")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("place-texts/Edit")
+        .equals("place.body", "Hills and **rivers**.");
+
+    // Saving it again changes the same text, and the text outlives the last trip...
+    save("bohol", "Quiet rivers.").await.assert_valid(&[]);
+    update!(package {
+        status: PackageStatus::Archived
+    })
+    .await?;
+    app.get("/places/bohol").await.assert_not_found();
+    list()
+        .await
+        .has_count("places", 2)
+        .equals("places.0.has_page", false)
+        .equals("places.0.body", "Quiet rivers.");
+    save("bohol", "").await.assert_valid(&[]);
+    list().await.has_count("places", 1);
+
+    let history = AuditLog::query()
+        .filter(AuditLog::subject_label.eq("Bohol"))
+        .order_by(AuditLog::id.asc())
+        .get()
+        .await?;
+    let actions: Vec<_> = history.iter().map(|entry| entry.action).collect();
+    assert_eq!(
+        actions,
+        [
+            AuditAction::PlaceTextCreated,
+            AuditAction::PlaceTextUpdated,
+            AuditAction::PlaceTextDeleted
+        ]
+    );
+    assert_eq!(history[1].after, Some(json!({ "body": "Quiet rivers." })));
 
     Ok(())
 }

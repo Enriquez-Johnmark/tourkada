@@ -16,10 +16,10 @@ use crate::http::handlers::{
     guest_cancellations, guest_details, guest_email_retries, guest_emails, guest_extras, guest_lists, help, home,
     imports, invitations, lead_guests, move_approvals, move_refusals, newsletter_sendings, newsletter_tests,
     newsletters, no_show_overrides, notices, package_archives, package_copies, package_photo_positions, package_photos,
-    package_publications, packages, passwords, pictures, post_covers, post_publications, posts, public, recovery_codes,
-    reports, review_hidings, reviews, room_guests, rooms, schedules, sessions, settings, setup, site_pages, staff,
-    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
-    support_visits, ticket_checks, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
+    package_publications, packages, passwords, pictures, place_texts, post_covers, post_publications, posts, public,
+    recovery_codes, reports, review_hidings, reviews, room_guests, rooms, schedules, sessions, settings, setup,
+    site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step,
+    support_access, support_visits, ticket_checks, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
     two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
@@ -591,6 +591,13 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/settings/site/first-page", first_pages::edit)
                 .with_head(Head::new().title("First page of your site"));
             route.post("/settings/site/first-page", first_pages::update);
+            route
+                .get("/settings/site/places", place_texts::index)
+                .with_head(Head::new().title("Texts about places"));
+            route
+                .get("/settings/site/places/{slug}/edit", place_texts::edit)
+                .with_head(Head::new().title("Text about a place"));
+            route.put("/settings/site/places/{slug}", place_texts::update);
             route
                 .get("/settings/button", booking_buttons::show)
                 .with_head(Head::new().title("Booking button"));

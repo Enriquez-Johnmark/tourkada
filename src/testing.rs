@@ -9,7 +9,8 @@ use crate::actions::two_step;
 use crate::models::{
     AffiliateCode, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage, DateChange,
     DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest,
-    PackagePhoto, Post, Question, Review, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry, Waiver,
+    PackagePhoto, PlaceText, Post, Question, Review, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
+    Waiver,
 };
 use crate::models::{Newsletter, Subscriber};
 use crate::tenancy::{self, Tenant};
@@ -35,6 +36,7 @@ pub struct Neighbour {
     pub package: TourPackage,
     pub photo: PackagePhoto,
     pub post: Post,
+    pub place: PlaceText,
     pub departure: Departure,
     pub schedule: DepartureSchedule,
     pub blackout: BlackoutDate,
@@ -92,6 +94,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             .await?;
         let post =
             create!(Post::factory().published() { title: "Isla Verde Stories", slug: "isla-verde-stories" }).await?;
+        let place = create!(PlaceText::factory() { slug: "isla-verde-reef", name: "Isla Verde Reef" }).await?;
         let blackout = create!(BlackoutDate::factory() { reason: "Isla Verde Fiesta" }).await?;
         let vehicle = create!(Vehicle::factory() { name: "Isla Verde Boat" }).await?;
         departure.vehicles().attach(&vehicle).await?;
@@ -177,6 +180,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             package,
             photo,
             post,
+            place,
             departure,
             schedule,
             blackout,

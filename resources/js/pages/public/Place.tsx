@@ -5,6 +5,7 @@ import { Fact } from '@/components/fact';
 import { Gallery } from '@/components/gallery';
 import { type Place as OtherPlace, PlaceList } from '@/components/place-list';
 import { PostList } from '@/components/post-list';
+import { PostText } from '@/components/post-text';
 import { ReviewList, ScoreSummary, ShortScore } from '@/components/review-list';
 import { ShareButton } from '@/components/share-button';
 import { BackLink } from '@/components/site-page';
@@ -15,6 +16,8 @@ import type { PackagePhoto, PostSummary, PublicReview, Score } from '@/types';
 
 interface Props {
     place: { name: string; slug: string };
+    /** What the company says about it, in Markdown. */
+    text: string | null;
     /** Those with open dates come first. */
     tours: Tour[];
     /** Beside the main photo of each trip, which its card shows. */
@@ -26,7 +29,7 @@ interface Props {
     can_book: boolean;
 }
 
-export default function Place({ place, tours, photos, score, reviews, posts, others, can_book }: Props) {
+export default function Place({ place, text, tours, photos, score, reviews, posts, others, can_book }: Props) {
     const open = tours.filter(({ dates }) => dates.length > 0);
     const lowest = Math.min(...open.map((tour) => tour.price_centavos));
     const isFrom = open.some((tour) => tour.has_other_prices || tour.price_centavos !== lowest);
@@ -62,6 +65,11 @@ export default function Place({ place, tours, photos, score, reviews, posts, oth
                     </ul>
                 </div>
                 {photos.length > 0 && <Gallery photos={photos} title={place.name} trip={`in-${place.slug}`} />}
+                {text && (
+                    <div className="pt-4 text-lg lg:pt-8 lg:text-xl">
+                        <PostText text={text} />
+                    </div>
+                )}
                 <div className="grid gap-24 pt-8 lg:gap-32 lg:pt-12">
                     <Part
                         id="trips"

@@ -6,8 +6,8 @@ use laravel::time::civil::date;
 use crate::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure,
     DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, Guest, GuestEmail,
-    GuestEmailKind, ItineraryDay, Meal, MessageKind, PickupPlace, Post, Question, Review, Role, Stop, Subscriber,
-    TourPackage, TripRequest, User, Vehicle, VehicleKind, WaitingListEntry,
+    GuestEmailKind, ItineraryDay, Meal, MessageKind, PickupPlace, PlaceText, Post, Question, Review, Role, Stop,
+    Subscriber, TourPackage, TripRequest, User, Vehicle, VehicleKind, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -188,6 +188,15 @@ pub async fn database() -> laravel::Result<()> {
                 amount: 10
             }),
             max_bookings: 50,
+        })
+        .await?;
+        create!(PlaceText::factory() {
+            slug: "bohol",
+            name: "Bohol",
+            body: "Bohol is the island we call home. Most people come for the Chocolate Hills and the tarsiers, and both \
+                are worth the early start.\n\n\
+                Stay a little longer if you can. The **Loboc River** is at its best after the lunch boats have gone, and \
+                the villages in the hills are cooler than the coast.",
         })
         .await?;
         create!(Post::factory().published() {

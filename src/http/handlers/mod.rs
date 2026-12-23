@@ -75,6 +75,7 @@ pub mod package_publications;
 pub mod packages;
 pub mod passwords;
 pub mod pictures;
+pub mod place_texts;
 pub mod post_covers;
 pub mod post_publications;
 pub mod posts;
