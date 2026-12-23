@@ -9,6 +9,7 @@ Nothing in this folder is built or served.
 | [planning/DECISION-LOG.md](planning/DECISION-LOG.md) | What was decided, by whom and why |
 | [planning/OPEN-QUESTIONS.md](planning/OPEN-QUESTIONS.md) | What the owner still has to answer |
 | [planning/HOSTING.md](planning/HOSTING.md) | Where the app could run, and what that costs |
+| [planning/INSPIRATION.md](planning/INSPIRATION.md) | Which travel sites we learn from, and what we take |
 | [planning/GLOSSARY.md](planning/GLOSSARY.md) | Which words we use, and which we avoid |
 | [adr/](adr/README.md) | Why the decisions that are hard to reverse were made |
 | [laravel-cloud.md](laravel-cloud.md) | How to put the app on Laravel Cloud, step by step |
