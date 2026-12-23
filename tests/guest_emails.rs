@@ -106,6 +106,7 @@ async fn a_confirmation_has_what_the_guest_needs_and_is_kept(app: Application) -
 
         sent.has_to("ana@example.com")
             && sent.subject() == format!("Your booking {} is confirmed", booking.reference)
+            && html.contains(&format!("/my-ticket/{}?", booking.id))
             && [
                 "Hi Ana",
                 "Tuesday, February 2, 2027, 8:00 AM",

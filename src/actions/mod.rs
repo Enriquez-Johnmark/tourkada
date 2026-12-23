@@ -25,4 +25,5 @@ pub mod schedules;
 pub mod seats;
 pub mod staff;
 pub mod support;
+pub mod tickets;
 pub mod two_step;

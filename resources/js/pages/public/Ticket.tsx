@@ -1,0 +1,96 @@
+import { Link } from '@inertiajs/react';
+import { CalendarPlus, Printer } from 'lucide-react';
+import { SitePage } from '@/components/site-page';
+import { tripTimes } from '@/components/tour-dates';
+import { Button } from '@/components/ui/button';
+import type { MyTrip } from '@/pages/public/MyBooking';
+
+interface Props {
+    reference: string;
+    is_valid: boolean;
+    /** The picture that field staff scan. */
+    code: string | null;
+    guests: (string | null)[];
+    trip: MyTrip;
+    calendar_url: string | null;
+}
+
+export default function Ticket({ reference, is_valid, code, guests, trip, calendar_url }: Props) {
+    if (!is_valid || !code) {
+        return (
+            <SitePage title="This ticket isn't valid" intro={trip.title}>
+                <div className="mx-auto grid max-w-7xl gap-5 px-5 pt-8 text-lg sm:px-8">
+                    <p className="max-w-prose">
+                        The trip is over, or the booking isn't confirmed any more. Look at your booking to see what
+                        changed.
+                    </p>
+                    <Button asChild className="h-12 w-fit px-6 text-base">
+                        <Link href={`/my-booking?reference=${reference}`}>See my booking</Link>
+                    </Button>
+                </div>
+            </SitePage>
+        );
+    }
+
+    return (
+        <SitePage title="Your ticket" intro="Show this at the meeting point, on your phone or on paper.">
+            <div className="mx-auto max-w-7xl px-5 pt-8 sm:px-8">
+                <div className="grid max-w-3xl overflow-hidden rounded-3xl border bg-white shadow-float sm:grid-cols-[17rem_minmax(0,1fr)] print:shadow-none">
+                    <div className="grid content-center justify-items-center gap-3 bg-(--brand-tint) p-6">
+                        <img
+                            src={`data:image/svg+xml;utf8,${encodeURIComponent(code)}`}
+                            alt={`Code of booking ${reference}`}
+                            className="aspect-square w-full max-w-56 rounded-2xl bg-white p-2"
+                        />
+                        <p className="font-display text-2xl font-bold tracking-[0.12em] tabular-nums">{reference}</p>
+                    </div>
+                    <div className="grid content-start gap-5 p-6 text-lg">
+                        <div>
+                            <h2 className="text-2xl font-bold tracking-tight">{trip.title}</h2>
+                            <p>{tripTimes(trip)}</p>
+                        </div>
+                        {trip.meeting_point && (
+                            <p>
+                                <span className="block font-bold">Meet at</span>
+                                {trip.meeting_point}
+                            </p>
+                        )}
+                        <div>
+                            <p className="font-bold">{guests.length === 1 ? 'Guest' : `${guests.length} guests`}</p>
+                            <ul>
+                                {guests.map((name, index) => (
+                                    <li key={index} className="break-words">
+                                        {name ?? 'A guest without a name yet'}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                        {trip.check_in_info && (
+                            <p className="text-base whitespace-pre-line">
+                                <span className="block font-bold">Checking in</span>
+                                {trip.check_in_info}
+                            </p>
+                        )}
+                    </div>
+                </div>
+                <div className="flex flex-wrap gap-3 pt-6 print:hidden">
+                    {calendar_url && (
+                        <Button asChild variant="outline" className="h-12 px-5 text-base">
+                            <a href={calendar_url}>
+                                <CalendarPlus />
+                                Add to my calendar
+                            </a>
+                        </Button>
+                    )}
+                    <Button variant="outline" className="h-12 px-5 text-base" onClick={() => window.print()}>
+                        <Printer />
+                        Print
+                    </Button>
+                    <Button asChild variant="ghost" className="h-12 px-5 text-base">
+                        <Link href={`/my-booking?reference=${reference}`}>See or change my booking</Link>
+                    </Button>
+                </div>
+            </div>
+        </SitePage>
+    );
+}

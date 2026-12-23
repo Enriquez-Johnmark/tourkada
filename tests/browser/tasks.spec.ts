@@ -341,6 +341,32 @@ test('a guest reviews a trip and the office answers', async ({ page, browser }) 
     await expect(page.getByRole('heading', { level: 1, name: /^How was/ })).toBeVisible();
 });
 
+test('a guest shows a ticket and the guide checks it', async ({ page, browser }) => {
+    const office = await browser.newContext({ storageState: session('manager') });
+    const desk = await office.newPage();
+    await desk.goto(`${COMPANY}/bookings?show=confirmed&search=Santos`);
+    await press(desk.locator('main a[href*="/bookings/"]').first());
+    await press(desk.getByRole('button', { name: /^Send confirmation/ }));
+    await press(desk.getByRole('alertdialog').getByRole('button', { name: /^Send/ }));
+    await expect(desk.getByRole('button', { name: 'Send confirmation again' })).toBeVisible();
+    await office.close();
+
+    await page.goto(emailedLink('/my-ticket/'));
+    await expect(page.getByRole('heading', { level: 1, name: 'Your ticket' })).toBeVisible();
+    await check(page);
+    const reference = (await page.getByAltText(/^Code of booking/).getAttribute('alt'))!.split(' ').at(-1)!;
+
+    const tour = await browser.newContext({ storageState: session('field') });
+    const guide = await tour.newPage();
+    await guide.goto(`${COMPANY}/tickets/${reference}`);
+    await expect(guide.getByRole('heading', { level: 1, name: `Ticket ${reference}` })).toBeVisible();
+    await check(guide);
+    await type(guide.getByLabel('Another ticket'), 'nothing');
+    await press(guide.getByRole('button', { name: 'Check' }));
+    await expect(guide.getByText('We have no booking with this reference.')).toBeVisible();
+    await tour.close();
+});
+
 test('signs in with a code', async ({ page }) => {
     await page.goto(`${COMPANY}/login`);
     await type(page.getByLabel('Email'), 'admin@example.com');

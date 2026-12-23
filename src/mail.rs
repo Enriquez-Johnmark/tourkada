@@ -5,7 +5,7 @@ use laravel::time::civil::{Date, Time};
 use laravel::url;
 use laravel::view::{ViewData, data, view};
 
-use crate::actions::one_time_codes;
+use crate::actions::{one_time_codes, tickets};
 use crate::http::handlers::{date_changes, invitations, public};
 use crate::models::{Conversation, DateChangeAnswer, Departure, Guest, GuestEmail, GuestEmailKind, User};
 use crate::{philippine_time, tenancy};
@@ -136,6 +136,8 @@ pub struct GuestMail {
     pub answer_url: Option<String>,
     /// Where the guest writes about the trip, once it is over.
     pub review_url: Option<String>,
+    /// The ticket of a confirmed booking.
+    pub ticket_url: Option<String>,
     /// Where the guest can look after the booking themselves.
     booking_url: String,
 }
@@ -222,7 +224,18 @@ impl GuestMail {
             })
             .transpose()?;
 
+        let ticket_url = if matches!(
+            email.kind,
+            GuestEmailKind::Confirmation | GuestEmailKind::Reminder | GuestEmailKind::Moved
+        ) && tickets::is_valid(booking)?
+        {
+            Some(tickets::link(booking).await?)
+        } else {
+            None
+        };
+
         Ok(Self {
+            ticket_url,
             booking_url: format!(
                 "{}/my-booking?reference={}",
                 tenancy::company_url(&sender.label),
@@ -253,6 +266,7 @@ impl Mailable for GuestMail {
                 terms => self.terms,
                 answer_url => self.answer_url,
                 review_url => self.review_url,
+                ticket_url => self.ticket_url,
                 review_days => REVIEW_LINK_DAYS,
                 booking_url => self.booking_url,
             },

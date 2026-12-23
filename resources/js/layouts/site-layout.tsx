@@ -120,7 +120,7 @@ function Footer() {
     const contact = site.contact;
 
     return (
-        <footer id="contact" className="mt-24 grid gap-2 px-3 pb-3 sm:px-4 sm:pb-4 lg:mt-32">
+        <footer id="contact" className="mt-24 grid print:hidden gap-2 px-3 pb-3 sm:px-4 sm:pb-4 lg:mt-32">
             <div className="relative isolate overflow-hidden rounded-[2rem] bg-primary text-primary-foreground">
                 <IslandChart
                     seed={site.name}

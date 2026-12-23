@@ -36,6 +36,7 @@ const sections: [RegExp, string][] = [
     [/^\/(schedules|blackout-dates)/, '/departures'],
     [/^\/departures\/\d+\/bookings/, '/bookings'],
     [/^\/agent\/departures/, '/agent/bookings'],
+    [/^\/ticket-checks/, '/departures'],
 ];
 
 export function PortalLayout({ title, actions, children }: Props) {

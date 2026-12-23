@@ -16,4 +16,6 @@ pub mod posts;
 pub mod questions;
 pub mod reviews;
 pub mod search_engines;
+pub mod ticket_calendars;
+pub mod tickets;
 pub mod tours;

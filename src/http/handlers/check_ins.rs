@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use crate::actions;
 use crate::http::handlers::guest_lists::{bookings_on, coming};
-use crate::models::{CheckInPolicy, Departure, Guest, Mark, PortalPolicy, User};
+use crate::models::{Booking, CheckInPolicy, Departure, Guest, Mark, PortalPolicy, User};
 
 /// The page a guide uses at the meeting point. It leaves out birthdays, addresses, emails and prices, which stay in the
 /// office.
@@ -12,35 +12,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
     user.authorize(CheckInPolicy::open, &departure).await?;
     departure.load(Departure::tour_package).await?;
 
-    let bookings: Vec<Value> = bookings_on(&departure)
-        .await?
-        .iter()
-        .filter_map(|booking| {
-            let guests: Vec<Value> = coming(booking, false)
-                .map(|guest| {
-                    json!({
-                        "id": guest.id,
-                        "name": guest.name(),
-                        "is_lead": guest.is_lead,
-                        "contact_number": guest.contact_number,
-                        "whatsapp_number": guest.whatsapp_number,
-                        "mark": guest.mark(),
-                        "no_show_override_reason": guest.no_show_override_reason,
-                    })
-                })
-                .collect();
-
-            (!guests.is_empty()).then(|| {
-                json!({
-                    "reference": booking.reference,
-                    "emergency_contact_name": booking.emergency_contact_name.as_deref(),
-                    "emergency_contact_number": booking.emergency_contact_number.as_deref(),
-                    "guest_request": booking.guest_request.as_deref(),
-                    "guests": guests,
-                })
-            })
-        })
-        .collect();
+    let bookings: Vec<Value> = bookings_on(&departure).await?.iter().filter_map(listed).collect();
     let package = &departure.tour_package;
 
     Ok(inertia::render(
@@ -61,6 +33,33 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
             }),
         },
     ))
+}
+
+/// What field staff may know about a booking, if anyone on it is coming. Needs the guests.
+pub fn listed(booking: &Booking) -> Option<Value> {
+    let guests: Vec<Value> = coming(booking, false)
+        .map(|guest| {
+            json!({
+                "id": guest.id,
+                "name": guest.name(),
+                "is_lead": guest.is_lead,
+                "contact_number": guest.contact_number,
+                "whatsapp_number": guest.whatsapp_number,
+                "mark": guest.mark(),
+                "no_show_override_reason": guest.no_show_override_reason,
+            })
+        })
+        .collect();
+
+    (!guests.is_empty()).then(|| {
+        json!({
+            "reference": booking.reference,
+            "emergency_contact_name": booking.emergency_contact_name.as_deref(),
+            "emergency_contact_number": booking.emergency_contact_number.as_deref(),
+            "guest_request": booking.guest_request.as_deref(),
+            "guests": guests,
+        })
+    })
 }
 
 #[laravel::input]

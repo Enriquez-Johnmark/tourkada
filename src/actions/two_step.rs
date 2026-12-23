@@ -8,12 +8,11 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
-use qrcode::QrCode;
-use qrcode::render::svg;
 use sha1::Sha1;
 
 use crate::actions::audit;
 use crate::models::{AuditAction, User};
+use crate::qr;
 use crate::readable_code;
 
 const STEP_SECONDS: i64 = 30;
@@ -52,11 +51,7 @@ pub fn qr_code(secret: &str, site: &str, email: &str) -> laravel::Result<String>
         setup_key(secret)
     );
 
-    Ok(QrCode::new(address)
-        .map_err(|error| laravel::Error::msg(format!("no QR code: {error}")))?
-        .render::<svg::Color>()
-        .min_dimensions(200, 200)
-        .build())
+    qr::svg(&address)
 }
 
 /// Company names and email addresses may hold letters that mean something else in an address.

@@ -24,6 +24,8 @@ enum Access {
     Public(&'static str),
     SignedIn,
     Agent,
+    /// Everyone who works at the company. Field staff see only their own trips.
+    CompanyStaff,
     Manager,
     Admin,
     /// A company's Admins, and the Tourkada team for itself.
@@ -35,7 +37,7 @@ enum Access {
     OwnAccount,
 }
 
-use Access::{Admin, Agent, Auditor, Manager, OwnAccount, Platform, Public, SignedIn, StaffManager};
+use Access::{Admin, Agent, Auditor, CompanyStaff, Manager, OwnAccount, Platform, Public, SignedIn, StaffManager};
 
 const ROUTES: &[(&str, &str, Access)] = &[
     (
@@ -172,6 +174,21 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "DELETE",
         "{company}.tourkada.test/reviews/{id}",
         Public("signed link: a_review_needs_the_link_of_a_guest_who_travelled"),
+    ),
+    (
+        "GET",
+        "{company}.tourkada.test/my-ticket/{id}",
+        Public("signed link: a_ticket_needs_its_link_and_a_confirmed_seat"),
+    ),
+    (
+        "GET",
+        "{company}.tourkada.test/my-ticket/{id}/calendar",
+        Public("signed link: a_ticket_needs_its_link_and_a_confirmed_seat"),
+    ),
+    (
+        "GET",
+        "/tickets/{reference}",
+        Public("shows nothing: the_code_on_a_ticket_opens_the_right_page_for_everyone"),
     ),
     (
         "GET",
@@ -348,6 +365,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
     // Field staff open these too, but only for trips they run: field_staff_see_only_the_trips_they_run...
     ("GET", "/departures/{departure}/check-in", Manager),
     ("PUT", "/guests/{guest}/check-in", Manager),
+    ("GET", "/ticket-checks", CompanyStaff),
     ("POST", "/guests/{guest}/no-show-override", Manager),
     (
         "POST",
@@ -473,11 +491,19 @@ async fn person(role: Role) -> laravel::Result<Person> {
         Role::Admin => (
             User::factory().admin(),
             "",
-            &[SignedIn, OwnAccount, Manager, Admin, StaffManager, Auditor],
+            &[
+                SignedIn,
+                OwnAccount,
+                CompanyStaff,
+                Manager,
+                Admin,
+                StaffManager,
+                Auditor,
+            ],
         ),
-        Role::Manager => (User::factory(), "", &[SignedIn, OwnAccount, Manager]),
-        Role::Support => (User::factory().support(), "", &[SignedIn, Manager]),
-        Role::FieldStaff => (User::factory().field_staff(), "", &[SignedIn, OwnAccount]),
+        Role::Manager => (User::factory(), "", &[SignedIn, OwnAccount, CompanyStaff, Manager]),
+        Role::Support => (User::factory().support(), "", &[SignedIn, CompanyStaff, Manager]),
+        Role::FieldStaff => (User::factory().field_staff(), "", &[SignedIn, OwnAccount, CompanyStaff]),
         Role::Agent => (User::factory().agent(), "", &[SignedIn, OwnAccount, Agent]),
         Role::PlatformAdmin => (
             User::factory().platform_admin(),

@@ -19,6 +19,9 @@
     {% elif review_url %}
         {{ mail.button("Write a review", review_url) }}
         <p>The button works for {{ review_days }} days. Until then you can also change or delete what you wrote.</p>
+    {% elif ticket_url %}
+        {{ mail.button("Open your ticket", ticket_url) }}
+        <p>Show the ticket at the meeting point, on your phone or on paper. You can also <a href="{{ booking_url }}">see or change your booking</a>.</p>
     {% else %}
         {{ mail.button("See your booking", booking_url) }}
     {% endif %}
@@ -30,8 +33,8 @@
 {% endblock %}
 
 {% block subcopy %}
-    {% if answer_url or review_url %}
-        {% set link = answer_url or review_url %}
+    {% if answer_url or review_url or ticket_url %}
+        {% set link = answer_url or review_url or ticket_url %}
         {% call mail.subcopy() %}If the button doesn't work, paste this address into your browser: <a href="{{ link }}">{{ link }}</a>{% endcall %}
     {% endif %}
 {% endblock %}

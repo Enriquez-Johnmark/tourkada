@@ -83,6 +83,7 @@ pub mod staff_suspensions;
 pub mod staff_two_step;
 pub mod support_access;
 pub mod support_visits;
+pub mod ticket_checks;
 pub mod today;
 pub mod two_step;
 pub mod two_step_challenges;

@@ -17,7 +17,7 @@ use crate::http::handlers::{
     package_photo_positions, package_photos, package_publications, packages, passwords, pictures, post_covers,
     post_publications, posts, public, recovery_codes, reports, review_hidings, reviews, schedules, sessions, settings,
     setup, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions,
-    staff_two_step, support_access, support_visits, two_step, two_step_challenges,
+    staff_two_step, support_access, support_visits, ticket_checks, two_step, two_step_challenges,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -66,6 +66,10 @@ pub fn routes(route: &mut Router, domain: &str) {
                         .with_head(Head::new().title("Review your trip"));
                     route.post("/reviews/{id}", public::my_reviews::store);
                     route.delete("/reviews/{id}", public::my_reviews::destroy);
+                    route
+                        .get("/my-ticket/{id}", public::tickets::show)
+                        .with_head(Head::new().title("Your ticket"));
+                    route.get("/my-ticket/{id}/calendar", public::ticket_calendars::show);
                     route.get("/support-visits/{id}/{version}", support_visits::show);
                     route.get("/conversations/{id}", public::conversation_links::show);
                 });
@@ -94,6 +98,9 @@ fn public_site(route: &mut Router) {
     route.get("/blog/{slug}", public::posts::show);
 
     route.with_head(Head::new().robots(Robots::None)).group(|route| {
+        route
+            .get("/tickets/{reference}", public::tickets::scan)
+            .middleware(Throttle::per_minute(60).bucket("tickets"));
         route
             .get("/book/{departure}", public::bookings::create)
             .middleware(Throttle::per_minute(60).bucket("checkout"))
@@ -196,6 +203,9 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/departures/{departure}/check-in", check_ins::show)
                 .with_head(Head::new().title("Check in guests"));
             route.put("/guests/{guest}/check-in", check_ins::update);
+            route
+                .get("/ticket-checks", ticket_checks::show)
+                .with_head(Head::new().title("Ticket"));
         });
 
         route.middleware(require_agent).group(|route| {

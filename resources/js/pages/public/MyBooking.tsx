@@ -1,4 +1,5 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Ticket as TicketIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
@@ -65,6 +66,7 @@ interface Everything {
     can_change: boolean;
     can_add: boolean;
     can_move: boolean;
+    ticket_url: string | null;
     /** Where to answer the company's question about the date. */
     answer_url: string | null;
     moving: { departs_on: string; departure_time: string; asked_on: string; total_centavos: number } | null;
@@ -243,6 +245,14 @@ function Details({ reference, details }: { reference: string; details: Everythin
 
     return (
         <>
+            {details.ticket_url && (
+                <Button asChild className="h-14 w-fit px-7 text-base font-semibold">
+                    <a href={details.ticket_url}>
+                        <TicketIcon />
+                        Open my ticket
+                    </a>
+                </Button>
+            )}
             <section aria-labelledby="guests" className="grid gap-4">
                 <h2 id="guests" className="text-2xl font-bold tracking-tight">
                     {plural(staying.length, 'guest')}, {formatPesos(details.total_centavos)} in all
