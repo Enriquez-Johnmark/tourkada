@@ -6,12 +6,13 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::actions::online_bookings::MAX_GUESTS;
 use crate::actions::reviews::Score;
 use crate::actions::{reviews, seats};
+use crate::http::handlers::packages::distinct;
 use crate::http::handlers::public::{self, posts};
 use crate::models::{Company, Departure, DepartureStatus, PackagePhoto, PackageStatus, TourPackage, rates_of};
 use crate::{philippine_time, pictures, tenancy};
@@ -24,6 +25,44 @@ pub struct TourFilters {
     /// Leaving on this day or later.
     date: Option<Date>,
     guests: Option<i64>,
+    place: Option<String>,
+    kind: Option<String>,
+    length: Option<Length>,
+}
+
+/// How long a trip takes, in groups that people choose from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Length {
+    Day,
+    Few,
+    Long,
+}
+
+impl Length {
+    fn of(package: &TourPackage) -> Self {
+        match package.itinerary.len() {
+            0 | 1 => Self::Day,
+            2 | 3 => Self::Few,
+            _ => Self::Long,
+        }
+    }
+}
+
+impl TourFilters {
+    fn matches(&self, package: &TourPackage) -> bool {
+        let has = |labels: &[String], wanted: &str| {
+            labels
+                .iter()
+                .any(|label| label.to_lowercase() == wanted.trim().to_lowercase())
+        };
+
+        self.place
+            .as_deref()
+            .is_none_or(|place| has(package.place.as_slice(), place))
+            && self.kind.as_deref().is_none_or(|kind| has(&package.kinds, kind))
+            && self.length.is_none_or(|length| length == Length::of(package))
+    }
 }
 
 /// Whether customers can book a date, and why not.
@@ -88,6 +127,18 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
         .iter()
         .map(|departure| (departure.tour_package_id, &*departure.tour_package))
         .collect();
+    // Only what these dates offer can be chosen, before the choice itself takes any away...
+    let offered = || tours.iter().map(|(id, _)| packages[id]);
+    let mut places = distinct(offered().filter_map(|package| package.place.clone()));
+    let mut kinds = distinct(offered().flat_map(|package| package.kinds.iter().cloned()));
+    let mut lengths: Vec<Length> = offered().map(Length::of).collect();
+    places.sort();
+    kinds.sort();
+    lengths.sort();
+    lengths.dedup();
+    let choices = json!({ "places": places, "kinds": kinds, "lengths": lengths });
+    tours.retain(|(id, _)| filters.matches(packages[id]));
+
     let photos = photos_of(tours.iter().map(|(id, _)| *id)).await?;
 
     // The photo that fills the top of the page...
@@ -116,6 +167,7 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
                 "summary": package.summary,
                 "score": ratings.get(&id).map(reviews::score).transpose()?.flatten(),
                 "days": package.itinerary.len(),
+                "place": package.place,
                 "price_centavos": lowest,
                 "has_other_prices": prices.iter().any(|price| *price != lowest),
                 "photo": photos.get(&id).and_then(|photos| photos.first()),
@@ -135,7 +187,14 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
             "posts" => posts::newest(None).await?,
             "reviews" => public::reviews::newest(None).await?,
             "score" => reviews::score(&reviews::sum(ratings.values()))?,
-            "filters" => json!({ "date": filters.date.filter(|date| *date >= today), "guests": guests }),
+            "choices" => choices,
+            "filters" => json!({
+                "date": filters.date.filter(|date| *date >= today),
+                "guests": guests,
+                "place": filters.place,
+                "kind": filters.kind,
+                "length": filters.length,
+            }),
             "today" => today,
             "can_book" => company.takes_online_bookings,
         },
@@ -208,6 +267,7 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
                 "slug": package.slug,
                 "title": package.title,
                 "summary": package.summary,
+                "place": package.place,
                 "itinerary": package.itinerary,
                 "inclusions": package.inclusions,
                 "exclusions": package.exclusions,

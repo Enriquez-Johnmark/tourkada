@@ -96,6 +96,8 @@ export interface TourPackage {
     slug: string;
     status: PackageStatus;
     summary: string | null;
+    place: string | null;
+    kinds: string[];
     itinerary: { title: string; description: string | null }[];
     inclusions: string[];
     exclusions: string[];

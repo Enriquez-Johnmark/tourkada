@@ -1,8 +1,11 @@
+use std::collections::HashSet;
+
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Rule, Rules, invalid};
+use serde::Serialize;
 
 use crate::actions::{self, audit, guest_emails, package_photos};
 use crate::models::{
@@ -28,6 +31,11 @@ pub struct PackageForm {
     slug: String,
     #[validate(max_length(1000))]
     summary: Option<String>,
+    #[validate(max_length(60))]
+    place: Option<String>,
+    #[serde(default)]
+    #[validate(max_items(5), each(required, max_length(30)))]
+    kinds: Vec<String>,
     #[serde(default)]
     #[validate(max_items(30))]
     itinerary: Vec<ItineraryDay>,
@@ -107,6 +115,57 @@ impl PackageForm {
     }
 }
 
+/// The places and kinds that the company's packages have.
+#[derive(Serialize)]
+struct Labels {
+    places: Vec<String>,
+    kinds: Vec<String>,
+}
+
+impl Labels {
+    async fn used() -> laravel::Result<Self> {
+        let packages = TourPackage::query().order_by(TourPackage::id.asc()).get().await?;
+        let mut used = Self {
+            places: distinct(packages.iter().filter_map(|package| package.place.clone())),
+            kinds: distinct(packages.iter().flat_map(|package| package.kinds.iter().cloned())),
+        };
+        used.places.sort();
+        used.kinds.sort();
+
+        Ok(used)
+    }
+}
+
+/// Guests would see "Diving" and "diving" as two kinds, so the spelling that is there already wins.
+async fn use_known_labels(form: &mut PackageForm) -> laravel::Result<()> {
+    let used = Labels::used().await?;
+    let known = |labels: &[String], label: String| {
+        labels
+            .iter()
+            .find(|used| used.to_lowercase() == label.to_lowercase())
+            .cloned()
+            .unwrap_or(label)
+    };
+    form.place = form.place.take().map(|place| known(&used.places, place));
+    form.kinds = distinct(
+        std::mem::take(&mut form.kinds)
+            .into_iter()
+            .map(|kind| known(&used.kinds, kind)),
+    );
+
+    Ok(())
+}
+
+/// The first of each label, whatever its capitals.
+pub fn distinct(labels: impl IntoIterator<Item = String>) -> Vec<String> {
+    let mut seen = HashSet::new();
+
+    labels
+        .into_iter()
+        .filter(|label| seen.insert(label.to_lowercase()))
+        .collect()
+}
+
 pub async fn index(Query(filters): Query<PackageFilters>) -> laravel::Result<Page> {
     let search = filters.search.trim();
 
@@ -137,14 +196,15 @@ pub async fn create() -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "packages/Create",
-        props! { "company_fees" => company.cancellation_fees },
+        props! { "company_fees" => company.cancellation_fees, "labels" => Labels::used().await? },
     ))
 }
 
 pub async fn store(
     Authenticated(actor): Authenticated<User>,
-    Valid(form): Valid<PackageForm>,
+    Valid(mut form): Valid<PackageForm>,
 ) -> laravel::Result<Redirect> {
+    use_known_labels(&mut form).await?;
     let package = db::transaction(async |_| {
         let package = create!(TourPackage { ..&form }).await?;
         audit::created(Some(&actor), AuditAction::PackageCreated, &package).await?;
@@ -171,6 +231,7 @@ pub async fn edit(package: TourPackage) -> laravel::Result<Page> {
             "photos" => photos,
             "missing" => missing,
             "company_fees" => company.cancellation_fees,
+            "labels" => Labels::used().await?,
             "affected_bookings" => affected,
         },
     ))
@@ -179,8 +240,9 @@ pub async fn edit(package: TourPackage) -> laravel::Result<Page> {
 pub async fn update(
     Authenticated(actor): Authenticated<User>,
     package: TourPackage,
-    Valid(form): Valid<PackageForm>,
+    Valid(mut form): Valid<PackageForm>,
 ) -> laravel::Result<Redirect> {
+    use_known_labels(&mut form).await?;
     db::transaction(async |_| {
         let before = actions::packages::lock(package.id).await?;
         let mut changed = before.clone();

@@ -19,6 +19,7 @@ interface Props {
         slug: string;
         title: string;
         summary: string | null;
+        place: string | null;
         itinerary: { title: string; description: string | null }[];
         inclusions: string[];
         exclusions: string[];
@@ -65,7 +66,10 @@ export default function Tour(props: Props) {
                                     </a>
                                 </li>
                             )}
-                            <Fact icon={Clock}>{plural(days, 'day')}</Fact>
+                            <Fact icon={Clock}>
+                                {plural(days, 'day')}
+                                {tour.place && ` in ${tour.place}`}
+                            </Fact>
                             {tour.meeting_point && <Fact icon={MapPin}>{tour.meeting_point}</Fact>}
                             <Fact icon={Users}>Runs with {plural(tour.min_pax, 'guest')} or more</Fact>
                         </ul>

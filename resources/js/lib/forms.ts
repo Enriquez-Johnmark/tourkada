@@ -6,6 +6,16 @@ export const toSlug = (title: string) =>
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
 
+/** What someone typed between commas, without repeats. */
+export const splitWords = (text: string) => [
+    ...new Set(
+        text
+            .split(',')
+            .map((word) => word.trim())
+            .filter(Boolean),
+    ),
+];
+
 /** Move to the first mistake. React may mark it a few frames after the answer arrives, so this looks more than once. */
 export function focusFirstError() {
     let frames = 0;

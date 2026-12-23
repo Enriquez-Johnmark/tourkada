@@ -145,6 +145,8 @@ const fieldNames: Record<string, string> = {
     departs_on: 'Date',
     two_step_confirmed_at: 'Two-step sign-in',
     decision_on: 'Decision date',
+    place: 'Place',
+    kinds: 'Kinds',
     own_price_centavos: 'Price of this date',
     starts_on: 'First day',
     ends_on: 'Last day',

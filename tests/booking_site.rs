@@ -1,7 +1,7 @@
 use app::mail::{GuestMail, StaffAlert};
 use app::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Departure, DepartureStatus, Discount, DiscountKind,
-    ExtraRate, Guest, PackagePhoto, PackageStatus, Post, SeatState, TourPackage, User,
+    ExtraRate, Guest, ItineraryDay, PackagePhoto, PackageStatus, Post, SeatState, TourPackage, User,
 };
 use app::testing::{isla_verde, red_carabao};
 use laravel::mail::{self, MailFake};
@@ -451,6 +451,65 @@ async fn a_date_can_have_a_price_of_its_own(app: Application) -> laravel::Result
     assert_eq!(booking.total(), 660_000);
     let prices: Vec<i64> = booking.rates.iter().map(|rate| rate.price_centavos).collect();
     assert_eq!(prices, [420_000, 240_000]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn visitors_find_trips_by_place_kind_and_length(app: Application) -> laravel::Result<()> {
+    let mut site = site(&app).await?;
+    update!(site.package {
+        place: "Bohol",
+        kinds: vec!["Culture".to_owned(), "For families".into()],
+    })
+    .await?;
+    let day = |title: &str| ItineraryDay {
+        title: title.into(),
+        description: None,
+    };
+    let dive = create!(TourPackage::factory().published() {
+        title: "Apo Island Dive Safari",
+        slug: "apo-dive",
+        place: "Negros",
+        kinds: vec!["Diving".to_owned()],
+        itinerary: vec![day("Out"), day("Reefs"), day("Turtles"), day("Home")],
+    })
+    .await?;
+    trip(&dive, date(2027, 1, 20), 4).await?;
+    // Nobody can book this one, so nobody is told to look for it...
+    create!(TourPackage::factory().published() { place: "Palawan", kinds: vec!["Trekking".to_owned()] }).await?;
+
+    let everything = json!({
+        "places": ["Bohol", "Negros"],
+        "kinds": ["Culture", "Diving", "For families"],
+        "lengths": ["day", "long"],
+    });
+    for (query, found) in [
+        ("/", vec!["bohol-day-tour", "apo-dive"]),
+        ("/?place=Negros", vec!["apo-dive"]),
+        ("/?place=negros", vec!["apo-dive"]),
+        ("/?kind=For+families", vec!["bohol-day-tour"]),
+        ("/?length=long", vec!["apo-dive"]),
+        ("/?place=Bohol&kind=Diving", vec![]),
+        ("/?place=Palawan", vec![]),
+        ("/?length=forever", vec!["bohol-day-tour", "apo-dive"]),
+    ] {
+        app.get(query)
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .equals("choices", everything.clone())
+            .satisfies("tours", |tours: Vec<Value>| {
+                let slugs: Vec<&str> = tours.iter().filter_map(|tour| tour["slug"].as_str()).collect();
+
+                slugs == found
+            });
+    }
+    // From this day on, only the dive is left...
+    app.get("/?date=2027-01-15")
+        .await
+        .assert_inertia()
+        .equals("choices.places", json!(["Negros"]));
 
     Ok(())
 }

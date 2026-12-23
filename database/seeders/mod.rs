@@ -84,12 +84,16 @@ pub async fn database() -> laravel::Result<()> {
         let tour = create!(TourPackage::factory().published() {
             title: "Bohol Countryside Day Tour",
             slug: "bohol-countryside-day-tour",
+            place: "Bohol",
+            kinds: vec!["For families".to_owned(), "Culture".into()],
             summary: "The Chocolate Hills, a river lunch in Loboc and the oldest churches of Bohol, in one easy day.",
         })
         .await?;
         let island = create!(TourPackage::factory().published() {
             title: "Panglao Island Hopping",
             slug: "panglao-island-hopping",
+            place: "Panglao",
+            kinds: vec!["For families".to_owned(), "Snorkeling".into()],
             summary: "Dolphins at sunrise, snorkeling at Balicasag, and lunch on Virgin Island.",
             itinerary: vec![ItineraryDay {
                 title: "Out to the islands".into(),

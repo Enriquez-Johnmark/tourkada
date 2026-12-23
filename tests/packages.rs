@@ -1,4 +1,5 @@
 use app::models::{AuditLog, PackageStatus, TourPackage, User};
+use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
@@ -295,6 +296,37 @@ async fn archived_packages_leave_the_main_list(app: Application) -> laravel::Res
             .assert_inertia()
             .has_count("packages.data", 1);
     }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_place_or_kind_keeps_the_spelling_it_already_has(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
+    let manager = User::factory().create().await?;
+    create!(TourPackage::factory() { place: "Bohol", kinds: vec!["Diving".to_owned()] }).await?;
+
+    app.post("/packages")
+        .json(form(
+            json!({ "place": "bohol", "kinds": ["DIVING", "Whales", "whales"] }),
+        ))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    let package = TourPackage::query()
+        .filter(TourPackage::slug.eq("bohol-day-tour"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(package.place.as_deref(), Some("Bohol"));
+    assert_eq!(*package.kinds, ["Diving", "Whales"]);
+
+    app.post("/packages")
+        .json(form(
+            json!({ "slug": "other", "kinds": ["a", "b", "c", "d", "e", "f"] }),
+        ))
+        .acting_as(&manager)
+        .await
+        .assert_invalid(&["kinds"]);
 
     Ok(())
 }

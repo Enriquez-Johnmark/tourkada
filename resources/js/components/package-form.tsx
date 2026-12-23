@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { plural } from '@/lib/format';
-import { focusFirstError, toSlug } from '@/lib/forms';
+import { focusFirstError, splitWords, toSlug } from '@/lib/forms';
 import type { DownpaymentType, FeeStep, TourPackage } from '@/types';
 
 type ListItem<T> = T & { key: string };
@@ -21,6 +21,8 @@ interface FormData {
     title: string;
     slug: string;
     summary: string;
+    place: string;
+    kinds: string;
     itinerary: ListItem<{ title: string; description: string }>[];
     inclusions: string;
     exclusions: string;
@@ -70,6 +72,8 @@ function initialData(tour?: TourPackage): FormData {
         title: tour?.title ?? '',
         slug: tour?.slug ?? '',
         summary: tour?.summary ?? '',
+        place: tour?.place ?? '',
+        kinds: (tour?.kinds ?? []).join(', '),
         itinerary: (tour?.itinerary ?? []).map((day) =>
             withKey({ title: day.title, description: day.description ?? '' }),
         ),
@@ -112,14 +116,21 @@ function changesTheTrip(data: FormData, before: FormData): boolean {
     return trip(data) !== trip(before);
 }
 
+/** The places and kinds that the company's packages have. */
+export interface Labels {
+    places: string[];
+    kinds: string[];
+}
+
 interface Props {
     tour?: TourPackage;
+    labels: Labels;
     companyFees: FeeStep[];
     /** Bookings whose guests have to hear about a change to the trip. */
     affectedBookings?: number;
 }
 
-export function PackageForm({ tour, companyFees, affectedBookings = 0 }: Props) {
+export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }: Props) {
     const form = useForm<FormData>(() => initialData(tour));
     const [slugEdited, setSlugEdited] = useState(tour !== undefined);
     const { data, setData } = form;
@@ -127,6 +138,7 @@ export function PackageForm({ tour, companyFees, affectedBookings = 0 }: Props) 
 
     form.transform((data) => ({
         ...data,
+        kinds: splitWords(data.kinds),
         itinerary: data.itinerary.map(({ title, description }) => ({ title, description })),
         extra_rates: data.extra_rates.map(({ name, price_centavos }) => ({ name, price_centavos })),
         inclusions: toLines(data.inclusions),
@@ -193,6 +205,33 @@ export function PackageForm({ tour, companyFees, affectedBookings = 0 }: Props) 
                 <Field id="summary" label="Summary" error={errors.summary}>
                     <Textarea {...text('summary')} rows={3} />
                 </Field>
+                <Pair>
+                    <Field
+                        id="place"
+                        label="Place (optional)"
+                        hint="Where the trip goes, such as Bohol. Guests search by it."
+                        error={errors.place}
+                    >
+                        <Input {...text('place')} maxLength={60} list="places" autoComplete="off" />
+                        <datalist id="places">
+                            {labels.places.map((place) => (
+                                <option key={place} value={place} />
+                            ))}
+                        </datalist>
+                    </Field>
+                    <Field
+                        id="kinds"
+                        label="Kinds (optional)"
+                        hint={
+                            labels.kinds.length > 0
+                                ? `Up to 5, with a comma between them. Your packages have ${labels.kinds.join(', ')}.`
+                                : 'Up to 5, with a comma between them, such as Diving, For families.'
+                        }
+                        error={listError('kinds')}
+                    >
+                        <Input {...text('kinds')} aria-invalid={listError('kinds') ? true : undefined} />
+                    </Field>
+                </Pair>
             </Section>
 
             <Section title="Itinerary">

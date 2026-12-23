@@ -170,6 +170,17 @@ test('a customer books for two', async ({ page }) => {
     await check(page);
 });
 
+test('a visitor narrows the trips by kind and place', async ({ page }) => {
+    await page.goto(COMPANY);
+    await press(page.getByRole('button', { name: 'Snorkeling' }));
+    await expect(page.getByRole('heading', { name: '1 trip you can book' })).toBeVisible();
+    await check(page);
+    await page.getByRole('combobox', { name: 'Place' }).selectOption('Bohol');
+    await expect(page.getByRole('heading', { name: 'No trips found' })).toBeVisible();
+    await press(page.getByRole('link', { name: 'Show all trips' }));
+    await expect(page.getByRole('button', { name: 'Snorkeling', pressed: false })).toBeVisible();
+});
+
 test('a customer looks through the photos of a trip', async ({ page, browser }) => {
     const office = await browser.newContext({ storageState: session('manager') });
     const desk = await office.newPage();

@@ -6,6 +6,7 @@ import { IslandChart } from '@/components/island-chart';
 import { PostList } from '@/components/post-list';
 import { ReviewList, ScoreSummary, ShortScore } from '@/components/review-list';
 import { TourPicture } from '@/components/tour-picture';
+import { toQuery, type TripChoices, type TripFilter, TripFilters } from '@/components/trip-filters';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDay, formatPrice, formatShortDay, formatTime, plural } from '@/lib/format';
@@ -19,6 +20,7 @@ interface Tour {
     summary: string | null;
     score: Score | null;
     days: number;
+    place: string | null;
     /** The lowest one of the dates that take bookings. */
     price_centavos: number;
     has_other_prices: boolean;
@@ -32,13 +34,14 @@ interface Props {
     posts: PostSummary[];
     reviews: PublicReview[];
     score: Score | null;
-    filters: { date: string | null; guests: number };
+    filters: TripFilter;
+    choices: TripChoices;
     today: string;
     can_book: boolean;
 }
 
-export default function Tours({ tours, posts, reviews, score, filters, today, can_book }: Props) {
-    const isFiltered = filters.date !== null || filters.guests > 1;
+export default function Tours({ tours, posts, reviews, score, filters, choices, today, can_book }: Props) {
+    const isFiltered = Object.keys(toQuery(filters)).length > 0;
 
     return (
         <SiteLayout>
@@ -63,6 +66,7 @@ export default function Tours({ tours, posts, reviews, score, filters, today, ca
                             </Link>
                         )}
                     </div>
+                    <TripFilters filters={filters} choices={choices} />
                     {tours.length === 0 ? (
                         <NothingFound isFiltered={isFiltered} />
                     ) : (
@@ -121,7 +125,7 @@ export default function Tours({ tours, posts, reviews, score, filters, today, ca
     );
 }
 
-function heading(count: number, { date, guests }: Props['filters']): string {
+function heading(count: number, { date, guests }: TripFilter): string {
     if (count === 0) {
         return 'No trips found';
     }
@@ -239,10 +243,7 @@ function Finder({ filters, today }: Pick<Props, 'filters' | 'today'>) {
             className="grid max-w-2xl gap-2 rounded-[1.75rem] bg-white p-2 text-foreground shadow-float sm:grid-cols-[1fr_auto_auto] sm:items-center sm:rounded-full"
             onSubmit={(event) => {
                 event.preventDefault();
-                form.transform(({ date, guests }) => ({
-                    ...(date && { date }),
-                    ...(guests > 1 && { guests }),
-                }));
+                form.transform(({ date, guests }) => toQuery({ ...filters, date: date || null, guests }));
                 form.get('/', {
                     preserveScroll: true,
                     preserveState: true,
@@ -322,6 +323,7 @@ function TourCard({ tour, canBook, isAlone }: { tour: Tour; canBook: boolean; is
                 />
                 <span className="absolute top-4 left-4 rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold">
                     {plural(Math.max(tour.days, 1), 'day')}
+                    {tour.place && ` in ${tour.place}`}
                 </span>
             </div>
             <div className="grid content-start gap-4">
@@ -411,7 +413,7 @@ function NothingFound({ isFiltered }: { isFiltered: boolean }) {
         <div className="grid max-w-prose gap-2 text-lg">
             {isFiltered ? (
                 <p>
-                    No trip from that day has enough seats. Try an earlier day, fewer guests, or ask us about your
+                    No trip fits all of that. Try an earlier day, fewer guests or another place, or ask us about your
                     group.
                 </p>
             ) : (

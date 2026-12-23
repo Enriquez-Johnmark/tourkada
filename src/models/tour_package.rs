@@ -50,6 +50,11 @@ pub struct TourPackage {
     #[default]
     pub status: PackageStatus,
     pub summary: Option<String>,
+    /// Where the trip goes, such as Bohol. Guests search by it.
+    pub place: Option<String>,
+    /// What sort of trip it is, such as Diving or For families.
+    #[default]
+    pub kinds: Json<Vec<String>>,
     pub itinerary: Json<Vec<ItineraryDay>>,
     pub inclusions: Json<Vec<String>>,
     pub exclusions: Json<Vec<String>>,

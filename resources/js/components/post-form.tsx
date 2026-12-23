@@ -5,17 +5,8 @@ import { Pair, SaveBar, Section } from '@/components/form-section';
 import { MarkdownField } from '@/components/markdown-field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { focusFirstError, toSlug } from '@/lib/forms';
+import { focusFirstError, splitWords, toSlug } from '@/lib/forms';
 import type { Post } from '@/types';
-
-const splitTags = (text: string) => [
-    ...new Set(
-        text
-            .split(',')
-            .map((tag) => tag.trim())
-            .filter(Boolean),
-    ),
-];
 
 export function PostForm({ post, categories }: { post?: Post; categories: string[] }) {
     const form = useForm({
@@ -32,7 +23,7 @@ export function PostForm({ post, categories }: { post?: Post; categories: string
     const errors = form.errors as Record<string, string | undefined>;
     const tagError = errors.tags ?? Object.entries(errors).find(([key]) => key.startsWith('tags.'))?.[1];
 
-    form.transform((data) => ({ ...data, tags: splitTags(data.tags) }));
+    form.transform((data) => ({ ...data, tags: splitWords(data.tags) }));
 
     const text = (name: keyof typeof data, error = errors[name]) => ({
         id: name,
