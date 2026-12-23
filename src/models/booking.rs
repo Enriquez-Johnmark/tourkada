@@ -173,6 +173,23 @@ impl Booking {
         ))
     }
 
+    /// What this guest owes the company in the end: the price, or the fee of someone who cancelled or never came.
+    pub fn owed_by(&self, guest: &Guest, departs_on: Date) -> laravel::Result<i64> {
+        if guest.cancelled_at.is_some() {
+            return Ok(guest.cancellation_fee_centavos.unwrap_or(0));
+        }
+
+        // A no-show counts as cancelling on the day of the trip, unless a Manager decided otherwise (BR-15)...
+        if guest.no_show_at.is_some() {
+            return match guest.no_show_override_reason {
+                Some(_) => Ok(0),
+                None => self.fee_for(guest, departs_on, departs_on),
+            };
+        }
+
+        Ok(guest.confirmed_at.map_or(0, |_| self.price_of(guest)))
+    }
+
     /// Bookings that still have a guest, even if their hold ran out.
     pub fn with_guests_left() -> Condition {
         Self::guests.exists_where(Guest::cancelled_at.is_null())

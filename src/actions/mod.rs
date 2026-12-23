@@ -5,6 +5,7 @@ pub mod cancellation_requests;
 pub mod check_ins;
 pub mod companies;
 pub mod conversations;
+pub mod costs;
 pub mod data_exports;
 pub mod date_changes;
 pub mod departure_alerts;

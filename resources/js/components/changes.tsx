@@ -74,6 +74,7 @@ export const actionNames: Record<string, string> = {
     departure_staff_changed: 'changed the staff of',
     departure_vehicles_changed: 'changed the vans and boats of',
     rooms_changed: 'changed the rooms of',
+    costs_changed: 'changed the costs of',
     trip_reported: 'reported about',
     trip_report_resolved: 'dealt with a report about',
     trip_report_deleted: 'deleted a report about',

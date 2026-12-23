@@ -443,6 +443,8 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/departures/{departure}/rooms/export", Manager),
     ("DELETE", "/departures/{departure}/rooms/{room}", Manager),
     ("PUT", "/departures/{departure}/room-guests", Manager),
+    ("GET", "/departures/{departure}/costs", Manager),
+    ("PUT", "/departures/{departure}/costs", Manager),
     ("POST", "/trip-reports/{trip_report}/resolution", Manager),
     ("DELETE", "/trip-reports/{trip_report}", Manager),
     ("GET", "/packages", Manager),

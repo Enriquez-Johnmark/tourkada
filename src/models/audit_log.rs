@@ -112,6 +112,7 @@ pub enum AuditAction {
     BlackoutAdded,
     BlackoutRemoved,
     RoomsChanged,
+    CostsChanged,
     TripReported,
     TripReportResolved,
     TripReportDeleted,

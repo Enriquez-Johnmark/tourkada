@@ -153,6 +153,9 @@ export default function Edit(props: Props) {
                                 <Link href={`${path}/rooms`}>Rooms</Link>
                             </Button>
                         )}
+                        <Button variant="outline" asChild>
+                            <Link href={`${path}/costs`}>Costs</Link>
+                        </Button>
                         {reports > 0 && (
                             <Button variant="outline" asChild>
                                 <Link href={`${path}/reports`}>Trip report ({reports})</Link>

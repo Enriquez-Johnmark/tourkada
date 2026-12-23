@@ -1,4 +1,5 @@
 use laravel::auth::policy;
+use laravel::db::Json;
 use laravel::model::{BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
@@ -52,6 +53,26 @@ impl DepartureStatus {
     }
 }
 
+/// Whether a cost is one amount for the trip, such as the boat, or one for each guest, such as lunch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum CostPer {
+    Trip,
+    Guest,
+}
+
+/// What the company pays to run a departure.
+#[laravel::input]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Cost {
+    #[validate(required, max_length(60))]
+    pub name: String,
+    #[validate(required, min_value(0), max_value(100_000_000), label = "amount")]
+    pub centavos: i64,
+    #[validate(required)]
+    pub per: CostPer,
+}
+
 /// One package on one date. Two departures never share seats, even on the same date.
 #[model]
 pub struct Departure {
@@ -83,6 +104,10 @@ pub struct Departure {
     /// When the Managers were told that it is below its minimum.
     #[serde(skip)]
     pub decision_alerted_at: Option<Timestamp>,
+    /// Only for the office, so a page that shows them asks for them by name.
+    #[default]
+    #[serde(skip)]
+    pub costs: Json<Vec<Cost>>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

@@ -8,6 +8,7 @@ use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use serde::Serialize;
 
+use crate::actions::costs::{self, Money};
 use crate::actions::seats;
 use crate::csv;
 use crate::models::{BookingSource, Departure, DepartureStatus};
@@ -46,6 +47,7 @@ struct Row {
     cancelled: i64,
     arrived: i64,
     no_shows: i64,
+    money: Money,
 }
 
 impl Row {
@@ -104,6 +106,8 @@ pub async fn show(Query(period): Query<Period>) -> laravel::Result<Page> {
             "to" => to,
             "today" => philippine_time::today()?,
             "totals" => totals,
+            // Of every departure, because a boat can cost money even when the trip is called off...
+            "money" => rows.iter().fold(Money::default(), |money, row| money + row.money),
             "sources" => sources(&ids).await?,
             "agents" => agents(&ids).await?,
             "departures" => rows,
@@ -123,6 +127,9 @@ pub async fn export(Query(period): Query<Period>) -> laravel::Result<Download> {
         "Cancelled guests",
         "Arrived",
         "No-shows",
+        "Guests owe (PHP)",
+        "Costs (PHP)",
+        "Profit (PHP)",
     ]);
 
     for row in rows(from, to).await? {
@@ -136,10 +143,23 @@ pub async fn export(Query(period): Query<Period>) -> laravel::Result<Download> {
             &row.cancelled.to_string(),
             &row.arrived.to_string(),
             &row.no_shows.to_string(),
+            &amount(row.money.owed_centavos),
+            &amount(row.money.costs_centavos),
+            &amount(row.money.profit_centavos),
         ]));
     }
 
     Ok(csv::download(format!("departures-{from}-to-{to}.csv"), &file))
+}
+
+/// Without the sign of the peso, so that a spreadsheet can add it up.
+fn amount(centavos: i64) -> String {
+    format!(
+        "{}{}.{:02}",
+        if centavos < 0 { "-" } else { "" },
+        centavos.abs() / 100,
+        centavos.abs() % 100
+    )
 }
 
 /// Every departure in the period that was ever on sale, in order of date.
@@ -155,6 +175,7 @@ async fn rows(from: Date, to: Date) -> laravel::Result<Vec<Row>> {
     let ids: Vec<u64> = departures.iter().map(|departure| departure.id).collect();
     let taken = seats::taken(&ids).await?;
     let outcomes = outcomes(&ids).await?;
+    let money = costs::money(&departures).await?;
 
     Ok(departures
         .iter()
@@ -173,6 +194,7 @@ async fn rows(from: Date, to: Date) -> laravel::Result<Vec<Row>> {
                 cancelled: outcome.cancelled,
                 arrived: outcome.arrived,
                 no_shows: outcome.no_shows,
+                money: money.get(&departure.id).copied().unwrap_or_default(),
             }
         })
         .collect())

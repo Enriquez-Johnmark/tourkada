@@ -685,6 +685,26 @@ test.describe('a Manager', () => {
         await check(page);
     });
 
+    test('writes down what a trip costs and sees the profit', async ({ page }) => {
+        await page.goto(`${COMPANY}/departures`);
+        await press(page.getByRole('link', { name: 'Siquijor Long Weekend' }).first());
+        await press(page.getByRole('link', { name: 'Costs' }));
+        await expect(page.getByRole('heading', { name: 'Costs and profit' })).toBeVisible();
+
+        // The other screen size may have been here first...
+        for (let left = await page.getByRole('button', { name: /^Remove / }).count(); left > 0; left--) {
+            await press(page.getByRole('button', { name: /^Remove / }).first());
+        }
+
+        await press(page.getByRole('button', { name: 'Add a cost' }));
+        await type(page.getByLabel('What it is'), 'Van');
+        await type(page.getByLabel('Amount'), suffix() === 'desktop' ? '4500' : '5200.50');
+        await press(page.getByRole('button', { name: 'Save costs' }));
+        await expect(page.getByText('Costs saved.')).toBeVisible();
+        await expect(page.getByText(suffix() === 'desktop' ? '₱4,500.00' : '₱5,200.50')).toBeVisible();
+        await check(page);
+    });
+
     test('gives everyone a room', async ({ page }) => {
         const room = `Twin ${suffix()}`;
         await page.goto(`${COMPANY}/departures`);

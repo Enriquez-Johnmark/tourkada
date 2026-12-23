@@ -38,7 +38,7 @@ pub use conversation::{
 pub use date_change::{
     Answer, DateChange, DateChangeAnswer, DateChangeAnswerFactory, DateChangeFactory, DateChangeStatus,
 };
-pub use departure::{CheckInPolicy, Departure, DepartureFactory, DepartureStatus};
+pub use departure::{CheckInPolicy, Cost, CostPer, Departure, DepartureFactory, DepartureStatus};
 pub use departure_schedule::{DepartureSchedule, DepartureScheduleFactory};
 pub use discount::{Discount, DiscountKind};
 pub use discount_request::{DiscountRequest, DiscountRequestFactory, DiscountRequestStatus};

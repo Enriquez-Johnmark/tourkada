@@ -17,10 +17,10 @@ pub fn row(values: impl IntoIterator<Item = impl AsRef<str>>) -> String {
 
 /// A spreadsheet runs a value that starts like a formula, and a guest could type one. An apostrophe makes it plain text.
 fn cell(value: &str) -> String {
-    let is_phone = value
+    let is_number = value
         .chars()
-        .all(|letter| letter.is_ascii_digit() || matches!(letter, '+' | '-' | ' ' | '(' | ')'));
-    let guard = if value.starts_with(['=', '+', '-', '@', '\t', '\r']) && !is_phone {
+        .all(|letter| letter.is_ascii_digit() || matches!(letter, '+' | '-' | ' ' | '(' | ')' | '.'));
+    let guard = if value.starts_with(['=', '+', '-', '@', '\t', '\r']) && !is_number {
         "'"
     } else {
         ""

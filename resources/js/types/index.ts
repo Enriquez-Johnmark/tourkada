@@ -463,3 +463,12 @@ export interface Paginated<T> {
     prev_page_url: string | null;
     next_page_url: string | null;
 }
+
+/** What a departure brings in and costs. It says nothing about who has paid. */
+export interface Money {
+    /** Confirmed guests, the no-shows among them. */
+    guests: number;
+    owed_centavos: number;
+    costs_centavos: number;
+    profit_centavos: number;
+}

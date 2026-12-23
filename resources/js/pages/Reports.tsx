@@ -5,8 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDay, formatDays, plural, sourceNames } from '@/lib/format';
-import type { BookingSource, DepartureStatus } from '@/types';
+import { formatDay, formatDays, formatPrice, plural, sourceNames } from '@/lib/format';
+import type { BookingSource, DepartureStatus, Money } from '@/types';
 
 interface Row {
     id: number;
@@ -19,22 +19,25 @@ interface Row {
     cancelled: number;
     arrived: number;
     no_shows: number;
+    money: Money;
 }
 
 interface Props {
     from: string;
     to: string;
     today: string;
-    totals: Omit<Row, 'id' | 'title' | 'departs_on' | 'status' | 'arrived'> & {
+    totals: Omit<Row, 'id' | 'title' | 'departs_on' | 'status' | 'arrived' | 'money'> & {
         departures: number;
         called_off: number;
     };
+    /** Of every departure, also those called off. */
+    money: Money;
     sources: { source: BookingSource; bookings: number; guests: number }[];
     agents: { name: string; bookings: number; guests: number; points: number }[];
     departures: Row[];
 }
 
-export default function Reports({ from, to, today, totals, sources, agents, departures }: Props) {
+export default function Reports({ from, to, today, totals, money, sources, agents, departures }: Props) {
     const filled = totals.capacity === 0 ? 0 : Math.round((totals.confirmed / totals.capacity) * 100);
     const facts: [string, string, string][] = [
         [
@@ -46,6 +49,7 @@ export default function Reports({ from, to, today, totals, sources, agents, depa
         ['Seats on hold', String(totals.held), 'Not confirmed yet'],
         ['Cancelled guests', String(totals.cancelled), plural(totals.no_shows, 'no-show')],
     ];
+    const uncounted = departures.filter((row) => row.money.costs_centavos === 0).length;
 
     return (
         <PortalLayout
@@ -77,6 +81,29 @@ export default function Reports({ from, to, today, totals, sources, agents, depa
             </section>
             {departures.length > 0 && (
                 <section className="grid gap-3">
+                    <h2 className="font-semibold">Profit</h2>
+                    <dl className="grid max-w-xl gap-2 rounded-lg border bg-card p-4 text-sm tabular-nums">
+                        <div className="flex justify-between gap-4">
+                            <dt>What guests owe</dt>
+                            <dd>{formatPrice(money.owed_centavos)}</dd>
+                        </div>
+                        <div className="flex justify-between gap-4">
+                            <dt>Costs</dt>
+                            <dd>{formatPrice(money.costs_centavos)}</dd>
+                        </div>
+                        <div className="flex justify-between gap-4 border-t pt-2 text-base font-semibold">
+                            <dt>{money.profit_centavos < 0 ? 'Loss' : 'Profit'}</dt>
+                            <dd>{formatPrice(Math.abs(money.profit_centavos))}</dd>
+                        </div>
+                    </dl>
+                    <p className="max-w-prose text-sm text-muted-foreground">
+                        This counts every departure below, also those called off. It doesn't say who has paid.
+                        {uncounted > 0 && ` ${plural(uncounted, 'departure')} still without costs.`}
+                    </p>
+                </section>
+            )}
+            {departures.length > 0 && (
+                <section className="grid gap-3">
                     <h2 className="font-semibold">Each departure</h2>
                     <div className="rounded-lg border bg-card">
                         <Table>
@@ -88,6 +115,7 @@ export default function Reports({ from, to, today, totals, sources, agents, depa
                                     <TableHead className="hidden text-right md:table-cell">Cancelled</TableHead>
                                     <TableHead className="hidden text-right md:table-cell">Arrived</TableHead>
                                     <TableHead className="hidden text-right md:table-cell">No-shows</TableHead>
+                                    <TableHead className="hidden text-right md:table-cell">Profit</TableHead>
                                     <TableHead className="hidden md:table-cell">Status</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -107,6 +135,8 @@ export default function Reports({ from, to, today, totals, sources, agents, depa
                                             <span className="mt-1 grid justify-items-start gap-1 font-normal text-muted-foreground md:hidden">
                                                 {row.held} held, {row.cancelled} cancelled, {row.arrived} arrived,{' '}
                                                 {plural(row.no_shows, 'no-show')}
+                                                {row.money.costs_centavos > 0 &&
+                                                    `. Profit ${formatPrice(row.money.profit_centavos)}`}
                                                 <DepartureStatusBadge status={row.status} />
                                             </span>
                                         </TableCell>
@@ -124,6 +154,16 @@ export default function Reports({ from, to, today, totals, sources, agents, depa
                                         </TableCell>
                                         <TableCell className="hidden text-right tabular-nums md:table-cell">
                                             {row.no_shows}
+                                        </TableCell>
+                                        <TableCell className="hidden text-right tabular-nums md:table-cell">
+                                            <Link
+                                                href={`/departures/${row.id}/costs`}
+                                                className="underline-offset-4 hover:underline"
+                                            >
+                                                {row.money.costs_centavos === 0
+                                                    ? 'Add costs'
+                                                    : formatPrice(row.money.profit_centavos)}
+                                            </Link>
                                         </TableCell>
                                         <TableCell className="hidden md:table-cell">
                                             <DepartureStatusBadge status={row.status} />
