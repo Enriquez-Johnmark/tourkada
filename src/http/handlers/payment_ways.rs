@@ -6,7 +6,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::payment_ways::{self, WayDetails};
-use crate::actions::{self, atomically, audit};
+use crate::actions::{self, atomically, audit, online_payments};
 use crate::models::{AuditAction, Company, PaymentWay, PortalPolicy, ReportPhoto, User};
 use crate::{pictures, tenancy};
 
@@ -62,6 +62,7 @@ pub async fn index() -> laravel::Result<Page> {
     Ok(inertia::render(
         "settings/Payments",
         props! {
+            "account" => online_payments::account().await?,
             "ways" => ways.iter().map(shown).collect::<Vec<Value>>(),
             "balance_due_days" => tenancy::company().await?.balance_due_days,
         },

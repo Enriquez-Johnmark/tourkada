@@ -372,6 +372,42 @@ test('a customer picks a day on the calendar and books for the group', async ({ 
     await press(card.getByRole('link', { name: /for 2 guests$/ }));
     await expect(page.getByRole('heading', { name: 'Book Panglao Island Hopping' })).toBeVisible();
     await expect(page.getByLabel('Birthday')).toHaveCount(2);
+
+    // They book, pay online and have their seats at once...
+    for (const [index, name] of ['Lim', 'Lim'].entries()) {
+        await type(page.getByLabel('Last name').nth(index), name);
+        await tabTo(page.getByLabel('Birthday').nth(index));
+        await page.keyboard.type('05041990');
+        await tabTo(page.getByLabel('Nationality').nth(index));
+        await page.keyboard.type('Philippines');
+
+        if (index === 0) {
+            await type(page.getByLabel('Email', { exact: true }).first(), `lim-${suffix()}@example.com`);
+            await type(page.getByLabel('Contact number', { exact: true }).first(), '+63 917 555 0101');
+            await type(page.getByLabel('Address').first(), '12 Mabini Street, Cebu City');
+        }
+    }
+
+    const contact = page.getByRole('group', { name: 'Emergency contact' });
+    await type(contact.getByLabel('Name'), 'Rosa Lim');
+    await type(contact.getByLabel('Contact number'), '+63 917 555 0144');
+    await tabTo(page.getByRole('checkbox', { name: /accept these terms/ }));
+    await page.keyboard.press('Space');
+    await press(page.getByRole('button', { name: 'Send booking' }));
+    await expect(page.getByRole('heading', { name: 'We have your booking' })).toBeVisible();
+    await press(page.getByRole('link', { name: 'Pay now' }));
+    await expect(page.getByRole('heading', { level: 1, name: /^Pay ₱/ })).toBeVisible();
+    await check(page);
+    await press(page.getByRole('button', { name: /^Pay ₱[\d,.]+ online$/ }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Practice payment' })).toBeVisible();
+    await check(page);
+    await press(page.getByRole('button', { name: 'Go back without paying' }));
+    await expect(page.getByText('We haven’t received a payment yet.', { exact: false })).toBeVisible();
+    await press(page.getByRole('button', { name: /^Pay ₱[\d,.]+ online$/ }));
+    await press(page.getByRole('button', { name: 'Pretend to pay' }));
+    await expect(page.getByText('Thank you! We received your payment.')).toBeVisible();
+    await expect(page.getByText('We have it').first()).toBeVisible();
+    await check(page);
 });
 
 test('a customer waits for seats on a full date', async ({ page }) => {
@@ -513,6 +549,7 @@ test('a guest pays, and the office accepts it', async ({ page, browser }) => {
 
     await page.goto(link);
     await expect(page.getByRole('heading', { level: 1, name: /^Pay ₱/ })).toBeVisible();
+    await press(page.getByRole('button', { name: 'Send the money yourself instead' }));
     await tabTo(page.getByRole('radio', { name: 'GCash' }));
 
     while (!(await page.getByRole('radio', { name: wallet }).isChecked())) {
@@ -553,6 +590,17 @@ test('a guest pays, and the office accepts it', async ({ page, browser }) => {
     await check(desk);
     await press(desk.getByRole('button', { name: 'Save payment' }));
     await expect(desk.getByText('Payment added.')).toBeVisible();
+    await press(admin.getByRole('link', { name: 'Change the keys' }));
+    await expect(admin.getByLabel('Secret key')).toBeVisible();
+    await check(admin);
+    await tabTo(admin.getByRole('radio', { name: 'PayMongo' }));
+
+    while (!(await admin.getByRole('radio', { name: 'Practice' }).isChecked())) {
+        await admin.keyboard.press('ArrowDown');
+    }
+
+    await press(admin.getByRole('button', { name: 'Save' }));
+    await expect(admin.getByText('It works. Guests can pay online now.')).toBeVisible();
     await press(admin.getByRole('button', { name: `Hide ${wallet} from guests` }));
     await expect(admin.getByText(`Guests don't see ${wallet} any more.`)).toBeVisible();
 });

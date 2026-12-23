@@ -1,10 +1,21 @@
-Guests send money straight to your own account. Tourkada never holds it. You check that it arrived, and Tourkada keeps count.
+Guests pay straight to your own account. Tourkada never holds the money, and keeps count of it for you.
 
 ## Say how guests pay
 
 An Admin opens **Settings**, then **How guests pay**, and adds a GCash number, a bank account or a QR code. From then on, guests see it after they book and in their emails.
 
 Each package says how much the downpayment is. Under **How guests pay** you choose when the rest is due.
+
+## Let guests pay online
+
+With an account at PayMongo, Maya or Xendit, guests pay by card or e-wallet, and their seats are confirmed at once.
+
+1. An Admin opens **Settings**, **How guests pay**, then **Set up online payments**.
+2. Choose your provider, and paste the test keys from your account there. We check at once that they work.
+3. Choose **Try a payment**. The provider's page has to ask for exactly ₱100. No real money moves.
+4. Choose **Enter live keys**. From then on, guests can pay.
+
+An online payment needs no check, because we ask the provider itself whether the money is there. To give money back, do it in your provider's account, then add a refund to the booking.
 
 ## Check a payment
 

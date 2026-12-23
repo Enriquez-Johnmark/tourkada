@@ -66,7 +66,7 @@ pub async fn index() -> laravel::Result<Page> {
         props! {
             "waiting" => payments::waiting().await?.iter().map(row).collect::<Vec<Value>>(),
             "recent" => recent.iter().map(row).collect::<Vec<Value>>(),
-            "has_ways" => !payments::ways().await?.is_empty(),
+            "has_ways" => payments::takes().await?,
         },
     ))
 }
@@ -117,9 +117,10 @@ pub async fn of_booking(booking: &Booking) -> laravel::Result<Value> {
     let mut lines: Vec<&Payment> = booking.payments.iter().collect();
     lines.sort_by_key(|payment| (payment.status != PaymentStatus::Waiting, std::cmp::Reverse(payment.id)));
     let ways = PaymentWay::query().order_by(PaymentWay::id.asc()).get().await?;
-    let names: Vec<&str> = [CASH]
+    let names: Vec<String> = [CASH.to_owned()]
         .into_iter()
-        .chain(ways.iter().map(|way| way.name.as_str()))
+        .chain(ways.iter().map(|way| way.name.clone()))
+        .chain(payments::online_ways().await?)
         .collect();
 
     Ok(json!({

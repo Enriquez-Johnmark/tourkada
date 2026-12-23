@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { Field, FieldError } from '@/components/field';
@@ -23,6 +23,14 @@ interface Sent {
     refusal_reason: string | null;
 }
 
+interface Online {
+    /** The signed address that opens the provider's page. */
+    action: string;
+    provider: string;
+    methods: string[];
+    least_centavos: number;
+}
+
 interface Props {
     /** The signed address of this page, which also takes the receipt. */
     action: string;
@@ -32,26 +40,51 @@ interface Props {
     trip: MyTrip;
     money: Money;
     payments: Sent[];
+    online: Online | null;
     ways: PaymentWay[];
     today: string;
 }
 
-export default function Pay({ action, reference, state, held_until, trip, money, payments, ways, today }: Props) {
+export default function Pay({
+    action,
+    reference,
+    state,
+    held_until,
+    trip,
+    money,
+    payments,
+    online,
+    ways,
+    today,
+}: Props) {
+    const [paysMore, setPaysMore] = useState(false);
+    const [transfers, setTransfers] = useState(false);
     const isGone = state === 'cancelled' || trip.status === 'cancelled';
     const asked = money.due_now_centavos > 0 ? money.due_now_centavos : money.left_centavos;
     const isChecking = money.waiting_centavos > 0 && money.waiting_centavos >= asked;
     // What they sent already counts here, although we still have to check it...
     const left = Math.max(money.left_centavos - money.waiting_centavos, 0);
     const toPay = isChecking ? left : asked - money.waiting_centavos;
-    const isOpen = !isGone && left > 0 && ways.length > 0;
-    const [paysMore, setPaysMore] = useState(false);
+    const isOpen = !isGone && left > 0;
+    const showsForm = isOpen && (!isChecking || paysMore);
+    const paysOnline = online !== null && toPay >= online.least_centavos;
 
     return (
         <SitePage title={title()} intro={`${trip.title}, ${formatDay(trip.departs_on)}. Booking ${reference}.`}>
             <div className="mx-auto grid max-w-7xl gap-12 px-5 pt-10 text-lg sm:px-8 lg:grid-cols-[minmax(0,42rem)_22rem] lg:justify-between lg:gap-16">
                 <div className="grid min-w-0 content-start gap-10">
                     {next() && <p className="max-w-prose">{next()}</p>}
-                    {isOpen && (!isChecking || paysMore) && (
+                    {showsForm && paysOnline && <PayOnline online={online} amount={toPay} left={left} />}
+                    {showsForm && paysOnline && ways.length > 0 && !transfers && (
+                        <Button
+                            variant="outline"
+                            className="h-12 w-fit px-5 text-base"
+                            onClick={() => setTransfers(true)}
+                        >
+                            Send the money yourself instead
+                        </Button>
+                    )}
+                    {showsForm && ways.length > 0 && (!paysOnline || transfers) && (
                         // The form starts again after each receipt...
                         <Send
                             key={payments.length}
@@ -63,7 +96,7 @@ export default function Pay({ action, reference, state, held_until, trip, money,
                             left={left}
                         />
                     )}
-                    {isOpen && isChecking && !paysMore && (
+                    {isOpen && isChecking && !paysMore && (ways.length > 0 || paysOnline) && (
                         <Button
                             variant="outline"
                             className="h-12 w-fit px-5 text-base"
@@ -133,7 +166,7 @@ export default function Pay({ action, reference, state, held_until, trip, money,
             return 'You don’t have to do anything. We email you as soon as we see the money.';
         }
 
-        if (ways.length === 0) {
+        if (ways.length === 0 && !paysOnline) {
             return 'Contact us, and we tell you how to pay.';
         }
 
@@ -155,6 +188,53 @@ export default function Pay({ action, reference, state, held_until, trip, money,
     function restDay(): string {
         return money.due_on >= trip.departs_on ? 'when you check in' : `by ${formatDay(money.due_on)}`;
     }
+}
+
+function PayOnline({ online, amount, left }: { online: Online; amount: number; left: number }) {
+    const { errors } = usePage().props;
+    const [isLeaving, setLeaving] = useState(false);
+    const pay = (pays_all: boolean) =>
+        router.post(
+            online.action,
+            { pays_all },
+            { onStart: () => setLeaving(true), onFinish: () => setLeaving(false) },
+        );
+    const methods =
+        online.methods.length > 0
+            ? new Intl.ListFormat('en', { type: 'disjunction' }).format(online.methods)
+            : 'card or e-wallet';
+
+    return (
+        <section aria-label="Pay online" className="grid gap-4">
+            <div className="flex flex-wrap gap-3">
+                <Button
+                    type="button"
+                    className="h-14 px-7 text-base font-semibold"
+                    disabled={isLeaving}
+                    onClick={() => pay(false)}
+                >
+                    {isLeaving ? 'One moment…' : `Pay ${formatPesos(amount)} online`}
+                </Button>
+                {amount < left && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="h-14 px-7 text-base"
+                        disabled={isLeaving}
+                        onClick={() => pay(true)}
+                    >
+                        Pay all of it: {formatPesos(left)}
+                    </Button>
+                )}
+            </div>
+            <p className="max-w-prose text-base text-muted-foreground">
+                {online.provider === 'Practice'
+                    ? 'This only pretends, and no money moves.'
+                    : `By ${methods}, on the page of ${online.provider}. We never see your card number.`}
+            </p>
+            <FieldError message={errors?.status} />
+        </section>
+    );
 }
 
 function answer({ status, refusal_reason }: Sent) {

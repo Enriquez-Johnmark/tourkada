@@ -510,6 +510,18 @@ export interface Money {
     due_on: string;
 }
 
+export type PaymentProvider = 'paymongo' | 'maya' | 'xendit' | 'practice';
+
+/** The company's own account at a business that takes cards and e-wallets. */
+export interface PaymentAccount {
+    provider: PaymentProvider;
+    is_test: boolean;
+    key_ending: string;
+    tried_at: string | null;
+    /** Why guests can't pay with it at the moment. */
+    problem: string | null;
+}
+
 /** Where guests send money themselves, such as a GCash number. */
 export interface PaymentWay {
     id: number;

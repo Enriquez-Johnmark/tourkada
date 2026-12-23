@@ -1,5 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { ConfirmButton } from '@/components/confirm-button';
 import { Field } from '@/components/field';
 import { Section } from '@/components/form-section';
 import { newWay, PaymentWayFields } from '@/components/payment-way-fields';
@@ -9,9 +10,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { focusFirstError } from '@/lib/forms';
-import type { PaymentWay } from '@/types';
+import { providerNames } from '@/lib/providers';
+import type { PaymentAccount, PaymentWay } from '@/types';
 
-export default function Payments({ ways, balance_due_days }: { ways: PaymentWay[]; balance_due_days: number }) {
+interface Props {
+    account: PaymentAccount | null;
+    ways: PaymentWay[];
+    balance_due_days: number;
+}
+
+export default function Payments({ account, ways, balance_due_days }: Props) {
     return (
         <PortalLayout
             title="How guests pay"
@@ -21,12 +29,15 @@ export default function Payments({ ways, balance_due_days }: { ways: PaymentWay[
                 </Button>
             }
         >
-            <p className="max-w-prose">
-                Guests send money straight to your account and show you the receipt. You check it, and their seats are
-                confirmed.
-            </p>
+            <p className="max-w-prose">The money goes straight to your own account. Tourkada never holds it.</p>
             <div className="grid gap-10">
-                <Section title="Where guests send money">
+                <Section title="Online">
+                    <Online account={account} />
+                </Section>
+                <Section title="By transfer">
+                    <p className="max-w-prose text-sm text-muted-foreground">
+                        Guests send you the money and show the receipt. You check it, and their seats are confirmed.
+                    </p>
                     {ways.length > 0 && (
                         <ul className="divide-y rounded-lg border bg-card">
                             {ways.map((way) => (
@@ -41,6 +52,89 @@ export default function Payments({ ways, balance_due_days }: { ways: PaymentWay[
                 </Section>
             </div>
         </PortalLayout>
+    );
+}
+
+function Online({ account }: { account: PaymentAccount | null }) {
+    const [isLeaving, setLeaving] = useState(false);
+
+    if (!account) {
+        return (
+            <>
+                <p className="max-w-prose text-sm text-muted-foreground">
+                    Guests pay by card or e-wallet, and their seats are confirmed at once. You need an account at
+                    PayMongo, Maya or Xendit.
+                </p>
+                <Button variant="outline" className="w-fit" asChild>
+                    <Link href="/settings/payments/online">Set up online payments</Link>
+                </Button>
+            </>
+        );
+    }
+
+    const name = providerNames[account.provider];
+
+    return (
+        <>
+            <div className="grid gap-1 text-sm">
+                <p className="flex flex-wrap items-center gap-2 font-medium">
+                    {name}
+                    <Badge variant={account.is_test ? 'outline' : 'secondary'}>
+                        {account.is_test ? 'Test' : 'Guests can pay'}
+                    </Badge>
+                </p>
+                {account.key_ending && (
+                    <p className="text-muted-foreground">
+                        {account.is_test ? 'Test key' : 'Live key'} ending in {account.key_ending}
+                    </p>
+                )}
+                {account.provider === 'practice' && (
+                    <p className="text-muted-foreground">It only pretends, and no money moves.</p>
+                )}
+            </div>
+            {account.problem && (
+                <p role="alert" className="max-w-prose text-sm text-destructive">
+                    A guest couldn't pay. {account.problem}
+                </p>
+            )}
+            {account.is_test && (
+                <p className="max-w-prose text-sm">
+                    {account.tried_at
+                        ? 'Your test payment arrived. Enter your live keys, and guests can pay.'
+                        : `Guests don't see it yet. Try a payment first: ${name} has to ask for exactly ₱100, and no real money moves.`}
+                </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+                {account.is_test && (
+                    <Button
+                        type="button"
+                        variant={account.tried_at ? 'outline' : 'default'}
+                        disabled={isLeaving}
+                        onClick={() =>
+                            router.post(
+                                '/settings/payments/online/tries',
+                                {},
+                                { onStart: () => setLeaving(true), onFinish: () => setLeaving(false) },
+                            )
+                        }
+                    >
+                        Try a payment
+                    </Button>
+                )}
+                <Button variant={account.is_test && account.tried_at ? 'default' : 'outline'} asChild>
+                    <Link href="/settings/payments/online">
+                        {account.is_test ? 'Enter live keys' : 'Change the keys'}
+                    </Link>
+                </Button>
+                <ConfirmButton
+                    label="Stop"
+                    title={`Stop online payments with ${name}?`}
+                    description="Guests can't pay online any more. What they paid already stays. To start again, you enter the keys again."
+                    href="/settings/payments/online"
+                    method="delete"
+                />
+            </div>
+        </>
     );
 }
 

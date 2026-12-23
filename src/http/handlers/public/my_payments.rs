@@ -5,15 +5,16 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
+use laravel::url;
 use laravel::validation::{ValidRequest, invalid};
 use serde_json::{Value, json};
 
-use crate::actions::audit;
 use crate::actions::payments::{self, Money, NewPayment};
+use crate::actions::{audit, online_payments};
 use crate::http::handlers::payment_ways;
-use crate::http::handlers::public::my_bookings;
+use crate::http::handlers::public::{my_bookings, my_online_payments};
 use crate::models::{Booking, Departure, PaymentKind, SeatState};
-use crate::{connection, philippine_time};
+use crate::{connection, gateways, philippine_time};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -31,7 +32,7 @@ pub struct MyPaymentForm {
 }
 
 /// What to pay for a booking and how, from a link in its emails. It names no guests.
-pub async fn show(Params((_, id)): Params<(String, u64)>, request: Request) -> laravel::Result<Page> {
+pub async fn show(Params((company, id)): Params<(String, u64)>, request: Request) -> laravel::Result<Page> {
     let booking = Booking::query()
         .with((
             Booking::guests,
@@ -66,6 +67,23 @@ pub async fn show(Params((_, id)): Params<(String, u64)>, request: Request) -> l
         payments::ways().await?
     };
 
+    let online = online_payments::live()
+        .await?
+        .filter(|_| !matches!(state, SeatState::Cancelled | SeatState::Expired));
+    let online = match online {
+        Some(account) => Some(json!({
+            "action": url::signed_route(my_online_payments::store, (company, id))?,
+            "provider": account.provider.name(),
+            "methods": gateways::METHODS
+                .iter()
+                .filter(|(id, _)| account.methods.iter().any(|method| method == id))
+                .map(|(_, name)| *name)
+                .collect::<Vec<&str>>(),
+            "least_centavos": online_payments::LEAST_CENTAVOS,
+        })),
+        None => None,
+    };
+
     Ok(inertia::render(
         "public/Pay",
         props! {
@@ -81,6 +99,7 @@ pub async fn show(Params((_, id)): Params<(String, u64)>, request: Request) -> l
             "trip" => my_bookings::trip(&booking.departure),
             "money" => Money::of(&booking)?,
             "payments" => lines,
+            "online" => online,
             "ways" => ways.iter().map(payment_ways::shown).collect::<Vec<Value>>(),
             "today" => philippine_time::today()?,
         },

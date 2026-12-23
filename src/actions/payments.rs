@@ -4,20 +4,20 @@
 use laravel::db::Json;
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::time::ToSpan;
 use laravel::time::civil::Date;
+use laravel::time::{Timestamp, ToSpan};
 use laravel::url;
 use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{atomically, audit, bookings, guest_details, office_alerts};
+use crate::actions::{atomically, audit, bookings, guest_details, office_alerts, online_payments};
 use crate::http::handlers::public;
 use crate::mail::{long_day, pesos};
 use crate::models::{
-    AuditAction, Booking, Departure, Guest, GuestEmailKind, Payment, PaymentKind, PaymentStatus, PaymentWay,
-    ReportPhoto, SeatState, User,
+    AuditAction, Booking, Departure, Guest, GuestEmailKind, Payment, PaymentAccount, PaymentKind, PaymentStatus,
+    PaymentWay, Provider, ReportPhoto, SeatState, User,
 };
 use crate::{philippine_time, pictures, tenancy};
 
@@ -123,10 +123,26 @@ pub async fn ways() -> laravel::Result<Vec<PaymentWay>> {
 
 /// Whether the site can say how to pay.
 pub async fn takes() -> laravel::Result<bool> {
-    PaymentWay::query()
+    let has_way = PaymentWay::query()
         .filter(PaymentWay::retired_at.is_null())
         .exists()
-        .await
+        .await?;
+
+    Ok(has_way || online_payments::live().await?.is_some())
+}
+
+/// The providers the company used, for money that is sent back through them.
+pub async fn online_ways() -> laravel::Result<Vec<String>> {
+    let accounts = PaymentAccount::query()
+        .filter(PaymentAccount::is_test.eq(false))
+        .order_by(PaymentAccount::id.asc())
+        .get()
+        .await?;
+    let mut ways: Vec<String> = accounts.iter().map(|account| account.provider.way()).collect();
+    ways.sort();
+    ways.dedup();
+
+    Ok(ways)
 }
 
 /// How many payments somebody has to check.
@@ -211,6 +227,33 @@ pub async fn record(actor: &User, booking_id: u64, new: NewPayment) -> laravel::
         .await?;
 
         settle(Some(actor), &departure, booking.id, &payment).await
+    })
+    .await
+}
+
+/// The company's provider has the money. Answers whether nothing is left to sort out: the guests have their seats, and
+/// didn't pay more than they owe. Only `online_payments` calls this, after it asked the provider.
+pub async fn receive(booking_id: u64, provider: Provider, number: &str, amount_centavos: i64) -> laravel::Result<bool> {
+    atomically(async || {
+        let (departure, booking) = lock(booking_id).await?;
+        let payment = create!(Payment {
+            booking_id: booking.id,
+            kind: PaymentKind::Payment,
+            status: PaymentStatus::Accepted,
+            way: provider.way(),
+            amount_centavos: amount_centavos,
+            paid_on: philippine_time::today()?,
+            reference: number,
+            // Nobody can type a number that looks like this one...
+            reference_key: format!("online/{}/{number}", provider.name()),
+            checked_by: provider.name(),
+            checked_at: laravel::now(),
+        })
+        .await?;
+        audit::changed(None, AuditAction::PaymentReceived, &booking, None, line(&payment)).await?;
+
+        Ok(settle(None, &departure, booking.id, &payment).await?
+            && Money::of(&lock(booking_id).await?.1)?.left_centavos >= 0)
     })
     .await
 }
@@ -426,11 +469,15 @@ async fn settle(
     }
 
     if has_seats {
-        paragraphs.push(
-            money
+        paragraphs.push(match money.left_centavos {
+            0.. => money
                 .rest(departure)
                 .unwrap_or_else(|| "Everything is paid.".to_owned()),
-        );
+            left => format!(
+                "That is {} more than this booking costs. We'll contact you about it.",
+                pesos(-left)
+            ),
+        });
     }
 
     let email = NewEmail {
@@ -518,7 +565,10 @@ fn key(way: &str, reference: &str) -> Option<String> {
 }
 
 async fn refuse_unknown_way(way: &str) -> laravel::Result<()> {
-    if way != CASH && !PaymentWay::query().filter(PaymentWay::name.eq(way)).exists().await? {
+    if way != CASH
+        && !PaymentWay::query().filter(PaymentWay::name.eq(way)).exists().await?
+        && !online_ways().await?.iter().any(|online| online == way)
+    {
         invalid!(way => "Choose how it was paid.");
     }
 
@@ -559,8 +609,15 @@ fn refuse_other_days(day: Date, booking: &Booking) -> laravel::Result<()> {
 
 /// Whoever showed that they paid keeps their seats while the office looks for the money.
 async fn hold_longer(departure: &Departure, booking: &Booking) -> laravel::Result<()> {
+    let until = laravel::now().timestamp() + CHECK_HOURS.hours();
+
+    hold_until(departure, booking, until).await
+}
+
+/// Never past the moment that bookings close, and never shorter than it was. Needs the locks and the guests.
+pub async fn hold_until(departure: &Departure, booking: &Booking, until: Timestamp) -> laravel::Result<()> {
     let now = laravel::now().timestamp();
-    let until = (now + CHECK_HOURS.hours()).min(departure.booking_cutoff()?);
+    let until = until.min(departure.booking_cutoff()?);
 
     for guest in &*booking.guests {
         if guest.state_at(now) == SeatState::Held && guest.held_until.is_some_and(|held| held < until) {

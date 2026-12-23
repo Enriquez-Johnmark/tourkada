@@ -1,0 +1,487 @@
+//! The payment providers, each behind the same three questions: open a page to pay on, ask what happened there, and close
+//! it. Nothing that a browser or a stranger says counts as a payment. Only the provider's own answer does.
+
+use laravel::cache;
+use laravel::config::Config;
+use laravel::config::app::Environment;
+use laravel::http::client::{self, PendingRequest, Response};
+use laravel::time::ToSpan;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::models::{PaymentAccount, Provider};
+
+/// A page to pay on stays open this long.
+pub const OPEN_MINUTES: i64 = 60;
+
+/// What PayMongo can offer. The company has to switch each one on there too.
+pub const METHODS: [(&str, &str); 5] = [
+    ("card", "Card"),
+    ("gcash", "GCash"),
+    ("paymaya", "Maya"),
+    ("grab_pay", "GrabPay"),
+    ("qrph", "QR Ph"),
+];
+
+const PAYMONGO: &str = "https://api.paymongo.com/v1";
+const XENDIT: &str = "https://api.xendit.co";
+
+/// What it takes to talk to a provider. It is never shown or logged.
+pub struct Keys {
+    pub provider: Provider,
+    pub is_test: bool,
+    pub secret_key: String,
+    pub public_key: Option<String>,
+    pub methods: Vec<String>,
+}
+
+impl From<&PaymentAccount> for Keys {
+    fn from(account: &PaymentAccount) -> Self {
+        Self {
+            provider: account.provider,
+            is_test: account.is_test,
+            secret_key: account.secret_key.as_deref().cloned().unwrap_or_default(),
+            public_key: account.public_key.as_deref().cloned(),
+            methods: account.methods.to_vec(),
+        }
+    }
+}
+
+pub struct NewPage {
+    pub reference: String,
+    /// What the guest reads there. It never names a guest.
+    pub title: String,
+    pub amount_centavos: i64,
+    /// Where the provider sends the guest afterwards, whatever happened.
+    pub return_url: String,
+}
+
+pub struct OpenPage {
+    pub provider_reference: String,
+    pub url: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Answer {
+    Paid {
+        /// The provider's number for this payment.
+        id: String,
+        amount_centavos: i64,
+    },
+    Open,
+    Closed,
+}
+
+/// Why a provider didn't do what we asked.
+#[derive(Debug)]
+pub enum Trouble {
+    /// It said no, such as for a wrong key. The text is for the company.
+    Refused(String),
+    /// No answer, or none that we understand. Try again later.
+    Silent(String),
+}
+
+impl Trouble {
+    pub fn text(&self, provider: Provider) -> String {
+        let name = provider.name();
+
+        match self {
+            Self::Refused(text) => format!("{name} says: {text}"),
+            Self::Silent(_) => format!("{name} didn't answer. Try again in a few minutes."),
+        }
+    }
+}
+
+type Outcome<T> = Result<T, Trouble>;
+
+/// Whether the pretend provider exists here.
+pub fn has_practice() -> bool {
+    allows_practice(&laravel::config())
+}
+
+fn allows_practice(config: &Config) -> bool {
+    config.app.env != Environment::Production
+}
+
+pub async fn open(keys: &Keys, page: &NewPage) -> Outcome<OpenPage> {
+    let NewPage {
+        reference,
+        title,
+        amount_centavos,
+        return_url,
+    } = page;
+
+    let (answer, id, link) = match keys.provider {
+        Provider::Paymongo => (
+            ask_for(
+                paymongo(keys)
+                    .post("/checkout_sessions")
+                    .header("Idempotency-Key", reference)
+                    .json(json!({ "data": { "attributes": {
+                        "line_items": [{
+                            "name": title,
+                            "amount": amount_centavos,
+                            "currency": "PHP",
+                            "quantity": 1,
+                        }],
+                        "payment_method_types": keys.methods,
+                        "description": title,
+                        "reference_number": reference,
+                        "success_url": return_url,
+                        "cancel_url": return_url,
+                    } } })),
+            )
+            .await?,
+            "/data/id",
+            "/data/attributes/checkout_url",
+        ),
+        Provider::Maya => (
+            ask_for(
+                maya(keys, keys.public_key.as_deref().unwrap_or_default())
+                    .post("/checkout/v1/checkouts")
+                    .json(json!({
+                        "totalAmount": { "value": pesos(*amount_centavos), "currency": "PHP" },
+                        "items": [{
+                            "name": title,
+                            "quantity": 1,
+                            "totalAmount": { "value": pesos(*amount_centavos) },
+                        }],
+                        "requestReferenceNumber": reference,
+                        "redirectUrl": { "success": return_url, "failure": return_url, "cancel": return_url },
+                    })),
+            )
+            .await?,
+            "/checkoutId",
+            "/redirectUrl",
+        ),
+        Provider::Xendit => (
+            ask_for(xendit(keys).post("/sessions").json(json!({
+                "reference_id": reference,
+                "session_type": "PAY",
+                "mode": "PAYMENT_LINK",
+                "currency": "PHP",
+                "country": "PH",
+                "amount": pesos(*amount_centavos),
+                "description": title,
+                "expires_at": (laravel::now().timestamp() + OPEN_MINUTES.minutes()).to_string(),
+                "success_return_url": return_url,
+                "cancel_return_url": return_url,
+            })))
+            .await?,
+            "/payment_session_id",
+            "/payment_link_url",
+        ),
+        Provider::Practice => return practice::open(page).await,
+    };
+
+    Ok(OpenPage {
+        provider_reference: text(&answer, id)?,
+        url: text(&answer, link)?,
+    })
+}
+
+pub async fn ask(keys: &Keys, reference: &str, provider_reference: &str) -> Outcome<Answer> {
+    match keys.provider {
+        Provider::Paymongo => {
+            let answer = ask_for(paymongo(keys).get(format!("/checkout_sessions/{provider_reference}"))).await?;
+            let payments = answer.pointer("/data/attributes/payments").and_then(Value::as_array);
+
+            for payment in payments.into_iter().flatten() {
+                if payment.pointer("/attributes/status") == Some(&json!("paid")) {
+                    in_pesos(payment.pointer("/attributes/currency"))?;
+
+                    return Ok(Answer::Paid {
+                        id: text(payment, "/id")?,
+                        amount_centavos: payment
+                            .pointer("/attributes/amount")
+                            .and_then(Value::as_i64)
+                            .ok_or_else(unknown)?,
+                    });
+                }
+            }
+
+            Ok(match text(&answer, "/data/attributes/status")?.as_str() {
+                "expired" => Answer::Closed,
+                _ => Answer::Open,
+            })
+        }
+        Provider::Maya => {
+            let response =
+                send(maya(keys, &keys.secret_key).get(format!("/payments/v1/payment-rrns/{reference}"))).await?;
+
+            // Nobody started to pay yet...
+            if response.status() == 404 {
+                return Ok(Answer::Open);
+            }
+
+            let payments = read(&response)?;
+
+            for payment in payments.as_array().ok_or_else(unknown)? {
+                if payment["status"] == "PAYMENT_SUCCESS" {
+                    in_pesos(payment.get("currency"))?;
+
+                    return Ok(Answer::Paid {
+                        id: text(payment, "/id")?,
+                        amount_centavos: centavos(&payment["amount"])?,
+                    });
+                }
+            }
+
+            // A failed card can be tried again on the same page, so only time closes it...
+            Ok(Answer::Open)
+        }
+        Provider::Xendit => {
+            let session = ask_for(xendit(keys).get(format!("/sessions/{provider_reference}"))).await?;
+
+            match text(&session, "/status")?.as_str() {
+                "COMPLETED" => {
+                    let id = text(&session, "/payment_id")?;
+                    let payment = ask_for(
+                        xendit(keys)
+                            .get(format!("/v3/payments/{id}"))
+                            .header("api-version", "2024-11-11"),
+                    )
+                    .await?;
+
+                    if payment["status"] != "SUCCEEDED" {
+                        return Ok(Answer::Open);
+                    }
+
+                    in_pesos(payment.get("currency"))?;
+
+                    Ok(Answer::Paid {
+                        id,
+                        amount_centavos: centavos(&payment["request_amount"])?,
+                    })
+                }
+                "EXPIRED" | "CANCELED" => Ok(Answer::Closed),
+                _ => Ok(Answer::Open),
+            }
+        }
+        Provider::Practice => practice::ask(reference).await,
+    }
+}
+
+/// Make sure that nobody can pay on this page any more. Answers whether that is certain: a provider refuses while a
+/// payment is on its way, and Maya only lets time close a page.
+pub async fn close(keys: &Keys, provider_reference: &str) -> Outcome<bool> {
+    let request = match keys.provider {
+        Provider::Paymongo => paymongo(keys).post(format!("/checkout_sessions/{provider_reference}/expire")),
+        Provider::Xendit => xendit(keys).post(format!("/sessions/{provider_reference}/cancel")),
+        Provider::Maya => return Ok(false),
+        Provider::Practice => return Ok(true),
+    };
+
+    Ok(send(request).await?.successful())
+}
+
+fn paymongo(keys: &Keys) -> PendingRequest {
+    api(PAYMONGO, &keys.secret_key)
+}
+
+fn xendit(keys: &Keys) -> PendingRequest {
+    api(XENDIT, &keys.secret_key)
+}
+
+fn maya(keys: &Keys, key: &str) -> PendingRequest {
+    let address = if keys.is_test {
+        "https://pg-sandbox.paymaya.com"
+    } else {
+        "https://pg.paymaya.com"
+    };
+
+    api(address, key)
+}
+
+/// All three take the key as the name of a sign-in without a password.
+fn api(address: &str, key: &str) -> PendingRequest {
+    client::base_url(address)
+        .basic_auth(key, "")
+        .accept_json()
+        .timeout(12.seconds())
+}
+
+async fn send(request: PendingRequest) -> Outcome<Response> {
+    let response = request.await.map_err(|error| Trouble::Silent(error.to_string()))?;
+
+    if response.server_error() || response.status() == 429 {
+        return Err(Trouble::Silent(format!("answered {}", response.status())));
+    }
+
+    Ok(response)
+}
+
+async fn ask_for(request: PendingRequest) -> Outcome<Value> {
+    read(&send(request).await?)
+}
+
+/// The answer, or the provider's own words about what is wrong.
+fn read(response: &Response) -> Outcome<Value> {
+    let answer = response.json::<Value>().unwrap_or_default();
+
+    if response.successful() {
+        return Ok(answer);
+    }
+
+    if response.status() == 401 || response.status() == 403 {
+        return Err(Trouble::Refused("this key isn't right.".to_owned()));
+    }
+
+    let words = ["/errors/0/detail", "/message", "/error/message"]
+        .iter()
+        .find_map(|place| answer.pointer(place)?.as_str())
+        .unwrap_or("this payment isn't possible.");
+
+    Err(Trouble::Refused(words.chars().take(200).collect()))
+}
+
+fn text(answer: &Value, place: &str) -> Outcome<String> {
+    answer
+        .pointer(place)
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .ok_or_else(unknown)
+}
+
+fn unknown() -> Trouble {
+    Trouble::Silent("the answer isn't what its documentation says".to_owned())
+}
+
+fn in_pesos(currency: Option<&Value>) -> Outcome<()> {
+    if currency.and_then(Value::as_str) == Some("PHP") {
+        Ok(())
+    } else {
+        Err(unknown())
+    }
+}
+
+/// Maya and Xendit count in pesos, and we count in centavos.
+fn pesos(centavos: i64) -> Value {
+    if centavos % 100 == 0 {
+        json!(centavos / 100)
+    } else {
+        json!(centavos as f64 / 100.0)
+    }
+}
+
+/// Pesos as a number or as text, such as 100, "100" or 100.5.
+fn centavos(amount: &Value) -> Outcome<i64> {
+    let amount = amount.as_str().map_or_else(|| amount.to_string(), str::to_owned);
+    let (whole, rest) = amount.split_once('.').unwrap_or((&amount, ""));
+    let rest = rest.trim_end_matches('0');
+
+    if whole.is_empty() || rest.len() > 2 {
+        return Err(unknown());
+    }
+
+    format!("{whole}{rest:0<2}").parse().map_err(|_| unknown())
+}
+
+/// A provider that only pretends, for a computer without an account anywhere.
+pub mod practice {
+    use super::*;
+
+    #[derive(Serialize, Deserialize)]
+    pub struct Practice {
+        pub title: String,
+        pub amount_centavos: i64,
+        pub return_url: String,
+        pub is_paid: bool,
+    }
+
+    pub async fn find(reference: &str) -> laravel::Result<Option<Practice>> {
+        if !has_practice() {
+            return Ok(None);
+        }
+
+        cache::get(&key(reference)).await
+    }
+
+    pub async fn save(reference: &str, practice: &Practice) -> laravel::Result<()> {
+        cache::put(&key(reference), practice, (OPEN_MINUTES * 24).minutes()).await
+    }
+
+    pub(super) async fn open(page: &NewPage) -> Outcome<OpenPage> {
+        if !has_practice() {
+            return Err(Trouble::Refused("it doesn't exist here.".to_owned()));
+        }
+
+        let practice = Practice {
+            title: page.title.clone(),
+            amount_centavos: page.amount_centavos,
+            return_url: page.return_url.clone(),
+            is_paid: false,
+        };
+        save(&page.reference, &practice).await.map_err(silent)?;
+        // The page is on the company's own address, like the one they come back to...
+        let site: Vec<&str> = page.return_url.splitn(4, '/').take(3).collect();
+
+        Ok(OpenPage {
+            provider_reference: page.reference.clone(),
+            url: format!("{}/practice-payment/{}", site.join("/"), page.reference),
+        })
+    }
+
+    pub(super) async fn ask(reference: &str) -> Outcome<Answer> {
+        Ok(match find(reference).await.map_err(silent)? {
+            Some(practice) if practice.is_paid => Answer::Paid {
+                id: reference.to_owned(),
+                amount_centavos: practice.amount_centavos,
+            },
+            Some(_) => Answer::Open,
+            None => Answer::Closed,
+        })
+    }
+
+    fn key(reference: &str) -> String {
+        format!("practice-payment:{reference}")
+    }
+
+    fn silent(error: laravel::Error) -> Trouble {
+        Trouble::Silent(error.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use laravel::config::{Config, Env};
+    use serde_json::json;
+
+    use super::{allows_practice, centavos, pesos};
+
+    #[test]
+    fn nobody_can_only_pretend_to_pay_on_the_live_server() {
+        for (settings, is_allowed) in [
+            // A server that doesn't say what it is counts as live...
+            (None, false),
+            (Some(("APP_ENV", "production")), false),
+            (Some(("APP_ENV", "local")), true),
+        ] {
+            assert_eq!(
+                allows_practice(&Config::from_env(&Env::from_iter(settings))),
+                is_allowed,
+                "{settings:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn pesos_and_centavos_never_lose_anything() {
+        for (amount, sent) in [
+            (10_000, json!(100)),
+            (75_050, json!(750.5)),
+            (12_345, json!(123.45)),
+            (1, json!(0.01)),
+        ] {
+            assert_eq!(pesos(amount), sent);
+            assert_eq!(centavos(&sent).unwrap(), amount);
+        }
+
+        assert_eq!(centavos(&json!("1000.00")).unwrap(), 100_000);
+        assert_eq!(centavos(&json!("1000")).unwrap(), 100_000);
+
+        for wrong in [json!(null), json!("a lot"), json!(1.005), json!("")] {
+            assert!(centavos(&wrong).is_err(), "{wrong}");
+        }
+    }
+}

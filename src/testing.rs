@@ -9,8 +9,8 @@ use crate::actions::two_step;
 use crate::models::{
     AffiliateCode, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage, DateChange,
     DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest,
-    PackagePhoto, Payment, PaymentWay, PlaceText, Post, Question, Review, Room, TourPackage, TripReport, User, Vehicle,
-    WaitingListEntry, Waiver,
+    OnlinePayment, PackagePhoto, Payment, PaymentWay, PlaceText, Post, Question, Review, Room, TourPackage, TripReport,
+    User, Vehicle, WaitingListEntry, Waiver,
 };
 use crate::models::{Newsletter, Subscriber};
 use crate::tenancy::{self, Tenant};
@@ -59,6 +59,7 @@ pub struct Neighbour {
     pub waiting: WaitingListEntry,
     pub payment: Payment,
     pub payment_way: PaymentWay,
+    pub online_payment: OnlinePayment,
 }
 
 /// Create the second company. Give its Admin the email address of someone at Red Carabao to test shared addresses.
@@ -163,6 +164,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
 
         let payment = create!(Payment::factory() { booking: &booking }).await?;
         let payment_way = PaymentWay::factory().create().await?;
+        let online_payment = OnlinePayment::factory().create().await?;
         let waiting = create!(WaitingListEntry::factory() {
             departure: &departure,
             email: "waiting@isla-verde.test",
@@ -207,6 +209,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             waiting,
             payment,
             payment_way,
+            online_payment,
         })
     })
     .await

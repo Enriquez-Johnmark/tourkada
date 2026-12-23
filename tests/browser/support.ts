@@ -22,7 +22,13 @@ export const test = base.extend<{ page: Page }>({
         page.on('pageerror', (error) => problems.push(error.message));
         page.on('console', (message) => {
             // The browser reports a page we expect to be missing or paused...
-            if (message.type() === 'error' && !/status of (403|404)/.test(message.text())) {
+            const isExpected = /status of (403|404)/.test(message.text());
+            // This answer is how Inertia sends someone to another website, such as a payment provider...
+            const isLeaving =
+                message.text().includes('status of 409') &&
+                /\/(my-payment\/\d+\/online|practice-payment\/[\w-]+)$/.test(new URL(message.location().url).pathname);
+
+            if (message.type() === 'error' && !isExpected && !isLeaving) {
                 problems.push(message.text());
             }
         });

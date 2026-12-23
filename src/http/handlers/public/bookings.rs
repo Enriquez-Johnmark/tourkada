@@ -8,7 +8,7 @@ use serde_json::json;
 use crate::actions::online_bookings::{self, GuestDetails, OnlineBooking, max_guests};
 use crate::actions::payments::{self, Money};
 use crate::actions::visits::{self, Step};
-use crate::actions::{discounts, news, pickups, seats};
+use crate::actions::{discounts, news, online_payments, pickups, seats};
 use crate::connection;
 use crate::http::handlers::public::{my_bookings, tours};
 use crate::models::{Booking, Departure, DepartureStatus, PackageStatus};
@@ -235,6 +235,7 @@ pub async fn show(session: Session) -> laravel::Result<Response> {
             "guests" => booking.guests.len(),
             "total_centavos" => booking.total(),
             "pay_url" => payments::link(&booking).await?,
+            "pays_online" => online_payments::live().await?.is_some(),
             "money" => Money::of(&booking)?,
             "pickup" => pickups::of(&booking, departure)?,
             "tour" => json!({

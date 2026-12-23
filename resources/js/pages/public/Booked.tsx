@@ -17,6 +17,7 @@ interface Props {
     pickup: Pickup | null;
     /** Where to see how to pay, when the company says so. */
     pay_url: string | null;
+    pays_online: boolean;
     money: Money;
     tour: { title: string; meeting_point: string | null; check_in_info: string | null };
     date: { departs_on: string; last_day: string; departure_time: string };
@@ -38,6 +39,7 @@ export default function Booked({
     total_centavos,
     pickup,
     pay_url,
+    pays_online,
     money,
     tour,
     date,
@@ -73,9 +75,10 @@ export default function Booked({
                                 Pay {formatPesos(money.due_now_centavos)} by {formatDateTime(held_until)}. That keeps
                                 your seats.
                             </li>
-                            <li className="pl-2">Show us the receipt on the same page.</li>
+                            {!pays_online && <li className="pl-2">Show us the receipt on the same page.</li>}
                             <li className="pl-2">
-                                We check it and confirm your booking by email{email && ` to ${email}`}.
+                                {pays_online ? 'We confirm' : 'We check it and confirm'} your booking by email
+                                {email && ` to ${email}`}.
                             </li>
                         </ol>
                     ) : state === 'held' && held_until ? (
@@ -101,7 +104,7 @@ export default function Booked({
                     <div className="flex flex-wrap gap-3 pt-2">
                         {pay_url && (
                             <Button asChild className="h-12 px-6 text-base">
-                                <a href={pay_url}>See how to pay</a>
+                                <a href={pay_url}>{pays_online ? 'Pay now' : 'See how to pay'}</a>
                             </Button>
                         )}
                         <Button asChild variant={pay_url ? 'outline' : 'default'} className="h-12 px-6 text-base">

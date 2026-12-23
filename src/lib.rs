@@ -4,6 +4,7 @@ pub mod config;
 pub mod connection;
 mod console;
 pub mod csv;
+pub mod gateways;
 pub mod help;
 pub mod http;
 pub mod jobs;

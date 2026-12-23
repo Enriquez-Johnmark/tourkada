@@ -6,8 +6,9 @@ use laravel::time::civil::date;
 use crate::models::{
     ActivityLevel, AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage,
     Departure, DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, Guest,
-    GuestEmail, GuestEmailKind, ItineraryDay, Meal, MessageKind, Payment, PaymentWay, PickupPlace, PlaceText, Post,
-    Question, Review, Role, Stop, Subscriber, TourPackage, TripRequest, User, Vehicle, VehicleKind, WaitingListEntry,
+    GuestEmail, GuestEmailKind, ItineraryDay, Meal, MessageKind, Payment, PaymentAccount, PaymentWay, PickupPlace,
+    PlaceText, Post, Provider, Question, Review, Role, Stop, Subscriber, TourPackage, TripRequest, User, Vehicle,
+    VehicleKind, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -378,6 +379,13 @@ pub async fn database() -> laravel::Result<()> {
         })
         .await?;
 
+        create!(PaymentAccount::factory() {
+            provider: Provider::Practice,
+            secret_key: "",
+            key_ending: "",
+            methods: laravel::db::Json(Vec::new()),
+        })
+        .await?;
         create!(PaymentWay::factory() { name: "GCash" }).await?;
         create!(PaymentWay::factory() {
             name: "BDO",

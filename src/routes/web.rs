@@ -16,12 +16,13 @@ use crate::http::handlers::{
     guest_cancellations, guest_details, guest_email_retries, guest_emails, guest_extras, guest_lists, help, home,
     imports, invitations, lead_guests, move_approvals, move_refusals, newsletter_sendings, newsletter_tests,
     newsletters, no_show_overrides, notices, package_archives, package_copies, package_photo_positions, package_photos,
-    package_publications, packages, passwords, payment_acceptances, payment_refusals, payment_way_retirements,
-    payment_ways, payments, pictures, place_texts, post_covers, post_publications, posts, public, recovery_codes,
-    refunds, reports, review_hidings, reviews, room_guests, rooms, schedules, sessions, settings, setup, site_looks,
-    site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step,
-    support_access, support_visits, ticket_checks, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
-    two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries, welcome,
+    package_publications, packages, passwords, payment_acceptances, payment_accounts, payment_refusals, payment_tries,
+    payment_way_retirements, payment_ways, payments, pictures, place_texts, post_covers, post_publications, posts,
+    public, recovery_codes, refunds, reports, review_hidings, reviews, room_guests, rooms, schedules, sessions,
+    settings, setup, site_looks, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions,
+    staff_suspensions, staff_two_step, support_access, support_visits, ticket_checks, trip_report_photos,
+    trip_report_resolutions, trip_reports, two_step, two_step_challenges, vehicle_retirements, vehicles,
+    waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -81,6 +82,8 @@ pub fn routes(route: &mut Router, domain: &str) {
                         .get("/my-payment/{id}", public::my_payments::show)
                         .with_head(Head::new().title("Pay for your trip"));
                     route.post("/my-payment/{id}", public::my_payments::store);
+                    route.post("/my-payment/{id}/online", public::my_online_payments::store);
+                    route.get("/my-payment/{id}/online/{reference}", public::my_online_payments::show);
                     route
                         .get("/my-news/{id}", public::my_news::show)
                         .with_head(Head::new().title("News by email"));
@@ -125,6 +128,10 @@ fn public_site(route: &mut Router) {
     route.get("/blog/{slug}", public::posts::show);
 
     route.with_head(Head::new().robots(Robots::None)).group(|route| {
+        route
+            .get("/practice-payment/{reference}", public::practice_payments::show)
+            .with_head(Head::new().title("Practice payment"));
+        route.post("/practice-payment/{reference}", public::practice_payments::store);
         route
             .get("/tickets/{reference}", public::tickets::scan)
             .middleware(Throttle::per_minute(60).bucket("tickets"));
@@ -619,6 +626,13 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/settings/payments", payment_ways::index)
                 .with_head(Head::new().title("How guests pay"));
             route.put("/settings/payments", payment_ways::update_balance);
+            route
+                .get("/settings/payments/online", payment_accounts::create)
+                .with_head(Head::new().title("Paying online"));
+            route.post("/settings/payments/online", payment_accounts::store);
+            route.delete("/settings/payments/online", payment_accounts::destroy);
+            route.post("/settings/payments/online/tries", payment_tries::store);
+            route.get("/settings/payments/online/tries/{reference}", payment_tries::show);
             route.post("/settings/payments/ways", payment_ways::store);
             route
                 .get("/settings/payments/ways/{payment_way}", payment_ways::edit)

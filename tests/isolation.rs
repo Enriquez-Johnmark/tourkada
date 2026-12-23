@@ -8,12 +8,14 @@ use app::help;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
     ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest,
-    Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice, PackagePhoto, Payment, PaymentWay, PlaceText,
-    Post, ReportPhoto, Review, Role, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
+    Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice, OnlinePayment, PackagePhoto, Payment,
+    PaymentAccount, PaymentWay, PlaceText, Post, ReportPhoto, Review, Role, Room, TourPackage, TripReport, User,
+    Vehicle, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
 use laravel::db::Json;
+use laravel::http::client;
 use laravel::model::create;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -186,6 +188,16 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "/waiting-list/{departure}",
         Public("trips on the site: a_waiting_list_opens_only_for_what_the_site_shows"),
     ),
+    (
+        "GET",
+        "/practice-payment/{reference}",
+        Public("not on the live server: nobody_can_only_pretend_to_pay_on_the_live_server"),
+    ),
+    (
+        "POST",
+        "/practice-payment/{reference}",
+        Public("not on the live server: nobody_can_only_pretend_to_pay_on_the_live_server"),
+    ),
     ("GET", "/news", Public("the form")),
     (
         "POST",
@@ -252,6 +264,16 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "POST",
         "{company}.tourkada.test/my-payment/{id}",
         Public("signed link: a_guest_shows_that_they_paid_and_the_office_confirms_the_seats"),
+    ),
+    (
+        "POST",
+        "{company}.tourkada.test/my-payment/{id}/online",
+        Public("signed link: a_guest_pays_online_and_has_their_seat_at_once"),
+    ),
+    (
+        "GET",
+        "{company}.tourkada.test/my-payment/{id}/online/{reference}",
+        Public("signed link: a_guest_pays_online_and_has_their_seat_at_once"),
     ),
     (
         "GET",
@@ -444,6 +466,11 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/bookings/{booking}/refunds", Manager),
     ("GET", "/settings/payments", Admin),
     ("PUT", "/settings/payments", Admin),
+    ("GET", "/settings/payments/online", Admin),
+    ("POST", "/settings/payments/online", Admin),
+    ("DELETE", "/settings/payments/online", Admin),
+    ("POST", "/settings/payments/online/tries", Admin),
+    ("GET", "/settings/payments/online/tries/{reference}", Admin),
     ("POST", "/settings/payments/ways", Admin),
     ("GET", "/settings/payments/ways/{payment_way}", Admin),
     ("POST", "/settings/payments/ways/{payment_way}", Admin),
@@ -706,6 +733,7 @@ struct Records<'a> {
     waiting: &'a WaitingListEntry,
     payment: &'a Payment,
     payment_way: &'a PaymentWay,
+    online_payment: &'a OnlinePayment,
     notice: u64,
 }
 
@@ -721,6 +749,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{package_photo}", &records.photo.id.to_string())
         .replace("{review}", &records.review.id.to_string())
         .replace("{waiting_list_entry}", &records.waiting.id.to_string())
+        .replace("{reference}", &records.online_payment.reference)
         .replace("{payment}", &records.payment.id.to_string())
         .replace("{payment_way}", &records.payment_way.id.to_string())
         .replace("{post}", &records.post.id.to_string())
@@ -833,6 +862,10 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
             })
             .await?,
             payment_way: &PaymentWay::factory().create().await?,
+            online_payment: &OnlinePayment::factory()
+                .for_(OnlinePayment::payment_account, PaymentAccount::factory().retired())
+                .create()
+                .await?,
             notice: create!(Notice {
                 body: "Back soon",
                 shows_until: laravel::now().timestamp()
@@ -952,6 +985,7 @@ fn every_route_is_listed(app: Application) {
 
 #[laravel::test]
 async fn another_companys_ids_answer_404_and_change_nothing(app: Application) -> laravel::Result<()> {
+    let _http = client::fake();
     let _mail = mail::fake();
     let _disk = storage::fake("local")?;
     let company = red_carabao().await?;
@@ -961,7 +995,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 35);
+    assert_eq!(before.len(), 37);
 
     for (method, uri, access) in private_routes() {
         // Help is the same at every company...
@@ -999,6 +1033,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 waiting: &other.waiting,
                 payment: &other.payment,
                 payment_way: &other.payment_way,
+                online_payment: &other.online_payment,
                 // Only the Tourkada team opens an address with one...
                 notice: 0,
             },

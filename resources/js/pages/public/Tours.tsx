@@ -162,7 +162,7 @@ const steps = (showsPayment: boolean) => [
         `Tell us who is coming. You need no account${showsPayment ? '.' : ', and you pay nothing on this site.'}`,
     ],
     showsPayment
-        ? ['Pay and show us the receipt', 'We hold your seats meanwhile, and confirm your booking by email.']
+        ? ['Pay to keep your seats', 'We hold your seats meanwhile, and confirm your booking by email.']
         : ['We confirm by email', 'We hold your seats, check your booking and write to you with how to pay.'],
 ];
 

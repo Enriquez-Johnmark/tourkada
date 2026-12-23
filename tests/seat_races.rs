@@ -1,16 +1,20 @@
-//! W5.2 and W13.6: a seat is never sold twice and a payment never counts twice, checked with requests that really run at the same time. Every other test runs in one
+//! W5.2, W13.2 and W13.6: a seat is never sold twice and a payment never counts twice, checked with requests that
+//! really run at the same time. Every other test runs in one
 //! transaction, where requests can only take turns, so these commit to a database of their own.
 
-use app::actions::seats;
+use app::actions::{online_payments, seats};
 use app::models::{
-    AffiliateCode, Booking, Departure, DepartureStatus, Discount, DiscountKind, Guest, Payment, PaymentStatus, User,
+    AffiliateCode, Booking, Departure, DepartureStatus, Discount, DiscountKind, Guest, OnlinePayment, Payment,
+    PaymentStatus, User,
 };
 use app::philippine_time;
 use app::tenancy::{self, Tenant};
 use app::testing::{configure_with_commits, red_carabao};
+use laravel::http::client;
 use laravel::model::create;
-use laravel::stream::{self, StreamExt};
+use laravel::stream::{self, StreamExt, TryStreamExt};
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 use laravel::{db, task};
 
 const PEOPLE: usize = 12;
@@ -158,6 +162,34 @@ async fn many_people_taking_the_last_seat_never_sell_it_twice(app: Application) 
     })
     .await?;
     assert_eq!(written, 1);
+
+    // A guest who paid online comes back in many tabs, while the job asks too. The provider's money counts once...
+    let (paid_trip, page) = tenancy::within(inside, async || {
+        let trip = trip(inside).await?;
+        let booking = create!(Booking::factory() { departure: &trip }).await?;
+        create!(Guest::factory().lead() {
+            booking: &booking,
+            held_until: laravel::now().timestamp() + 1.hour()
+        })
+        .await?;
+        let page = create!(OnlinePayment::factory() { booking_id: booking.id }).await?;
+
+        Ok((trip, page))
+    })
+    .await?;
+    let answer = json!({ "data": { "attributes": { "status": "active", "payments": [
+        { "id": "pay_1", "attributes": { "status": "paid", "amount": 250_000, "currency": "PHP" } }
+    ] } } });
+    let _http = client::fake().with("api.paymongo.com/*", answer);
+    stream::iter((0..PEOPLE).map(|_| tenancy::within(inside, async || online_payments::check(page.id).await)))
+        .buffer_unordered(PEOPLE)
+        .try_collect::<Vec<_>>()
+        .await?;
+    let counted = tenancy::within(inside, async || {
+        Payment::query().filter(Payment::reference.eq("pay_1")).count().await
+    })
+    .await?;
+    assert_eq!((counted, taken(inside, &paid_trip).await?), (1, 1));
 
     // One discount is left, and everyone wants it for a trip of their own, so the lock on a trip can't help...
     let trips = tenancy::within(inside, async || {

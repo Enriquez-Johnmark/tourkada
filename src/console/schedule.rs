@@ -1,8 +1,8 @@
 use laravel::schedule::{self, Schedule};
 
 use crate::jobs::{
-    AskForReviews, CheckDepartures, DeleteOldGuestDetails, ForgetOldDemonstrations, ForgetUnansweredNews,
-    OfferFreeSeats, SendReminders,
+    AskForReviews, CheckDepartures, DeleteOldGuestDetails, FollowOnlinePayments, ForgetOldDemonstrations,
+    ForgetUnansweredNews, OfferFreeSeats, SendReminders,
 };
 
 /// From 8 in the morning to 7 in the evening in the Philippines. The scheduler counts in UTC.
@@ -31,6 +31,12 @@ fn schedule(schedule: &mut Schedule) {
     // At any hour, because someone else can take the seats meanwhile...
     schedule
         .job(OfferFreeSeats)
+        .every_five_minutes()
+        .without_overlapping()
+        .on_one_runner();
+    // Many guests pay in their e-wallet's app and never come back to the site...
+    schedule
+        .job(FollowOnlinePayments)
         .every_five_minutes()
         .without_overlapping()
         .on_one_runner();
