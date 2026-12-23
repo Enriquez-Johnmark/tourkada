@@ -62,6 +62,9 @@ export default function Edit({ company, url }: { company: Company; url: string }
                         <Link href="/settings/payments">How guests pay</Link>
                     </Button>
                     <Button variant="outline" asChild>
+                        <Link href="/settings/email">Your email service</Link>
+                    </Button>
+                    <Button variant="outline" asChild>
                         <Link href="/settings/support">Support access</Link>
                     </Button>
                     <Button variant="outline" asChild>

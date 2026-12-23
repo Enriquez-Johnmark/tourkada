@@ -1,7 +1,6 @@
-use laravel::mail;
 use laravel::queue::{Queueable, job};
 
-use crate::actions::news;
+use crate::actions::{email_accounts, news};
 use crate::tenancy::{self, Tenant};
 
 /// Send the news to one person. Who stopped them since is left out.
@@ -22,7 +21,7 @@ impl SendNews {
 
         // Outside the transaction, so a slow email service doesn't keep the database waiting...
         if let Some((address, email)) = email {
-            mail::to(address.as_str()).send(email).await?;
+            email_accounts::send(self.company_id, address.as_str(), email).await?;
         }
 
         Ok(())

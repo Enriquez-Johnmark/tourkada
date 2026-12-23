@@ -1,11 +1,10 @@
 use laravel::inertia;
-use laravel::mail;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::time::ToSpan;
 use laravel::validation::{ValidRequest, invalid};
 
-use crate::actions::one_time_codes;
+use crate::actions::{email_accounts, one_time_codes};
 use crate::connection;
 use crate::http::handlers::public::{conversations, my_bookings};
 use crate::mail::OneTimeCode;
@@ -54,9 +53,11 @@ pub async fn store(session: Session, input: ValidRequest<AskForm>) -> laravel::R
 
     if let Some(conversation) = conversation {
         let code = one_time_codes::issue(&subject(&conversation), &conversation.email).await?;
-        mail::to(conversation.email.as_str())
-            .queue(OneTimeCode::new(&format!("your conversation {}", conversation.reference), code).await?)
-            .await?;
+        email_accounts::queue(
+            conversation.email.as_str(),
+            OneTimeCode::new(&format!("your conversation {}", conversation.reference), code).await?,
+        )
+        .await?;
         session.put(ASKED, conversation.id);
     }
 

@@ -1,13 +1,12 @@
 //! News by email. Only someone who said yes from their own inbox gets it, and one press stops it.
 
-use laravel::mail;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::ToSpan;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::actions::{atomically, audit};
+use crate::actions::{atomically, audit, email_accounts};
 use crate::jobs::SendNews;
 use crate::mail::{ConfirmNews, News};
 use crate::models::{AuditAction, Newsletter, PackageStatus, Subscriber, TourPackage, User};
@@ -46,9 +45,7 @@ pub async fn ask(email: &str) -> laravel::Result<()> {
             }
         };
 
-        mail::to(subscriber.email.as_str())
-            .queue(ConfirmNews::to(&subscriber).await?)
-            .await
+        email_accounts::queue(subscriber.email.as_str(), ConfirmNews::to(&subscriber).await?).await
     })
     .await
 }

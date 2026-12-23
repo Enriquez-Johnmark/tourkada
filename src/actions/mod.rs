@@ -12,6 +12,7 @@ pub mod demonstrations;
 pub mod departure_alerts;
 pub mod departures;
 pub mod discounts;
+pub mod email_accounts;
 pub mod extras;
 pub mod guest_details;
 pub mod guest_emails;

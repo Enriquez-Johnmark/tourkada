@@ -19,6 +19,7 @@ pub mod routes;
 pub mod rules;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;
+pub mod smtp;
 pub mod tenancy;
 pub mod testing;
 

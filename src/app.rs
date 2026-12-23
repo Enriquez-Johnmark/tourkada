@@ -6,6 +6,8 @@ use laravel::{Application, inertia, model};
 use tower_http::compression::CompressionLayer;
 use tower_http::compression::predicate::{DefaultPredicate, NotForContentType, Predicate};
 
+use crate::actions::email_accounts::CompanyTransport;
+use crate::config::mail::COMPANY;
 use crate::config::tenancy::Tenancy;
 use crate::http::middleware::{HandleInertiaRequests, browser_rules, enter_site, remember_ip_address};
 use crate::models::User;
@@ -19,6 +21,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_schema(laravel::db::schema!("database/schema"))
         .with_services(|app| {
             app.instance(PasswordRule::min(12));
+            app.mail().extend(COMPANY, async |_, _| Ok(CompanyTransport));
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>().remember_for(30.days());

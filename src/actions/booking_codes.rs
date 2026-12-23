@@ -1,7 +1,6 @@
-use laravel::mail;
 use laravel::validation::invalid;
 
-use crate::actions::one_time_codes;
+use crate::actions::{email_accounts, one_time_codes};
 use crate::mail::OneTimeCode;
 use crate::models::Booking;
 
@@ -12,9 +11,11 @@ pub async fn send(booking: &Booking) -> laravel::Result<()> {
     };
     let code = one_time_codes::issue(&subject(booking), email).await?;
 
-    mail::to(email)
-        .queue(OneTimeCode::new(&format!("your booking {}", booking.reference), code).await?)
-        .await
+    email_accounts::queue(
+        email,
+        OneTimeCode::new(&format!("your booking {}", booking.reference), code).await?,
+    )
+    .await
 }
 
 /// Check a code and use it up. Answers the address it was sent to. Needs the guests.

@@ -466,6 +466,11 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/bookings/{booking}/refunds", Manager),
     ("GET", "/settings/payments", Admin),
     ("PUT", "/settings/payments", Admin),
+    ("GET", "/settings/email", Admin),
+    ("POST", "/settings/email", Admin),
+    ("PUT", "/settings/email", Admin),
+    ("DELETE", "/settings/email", Admin),
+    ("POST", "/settings/email/tests", Admin),
     ("GET", "/settings/payments/online", Admin),
     ("POST", "/settings/payments/online", Admin),
     ("DELETE", "/settings/payments/online", Admin),
@@ -995,7 +1000,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 37);
+    assert_eq!(before.len(), 38);
 
     for (method, uri, access) in private_routes() {
         // Help is the same at every company...

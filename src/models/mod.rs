@@ -11,6 +11,7 @@ mod departure;
 mod departure_schedule;
 mod discount;
 mod discount_request;
+mod email_account;
 mod fee_step;
 mod guest;
 mod guest_email;
@@ -51,6 +52,7 @@ pub use departure::{CheckInPolicy, Cost, CostPer, Departure, DepartureFactory, D
 pub use departure_schedule::{DepartureSchedule, DepartureScheduleFactory};
 pub use discount::{Discount, DiscountKind};
 pub use discount_request::{DiscountRequest, DiscountRequestFactory, DiscountRequestStatus};
+pub use email_account::{EmailAccount, EmailAccountFactory};
 pub use fee_step::{FeeStep, cancellation_fee};
 pub use guest::{BirthDate, Guest, GuestFactory, Mark, SeatState};
 pub use guest_email::{GuestEmail, GuestEmailFactory, GuestEmailKind, GuestEmailStatus};

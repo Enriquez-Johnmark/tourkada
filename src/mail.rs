@@ -6,6 +6,7 @@ use laravel::url;
 use laravel::view::{ViewData, data, view};
 use serde_json::{Value, json};
 
+use crate::actions::email_accounts::SentFor;
 use crate::actions::payments::{self, Money};
 use crate::actions::pickups::{self, Pickup};
 use crate::actions::{extras, one_time_codes, tickets, waivers};
@@ -28,6 +29,7 @@ pub struct Sender {
     from: Address,
     reply_to: Option<String>,
     logo: Option<String>,
+    company_id: Option<u64>,
 }
 
 impl Sender {
@@ -48,6 +50,7 @@ impl Sender {
             from: config.mail.from.clone(),
             reply_to: None,
             logo: None,
+            company_id: None,
         }
     }
 
@@ -55,6 +58,7 @@ impl Sender {
         let company = tenancy::company().await?;
 
         Ok(Self {
+            company_id: Some(company.id),
             from: company.sender(),
             logo: company
                 .logo
@@ -76,6 +80,10 @@ impl Sender {
             .from(self.from.clone())
             .subject(subject)
             .view(view(template, data));
+        let message = match self.company_id {
+            Some(id) => message.with(SentFor(id)),
+            None => message,
+        };
 
         match &self.reply_to {
             Some(address) => message.reply_to(address),
@@ -642,6 +650,32 @@ impl Mailable for StaffAlert {
             "mail.staff-alert",
             data! { subject => self.subject, paragraphs => self.paragraphs, items => self.items },
         ))
+    }
+}
+
+/// Shows an Admin that their company's own email service works.
+pub struct EmailTest {
+    alert: StaffAlert,
+    recipient: Address,
+}
+
+impl EmailTest {
+    pub async fn to(user: &User, address: &str) -> laravel::Result<Self> {
+        Ok(Self {
+            alert: StaffAlert::about(
+                "Your email service works",
+                &format!("This email came through your own email service, from {address}. Is that right? Say so on this page, and guests get their emails from there too."),
+                &[("Your email service".to_owned(), "/settings/email".to_owned())],
+            )
+            .await?,
+            recipient: user.into(),
+        })
+    }
+}
+
+impl Mailable for EmailTest {
+    fn build(&self) -> laravel::Result<Message> {
+        Ok(self.alert.build()?.to(self.recipient.clone()))
     }
 }
 

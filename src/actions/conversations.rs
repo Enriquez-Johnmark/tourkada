@@ -1,12 +1,12 @@
 use laravel::cache;
-use laravel::mail::{self, Address};
+use laravel::mail::Address;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::actions::{atomically, audit};
+use crate::actions::{atomically, audit, email_accounts};
 use crate::jobs::{AlertOffice, SendAnswer};
 use crate::mail::{ConversationMail, StaffAlert};
 use crate::models::{
@@ -50,9 +50,11 @@ pub async fn start(new: NewConversation) -> laravel::Result<Conversation> {
         audit::changed(None, AuditAction::ConversationStarted, &conversation, None, json!({})).await?;
 
         // Anyone can type any address, so this email repeats nothing that they wrote...
-        mail::to(conversation.email.as_str())
-            .queue(ConversationMail::received(&conversation).await?)
-            .await?;
+        email_accounts::queue(
+            conversation.email.as_str(),
+            ConversationMail::received(&conversation).await?,
+        )
+        .await?;
         tell_office(&message).await?;
 
         Ok(conversation)

@@ -1,3 +1,5 @@
+import { type AddressInfo, createServer } from 'node:net';
+import { createInterface } from 'node:readline';
 import { readFileSync } from 'node:fs';
 import { themes } from '../../resources/js/lib/themes';
 import {
@@ -603,6 +605,48 @@ test('a guest pays, and the office accepts it', async ({ page, browser }) => {
     await expect(admin.getByText('It works. Guests can pay online now.')).toBeVisible();
     await press(admin.getByRole('button', { name: `Hide ${wallet} from guests` }));
     await expect(admin.getByText(`Guests don't see ${wallet} any more.`)).toBeVisible();
+});
+
+test("guests' emails come from the company's own address", async ({ browser }) => {
+    const service = createServer((visitor) => {
+        let isEmail = false;
+        const lines = createInterface(visitor);
+        lines.on('line', (line) => {
+            if (isEmail && line !== '.') {
+                return;
+            }
+
+            isEmail = line === 'DATA';
+            visitor.write(isEmail ? '354 go on\r\n' : line.startsWith('EHLO') ? '250 AUTH PLAIN\r\n' : '235 fine\r\n');
+        });
+        visitor.write('220 hello\r\n');
+    });
+    await new Promise<void>((resolve) => service.listen(0, '127.0.0.1', resolve));
+
+    const page = await (await browser.newContext({ storageState: session('admin') })).newPage();
+    await page.goto(`${COMPANY}/settings`);
+    await press(page.getByRole('link', { name: 'Your email service' }));
+    await expect(page.getByLabel('App password')).toBeVisible();
+    await check(page);
+    await tabTo(page.getByRole('radio', { name: 'Gmail' }));
+    await page.keyboard.press('ArrowDown');
+    await type(page.getByLabel('Send emails from'), 'trips@example.com');
+    await type(page.getByLabel('Server'), 'smtp example');
+    await type(page.getByLabel('Password'), 'correct horse');
+    await press(page.getByRole('button', { name: 'Save and send a test email' }));
+    await expect(page.getByLabel('Server')).toBeFocused();
+    await check(page);
+    await page.getByLabel('Server').fill('localhost');
+    await page.getByLabel('Port').fill(String((service.address() as AddressInfo).port));
+    await press(page.getByRole('button', { name: 'Save and send a test email' }));
+    await expect(page.getByText('Did it arrive?', { exact: false })).toBeVisible();
+    await check(page);
+    await press(page.getByRole('button', { name: 'Yes, use it for guests' }));
+    await expect(page.getByText('In use')).toBeVisible();
+    await check(page);
+    await confirm(page.getByRole('button', { name: 'Stop' }), 'Stop');
+    await expect(page.getByText("Guests' emails come from Tourkada's address again.")).toBeVisible();
+    service.close();
 });
 
 test('a guide reports an incident, and a Manager deals with it', async ({ browser }) => {

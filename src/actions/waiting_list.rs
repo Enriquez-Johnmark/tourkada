@@ -2,14 +2,13 @@
 
 use std::collections::BTreeSet;
 
-use laravel::mail;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::ToSpan;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::actions::{atomically, audit, departures, seats};
+use crate::actions::{atomically, audit, departures, email_accounts, seats};
 use crate::mail::SeatsFree;
 use crate::models::{AuditAction, Departure, User, WaitingListEntry};
 use crate::philippine_time;
@@ -170,9 +169,7 @@ async fn offer_seats_of(departure_id: u64) -> laravel::Result<()> {
                 told_at: laravel::now()
             })
             .await?;
-            mail::to(entry.email.as_str())
-                .queue(SeatsFree::on(&departure, entry.guests).await?)
-                .await?;
+            email_accounts::queue(entry.email.as_str(), SeatsFree::on(&departure, entry.guests).await?).await?;
             audit::changed(
                 None,
                 AuditAction::WaitingListTold,

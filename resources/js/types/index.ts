@@ -513,6 +513,17 @@ export interface Money {
 export type PaymentProvider = 'paymongo' | 'maya' | 'xendit' | 'practice';
 
 /** The company's own account at a business that takes cards and e-wallets. */
+/** The company's own email service. */
+export interface EmailAccount {
+    id: number;
+    address: string;
+    server: string;
+    port: number;
+    username: string;
+    confirmed_at: string | null;
+    problem: string | null;
+}
+
 export interface PaymentAccount {
     provider: PaymentProvider;
     is_test: boolean;

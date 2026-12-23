@@ -1,5 +1,4 @@
 use laravel::inertia::{self, Page, props};
-use laravel::mail;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::time::ToSpan;
@@ -8,7 +7,7 @@ use serde_json::json;
 
 use crate::actions::bookings::{NewGuest, Seats, find_rate};
 use crate::actions::online_bookings::{GuestDetails, max_guests};
-use crate::actions::{self, atomically, booking_codes, office_alerts};
+use crate::actions::{self, atomically, booking_codes, email_accounts, office_alerts};
 use crate::http::handlers::booking_guests::{GuestForm, save};
 use crate::http::handlers::public::bookings::refuse_unreachable;
 use crate::http::handlers::public::my_bookings::{self, refuse_past, staying, verified};
@@ -119,9 +118,7 @@ pub async fn update(session: Session, guest: Guest, Valid(form): Valid<MyGuestFo
         && old != new
     {
         // The code came from the old address, so it hears about the change in case someone else read it...
-        mail::to(old)
-            .queue(AddressChanged::new(&booking.reference).await?)
-            .await?;
+        email_accounts::queue(old, AddressChanged::new(&booking.reference).await?).await?;
         my_bookings::verify(&session, booking.id, new)?;
     }
 

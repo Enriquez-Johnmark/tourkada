@@ -76,7 +76,7 @@ pub const TOPICS: &[Topic] = &[
     topic!("vehicles", "Vans and boats", OFFICE, ["/vehicles"]),
     topic!("packages", "Packages and prices", OFFICE, ["/packages"]),
     topic!("codes", "Codes and discounts", OFFICE, ["/affiliate-codes"]),
-    topic!("emails", "Emails to guests", OFFICE, ["/emails"]),
+    topic!("emails", "Emails to guests", OFFICE, ["/emails", "/settings/email"]),
     topic!("reviews", "Reviews", OFFICE, ["/guest-reviews"]),
     topic!("blog", "Your blog", OFFICE, ["/posts"]),
     topic!("news", "News by email", OFFICE, ["/newsletters"]),

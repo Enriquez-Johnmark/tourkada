@@ -1,7 +1,6 @@
-use laravel::mail;
 use laravel::queue::{Queueable, job};
 
-use crate::actions::guest_emails;
+use crate::actions::{email_accounts, guest_emails};
 use crate::models::GuestEmailStatus;
 use crate::tenancy::{self, Tenant};
 
@@ -22,7 +21,7 @@ impl SendGuestEmail {
         };
 
         // Outside the transaction, so a slow email service doesn't keep the database waiting...
-        mail::to(recipient).send(email).await?;
+        email_accounts::send(self.company_id, recipient, email).await?;
 
         tenancy::within(company, async || guest_emails::mark(id, GuestEmailStatus::Sent).await).await
     }
