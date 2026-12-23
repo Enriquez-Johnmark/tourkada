@@ -169,7 +169,6 @@ pub async fn index(Query(filters): Query<BookingFilters>) -> laravel::Result<Pag
     ))
 }
 
-/// Choose the departure to book.
 /// A page of departures to book on, with their seats.
 pub struct OnSale {
     pub departures: Paginator<Departure>,
@@ -187,6 +186,8 @@ pub async fn departures_on_sale(filters: DepartureFilters, for_office: bool) -> 
         .filter(Departure::is_private.is_in(if for_office { vec![false, true] } else { vec![false] }))
         .filter(
             Departure::departs_on.ge(from)
+                // One that left this morning is gone...
+                & (Departure::departs_on.gt(today) | Departure::departure_time.gt(philippine_time::clock()?))
                 & Departure::is_moving.eq(false)
                 & Departure::status.is_in([DepartureStatus::Scheduled, DepartureStatus::Confirmed]),
         )

@@ -13,6 +13,15 @@ pub fn day_of(moment: Timestamp) -> laravel::Result<Date> {
     Ok(moment.in_tz(TIME_ZONE)?.date())
 }
 
+/// What a Philippine clock shows now, such as "08:00".
+pub fn clock() -> laravel::Result<String> {
+    Ok(laravel::now()
+        .timestamp()
+        .in_tz(TIME_ZONE)?
+        .strftime("%H:%M")
+        .to_string())
+}
+
 /// The moment a Philippine clock shows this day and a time such as "08:00".
 pub fn moment(day: Date, time: &str) -> laravel::Result<Timestamp> {
     let time = Time::strptime("%H:%M", time)?;

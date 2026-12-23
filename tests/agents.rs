@@ -184,6 +184,28 @@ async fn agents_get_the_same_seat_rules_as_everyone(app: Application) -> laravel
 }
 
 #[laravel::test]
+async fn a_trip_that_left_this_morning_is_no_longer_offered(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+
+    for (now, offered) in [("2027-01-31T23:59:00Z", 1), ("2027-02-01T00:00:00Z", 0)] {
+        app.travel_to(now.parse::<Timestamp>()?);
+
+        for (user, page) in [
+            (&office.pilar, "/agent/bookings/create"),
+            (&office.manager, "/bookings/create"),
+        ] {
+            app.get(page)
+                .acting_as(user)
+                .await
+                .assert_inertia()
+                .has_count("departures.data", offered);
+        }
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn an_agent_reaches_only_their_own_bookings(app: Application) -> laravel::Result<()> {
     let office = office(&app).await?;
     let ramon = User::factory().agent().create().await?;
