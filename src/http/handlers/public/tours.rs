@@ -14,7 +14,7 @@ use crate::actions::reviews::Score;
 use crate::actions::visits::{self, Step};
 use crate::actions::{reviews, seats};
 use crate::http::handlers::packages::distinct;
-use crate::http::handlers::public::{self, posts};
+use crate::http::handlers::public::{self, places, posts};
 use crate::models::{Company, Departure, DepartureStatus, PackagePhoto, PackageStatus, TourPackage, rates_of};
 use crate::{philippine_time, pictures, tenancy};
 
@@ -166,6 +166,7 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
             "first_page" => company.first_page(),
             "tours" => tours,
             "week" => week,
+            "places" => places::to_choose_from().await?,
             "posts" => posts::newest(None).await?,
             "reviews" => public::reviews::newest(None).await?,
             "score" => reviews::score(&reviews::sum(ratings.values()))?,
@@ -192,6 +193,26 @@ pub async fn bookable() -> laravel::Result<Vec<Value>> {
     let photos = photos_of(tours.iter().map(|(id, _)| *id)).await?;
 
     cards(tours, &packages_of(&departures), &photos, &reviews::ratings().await?)
+}
+
+/// These published trips, with the ones that someone can book now first.
+pub async fn at(packages: &[TourPackage]) -> laravel::Result<Vec<Value>> {
+    let today = philippine_time::today()?;
+    let departures = upcoming(today).await?;
+    let left = seats_left(&departures).await?;
+    let by_id: HashMap<u64, &TourPackage> = packages.iter().map(|package| (package.id, package)).collect();
+    let mut tours = open_tours(&departures, &left, today, 1)?;
+    tours.retain(|(id, _)| by_id.contains_key(id));
+
+    for package in packages {
+        if !tours.iter().any(|(id, _)| *id == package.id) {
+            tours.push((package.id, Vec::new()));
+        }
+    }
+
+    let photos = photos_of(by_id.keys().copied()).await?;
+
+    cards(tours, &by_id, &photos, &reviews::ratings().await?)
 }
 
 pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Result<Page> {
@@ -268,7 +289,7 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
             "has_more_questions" => company.questions.len() > QUESTIONS_ON_TRIP,
             "photos" => photos,
             "score" => score,
-            "reviews" => public::reviews::newest(Some(package.id)).await?,
+            "reviews" => public::reviews::newest(Some(&[package.id])).await?,
             "can_book" => company.takes_online_bookings,
             "max_guests" => MAX_GUESTS,
             "terms" => json!({
@@ -283,6 +304,7 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
                 "title": package.title,
                 "summary": package.summary,
                 "place": package.place,
+                "place_slug": package.place.as_deref().map(places::slug_of).filter(|slug| !slug.is_empty()),
                 "itinerary": package.itinerary,
                 "inclusions": package.inclusions,
                 "exclusions": package.exclusions,
@@ -397,11 +419,16 @@ fn about_tour(
         product = product.image(address);
     }
 
-    head.schema(product).schema(
-        Breadcrumbs::new()
-            .item("Trips", format!("{site}/"))
-            .item(&package.title, page),
-    )
+    let mut trail = Breadcrumbs::new().item("Trips", format!("{site}/"));
+
+    if let Some(place) = &package.place
+        && let slug = places::slug_of(place)
+        && !slug.is_empty()
+    {
+        trail = trail.item(place, format!("{site}{}", places::path(&slug)));
+    }
+
+    head.schema(product).schema(trail.item(&package.title, page))
 }
 
 /// A departure as customers see it. Needs the package.

@@ -1,20 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
-import {
-    BedDouble,
-    CalendarDays,
-    Check,
-    Clock,
-    type LucideIcon,
-    MapPin,
-    Plus,
-    Route,
-    Users,
-    Utensils,
-    X,
-} from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { BedDouble, CalendarDays, Check, Clock, MapPin, Plus, Route, Users, Utensils, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { BookingCard, type TourDate } from '@/components/booking-card';
 import { DateCalendar } from '@/components/date-calendar';
+import { Fact } from '@/components/fact';
 import { Gallery } from '@/components/gallery';
 import { QuestionList } from '@/components/question-list';
 import { ReviewList, ScoreSummary, ShortScore } from '@/components/review-list';
@@ -48,6 +37,8 @@ interface Props {
         title: string;
         summary: string | null;
         place: string | null;
+        /** The last part of the address of the place's page. */
+        place_slug: string | null;
         itinerary: ItineraryDay[];
         inclusions: string[];
         exclusions: string[];
@@ -108,7 +99,17 @@ export default function Tour(props: Props) {
                             <Fact icon={Clock}>
                                 {plural(days, 'day')}
                                 {nights > 0 && ` and ${plural(nights, 'night')}`}
-                                {tour.place && ` in ${tour.place}`}
+                                {tour.place && ' in '}
+                                {tour.place_slug ? (
+                                    <Link
+                                        href={`/places/${tour.place_slug}`}
+                                        className="rounded-sm underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                                    >
+                                        {tour.place}
+                                    </Link>
+                                ) : (
+                                    tour.place
+                                )}
                             </Fact>
                             {places > 1 && <Fact icon={Route}>{plural(places, 'place')}</Fact>}
                             {meals > 0 && <Fact icon={Utensils}>{plural(meals, 'meal')} included</Fact>}
@@ -248,15 +249,6 @@ export default function Tour(props: Props) {
 }
 
 const sectionTitle = 'text-[clamp(1.75rem,3.5vw,2.5rem)] leading-tight font-bold tracking-[-0.03em]';
-
-function Fact({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
-    return (
-        <li className="flex items-center gap-2">
-            <Icon aria-hidden="true" className="size-5 shrink-0 text-primary" />
-            <span>{children}</span>
-        </li>
-    );
-}
 
 /** On a phone, the price and the way to the dates stay at hand until the dates are on the screen. */
 function DatesBar({ prices }: { prices: number[] }) {

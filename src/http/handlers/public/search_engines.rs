@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use laravel::view::View;
 use serde_json::{Value, json};
 
-use crate::http::handlers::public::{posts, tours};
+use crate::http::handlers::public::{places, posts, tours};
 use crate::models::{CompanyStatus, PackageStatus, Post, Review, TourPackage};
 use crate::tenancy::{self, Site};
 
@@ -56,6 +56,11 @@ pub async fn sitemap() -> laravel::Result<View> {
             .iter()
             .map(|package| json!({ "url": format!("{site}{}", tours::path(package)), "changed": package.updated_at })),
     );
+
+    for place in places::all().await? {
+        let changed = place.packages.iter().map(|package| package.updated_at).max();
+        pages.push(json!({ "url": format!("{site}{}", places::path(&place.slug)), "changed": changed }));
+    }
 
     if !posts.is_empty() {
         pages.push(json!({ "url": format!("{site}/blog") }));

@@ -4,8 +4,12 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+use crate::http::handlers::public::places::slug_of;
 use crate::models::{Company, Post};
 use crate::{pictures, tenancy};
+
+/// How many posts a page about something else shows.
+const NEWEST: usize = 3;
 
 #[laravel::query]
 pub struct BlogFilters {
@@ -73,6 +77,25 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
     ))
 }
 
+/// The newest posts about a place: those with its name in the title or as a tag.
+pub async fn about(place: &str) -> laravel::Result<Vec<Value>> {
+    let posts = Post::query()
+        .filter(Post::is_live())
+        .order_by(Post::published_at.desc())
+        .order_by(Post::id.desc())
+        .get()
+        .await?;
+    // Whole words only, so a post about Panglao isn't one about Pan...
+    let names = |text: &str| format!("-{}-", slug_of(text)).contains(&format!("-{place}-"));
+
+    Ok(posts
+        .iter()
+        .filter(|post| names(&post.title) || post.tags.iter().any(|tag| slug_of(tag) == place))
+        .take(NEWEST)
+        .map(in_list)
+        .collect())
+}
+
 /// The newest posts, without the one that is open.
 pub async fn newest(except: Option<u64>) -> laravel::Result<Vec<Value>> {
     let mut query = Post::query().filter(Post::is_live());
@@ -84,7 +107,7 @@ pub async fn newest(except: Option<u64>) -> laravel::Result<Vec<Value>> {
     Ok(query
         .order_by(Post::published_at.desc())
         .order_by(Post::id.desc())
-        .limit(3)
+        .limit(NEWEST as u64)
         .get()
         .await?
         .iter()

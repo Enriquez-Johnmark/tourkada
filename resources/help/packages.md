@@ -8,6 +8,10 @@ A package is a trip you sell: its itinerary, price, photos and rules. A departur
 
 Each package has one standard price for a guest. Add other rates, such as for a child or a senior, and extras, such as lunch or a snorkel. A booking keeps the price it was sold with, even when you change the package later.
 
+## Places
+
+Write where the trip goes under Place, such as Bohol. Each place gets its own page on your site, with its trips, next dates, photos, reviews and blog posts. The page starts when you publish the first trip there, and goes away with the last one. Write the name the same way each time.
+
 ## The route map
 
 Add the stops of each day in the order you visit them. Type the name of a town, island or beach and choose it from the list. For a place that isn't there, open Google Maps, right-click the place (or hold it on a phone), copy the two numbers and paste them. You can change the name to what guests know.

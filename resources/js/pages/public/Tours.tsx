@@ -1,14 +1,14 @@
 import { Link } from '@inertiajs/react';
+import { type Place, PlaceList } from '@/components/place-list';
 import { PostList } from '@/components/post-list';
 import { ReviewList, ScoreSummary } from '@/components/review-list';
 import { type FirstPage, SiteHero } from '@/components/site-hero';
-import { type Tour, TourCard } from '@/components/tour-card';
+import { type Tour, TourList } from '@/components/tour-card';
 import { toQuery, type TripChoices, type TripFilter, TripFilters } from '@/components/trip-filters';
 import { type WeekDay, WeekStrip } from '@/components/week-strip';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDay, plural } from '@/lib/format';
 import { photoSources } from '@/lib/pictures';
-import { cn } from 'cn';
 import type { PostSummary, PublicReview, Score } from '@/types';
 
 interface Props {
@@ -16,6 +16,8 @@ interface Props {
     tours: Tour[];
     /** Seven days, with the chosen one in the middle where possible. Empty when there are no trips at all. */
     week: WeekDay[];
+    /** Empty when there is only one. */
+    places: Place[];
     posts: PostSummary[];
     reviews: PublicReview[];
     score: Score | null;
@@ -29,6 +31,7 @@ export default function Tours({
     first_page,
     tours,
     week,
+    places,
     posts,
     reviews,
     score,
@@ -68,25 +71,20 @@ export default function Tours({
                     {tours.length === 0 ? (
                         <NothingFound isFiltered={isFiltered} />
                     ) : (
-                        <ul
-                            className={cn(
-                                'grid gap-x-6 gap-y-14',
-                                tours.length > 1 && 'sm:grid-cols-2',
-                                tours.length > 2 && 'lg:grid-cols-3',
-                            )}
-                        >
-                            {tours.map((tour) => (
-                                <TourCard
-                                    key={tour.slug}
-                                    tour={tour}
-                                    canBook={can_book}
-                                    guests={filters.guests}
-                                    isAlone={tours.length === 1}
-                                />
-                            ))}
-                        </ul>
+                        <TourList tours={tours} canBook={can_book} guests={filters.guests} />
                     )}
                 </section>
+                {places.length > 0 && (
+                    <section aria-labelledby="places" className="grid gap-8 lg:gap-10">
+                        <h2
+                            id="places"
+                            className="text-[clamp(1.875rem,4vw,3rem)] font-bold leading-tight tracking-[-0.03em]"
+                        >
+                            Where we go
+                        </h2>
+                        <PlaceList places={places} />
+                    </section>
+                )}
                 {can_book && <HowItWorks />}
                 {score && reviews.length > 0 && (
                     <section

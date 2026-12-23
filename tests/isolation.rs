@@ -280,6 +280,11 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ),
     (
         "GET",
+        "/places/{slug}",
+        Public("a place and its published trips: a_place_shows_only_its_own_company"),
+    ),
+    (
+        "GET",
         "/book/{departure}",
         Public("a date on sale: the_site_shows_only_its_own_company"),
     ),

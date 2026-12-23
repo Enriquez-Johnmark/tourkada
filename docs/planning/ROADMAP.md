@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 131 work items: 99 done, 5 partly done, 13 pending and 14 on hold.
-**Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)). Then an email service (W11.1). Without anything from outside, these can be built: a page for each place (W6.16) and more languages (OQ-025).
+**Now:** 131 work items: 100 done, 5 partly done, 12 pending and 14 on hold.
+**Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)). Then an email service (W11.1). Without anything from outside, only more languages can be built, once the owner chooses which (OQ-025).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -60,7 +60,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | Done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
-| 6 | Public booking site | Guests find a tour and book it | 15 of 17 done |
+| 6 | Public booking site | Guests find a tour and book it | 16 of 17 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 4 of 5 done, 1 on hold |
@@ -221,7 +221,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.13](#w613-calendar-with-prices-and-seats) | Calendar with prices and seats | W6.4 | Done |
 | [W6.14](#w614-fuller-trip-page) | Fuller trip page | W6.3, W12.6 | Done |
 | [W6.15](#w615-route-map-and-what-each-day-includes) | Route map and what each day includes | W6.14 | Done |
-| [W6.16](#w616-a-page-for-each-place) | A page for each place | W3.6, W12.5 | Pending |
+| [W6.16](#w616-a-page-for-each-place) | A page for each place | W3.6, W12.5 | Done |
 | [W6.17](#w617-the-first-page-in-the-companys-own-words) | The first page in the company's own words | W6.1, W12.6 | Done |
 
 **Stage 7: Manage My Booking**
@@ -1009,11 +1009,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W6.16 A page for each place
 
-**Status:** Pending · **Depends on:** W3.6, W12.5 · **Rules:** D-105
+**Status:** Done · **Depends on:** W3.6, W12.5 · **Rules:** D-105, D-108
 
 **Scope:** One page for each place, such as Bohol, with its trips, next dates, reviews and articles.
 
-- [ ] Search engines find it, and it disappears when no trip goes there.
+- [x] Search engines find it, and it disappears when no trip goes there (`a_place_is_found_until_no_trip_goes_there`).
+- [x] Trips that can be booked come first, and one without open dates says so.
+- [x] Its reviews, score and articles are only those of the place (`a_place_has_its_trips_photos_reviews_and_posts`).
+- [x] The first page shows the places when there are two or more, and each trip leads to its place.
 
 #### W6.17 The first page in the company's own words
 

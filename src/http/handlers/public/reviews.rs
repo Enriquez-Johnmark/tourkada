@@ -72,14 +72,14 @@ pub async fn index(Query(filters): Query<ReviewFilters>) -> laravel::Result<Page
     ))
 }
 
-/// The newest reviews, of one package or of all. They are never chosen by their rating.
-pub async fn newest(package_id: Option<u64>) -> laravel::Result<Vec<Value>> {
+/// The newest reviews, of these packages or of all. They are never chosen by their rating.
+pub async fn newest(package_ids: Option<&[u64]>) -> laravel::Result<Vec<Value>> {
     let mut query = Review::query()
         .with(Review::tour_package)
         .filter(Review::is_shown() & Review::body.is_not_null());
 
-    if let Some(id) = package_id {
-        query = query.filter(Review::tour_package_id.eq(id));
+    if let Some(ids) = package_ids {
+        query = query.filter(Review::tour_package_id.is_in(ids.iter().copied()));
     }
 
     Ok(query

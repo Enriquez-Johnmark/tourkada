@@ -16,6 +16,7 @@ pub mod my_reviews;
 pub mod my_waivers;
 pub mod news;
 pub mod news_stops;
+pub mod places;
 pub mod posts;
 pub mod private_trips;
 pub mod questions;

@@ -108,6 +108,7 @@ pub fn routes(route: &mut Router, domain: &str) {
 fn public_site(route: &mut Router) {
     route.get("/", public::tours::index);
     route.get("/tours/{slug}", public::tours::show);
+    route.get("/places/{slug}", public::places::show);
     route.get("/sitemap.xml", public::search_engines::sitemap);
     route.get("/contact", public::conversations::create);
     route.get("/about", public::about::show);

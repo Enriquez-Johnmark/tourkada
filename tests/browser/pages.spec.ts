@@ -222,6 +222,37 @@ test('a long trip shows its days one by one', async ({ page }) => {
     await expect(page.getByText('What we do at stop 1.')).toBeHidden();
 });
 
+test('a place and its trips', async ({ page }) => {
+    await page.goto(COMPANY);
+    const places = page.getByRole('region', { name: 'Where we go' });
+    await places.getByRole('link', { name: 'Bohol' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Bohol' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Bohol Countryside Day Tour' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'What to bring when you go island hopping' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Share this place' })).toBeVisible();
+    await check(page);
+
+    await page.getByRole('link', { name: 'Choose by date and guests' }).click();
+    await expect(page).toHaveURL(/place=Bohol/);
+    await expect(page.getByRole('link', { name: 'Panglao Island Hopping' })).toHaveCount(0);
+
+    // A trip leads to its place, and a place to the others...
+    await page.goto(`${COMPANY}/tours/siquijor-long-weekend`);
+    await page.getByRole('list', { name: 'In short' }).getByRole('link', { name: 'Siquijor' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Siquijor' })).toBeVisible();
+    await check(page);
+    await page.getByRole('link', { name: 'Panglao', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Panglao' })).toBeVisible();
+});
+
+test('a trip without open dates says so on its place', async ({ page }) => {
+    await rewrite(page, /"dates":\[\{.*?\}\]/, '"dates":[]');
+    await page.goto(`${COMPANY}/places/siquijor`);
+    await expect(page.getByText('No open dates right now.')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'In short' })).not.toContainText(/Next trip|per guest/);
+    await check(page);
+});
+
 test('the blog', async ({ page }) => {
     await page.goto(COMPANY);
     await page.getByRole('link', { name: 'Read the blog' }).click();

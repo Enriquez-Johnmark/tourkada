@@ -29,6 +29,28 @@ interface Props {
     isAlone?: boolean;
 }
 
+interface ListProps {
+    tours: Tour[];
+    canBook: boolean;
+    guests?: number;
+}
+
+export function TourList({ tours, canBook, guests }: ListProps) {
+    return (
+        <ul
+            className={cn(
+                'grid gap-x-6 gap-y-14',
+                tours.length > 1 && 'sm:grid-cols-2',
+                tours.length > 2 && 'lg:grid-cols-3',
+            )}
+        >
+            {tours.map((tour) => (
+                <TourCard key={tour.slug} tour={tour} canBook={canBook} guests={guests} isAlone={tours.length === 1} />
+            ))}
+        </ul>
+    );
+}
+
 /** A trip in a list, with its photo, its price and the next dates. */
 export function TourCard({ tour, canBook, guests = 1, isAlone = false }: Props) {
     const page = `/tours/${tour.slug}`;
@@ -83,28 +105,32 @@ export function TourCard({ tour, canBook, guests = 1, isAlone = false }: Props) 
                         </p>
                     )}
                 </div>
-                <ul className="flex flex-wrap gap-2" aria-label={`Dates of ${tour.title}`}>
-                    {tour.dates.map((date) => (
-                        <li key={date.id}>
-                            <Link
-                                href={canBook ? bookPath(date.id, guests) : page}
-                                className="relative flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.9375rem] outline-none transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
-                            >
-                                <span className="font-semibold">{formatShortDay(date.departs_on)}</span>
-                                <span className="sr-only">at {formatTime(date.departure_time)}</span>
-                                <span className="tabular-nums">
-                                    {date.seats_left}
-                                    <span className="sr-only"> seats</span> left
-                                </span>
-                            </Link>
-                        </li>
-                    ))}
-                    {tour.more_dates > 0 && (
-                        <li className="flex min-h-11 items-center text-[0.9375rem]">
-                            and {plural(tour.more_dates, 'more date')}
-                        </li>
-                    )}
-                </ul>
+                {tour.dates.length === 0 ? (
+                    <p className="text-muted-foreground">No open dates right now.</p>
+                ) : (
+                    <ul className="flex flex-wrap gap-2" aria-label={`Dates of ${tour.title}`}>
+                        {tour.dates.map((date) => (
+                            <li key={date.id}>
+                                <Link
+                                    href={canBook ? bookPath(date.id, guests) : page}
+                                    className="relative flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.9375rem] outline-none transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
+                                >
+                                    <span className="font-semibold">{formatShortDay(date.departs_on)}</span>
+                                    <span className="sr-only">at {formatTime(date.departure_time)}</span>
+                                    <span className="tabular-nums">
+                                        {date.seats_left}
+                                        <span className="sr-only"> seats</span> left
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                        {tour.more_dates > 0 && (
+                            <li className="flex min-h-11 items-center text-[0.9375rem]">
+                                and {plural(tour.more_dates, 'more date')}
+                            </li>
+                        )}
+                    </ul>
+                )}
             </div>
         </li>
     );

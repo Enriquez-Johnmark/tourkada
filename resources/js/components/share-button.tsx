@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 
 /** Sends this page to friends: through the phone's own menu, or else by copying the link. */
-export function ShareButton({ title }: { title: string }) {
+export function ShareButton({ title, label = 'Share this trip' }: { title: string; label?: string }) {
     const [isCopied, setIsCopied] = useState(false);
 
     async function share() {
@@ -24,7 +24,7 @@ export function ShareButton({ title }: { title: string }) {
     return (
         <Button type="button" variant="outline" className="h-11 px-5 text-base" onClick={() => void share()}>
             <Share2 aria-hidden="true" />
-            <span aria-live="polite">{isCopied ? 'Link copied' : 'Share this trip'}</span>
+            <span aria-live="polite">{isCopied ? 'Link copied' : label}</span>
         </Button>
     );
 }
