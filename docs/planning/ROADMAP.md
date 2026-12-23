@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 76 done, 4 partly done, 32 pending and 14 on hold.
+**Now:** 126 work items: 77 done, 4 partly done, 31 pending and 14 on hold.
 **Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W6.8, W3.6, W6.10, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -58,7 +58,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 1 | Companies | Many companies use one app without seeing each other | 11 of 18 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
 | 3 | Packages | A company describes what it sells | 6 of 8 done |
-| 4 | Departures | Tours get dates and seats | 5 of 7 done |
+| 4 | Departures | Tours get dates and seats | 6 of 7 done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | 9 of 12 done |
 | 6 | Public booking site | Guests find a tour and book it | 8 of 12 done |
 | 7 | Manage My Booking | Guests help themselves without an account | 6 of 7 done |
@@ -182,7 +182,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W4.3](#w43-calendar-and-list) | Calendar and list | W4.1 | Done |
 | [W4.4](#w44-decision-date-alert) | Decision date alert | W4.1, W5.1, W11.1 | Done |
 | [W4.5](#w45-assign-field-staff) | Assign field staff | W4.1 | Done |
-| [W4.6](#w46-a-price-of-its-own-for-a-date) | A price of its own for a date | W3.2, W4.1 | Pending |
+| [W4.6](#w46-a-price-of-its-own-for-a-date) | A price of its own for a date | W3.2, W4.1 | Done |
 | [W4.7](#w47-vans-boats-and-guides) | Vans, boats and guides | W4.5 | Pending |
 
 **Stage 5: Bookings by staff**
@@ -714,12 +714,13 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W4.6 A price of its own for a date
 
-**Status:** Pending · **Depends on:** W3.2, W4.1 · **Rules:** D-080, BR-11
+**Status:** Done · **Depends on:** W3.2, W4.1 · **Rules:** D-080, BR-11
 
 **Scope:** A departure can cost more or less than its package, such as in Holy Week.
 
-- [ ] The booking site and new bookings use the price of the date.
-- [ ] Bookings that exist keep theirs.
+- [x] The booking site and new bookings use the price of the date.
+- [x] Bookings that exist keep theirs.
+- [x] Someone who read the old price sees the new one before they book.
 
 #### W4.7 Vans, boats and guides
 

@@ -119,6 +119,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 ## Prices and payments
 
 - **BR-11.** A package has one standard price and may have extra rates, such as foreign guest, child or senior. The booking keeps the price and terms it was sold with.
+- **BR-11a.** A departure can have a standard price of its own. The package's extra rates then go up or down in the same proportion, rounded to whole pesos. Bookings that exist keep their prices (D-084).
 - **BR-12.** Prices are in Philippine pesos (D-007). The site may show US dollars as a guide only.
 - **BR-5a.** The downpayment is set per package, with a default of 30% of the price. The balance is due by check-in (**setting**, D-020, on hold).
 - **BR-5.** A payment confirmed by the payment provider confirms the booking. Transfers and cash need a Manager to check them (on hold).
