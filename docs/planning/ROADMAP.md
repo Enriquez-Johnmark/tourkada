@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 74 done, 4 partly done, 34 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W7.6, W6.9, W6.8, W3.6, W6.10, then the rest.
+**Now:** 126 work items: 75 done, 4 partly done, 33 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W6.9, W6.8, W3.6, W6.10, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -61,7 +61,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 4 | Departures | Tours get dates and seats | 5 of 7 done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | 9 of 12 done |
 | 6 | Public booking site | Guests find a tour and book it | 7 of 12 done |
-| 7 | Manage My Booking | Guests help themselves without an account | 5 of 7 done |
+| 7 | Manage My Booking | Guests help themselves without an account | 6 of 7 done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 5 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
@@ -228,7 +228,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W7.3](#w73-change-guest-details) | Change guest details | W7.2 | Done |
 | [W7.4](#w74-ask-for-another-date) | Ask for another date | W7.2 | Done |
 | [W7.5](#w75-ask-to-cancel) | Ask to cancel | W7.2, W8.4 | Done |
-| [W7.6](#w76-ticket-and-calendar) | Ticket and calendar | W7.2, W9.2 | Pending |
+| [W7.6](#w76-ticket-and-calendar) | Ticket and calendar | W7.2, W9.2 | Done |
 | [W7.7](#w77-waiver) | Waiver | W7.2 | Pending |
 
 **Stage 8: Changes and cancellations**
@@ -1014,12 +1014,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W7.6 Ticket and calendar
 
-**Status:** Pending · **Depends on:** W7.2, W9.2 · **Rules:** D-080
+**Status:** Done · **Depends on:** W7.2, W9.2 · **Rules:** D-080
 
 **Scope:** A confirmed guest gets a ticket with a code to scan, to print or keep on the phone, and adds the trip to their calendar.
 
-- [ ] Field staff scan a ticket to mark an arrival.
-- [ ] A ticket of another company, date or a cancelled guest is refused, and says why.
+- [x] Field staff scan a ticket to mark an arrival.
+- [x] A ticket of another company, date or a cancelled guest is refused, and says why.
+- [x] Without a camera, field staff type the reference.
+- [x] The calendar entry has the right time in every country.
 
 #### W7.7 Waiver
 

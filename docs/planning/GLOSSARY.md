@@ -89,6 +89,9 @@ _Avoid_: OTP, PIN
 
 **Conversation**: A customer's question and everything written about it since, under one reference. Staff find it under Messages. It is open or resolved.
 
+**Ticket**: What a confirmed guest shows at the meeting point: the trip, the guests of the booking, its reference and a code to scan.
+_Avoid_: voucher, boarding pass
+
 **Request**: What the guests of a booking want the company to know, such as an allergy. Field staff read it too.
 _Avoid_: remark, special request
 

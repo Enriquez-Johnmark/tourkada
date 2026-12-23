@@ -85,6 +85,8 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-15b.** Field staff see only their assigned departures. They see each guest's name, contact number, emergency contact and balance, and what the guests asked for, never birthdays, addresses or proof of payment. They can't change prices, edit bookings, give refunds or export guests.
 - **BR-15c.** Marks can be made and changed from the day of the trip until the departure is completed. A Manager can override a no-show even after that (D-035).
 - **BR-15d.** Field staff lose access to a trip's guests once it is completed (D-036).
+- **BR-15e.** A booking has a ticket while it has a confirmed guest and its trip is still to run. The ticket always shows how the booking is now, so a printed one can be out of date (D-082).
+- **BR-15f.** A ticket is refused when the booking is of another company, cancelled, not confirmed, for another date, or for a trip the person who scans doesn't run. The page says which, and shows no guests (D-082).
 
 ## Emails
 
