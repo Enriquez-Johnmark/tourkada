@@ -1,10 +1,10 @@
-import { router } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { Check, Phone, X } from 'lucide-react';
-import { useState } from 'react';
 import { ReasonButton } from '@/components/reason-button';
 import { Button } from '@/components/ui/button';
 import { telLink } from '@/lib/format';
-import type { Mark } from '@/types';
+import { useMarks } from '@/lib/marks';
+import type { Mark, SharedProps } from '@/types';
 
 interface ListedGuest {
     id: number;
@@ -63,30 +63,13 @@ export function CheckInBooking({
 }
 
 function GuestRow({ guest, isOpen, canOverride }: { guest: ListedGuest; isOpen: boolean; canOverride: boolean }) {
-    const [saving, setSaving] = useState<Mark | 'none' | null>(null);
-    const [problem, setProblem] = useState<string | null>(null);
+    const userId = usePage<SharedProps>().props.auth?.user.id ?? 0;
+    const marks = useMarks(userId);
+    const own = marks.of(guest.id);
+    const mark = own ? own.mark : guest.mark;
     const name = guest.name ?? 'No name yet';
-    const choose = (chosen: Mark) => {
-        const mark = guest.mark === chosen ? null : chosen;
-
-        setSaving(mark ?? 'none');
-        setProblem(null);
-        router.put(
-            `/guests/${guest.id}/check-in`,
-            { mark },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                onError: (errors) => setProblem(errors.mark ?? 'Not saved. Try again.'),
-                onNetworkError: () => {
-                    setProblem('Not saved. Check your signal and try again.');
-
-                    return false;
-                },
-                onFinish: () => setSaving(null),
-            },
-        );
-    };
+    const choose = (chosen: Mark) => marks.add(guest.id, mark === chosen ? null : chosen);
+    const problem = marks.refused[guest.id];
 
     return (
         <li className="grid gap-3 px-4 py-4">
@@ -112,38 +95,36 @@ function GuestRow({ guest, isOpen, canOverride }: { guest: ListedGuest; isOpen: 
                 <div className="grid grid-cols-2 gap-3 sm:max-w-md">
                     <Button
                         type="button"
-                        variant={guest.mark === 'arrived' ? 'default' : 'outline'}
+                        variant={mark === 'arrived' ? 'default' : 'outline'}
                         className="h-12 text-base"
-                        aria-pressed={guest.mark === 'arrived'}
+                        aria-pressed={mark === 'arrived'}
                         aria-label={`Arrived: ${name}`}
-                        disabled={saving !== null}
                         onClick={() => choose('arrived')}
                     >
-                        {guest.mark === 'arrived' && <Check aria-hidden />}
+                        {mark === 'arrived' && <Check aria-hidden />}
                         Arrived
                     </Button>
                     <Button
                         type="button"
-                        variant={guest.mark === 'no_show' ? 'secondary' : 'outline'}
+                        variant={mark === 'no_show' ? 'secondary' : 'outline'}
                         className="h-12 text-base aria-pressed:border-foreground aria-pressed:border-2"
-                        aria-pressed={guest.mark === 'no_show'}
+                        aria-pressed={mark === 'no_show'}
                         aria-label={`No-show: ${name}`}
-                        disabled={saving !== null}
                         onClick={() => choose('no_show')}
                     >
-                        {guest.mark === 'no_show' && <X aria-hidden />}
+                        {mark === 'no_show' && <X aria-hidden />}
                         No-show
                     </Button>
                 </div>
             ) : (
-                guest.mark && <p className="font-medium">{guest.mark === 'arrived' ? 'Arrived' : 'No-show'}</p>
+                mark && <p className="font-medium">{mark === 'arrived' ? 'Arrived' : 'No-show'}</p>
             )}
             {problem && (
                 <p role="alert" className="font-medium text-destructive">
                     {problem}
                 </p>
             )}
-            {canOverride && guest.mark === 'no_show' && (
+            {canOverride && !own && mark === 'no_show' && (
                 <div>
                     <ReasonButton
                         label="Override no-show"

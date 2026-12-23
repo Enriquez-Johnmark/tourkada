@@ -154,6 +154,19 @@ impl Departure {
         Ok(will_run && philippine_time::today()? >= self.departs_on)
     }
 
+    /// Until when a phone may keep the list of guests, for places without a signal. It starts the day before the trip.
+    /// Needs the package.
+    pub fn kept_until(&self) -> laravel::Result<Option<Timestamp>> {
+        let will_run = matches!(self.status, DepartureStatus::Scheduled | DepartureStatus::Confirmed);
+        let today = philippine_time::today()?;
+
+        if !will_run || today < self.departs_on - 1.day() || today > self.last_day() {
+            return Ok(None);
+        }
+
+        philippine_time::moment(self.last_day() + 1.day(), "00:00").map(Some)
+    }
+
     /// The last moment guests can book. Needs the package.
     pub fn booking_cutoff(&self) -> laravel::Result<Timestamp> {
         let leaves = philippine_time::moment(self.departs_on, &self.departure_time)?;

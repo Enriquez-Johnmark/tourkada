@@ -1,10 +1,13 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { CheckInBooking, type ListedBooking } from '@/components/check-in-booking';
 import { PickupList, type PickupStops } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDay, formatTime, plural } from '@/lib/format';
-import type { DepartureStatus, Mark } from '@/types';
+import { formatDateTime, formatDay, formatTime, plural } from '@/lib/format';
+import { keepPage } from '@/lib/kept-pages';
+import { useMarks } from '@/lib/marks';
+import type { DepartureStatus, Mark, SharedProps } from '@/types';
 
 interface Props {
     trip: {
@@ -23,12 +26,25 @@ interface Props {
     /** Marks can change now. */
     is_open: boolean;
     is_manager: boolean;
+    /** Until when this page stays on the phone. */
+    kept_until: string | null;
+    /** When the server made this page. */
+    taken_at: string;
 }
 
-export default function CheckIn({ trip, bookings, pickups, is_open, is_manager }: Props) {
+export default function CheckIn({ trip, bookings, pickups, is_open, is_manager, kept_until, taken_at }: Props) {
+    const userId = usePage<SharedProps>().props.auth?.user.id ?? 0;
+    const marks = useMarks(userId);
+    const path = `/departures/${trip.id}/check-in`;
     const guests = bookings.flatMap((booking) => booking.guests);
-    const count = (mark: Mark | null) => guests.filter((guest) => guest.mark === mark).length;
+    const count = (mark: Mark | null) => guests.filter((guest) => (marks.of(guest.id) ?? guest).mark === mark).length;
     const isUpcoming = trip.status === 'scheduled' || trip.status === 'confirmed';
+
+    useEffect(() => {
+        if (kept_until) {
+            void keepPage(path);
+        }
+    }, [kept_until, path, taken_at]);
 
     return (
         <PortalLayout
@@ -79,6 +95,14 @@ export default function CheckIn({ trip, bookings, pickups, is_open, is_manager }
                             {count(null)} not marked, {plural(count('no_show'), 'no-show')}
                         </span>
                     </p>
+                    <Signal
+                        waiting={marks.waiting}
+                        isStuck={marks.isStuck}
+                        isSignedOut={marks.isSignedOut}
+                        takenAt={taken_at}
+                        keptUntil={kept_until}
+                        onSend={marks.send}
+                    />
                     <ul className="grid gap-6">
                         {bookings.map((booking) => (
                             <CheckInBooking
@@ -93,6 +117,66 @@ export default function CheckIn({ trip, bookings, pickups, is_open, is_manager }
             )}
         </PortalLayout>
     );
+}
+
+interface SignalProps {
+    waiting: number;
+    isStuck: boolean;
+    isSignedOut: boolean;
+    takenAt: string;
+    keptUntil: string | null;
+    onSend: () => void;
+}
+
+/** What a guide has to know about working without a signal. */
+function Signal({ waiting, isStuck, isSignedOut, takenAt, keptUntil, onSend }: SignalProps) {
+    const isOnline = useSyncExternalStore(
+        (listener) => {
+            window.addEventListener('online', listener);
+            window.addEventListener('offline', listener);
+
+            return () => {
+                window.removeEventListener('online', listener);
+                window.removeEventListener('offline', listener);
+            };
+        },
+        () => navigator.onLine,
+        () => true,
+    );
+
+    if (waiting > 0 && isSignedOut) {
+        return (
+            <div role="status" className="grid gap-2 rounded-lg border-2 border-foreground bg-card px-4 py-3">
+                <p className="font-semibold">Sign in to send {plural(waiting, 'mark')}</p>
+                <p>They are safe on this phone until then.</p>
+                <a href="/login" className="flex min-h-11 w-fit items-center font-medium underline underline-offset-4">
+                    Sign in
+                </a>
+            </div>
+        );
+    }
+
+    if (!isOnline || (waiting > 0 && isStuck)) {
+        return (
+            <div role="status" className="grid gap-2 rounded-lg border-2 border-foreground bg-card px-4 py-3">
+                <p className="font-semibold">No signal. Keep checking guests in.</p>
+                <p>
+                    You see the list of {formatDateTime(takenAt)}.{' '}
+                    {waiting > 0 &&
+                        `${plural(waiting, 'mark')} ${waiting === 1 ? 'is' : 'are'} on this phone. We send ${waiting === 1 ? 'it' : 'them'} when the signal is back.`}
+                </p>
+                {waiting > 0 && (
+                    <Button variant="outline" className="h-12 w-fit px-5 text-base" onClick={onSend}>
+                        Try now
+                    </Button>
+                )}
+            </div>
+        );
+    }
+
+    return keptUntil ? (
+        <p className="text-sm">This list also works without a signal. It leaves this phone when the trip is over.</p>
+    ) : null;
 }
 
 function Info({ title, text }: { title: string; text: string | null }) {

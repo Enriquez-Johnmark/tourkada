@@ -1,5 +1,6 @@
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
 use crate::http::handlers::{agent, companies, setup, today};
@@ -24,7 +25,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<R
         return Ok(redirect!(agent::bookings::index).into_response());
     }
 
-    let departures: Vec<Value> = Departure::query()
+    let departures = Departure::query()
         .with(Departure::tour_package)
         .has_where(Departure::staff, User::id.eq(user.id))
         .filter(Departure::status.is_in([DepartureStatus::Scheduled, DepartureStatus::Confirmed]))
@@ -32,7 +33,12 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<R
         .order_by(Departure::departure_time.asc())
         .order_by(Departure::id.asc())
         .get()
-        .await?
+        .await?;
+    let kept: Vec<Option<Timestamp>> = departures
+        .iter()
+        .map(Departure::kept_until)
+        .collect::<laravel::Result<_>>()?;
+    let departures: Vec<Value> = departures
         .iter()
         .map(|departure| {
             json!({
@@ -51,6 +57,8 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<R
         "Home",
         props! {
             "departures" => departures,
+            // As long as one of the trips stays on the phone, so does the way to it...
+            "kept_until" => kept.into_iter().flatten().max(),
             "today" => philippine_time::today()?,
         },
     )

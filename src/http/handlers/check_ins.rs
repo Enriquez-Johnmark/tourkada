@@ -1,5 +1,6 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::time::SignedDuration;
 use serde_json::{Value, json};
 
 use crate::actions::waivers::{self, Signed};
@@ -31,6 +32,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
             "bookings" => bookings,
             "pickups" => pickups::list(&departure, &booked, false)?,
             "is_open" => departure.takes_check_ins()?,
+            "kept_until" => departure.kept_until()?,
+            "taken_at" => laravel::now().timestamp(),
             "is_manager" => user.can(PortalPolicy::manage_packages, ()).await?,
             "trip" => json!({
                 "id": departure.id,
@@ -91,6 +94,10 @@ pub async fn listed(booking: &Booking, rooms: &[Room], signed: &Signed) -> larav
 pub struct CheckInForm {
     /// Nothing takes the mark away.
     mark: Option<Mark>,
+    /// How many milliseconds ago the phone took it, when it had no signal.
+    #[serde(default)]
+    #[validate(between(0, 2_592_000_000))]
+    ago: i64,
 }
 
 pub async fn update(
@@ -98,7 +105,7 @@ pub async fn update(
     guest: Guest,
     Valid(form): Valid<CheckInForm>,
 ) -> laravel::Result<Redirect> {
-    actions::check_ins::mark(&actor, guest.id, form.mark).await?;
+    actions::check_ins::mark(&actor, guest.id, form.mark, SignedDuration::from_millis(form.ago)).await?;
 
     Ok(Redirect::back())
 }

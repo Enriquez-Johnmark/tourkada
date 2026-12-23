@@ -202,6 +202,86 @@ async fn marking_the_same_guest_from_two_phones_is_fine(app: Application) -> lar
 }
 
 #[laravel::test]
+async fn a_mark_from_a_place_without_a_signal_keeps_its_time(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    let gathered = laravel::now().timestamp();
+    let send = async |mark: Option<&str>, minutes_ago: i64| {
+        app.put(format!("/guests/{}/check-in", trip.guest.id))
+            .json(json!({ "mark": mark, "ago": minutes_ago * 60_000 }))
+            .acting_as(&trip.guide)
+            .await
+            .assert_redirect();
+
+        Guest::find_or_fail(trip.guest.id).await
+    };
+
+    // The boat is back in the harbor three hours later, and the phone sends the morning in order...
+    app.travel(3.hours());
+    assert!(send(Some("no_show"), 180).await?.no_show_at.is_some());
+    let guest = send(Some("arrived"), 170).await?;
+    assert_eq!(guest.arrived_at, Some(gathered + 10.minutes()));
+    assert_eq!(guest.no_show_at, None);
+
+    // ...and once more, because it never heard back. Nothing older undoes what came later.
+    send(Some("no_show"), 180).await?;
+    let again = send(Some("arrived"), 170).await?;
+    assert_eq!(again.arrived_at, guest.arrived_at);
+    assert_eq!(
+        history(&trip.booking).await?,
+        [AuditAction::GuestNoShow, AuditAction::GuestArrived]
+    );
+
+    mark(&app, &trip.manager, &trip.guest, None).await.assert_redirect();
+    assert_eq!(send(Some("arrived"), 5).await?.mark(), None, "a Manager decided since");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_phone_keeps_the_list_only_around_the_trip(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    let path = format!("/departures/{}/check-in", trip.departure.id);
+    let is_kept = async |time: &str| {
+        app.travel_to(time.parse::<Timestamp>()?);
+        let mut answers = Vec::new();
+
+        for page in ["/portal", path.as_str()] {
+            app.get(page).acting_as(&trip.guide).await.assert_inertia().satisfies(
+                "kept_until",
+                |until: Option<Timestamp>| {
+                    answers.push(until);
+                    true
+                },
+            );
+        }
+
+        assert_eq!(answers[0], answers[1]);
+
+        Ok::<_, laravel::Error>(answers[0])
+    };
+
+    // Two days before, the day before, the day itself and the day after, in the Philippines...
+    let until = Some("2027-02-01T16:00:00Z".parse::<Timestamp>()?);
+    assert_eq!(is_kept("2027-01-30T15:59:00Z").await?, None);
+    assert_eq!(is_kept("2027-01-30T16:00:00Z").await?, until);
+    assert_eq!(is_kept("2027-02-01T15:59:00Z").await?, until);
+    assert_eq!(is_kept("2027-02-01T16:00:00Z").await?, None);
+
+    app.travel_to("2027-02-01T01:00:00Z".parse::<Timestamp>()?);
+    app.post(format!("/departures/{}/completion", trip.departure.id))
+        .acting_as(&trip.manager)
+        .await
+        .assert_redirect();
+    app.get(&path)
+        .acting_as(&trip.manager)
+        .await
+        .assert_inertia()
+        .satisfies("kept_until", |until: Option<Timestamp>| until.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn only_confirmed_guests_are_marked_and_only_from_the_day_of_the_trip(app: Application) -> laravel::Result<()> {
     let trip = trip(&app).await?;
     let held = Guest::factory().for_(Guest::booking, &trip.booking).create().await?;

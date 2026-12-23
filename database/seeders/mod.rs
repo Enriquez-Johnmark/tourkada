@@ -223,6 +223,37 @@ pub async fn database() -> laravel::Result<()> {
             .await?;
         }
 
+        // The guide's trip of today...
+        let now = create!(Departure::factory().status(DepartureStatus::Confirmed) {
+            tour_package: &island,
+            departs_on: today,
+            decision_on: today - 7.days(),
+        })
+        .await?;
+        now.staff().attach(&guide).await?;
+        let friends = create!(Booking::factory() {
+            departure: &now,
+            source: BookingSource::Phone,
+            emergency_contact_name: "Lola Cruz",
+            emergency_contact_number: "+63 917 555 0177",
+        })
+        .await?;
+        create!(Guest::factory().lead().confirmed() {
+            booking: &friends,
+            first_name: "Elena",
+            last_name: "Cruz",
+            nationality: "PH",
+            email: "elena@example.com",
+        })
+        .await?;
+        create!(Guest::factory().confirmed() {
+            booking: &friends,
+            first_name: "Paolo",
+            last_name: "Cruz",
+            nationality: "PH",
+        })
+        .await?;
+
         let away = create!(Departure::factory().status(DepartureStatus::Confirmed) {
             tour_package: &weekend,
             departs_on: today + 47.days(),

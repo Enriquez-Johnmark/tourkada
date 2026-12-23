@@ -455,6 +455,45 @@ test('a guest shows a ticket and signs the waiver', async ({ page, browser }) =>
     await tour.close();
 });
 
+test('a guide checks guests in without a signal', async ({ browser }) => {
+    const context = await browser.newContext();
+    const phone = await context.newPage();
+    const kept = () => phone.evaluate(async () => (await caches.keys()).length);
+    const arrived = phone.getByRole('button', {
+        name: suffix() === 'desktop' ? 'Arrived: Elena Cruz' : 'Arrived: Paolo Cruz',
+    });
+    await phone.goto(`${COMPANY}/login`);
+    await type(phone.getByLabel('Email'), 'field@example.com');
+    await type(phone.getByLabel('Password'), 'password');
+    await press(phone.getByRole('button', { name: 'Sign in' }));
+    await press(phone.getByRole('link', { name: 'Panglao Island Hopping' }).first());
+    await expect(phone.getByText('This list also works without a signal.')).toBeVisible();
+    await expect.poll(kept).toBe(2);
+
+    await context.setOffline(true);
+    await press(arrived);
+    await expect(arrived).toHaveAttribute('aria-pressed', 'true');
+    await expect(phone.getByText('1 mark is on this phone.')).toBeVisible();
+    await check(phone);
+
+    // The phone was off for a while...
+    await phone.goto(`${COMPANY}/portal`);
+    await press(phone.getByRole('link', { name: 'Panglao Island Hopping' }).first());
+    await expect(arrived).toHaveAttribute('aria-pressed', 'true');
+
+    await context.setOffline(false);
+    await expect(phone.getByText('No signal.')).toHaveCount(0);
+    await expect(phone.getByText('This list also works without a signal.')).toBeVisible();
+    await phone.evaluate(() => localStorage.clear());
+    await phone.reload();
+    await expect(arrived).toHaveAttribute('aria-pressed', 'true');
+
+    await press(phone.getByRole('button', { name: 'Sign out' }));
+    await expect(phone).toHaveURL(`${COMPANY}/login`);
+    await expect.poll(kept).toBe(0);
+    await context.close();
+});
+
 test('signs in with a code', async ({ page }) => {
     await page.goto(`${COMPANY}/login`);
     await type(page.getByLabel('Email'), 'admin@example.com');
@@ -551,8 +590,8 @@ test.describe('a Manager', () => {
     });
 
     test('moves guests, and one of them accepts by link', async ({ page }) => {
-        // Everyone on the second trip goes to the one after the draft, and the next screen size moves them on...
-        const row = suffix() === 'desktop' ? 1 : 2;
+        // Today's trip comes first. Everyone on the one after next goes to the one after the draft, and the next screen size moves them on...
+        const row = suffix() === 'desktop' ? 2 : 3;
         await page.goto(`${COMPANY}/departures`);
         await press(page.locator('main table a').nth(row));
         await press(page.getByRole('link', { name: 'Move guests' }));

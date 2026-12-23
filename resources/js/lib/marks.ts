@@ -1,0 +1,216 @@
+import { router } from '@inertiajs/react';
+import { useEffect, useSyncExternalStore } from 'react';
+import type { Mark } from '@/types';
+
+/**
+ * Who arrived, as marked on this phone. Every mark is written here first and sent right after, so it survives a place
+ * without a signal, a closed browser and an empty battery. It holds numbers and no names.
+ */
+interface PhoneMark {
+    user_id: number;
+    guest_id: number;
+    mark: Mark | null;
+    made_at: number;
+}
+
+const KEY = 'tourkada.marks';
+const TRY_AGAIN_AFTER = 20_000;
+const GIVE_UP_AFTER = 15_000;
+
+interface Marks {
+    waiting: PhoneMark[];
+    /** Sent, but the page doesn't show it yet. */
+    sent: PhoneMark[];
+    /** Why the server refused a guest's mark. */
+    refused: Record<number, string>;
+    /** The last try failed. */
+    isStuck: boolean;
+    /** Somebody has to sign in first. */
+    isSignedOut: boolean;
+}
+
+const EMPTY: Marks = { waiting: [], sent: [], refused: {}, isStuck: false, isSignedOut: false };
+let marks: Marks | null = null;
+const listeners = new Set<() => void>();
+
+function read(): Marks {
+    if (marks === null) {
+        let waiting: PhoneMark[] = [];
+
+        try {
+            waiting = JSON.parse(localStorage.getItem(KEY) ?? '[]') as PhoneMark[];
+        } catch {
+            // Without storage, the marks last as long as the page...
+        }
+
+        marks = { ...EMPTY, waiting };
+    }
+
+    return marks;
+}
+
+function change(next: Partial<Marks>) {
+    marks = { ...read(), ...next };
+
+    if (next.waiting) {
+        try {
+            localStorage.setItem(KEY, JSON.stringify(next.waiting));
+        } catch {
+            // As above.
+        }
+    }
+
+    listeners.forEach((listener) => listener());
+}
+
+/** The marks of this person that the server may not have yet, and a way to add one. */
+export function useMarks(userId: number) {
+    const { waiting, sent, refused, isStuck, isSignedOut } = useSyncExternalStore(
+        (listener) => {
+            listeners.add(listener);
+
+            return () => listeners.delete(listener);
+        },
+        read,
+        () => EMPTY,
+    );
+    const mine = waiting.filter((mark) => mark.user_id === userId);
+
+    useEffect(() => keepTrying(userId), [userId]);
+
+    return {
+        waiting: mine.length,
+        isStuck,
+        isSignedOut,
+        refused,
+        /** What this phone knows better than the page, if anything. */
+        of: (guestId: number) => [...sent, ...mine].findLast((mark) => mark.guest_id === guestId),
+        add: (guest_id: number, mark: Mark | null) => {
+            const { [guest_id]: _, ...others } = read().refused;
+            change({
+                waiting: [...read().waiting, { user_id: userId, guest_id, mark, made_at: Date.now() }],
+                refused: others,
+            });
+            void sendMarks(userId);
+        },
+        send: () => void sendMarks(userId),
+    };
+}
+
+let users = 0;
+let stop = () => {};
+
+/** Every guest on the page asks for this, and one timer does it. */
+function keepTrying(userId: number) {
+    const send = () => void sendMarks(userId);
+
+    if (users++ === 0) {
+        const timer = setInterval(send, TRY_AGAIN_AFTER);
+        window.addEventListener('online', send);
+        stop = () => {
+            clearInterval(timer);
+            window.removeEventListener('online', send);
+        };
+        send();
+    }
+
+    return () => {
+        if (--users === 0) {
+            stop();
+        }
+    };
+}
+
+let isSending = false;
+
+/** Send what waits, oldest first. The server ignores a mark it has already, so sending one twice is fine. */
+async function sendMarks(userId: number): Promise<void> {
+    if (isSending) {
+        return;
+    }
+
+    isSending = true;
+
+    try {
+        // Two tabs share the list...
+        await (navigator.locks ? navigator.locks.request(KEY, () => sendAll(userId)) : sendAll(userId));
+    } finally {
+        isSending = false;
+    }
+}
+
+async function sendAll(userId: number): Promise<void> {
+    let hasSent = false;
+
+    for (;;) {
+        const next = read().waiting.find((mark) => mark.user_id === userId);
+
+        if (!next) {
+            break;
+        }
+
+        const answer = await send(next);
+
+        if (answer === 'no_signal' || answer === 'signed_out') {
+            change({ isStuck: true, isSignedOut: answer === 'signed_out' });
+
+            return;
+        }
+
+        const refused = answer === 'saved' ? read().refused : { ...read().refused, [next.guest_id]: answer.refused };
+        change({
+            waiting: read().waiting.filter((mark) => mark !== next),
+            sent: answer === 'saved' ? [...read().sent, next] : read().sent,
+            refused,
+        });
+        hasSent = true;
+    }
+
+    change({ isStuck: false, isSignedOut: false });
+
+    if (hasSent) {
+        // The page still has the old marks, so ours stand in until it has the new ones...
+        const done = read().sent;
+        router.reload({
+            onSuccess: () => change({ sent: read().sent.filter((mark) => !done.includes(mark)) }),
+        });
+    }
+}
+
+async function send({ guest_id, mark, made_at }: PhoneMark) {
+    const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1];
+    let response: Response;
+
+    try {
+        response = await fetch(`/guests/${guest_id}/check-in`, {
+            method: 'PUT',
+            headers: {
+                accept: 'application/json',
+                'content-type': 'application/json',
+                ...(token && { 'x-xsrf-token': decodeURIComponent(token) }),
+            },
+            // How long ago, because the clock of a phone can be wrong...
+            body: JSON.stringify({ mark, ago: Math.max(0, Date.now() - made_at) }),
+            redirect: 'manual',
+            signal: AbortSignal.timeout(GIVE_UP_AFTER),
+        });
+    } catch {
+        return 'no_signal' as const;
+    }
+
+    if (response.ok || response.type === 'opaqueredirect') {
+        return 'saved' as const;
+    }
+
+    if (response.status === 401 || response.status === 419) {
+        return 'signed_out' as const;
+    }
+
+    if (response.status >= 500 || response.status === 429 || response.status === 408) {
+        return 'no_signal' as const;
+    }
+
+    const body = (await response.json().catch(() => null)) as { errors?: { mark?: string[] } } | null;
+
+    return { refused: body?.errors?.mark?.[0] ?? 'Not saved. You can’t check this guest in any more.' };
+}

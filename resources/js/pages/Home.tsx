@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
+import { useEffect } from 'react';
 import { PortalLayout } from '@/layouts/portal-layout';
+import { keepPage } from '@/lib/kept-pages';
 import { formatDay, formatTime } from '@/lib/format';
 
 interface Trip {
@@ -12,7 +14,19 @@ interface Trip {
     departure_time: string;
 }
 
-export default function Home({ departures, today }: { departures: Trip[]; today: string }) {
+interface Props {
+    departures: Trip[];
+    today: string;
+    kept_until: string | null;
+}
+
+export default function Home({ departures, today, kept_until }: Props) {
+    useEffect(() => {
+        if (kept_until) {
+            void keepPage('/portal');
+        }
+    }, [kept_until]);
+
     const groups = [
         { title: 'Today', trips: departures.filter((trip) => trip.departs_on <= today && today <= trip.last_day) },
         { title: 'Coming up', trips: departures.filter((trip) => trip.departs_on > today) },

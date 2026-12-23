@@ -37,6 +37,8 @@ fn policy(nonce: &str) -> String {
     [
         "default-src 'self'",
         &format!("script-src 'nonce-{nonce}' 'strict-dynamic'"),
+        // Shows a kept trip when there is no signal...
+        "worker-src 'self'",
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob:",
         "object-src 'none'",

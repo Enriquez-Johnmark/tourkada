@@ -20,9 +20,10 @@ import {
     Ticket,
     Users,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Brand, SiteName } from '@/components/brand';
 import { Button } from '@/components/ui/button';
+import { forgetKeptPages, refreshKeptPages } from '@/lib/kept-pages';
 import { formatDateTime, roleNames } from '@/lib/format';
 import type { SharedProps } from '@/types';
 
@@ -43,6 +44,9 @@ const sections: [RegExp, string][] = [
 export function PortalLayout({ title, actions, children }: Props) {
     const { props, url, flash } = usePage<SharedProps>();
     const { auth, support } = props;
+
+    useEffect(() => void refreshKeptPages(), []);
+
     const links = [
         { href: '/portal', label: 'Today', icon: Sun, visible: auth?.can.manage_packages },
         { href: '/setup', label: 'Setup', icon: ListChecks, visible: auth?.needs_setup },
@@ -114,7 +118,14 @@ export function PortalLayout({ title, actions, children }: Props) {
                             </span>
                         </Link>
                         <Button asChild variant="ghost" size="icon">
-                            <Link href="/logout" method="post" as="button" aria-label="Sign out" title="Sign out">
+                            <Link
+                                href="/logout"
+                                method="post"
+                                as="button"
+                                aria-label="Sign out"
+                                title="Sign out"
+                                onBefore={() => void forgetKeptPages()}
+                            >
                                 <LogOut />
                             </Link>
                         </Button>

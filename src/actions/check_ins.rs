@@ -1,6 +1,7 @@
 use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::time::SignedDuration;
 use laravel::validation::invalid;
 use serde_json::{Value, json};
 
@@ -10,7 +11,9 @@ use crate::models::{AuditAction, Booking, Departure, Guest, Mark, SeatState, Use
 
 /// Mark a guest as arrived or no-show, or take the mark away. Doing it twice changes nothing the second time, because
 /// two guides may mark the same guest at the same moment.
-pub async fn mark(actor: &User, guest_id: u64, mark: Option<Mark>) -> laravel::Result<()> {
+///
+/// A mark made without a signal arrives later. `ago` says how much, and whatever someone decided since then stays.
+pub async fn mark(actor: &User, guest_id: u64, mark: Option<Mark>, ago: SignedDuration) -> laravel::Result<()> {
     db::transaction(async |_| {
         let (departure, booking, mut guest) = lock(guest_id).await?;
         let now = laravel::now().timestamp();
@@ -27,14 +30,17 @@ pub async fn mark(actor: &User, guest_id: u64, mark: Option<Mark>) -> laravel::R
             invalid!(mark => "This guest has no confirmed seat. Ask a Manager.");
         }
 
-        if guest.mark() == mark {
+        let made_at = now - ago;
+
+        if guest.mark() == mark || guest.marked_at.is_some_and(|marked_at| marked_at > made_at) {
             return Ok(());
         }
 
         let before = guest.mark();
         update!(guest {
-            arrived_at: (mark == Some(Mark::Arrived)).then_some(now),
-            no_show_at: (mark == Some(Mark::NoShow)).then_some(now),
+            arrived_at: (mark == Some(Mark::Arrived)).then_some(made_at),
+            no_show_at: (mark == Some(Mark::NoShow)).then_some(made_at),
+            marked_at: made_at,
             no_show_override_reason: None::<String>,
         })
         .await?;

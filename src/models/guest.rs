@@ -67,6 +67,8 @@ pub struct Guest {
     pub room_id: Option<u64>,
     pub arrived_at: Option<Timestamp>,
     pub no_show_at: Option<Timestamp>,
+    /// When someone last marked them or took the mark away.
+    pub marked_at: Option<Timestamp>,
     /// Why the no-show costs the guest nothing.
     pub no_show_override_reason: Option<String>,
     pub created_at: Timestamp,
