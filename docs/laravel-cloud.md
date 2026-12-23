@@ -89,8 +89,10 @@ The login from Laravel Cloud may skip the rules that keep companies apart ([why]
 
 ## 7. Connect the domain
 
+Check first whether the domain already has a website or email. If it does, keep its other records as they are, and don't move its nameservers to Laravel Cloud, because that takes all records along.
+
 1. Under the environment's network settings, press **Add domain** and enter `<domain>`. Choose to **accept traffic on all subdomains**.
-2. Laravel Cloud shows the records to add. Add each one where you bought the domain, also the ones for `*` and `_acme-challenge`. Keep `_acme-challenge` for good, because the certificate is renewed through it.
+2. Laravel Cloud shows the records to add. Add each one where you bought the domain, also the ones for `*` and `_acme-challenge`. Keep `_acme-challenge` for good, because the certificate is renewed through it. At Cloudflare, set that record to **DNS only**.
 3. Press **Refresh** until it says connected. That usually takes less than 15 minutes.
 
 ## 8. Make the first accounts
