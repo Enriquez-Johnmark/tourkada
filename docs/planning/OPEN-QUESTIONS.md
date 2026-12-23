@@ -8,7 +8,7 @@ Questions only the owner, a lawyer or an accountant can answer. When one is answ
 | --- | --- | --- | --- |
 | OQ-001 | Which email service sends real emails? Until then, emails are only written to the log. | Compare Postmark, Resend and Amazon SES by price and delivery before the first client uses the app | W11.1 |
 | OQ-003 | Where are pictures and logos stored? | A private S3-compatible storage bucket, with one folder per company | W1.6, W3.4 |
-| OQ-004 | Where does Tourkada run? | A managed host with PostgreSQL, daily backups and a region close to the Philippines | W14.1 |
+| OQ-004 | Where does Tourkada run? | Laravel Cloud in Singapore, after a trial. [The comparison](HOSTING.md) has the prices and the reasons | W14.1 |
 
 ## Needed before launch
 
