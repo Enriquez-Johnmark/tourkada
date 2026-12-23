@@ -47,6 +47,11 @@ _Avoid_: tour (on its own), product
 **Place** and **kinds**: Where a package goes, such as Bohol, and what sort of trip it is, such as Diving. Guests search by them.
 _Avoid_: destination, category, tag (a blog post has those)
 
+**Activity level**: How much of their body a package asks of guests, in five steps: easy, light, moderate, active and hard.
+_Avoid_: difficulty, fitness, grade
+
+**Highlights**: The best moments of a package, up to six short lines.
+
 **Departure**: One package on one date, with its own seats, status and staff.
 _Avoid_: trip date, slot, batch
 

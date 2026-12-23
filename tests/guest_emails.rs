@@ -401,7 +401,10 @@ async fn guests_hear_what_changed_about_a_trip_they_booked(app: Application) -> 
     let trip = office.trip(date(2027, 2, 2)).await?;
     confirmed(&trip, "Ana", Some("ana@example.com")).await?;
 
+    // None of these change the trip that they booked...
     form["base_price_centavos"] = 400_000.into();
+    form["activity_level"] = "light".into();
+    form["highlights"] = json!(["Sunrise over the hills"]);
     put(&form).await.assert_redirect();
     office.mail.assert_nothing_sent();
 

@@ -1,4 +1,4 @@
-use app::models::{AuditAction, AuditLog, PackageStatus, TourPackage, User};
+use app::models::{ActivityLevel, AuditAction, AuditLog, PackageStatus, TourPackage, User};
 use laravel::db;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -428,6 +428,55 @@ async fn a_place_or_kind_keeps_the_spelling_it_already_has(app: Application) -> 
         .acting_as(&manager)
         .await
         .assert_invalid(&["kinds"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_manager_says_how_active_a_trip_is_and_names_its_highlights(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
+    let manager = User::factory().create().await?;
+    let package = TourPackage::factory().published().create().await?;
+    let save = async |changes: Value| {
+        app.put(format!("/packages/{}", package.id))
+            .json(form(changes))
+            .acting_as(&manager)
+            .await
+    };
+
+    save(json!({ "activity_level": "deadly" }))
+        .await
+        .assert_invalid(&["activity_level"]);
+    save(json!({ "highlights": ["a", "b", "c", "d", "e", "f", "g"] }))
+        .await
+        .assert_invalid(&["highlights"]);
+    save(json!({ "highlights": ["x".repeat(121)] }))
+        .await
+        .assert_invalid(&["highlights.0"]);
+
+    save(json!({ "activity_level": "moderate", "highlights": ["Sunrise over the hills"] }))
+        .await
+        .assert_redirect();
+    let package = TourPackage::find_or_fail(package.id).await?;
+    assert_eq!(package.activity_level, Some(ActivityLevel::Moderate));
+    assert_eq!(*package.highlights, ["Sunrise over the hills"]);
+
+    // Guests read both on the trip's page...
+    app.get("/tours/bohol-day-tour")
+        .await
+        .assert_inertia()
+        .equals("tour.activity_level", "moderate")
+        .equals("tour.highlights", json!(["Sunrise over the hills"]));
+
+    // ...and neither is needed.
+    save(json!({ "activity_level": null, "highlights": [] }))
+        .await
+        .assert_redirect();
+    app.get("/tours/bohol-day-tour")
+        .await
+        .assert_inertia()
+        .equals("tour.activity_level", Value::Null)
+        .equals("tour.highlights", json!([]));
 
     Ok(())
 }

@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 133 work items: 102 done, 5 partly done, 12 pending and 14 on hold.
+**Now:** 134 work items: 103 done, 5 partly done, 12 pending and 14 on hold.
 **Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)). Then an email service (W11.1). Without anything from outside, only more languages can be built, once the owner chooses which (OQ-025).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -172,6 +172,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W3.6](#w36-places-and-kinds-of-trips) | Places and kinds of trips | W3.1, W6.2 | Done |
 | [W3.7](#w37-extras) | Extras | W3.2, W5.3, W6.5 | Done |
 | [W3.8](#w38-copy-a-package) | Copy a package | W3.1 | Done |
+| [W3.9](#w39-activity-level-and-highlights) | Activity level and highlights | W3.1, W6.2 | Done |
 
 **Stage 4: Departures**
 
@@ -659,6 +660,16 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 **Scope:** Start a new package from one that exists.
 
 - [x] The copy is a draft with its own web address, and changing it leaves the first one alone, photos included (`a_copied_package_has_photos_of_its_own`).
+
+#### W3.9 Activity level and highlights
+
+**Status:** Done · **Depends on:** W3.1, W6.2 · **Rules:** D-111
+
+**Scope:** A package says how active the trip is, in five steps, and names its best moments. Guests read both before they book.
+
+- [x] A Manager sets both, and may leave both out (`a_manager_says_how_active_a_trip_is_and_names_its_highlights`).
+- [x] The level is on the trip's card and page, in words and not only as a picture (`a trip says how active it is and what is best about it`).
+- [x] Changing them emails nobody, because the trip stays the same (`guests_hear_what_changed_about_a_trip_they_booked`).
 
 ### Stage 4: Departures
 

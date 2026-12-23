@@ -1,9 +1,11 @@
 import { Link } from '@inertiajs/react';
 import { cn } from 'cn';
+import { ShortActivity } from '@/components/activity-meter';
 import { ShortScore } from '@/components/review-list';
 import { bookPath } from '@/components/tour-dates';
 import { TourPicture } from '@/components/tour-picture';
 import { formatPrice, formatShortDay, formatTime, plural } from '@/lib/format';
+import type { ActivityLevel } from '@/lib/activity';
 import type { PackagePhoto, Score, TripDate } from '@/types';
 
 export interface Tour {
@@ -12,6 +14,7 @@ export interface Tour {
     summary: string | null;
     score: Score | null;
     days: number;
+    activity_level: ActivityLevel | null;
     place: string | null;
     /** The lowest one of the dates that take bookings. */
     price_centavos: number;
@@ -104,9 +107,10 @@ export function TourCard({ tour, canBook, guests = 1, isAlone = false }: Props) 
                         {tour.has_other_prices && 'From '}
                         <span className="text-lg font-bold">{formatPrice(tour.price_centavos)}</span> per guest
                     </p>
-                    {tour.score && (
-                        <p>
-                            <ShortScore score={tour.score} />
+                    {(tour.score || tour.activity_level) && (
+                        <p className="flex flex-wrap gap-x-5 gap-y-1">
+                            {tour.score && <ShortScore score={tour.score} />}
+                            {tour.activity_level && <ShortActivity level={tour.activity_level} />}
                         </p>
                     )}
                 </div>

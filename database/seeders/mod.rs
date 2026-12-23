@@ -4,10 +4,10 @@ use laravel::time::ToSpan;
 use laravel::time::civil::date;
 
 use crate::models::{
-    AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure,
-    DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, Guest, GuestEmail,
-    GuestEmailKind, ItineraryDay, Meal, MessageKind, PickupPlace, PlaceText, Post, Question, Review, Role, Stop,
-    Subscriber, TourPackage, TripRequest, User, Vehicle, VehicleKind, WaitingListEntry,
+    ActivityLevel, AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage,
+    Departure, DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, Guest,
+    GuestEmail, GuestEmailKind, ItineraryDay, Meal, MessageKind, PickupPlace, PlaceText, Post, Question, Review, Role,
+    Stop, Subscriber, TourPackage, TripRequest, User, Vehicle, VehicleKind, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -97,6 +97,15 @@ pub async fn database() -> laravel::Result<()> {
                 PickupPlace { name: "Tagbilaran City Hall".into(), minutes_before: 30 },
             ],
             summary: "The Chocolate Hills, a river lunch in Loboc and the oldest churches of Bohol, in one easy day.",
+            activity_level: ActivityLevel::Easy,
+            highlights: [
+                "The view over the Chocolate Hills",
+                "Lunch on a boat on the Loboc River",
+                "Tarsiers, awake or asleep, from a quiet distance",
+                "Churches that have stood for centuries",
+            ]
+            .map(str::to_owned)
+            .to_vec(),
         })
         .await?;
         let island = create!(TourPackage::factory().published() {
@@ -106,6 +115,12 @@ pub async fn database() -> laravel::Result<()> {
             place: "Panglao",
             kinds: vec!["For families".to_owned(), "Snorkeling".into()],
             summary: "Dolphins at sunrise, snorkeling at Balicasag, and lunch on Virgin Island.",
+            activity_level: ActivityLevel::Light,
+            highlights: vec![
+                "Dolphins from the boat, on most mornings".to_owned(),
+                "The reef wall at Balicasag".into(),
+                "Lunch on a sandbar".into(),
+            ],
             itinerary: vec![ItineraryDay {
                 title: "Out to the islands".into(),
                 description: Some("We leave the beach at 6, when the dolphins are out, and are back by 2.".into()),
@@ -137,6 +152,12 @@ pub async fn database() -> laravel::Result<()> {
             place: "Siquijor",
             kinds: vec!["For couples".to_owned(), "Beach".into()],
             summary: "Three slow days of waterfalls, old trees and coral, with two nights by the beach.",
+            activity_level: ActivityLevel::Moderate,
+            highlights: vec![
+                "A swim under Cambugahay Falls".to_owned(),
+                "The reef at Tulapos, with a guide from the village".into(),
+                "Two nights by the beach".into(),
+            ],
             itinerary: [
                 (
                     "Around the island",

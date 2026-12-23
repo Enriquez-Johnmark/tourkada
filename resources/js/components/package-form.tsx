@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { type ActivityLevel, activityLevels, describeActivity } from '@/lib/activity';
 import { formatTime, plural } from '@/lib/format';
 import { focusFirstError, splitWords, toSlug } from '@/lib/forms';
 import { firstNumbers, mealNames } from '@/lib/route';
@@ -30,6 +31,8 @@ interface FormData {
     summary: string;
     place: string;
     kinds: string;
+    activity_level: ActivityLevel | null;
+    highlights: string;
     itinerary: DayItem[];
     inclusions: string;
     exclusions: string;
@@ -84,6 +87,8 @@ function initialData(tour?: TourPackage): FormData {
         summary: tour?.summary ?? '',
         place: tour?.place ?? '',
         kinds: (tour?.kinds ?? []).join(', '),
+        activity_level: tour?.activity_level ?? null,
+        highlights: (tour?.highlights ?? []).join('\n'),
         itinerary: (tour?.itinerary ?? []).map((day) =>
             withKey({
                 title: day.title,
@@ -167,6 +172,7 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
     form.transform((data) => ({
         ...data,
         kinds: splitWords(data.kinds),
+        highlights: toLines(data.highlights),
         itinerary: data.itinerary.map(({ title, description, stops, meals, stay }) => ({
             title,
             description,
@@ -276,6 +282,47 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
                         <Input {...text('kinds')} aria-invalid={listError('kinds') ? true : undefined} />
                     </Field>
                 </Pair>
+                <Field
+                    id="activity_level"
+                    label="Activity level (optional)"
+                    hint={
+                        data.activity_level
+                            ? `Guests read: ${describeActivity(data.activity_level).description}`
+                            : 'How much the trip asks of guests, in five steps. It shows on your site.'
+                    }
+                    error={errors.activity_level}
+                >
+                    <Select
+                        value={data.activity_level ?? 'none'}
+                        onValueChange={(level) =>
+                            setData('activity_level', level === 'none' ? null : (level as ActivityLevel))
+                        }
+                    >
+                        <SelectTrigger id="activity_level" className="w-full sm:max-w-80">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="none">Don't show one</SelectItem>
+                            {activityLevels.map(({ id, name }, index) => (
+                                <SelectItem key={id} value={id}>
+                                    {index + 1}. {name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Field>
+                <Field
+                    id="highlights"
+                    label="Highlights (optional)"
+                    hint="The best moments of the trip, up to 6. One per line, and short."
+                    error={listError('highlights')}
+                >
+                    <Textarea
+                        {...text('highlights')}
+                        rows={4}
+                        aria-invalid={listError('highlights') ? true : undefined}
+                    />
+                </Field>
             </Section>
 
             <Section title="Itinerary">

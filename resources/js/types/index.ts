@@ -1,3 +1,4 @@
+import type { ActivityLevel } from '@/lib/activity';
 import type { ThemeName } from '@/lib/themes';
 
 export type Role = 'platform_admin' | 'admin' | 'manager' | 'field_staff' | 'agent' | 'support';
@@ -145,6 +146,8 @@ export interface TourPackage {
     summary: string | null;
     place: string | null;
     kinds: string[];
+    activity_level: ActivityLevel | null;
+    highlights: string[];
     itinerary: ItineraryDay[];
     inclusions: string[];
     exclusions: string[];

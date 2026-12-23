@@ -12,6 +12,22 @@ Each package has one standard price for a guest. Add other rates, such as for a 
 
 Write where the trip goes under Place, such as Bohol. Each place gets its own page on your site, with its trips, next dates, photos, reviews and blog posts. The page starts when you publish the first trip there, and goes away with the last one. Write the name the same way each time.
 
+## Help guests choose
+
+**Activity level** says how much the trip asks of guests, in five steps:
+
+- **Easy:** mostly sitting, with short walks on flat ground
+- **Light:** some walking or time in the water, with plenty of rest
+- **Moderate:** a few hours of walking or swimming a day, with some steps or slopes
+- **Active:** most of the day on your feet or in the water, with steep or rough parts
+- **Hard:** long, tough days for people who train often
+
+Think of the hardest part of the trip, not the average. Someone who can't keep up spoils the day for everyone.
+
+**Highlights** are the best moments, up to six short lines. Guests see them right under the summary. Promise only what happens on every trip.
+
+Both are optional, and changing them sends no email to guests who already booked.
+
 ## The route map
 
 Add the stops of each day in the order you visit them. Type the name of a town, island or beach and choose it from the list. For a place that isn't there, open Google Maps, right-click the place (or hold it on a phone), copy the two numbers and paste them. You can change the name to what guests know.

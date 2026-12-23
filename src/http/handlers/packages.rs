@@ -8,8 +8,8 @@ use serde::Serialize;
 
 use crate::actions::{self, atomically, audit, guest_emails, package_photos};
 use crate::models::{
-    AuditAction, DownpaymentType, Extra, ExtraRate, FeeStep, ItineraryDay, PackageStatus, PickupPlace, PortalPolicy,
-    TourPackage, User,
+    ActivityLevel, AuditAction, DownpaymentType, Extra, ExtraRate, FeeStep, ItineraryDay, PackageStatus, PickupPlace,
+    PortalPolicy, TourPackage, User,
 };
 use crate::rules::FeeTable;
 use crate::tenancy;
@@ -36,6 +36,10 @@ pub struct PackageForm {
     #[serde(default)]
     #[validate(max_items(5), each(required, max_length(30)))]
     kinds: Vec<String>,
+    activity_level: Option<ActivityLevel>,
+    #[serde(default)]
+    #[validate(max_items(6), each(required, max_length(120)))]
+    highlights: Vec<String>,
     #[serde(default)]
     #[validate(max_items(30))]
     itinerary: Vec<ItineraryDay>,

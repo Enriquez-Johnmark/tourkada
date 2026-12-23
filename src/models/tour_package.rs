@@ -69,6 +69,17 @@ pub enum Meal {
     Dinner,
 }
 
+/// How much of their body a trip asks of guests, from least to most. `lib/activity.ts` says what each means.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum ActivityLevel {
+    Easy,
+    Light,
+    Moderate,
+    Active,
+    Hard,
+}
+
 /// A price other than the standard one, such as child or senior.
 #[laravel::input]
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -124,6 +135,10 @@ pub struct TourPackage {
     /// What sort of trip it is, such as Diving or For families.
     #[default]
     pub kinds: Json<Vec<String>>,
+    pub activity_level: Option<ActivityLevel>,
+    /// The best moments of the trip, a short line each.
+    #[default]
+    pub highlights: Json<Vec<String>>,
     pub itinerary: Json<Vec<ItineraryDay>>,
     pub inclusions: Json<Vec<String>>,
     pub exclusions: Json<Vec<String>>,

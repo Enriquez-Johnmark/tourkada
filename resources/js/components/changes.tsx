@@ -183,6 +183,8 @@ const fieldNames: Record<string, string> = {
     place: 'Place',
     pickup_place: 'Pick-up',
     kinds: 'Kinds',
+    activity_level: 'Activity level',
+    highlights: 'Highlights',
     shows_until: 'Shows until',
     own_price_centavos: 'Price of this date',
     starts_on: 'First day',

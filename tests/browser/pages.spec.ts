@@ -204,6 +204,28 @@ for (const { id, name, colors } of themes) {
     });
 }
 
+test('a trip says how active it is and what is best about it', async ({ page }) => {
+    await page.goto(COMPANY);
+    const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Siquijor Long Weekend' }) });
+    await expect(card.getByText('Activity: moderate, 3 of 5')).toBeVisible();
+
+    await page.goto(`${COMPANY}/tours/siquijor-long-weekend`);
+    await expect(page.getByRole('list', { name: 'In short' })).toContainText('Activity: moderate');
+    await expect(page.getByRole('heading', { name: 'How active it is: moderate, 3 of 5' })).toBeVisible();
+    await expect(page.getByText('A few hours of walking or swimming a day')).toBeVisible();
+    const highlights = page.getByRole('region', { name: 'Highlights' });
+    await expect(highlights.getByRole('listitem')).toHaveCount(3);
+    await check(page);
+
+    // A trip without them says nothing about it...
+    await rewrite(page, /"activity_level":"moderate","highlights":\[[^\]]*\]/, '"activity_level":null,"highlights":[]');
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Day by day' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'In short' })).not.toContainText('Activity');
+    await expect(page.getByRole('heading', { name: /How active it is/ })).toHaveCount(0);
+    await expect(highlights).toHaveCount(0);
+});
+
 const itinerary = /"itinerary":\[.*?"stay":(?:null|"[^"]*")\}\],"inclusions"/;
 const plainDay = { title: 'Out and back', description: null, stops: [], meals: [], stay: null };
 

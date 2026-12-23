@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { BedDouble, CalendarDays, Check, Clock, MapPin, Plus, Route, Users, Utensils, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { ActivityMeter, ShortActivity } from '@/components/activity-meter';
 import { BookingCard, type TourDate } from '@/components/booking-card';
 import { DateCalendar } from '@/components/date-calendar';
 import { Fact } from '@/components/fact';
@@ -14,6 +15,7 @@ import { Terms } from '@/components/terms';
 import { type Tour as OtherTour, TourCard } from '@/components/tour-card';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
+import { type ActivityLevel, describeActivity } from '@/lib/activity';
 import { formatPrice, formatShortDay, formatTime, plural } from '@/lib/format';
 import { countRoute, describeMeals, firstNumbers } from '@/lib/route';
 import type {
@@ -39,6 +41,8 @@ interface Props {
         place: string | null;
         /** The last part of the address of the place's page. */
         place_slug: string | null;
+        activity_level: ActivityLevel | null;
+        highlights: string[];
         itinerary: ItineraryDay[];
         inclusions: string[];
         exclusions: string[];
@@ -112,6 +116,11 @@ export default function Tour(props: Props) {
                                 )}
                             </Fact>
                             {places > 1 && <Fact icon={Route}>{plural(places, 'place')}</Fact>}
+                            {tour.activity_level && (
+                                <li className="flex">
+                                    <ShortActivity level={tour.activity_level} />
+                                </li>
+                            )}
                             {meals > 0 && <Fact icon={Utensils}>{plural(meals, 'meal')} included</Fact>}
                             {tour.meeting_point && <Fact icon={MapPin}>{tour.meeting_point}</Fact>}
                             <Fact icon={Users}>Runs with {plural(tour.min_pax, 'guest')} or more</Fact>
@@ -188,6 +197,21 @@ export default function Tour(props: Props) {
                                 {tour.summary}
                             </p>
                         )}
+                        {tour.highlights.length > 0 && (
+                            <section aria-labelledby="highlights" className="grid gap-5">
+                                <h2 id="highlights" className={sectionTitle}>
+                                    Highlights
+                                </h2>
+                                <ul className="grid gap-x-10 text-lg sm:grid-cols-2">
+                                    {tour.highlights.map((highlight) => (
+                                        <li key={highlight} className="border-t py-4 font-medium text-pretty">
+                                            {highlight}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+                        {tour.activity_level && <Activity level={tour.activity_level} />}
                         {tour.itinerary.length > 0 && <Itinerary days={tour.itinerary} />}
                         <div className="grid gap-10 sm:grid-cols-2">
                             <Things title="Included" items={tour.inclusions} isIncluded />
@@ -393,6 +417,25 @@ function DayDetails({ day, firstNumber = 1 }: { day: ItineraryDay; firstNumber?:
                 </ul>
             )}
         </div>
+    );
+}
+
+function Activity({ level }: { level: ActivityLevel }) {
+    const { name, description, step } = describeActivity(level);
+
+    return (
+        <section
+            aria-labelledby="activity"
+            className="flex flex-wrap items-center gap-x-7 gap-y-4 rounded-3xl bg-(--brand-panel) p-5 sm:flex-nowrap sm:p-6"
+        >
+            <ActivityMeter level={level} className="h-12" />
+            <div className="grid gap-1">
+                <h2 id="activity" className="text-xl font-bold tracking-tight">
+                    How active it is: {name.toLowerCase()}, {step} of 5
+                </h2>
+                <p className="max-w-[52ch] text-lg text-pretty">{description}</p>
+            </div>
+        </section>
     );
 }
 
