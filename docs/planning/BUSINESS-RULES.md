@@ -132,6 +132,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-14n.** A guest has at most one room, and only on the departure they travel on. When a room is removed or their booking moves to another date, they are without one (D-092).
 - **BR-14o.** Every confirmed guest of a package with a waiver signs it once, before the trip is over. Without a signature they are named as missing, and the guide decides (D-093).
 - **BR-14p.** News goes only to people who said yes from their own inbox. One press stops it at once. Emails about their bookings still come (D-098).
+- **BR-14q.** A booking made before Tourkada comes in confirmed, at the price agreed then, and takes a seat like any other. The company's old number can come in only once (D-099).
 - **BR-11b.** An extra keeps the price of the day it was added. It counts in the total, the cancellation fee and the points. When a booking moves to another date, its extras go with it at the same price. Only the office changes the extras of a guest who is on the booking already (D-088).
 - **BR-11a.** A departure can have a standard price of its own. The package's extra rates then go up or down in the same proportion, rounded to whole pesos. Bookings that exist keep their prices (D-084).
 - **BR-12.** Prices are in Philippine pesos (D-007). The site may show US dollars as a guide only.

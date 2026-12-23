@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 91 done, 4 partly done, 17 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W1.17, then the rest.
+**Now:** 126 work items: 92 done, 4 partly done, 16 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W1.18, W1.16, W6.11, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -55,7 +55,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | Stage | Theme | Ends with | Status |
 | --- | --- | --- | --- |
 | 0 | Foundation | The project runs, is checked and is written down | Done |
-| 1 | Companies | Many companies use one app without seeing each other | 11 of 18 done, 1 on hold |
+| 1 | Companies | Many companies use one app without seeing each other | 12 of 18 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
 | 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | Done |
@@ -146,7 +146,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W1.14](#w114-data-export-for-a-company) | Data export for a company | W5.8 | Done |
 | [W1.15](#w115-subscription-billing) | Subscription billing | W1.13 | On hold |
 | [W1.16](#w116-tourkadas-own-website) | Tourkada's own website | W14.1 | Pending |
-| [W1.17](#w117-bring-packages-and-bookings-along) | Bring packages and bookings along | W5.8 | Pending |
+| [W1.17](#w117-bring-packages-and-bookings-along) | Bring packages and bookings along | W5.8 | Done |
 | [W1.18](#w118-help-and-news-for-companies) | Help and news for companies | W1.9 | Pending |
 
 **Stage 2: Staff and security**
@@ -504,12 +504,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W1.17 Bring packages and bookings along
 
-**Status:** Pending · **Depends on:** W5.8 · **Rules:** D-080
+**Status:** Done · **Depends on:** W5.8 · **Rules:** BR-14q, D-080, D-099
 
 **Scope:** A company that starts reads its packages, coming departures and bookings in from a spreadsheet.
 
-- [ ] A mistake in the file is shown by line, and then nothing is saved.
-- [ ] A seat is never sold twice.
+- [x] A mistake in the file is shown by line, and then nothing is saved.
+- [x] A seat is never sold twice.
 
 #### W1.18 Help and news for companies
 
