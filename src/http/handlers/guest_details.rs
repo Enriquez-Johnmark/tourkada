@@ -64,6 +64,7 @@ pub async fn show(Query(query): Query<PersonQuery>) -> laravel::Result<Page> {
             "search" => search,
             "bookings" => bookings,
             "conversations" => conversations,
+            "gets_news" => !found.subscribers.is_empty(),
             "waiting" => found.waiting.iter().map(|entry| json!({
                 "id": entry.id,
                 "title": entry.departure.tour_package.title,
@@ -91,7 +92,7 @@ pub async fn destroy(
 ) -> laravel::Result<Redirect> {
     let deleted = guest_details::delete(&actor, &form.search).await?;
 
-    if deleted.bookings + deleted.conversations + deleted.waiting == 0 {
+    if deleted.bookings + deleted.conversations + deleted.waiting + deleted.subscribers == 0 {
         invalid!(search => "There is nothing to delete now. A booking keeps its details until the trip is over.");
     }
 
@@ -104,6 +105,10 @@ pub async fn destroy(
 
     if deleted.waiting > 0 {
         text += &format!(" Took them off {}.", count(deleted.waiting, "waiting list"));
+    }
+
+    if deleted.subscribers > 0 {
+        text += " They get no more news.";
     }
 
     if deleted.kept > 0 {

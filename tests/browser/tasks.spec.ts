@@ -705,6 +705,31 @@ test.describe('a Manager', () => {
         await check(page);
     });
 
+    test('writes news and tries it out', async ({ page }) => {
+        const subject = `New boats, ${suffix()}`;
+        await page.goto(`${COMPANY}/newsletters`);
+        await check(page);
+        await press(page.getByRole('link', { name: 'Write news' }));
+        await type(page.getByLabel('Subject'), subject);
+        await type(page.getByLabel('Text'), 'Our new boats are here.\n\nCome and see them.');
+        await page.getByLabel('Bohol Countryside Day Tour').click();
+        await check(page);
+        await press(page.getByRole('button', { name: 'Save draft' }));
+        await expect(page.getByRole('heading', { level: 1, name: subject })).toBeVisible();
+        await check(page);
+
+        await press(
+            page.getByRole('link', { name: 'Send me a test' }).or(page.getByRole('button', { name: 'Send me a test' })),
+        );
+        await expect(page.getByText(/^Sent to /)).toBeVisible();
+
+        await press(page.getByRole('button', { name: 'Send', exact: true }));
+        await press(page.getByRole('alertdialog').getByRole('button', { name: 'Send' }));
+        await expect(page.getByText(/^On its way to \d+ (person|people)\.$/)).toBeVisible();
+        await expect(page.getByText(/^Sent by .* to \d+ (person|people)/)).toBeVisible();
+        await check(page);
+    });
+
     test('gives everyone a room', async ({ page }) => {
         const room = `Twin ${suffix()}`;
         await page.goto(`${COMPANY}/departures`);

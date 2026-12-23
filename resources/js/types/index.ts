@@ -30,7 +30,14 @@ export interface SharedProps {
             dot_accreditation: string | null;
         } | null;
         /** The pages that have something to read. */
-        has: { posts: boolean; reviews: boolean; about: boolean; questions: boolean; private_trips: boolean };
+        has: {
+            posts: boolean;
+            reviews: boolean;
+            about: boolean;
+            questions: boolean;
+            private_trips: boolean;
+            news: boolean;
+        };
         /** Whether someone at the company has Messages open, so a question gets an answer at once. */
         is_answering: boolean;
     };
@@ -74,6 +81,7 @@ export interface Company {
     takes_online_bookings: boolean;
     asks_for_reviews: boolean;
     takes_private_trips: boolean;
+    sends_news: boolean;
     guest_details_months: number | null;
     created_at: string;
 }
@@ -471,4 +479,16 @@ export interface Money {
     owed_centavos: number;
     costs_centavos: number;
     profit_centavos: number;
+}
+
+/** One email for everyone who asked for news. */
+export interface Newsletter {
+    id: number;
+    subject: string;
+    body: string;
+    package_ids: number[];
+    sent_at: string | null;
+    sent_by: string | null;
+    recipients: number | null;
+    updated_at: string;
 }

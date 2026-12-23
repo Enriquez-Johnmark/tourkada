@@ -6,14 +6,14 @@ use laravel::time::civil::Date;
 use serde_json::json;
 
 use crate::actions::bookings::{guest_label, lock};
-use crate::actions::{audit, conversations, reviews, trip_reports, waiting_list};
+use crate::actions::{audit, conversations, news, reviews, trip_reports, waiting_list};
 use crate::http::handlers::public::my_bookings::tidy;
 use crate::models::{
     AuditAction, BirthDate, Booking, CancellationRequest, Conversation, ConversationMessage, Departure,
-    DepartureStatus, DiscountRequest, Guest, GuestEmail, MessageKind, MoveRequest, SeatState, User, WaitingListEntry,
-    Waiver,
+    DepartureStatus, DiscountRequest, Guest, GuestEmail, MessageKind, MoveRequest, SeatState, Subscriber, User,
+    WaitingListEntry, Waiver,
 };
-use crate::{csv, philippine_time};
+use crate::{csv, philippine_time, tenancy};
 
 /// What stands where a person's own words were, in columns that can't be empty.
 const DELETED: &str = "Deleted with the guest's details";
@@ -26,6 +26,8 @@ pub struct Found {
     pub conversations: Vec<Conversation>,
     /// Lists they wait on, each with its departure and package. Only an address finds them.
     pub waiting: Vec<WaitingListEntry>,
+    /// Who gets the news. Only an address finds them.
+    pub subscribers: Vec<Subscriber>,
 }
 
 #[derive(Default)]
@@ -33,6 +35,7 @@ pub struct Deleted {
     pub bookings: usize,
     pub conversations: usize,
     pub waiting: usize,
+    pub subscribers: usize,
     /// Bookings that still need their details, because the trip isn't over.
     pub kept: usize,
 }
@@ -85,6 +88,10 @@ pub async fn find(search: &str) -> laravel::Result<Found> {
                     .get()
                     .await?
             }
+            None => Vec::new(),
+        },
+        subscribers: match email_in(search) {
+            Some(email) => Subscriber::query().filter(Subscriber::email.eq(&email)).get().await?,
             None => Vec::new(),
         },
     })
@@ -147,6 +154,11 @@ pub async fn delete(actor: &User, search: &str) -> laravel::Result<Deleted> {
     for entry in &found.waiting {
         waiting_list::remove(actor, entry.id).await?;
         deleted.waiting += 1;
+    }
+
+    for subscriber in &found.subscribers {
+        news::stop(Some(actor), subscriber.id).await?;
+        deleted.subscribers += 1;
     }
 
     Ok(deleted)
@@ -392,6 +404,31 @@ pub async fn sheet(actor: &User, search: &str) -> laravel::Result<String> {
         add("Waiting list", "Date", Some(&departure.departs_on.to_string()));
         add("Waiting list", "Email", Some(&entry.email));
         add("Waiting list", "Guests", Some(&entry.guests.to_string()));
+    }
+
+    for subscriber in &found.subscribers {
+        audit::changed(
+            Some(actor),
+            AuditAction::GuestDetailsExported,
+            &tenancy::company().await?,
+            None,
+            json!({}),
+        )
+        .await?;
+        add("News by email", "Email", Some(&subscriber.email));
+        add(
+            "News by email",
+            "Asked on",
+            Some(&philippine_time::day_of(subscriber.asked_at)?.to_string()),
+        );
+
+        if let Some(confirmed_at) = subscriber.confirmed_at {
+            add(
+                "News by email",
+                "Said yes on",
+                Some(&philippine_time::day_of(confirmed_at)?.to_string()),
+            );
+        }
     }
 
     Ok(rows)

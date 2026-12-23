@@ -1,0 +1,26 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ subject }}</h1>
+    {% for paragraph in paragraphs %}
+        <p>{% for line in paragraph | lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+    {% endfor %}
+
+    {% for trip in trips %}
+        {% call mail.panel() %}
+            <p style="margin: 0 0 4px;"><strong><a href="{{ trip.url }}">{{ trip.title }}</a></strong></p>
+            {% if trip.summary %}<p style="margin: 0 0 4px;">{{ trip.summary }}</p>{% endif %}
+            <p style="margin: 0;">{{ trip.price }} for each guest</p>
+        {% endcall %}
+    {% endfor %}
+
+    <p style="margin-top: 32px; font-size: 14px;">
+        {% if stop_url %}
+            You get this because you asked for news from {{ company }}. <a href="{{ stop_url }}">Stop these emails</a>.
+        {% else %}
+            This is a test. People who get the news see a link here that stops it.
+        {% endif %}
+        {% if address %}<br>{{ company }}, {{ address }}{% endif %}
+    </p>
+{% endblock %}

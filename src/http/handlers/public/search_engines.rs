@@ -42,6 +42,7 @@ pub async fn sitemap() -> laravel::Result<View> {
     for (page, has_page) in [
         ("about", company.about.is_some()),
         ("private-trips", company.takes_private_trips),
+        ("news", company.sends_news),
         ("questions", !company.questions.is_empty()),
         ("reviews", Review::query().filter(Review::is_shown()).exists().await?),
     ] {

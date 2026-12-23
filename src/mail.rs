@@ -4,11 +4,15 @@ use laravel::time::Timestamp;
 use laravel::time::civil::{Date, Time};
 use laravel::url;
 use laravel::view::{ViewData, data, view};
+use serde_json::{Value, json};
 
 use crate::actions::pickups::{self, Pickup};
 use crate::actions::{extras, one_time_codes, tickets, waivers};
 use crate::http::handlers::{date_changes, invitations, public};
-use crate::models::{Conversation, DateChangeAnswer, Departure, Guest, GuestEmail, GuestEmailKind, User};
+use crate::models::{
+    Conversation, DateChangeAnswer, Departure, Guest, GuestEmail, GuestEmailKind, Newsletter, Subscriber, TourPackage,
+    User,
+};
 use crate::{philippine_time, tenancy};
 
 const INVITATION_HOURS: i64 = 72;
@@ -454,6 +458,111 @@ impl Mailable for SeatsFree {
                 later_url => self.later_url,
             },
         ))
+    }
+}
+
+/// Asks the owner of an address whether they want the news. Nobody gets any before they say yes.
+pub struct ConfirmNews {
+    sender: Sender,
+    pub url: String,
+}
+
+impl ConfirmNews {
+    pub async fn to(subscriber: &Subscriber) -> laravel::Result<Self> {
+        let sender = Sender::company().await?;
+
+        Ok(Self {
+            url: url::signed_route(public::my_news::show, (&sender.label, subscriber.id))?,
+            sender,
+        })
+    }
+}
+
+impl Mailable for ConfirmNews {
+    fn build(&self) -> laravel::Result<Message> {
+        Ok(self.sender.message(
+            format!("Do you want news from {}?", self.sender.name),
+            "mail.confirm-news",
+            data! { url => self.url },
+        ))
+    }
+}
+
+/// The company's news, for one person who asked for it.
+pub struct News {
+    sender: Sender,
+    pub subject: String,
+    paragraphs: Vec<String>,
+    trips: Vec<Value>,
+    address: Option<String>,
+    /// Where this person stops the news, and where their email program does. Nothing in a test.
+    pub stop_urls: Option<(String, String)>,
+}
+
+impl News {
+    pub async fn of(
+        newsletter: &Newsletter,
+        packages: &[TourPackage],
+        subscriber: Option<&Subscriber>,
+    ) -> laravel::Result<Self> {
+        let sender = Sender::company().await?;
+        let site = tenancy::company_url(&sender.label);
+
+        Ok(Self {
+            subject: newsletter.subject.clone(),
+            paragraphs: paragraphs(&newsletter.body),
+            trips: packages
+                .iter()
+                .map(|package| {
+                    json!({
+                        "title": package.title,
+                        "summary": package.summary,
+                        "url": format!("{site}{}", public::tours::path(package)),
+                        "price": pesos(package.base_price_centavos),
+                    })
+                })
+                .collect(),
+            address: tenancy::company()
+                .await?
+                .address
+                .map(|address| address.replace('\n', ", ")),
+            stop_urls: match subscriber {
+                Some(subscriber) => {
+                    let to = (&sender.label, subscriber.id);
+
+                    Some((
+                        url::signed_route(public::my_news::show, to)?,
+                        url::signed_route(public::news_stops::store, to)?,
+                    ))
+                }
+                None => None,
+            },
+            sender,
+        })
+    }
+}
+
+impl Mailable for News {
+    fn build(&self) -> laravel::Result<Message> {
+        let message = self.sender.message(
+            self.subject.clone(),
+            "mail.news",
+            data! {
+                subject => self.subject,
+                paragraphs => self.paragraphs,
+                trips => self.trips,
+                address => self.address,
+                stop_url => self.stop_urls.as_ref().map(|(page, _)| page),
+            },
+        );
+
+        // Gmail and others show a button for these, which works without opening our site...
+        Ok(match &self.stop_urls {
+            Some((_, button)) => message
+                .header("List-Unsubscribe", format!("<{button}>"))
+                .header("List-Unsubscribe-Post", "List-Unsubscribe=One-Click"),
+            None => message,
+        })
     }
 }
 

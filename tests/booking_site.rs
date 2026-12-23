@@ -1,4 +1,4 @@
-use app::mail::{GuestMail, StaffAlert};
+use app::mail::{ConfirmNews, GuestMail, StaffAlert};
 use app::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Departure, DepartureStatus, Discount, DiscountKind,
     ExtraRate, Guest, ItineraryDay, PackagePhoto, PackageStatus, Post, SeatState, TourPackage, User,
@@ -352,6 +352,30 @@ async fn a_booking_can_be_seen_again_but_never_by_someone_else(app: Application)
 
     assert_eq!(bookings().await?.len(), 1);
     app.get("/booked").await.assert_redirect_to("/");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn booking_asks_about_news_only_with_the_box_ticked(app: Application) -> laravel::Result<()> {
+    let mut site = site(&app).await?;
+    let alone = |name: &str, wants_news: bool| {
+        let mut guest = lead();
+        guest["first_name"] = json!(name);
+        guest["email"] = json!(format!("{name}@example.com"));
+        json!({ "guests": [guest], "total_centavos": 350_000, "wants_news": wants_news })
+    };
+
+    // Without news there is no box, so a tick in the request means nothing...
+    book(&app, &site.trip, alone("Ana", true)).await.assert_redirect();
+    update!(site.company { sends_news: true }).await?;
+    book(&app, &site.trip, alone("Leo", false)).await.assert_redirect();
+    assert_eq!(bookings().await?.len(), 2);
+    site.mail.assert_queued_times::<ConfirmNews>(0);
+
+    book(&app, &site.trip, alone("Noel", true)).await.assert_redirect();
+    site.mail.assert_queued_times::<ConfirmNews>(1);
+    site.mail.assert_queued_to::<ConfirmNews>("noel@example.com");
 
     Ok(())
 }

@@ -1,0 +1,9 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Do you want news from {{ company }}?</h1>
+    <p>Someone asked us to send new trips and offers to this address. If that was you, say yes on the page below.</p>
+    {{ mail.button("Answer on our site", url) }}
+    <p>If it wasn't you, do nothing. We won't write again, and we forget your address after a week.</p>
+{% endblock %}

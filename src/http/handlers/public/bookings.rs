@@ -7,7 +7,7 @@ use serde_json::json;
 
 use crate::actions::online_bookings::{self, GuestDetails, OnlineBooking, max_guests};
 use crate::actions::visits::{self, Step};
-use crate::actions::{discounts, pickups, seats};
+use crate::actions::{discounts, news, pickups, seats};
 use crate::connection;
 use crate::http::handlers::public::{my_bookings, tours};
 use crate::models::{Booking, Departure, DepartureStatus, PackageStatus};
@@ -46,6 +46,8 @@ pub struct CheckoutForm {
     offer: String,
     #[validate(required)]
     total_centavos: i64,
+    #[serde(default)]
+    wants_news: bool,
     /// Hidden from people, so only a program fills it in.
     website: Option<String>,
 }
@@ -97,6 +99,7 @@ pub async fn create(
             "tour" => json!({ "slug": package.slug, "title": package.title, "meeting_point": package.meeting_point }),
             "date" => tours::date(&departure, left)?,
             "can_book" => company.takes_online_bookings,
+            "offers_news" => company.sends_news,
             "held_until" => (laravel::now().timestamp() + 24.hours()).min(departure.booking_cutoff()?),
             "max_guests" => max_guests(&departure)?,
             "is_private" => departure.is_private,
@@ -145,6 +148,7 @@ pub async fn store(
     };
 
     refuse_unreachable("guests.0", lead)?;
+    let news_for = lead.email.clone().filter(|_| form.wants_news);
 
     let booking = online_bookings::create(
         departure.id,
@@ -161,6 +165,12 @@ pub async fn store(
         },
     )
     .await?;
+    if let Some(email) = news_for
+        && tenancy::company().await?.sends_news
+    {
+        news::ask(&email).await?;
+    }
+
     session.put(BOOKED, booking.id);
     my_bookings::remember(&session, booking.id);
     // On a shared computer, the back button must not bring the filled-in form back...

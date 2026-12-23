@@ -15,6 +15,7 @@ pub mod extras;
 pub mod guest_details;
 pub mod guest_emails;
 pub mod move_requests;
+pub mod news;
 pub mod office_alerts;
 pub mod one_time_codes;
 pub mod online_bookings;

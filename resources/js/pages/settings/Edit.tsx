@@ -32,6 +32,7 @@ export default function Edit({ company, url }: { company: Company; url: string }
         takes_online_bookings: company.takes_online_bookings,
         asks_for_reviews: company.asks_for_reviews,
         takes_private_trips: company.takes_private_trips,
+        sends_news: company.sends_news,
         guest_details_months: company.guest_details_months,
     });
 
@@ -42,6 +43,7 @@ export default function Edit({ company, url }: { company: Company; url: string }
             | 'takes_online_bookings'
             | 'asks_for_reviews'
             | 'takes_private_trips'
+            | 'sends_news'
             | 'guest_details_months'
         >,
     ) => ({
@@ -214,6 +216,19 @@ export default function Edit({ company, url }: { company: Company; url: string }
                         <p className="max-w-prose text-xs text-muted-foreground">
                             Adds a page with a form to your site. Requests arrive in Messages, and you decide about each
                             one.
+                        </p>
+                    </div>
+                    <div>
+                        <label className="flex min-h-11 items-center gap-3 text-sm">
+                            <Checkbox
+                                checked={data.sends_news}
+                                onCheckedChange={(checked) => setData('sends_news', checked === true)}
+                            />
+                            Send news by email
+                        </label>
+                        <p className="max-w-prose text-xs text-muted-foreground">
+                            People can ask for it on your site and when they book. Only those who say yes from their own
+                            inbox get it, and each email has a link that stops it.
                         </p>
                     </div>
                 </Section>

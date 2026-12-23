@@ -35,7 +35,7 @@ const areaFilters = [
     { value: 'departure', label: 'Departures' },
     { value: 'booking', label: 'Bookings' },
     { value: 'agent', label: 'Agents' },
-    { value: 'blog', label: 'Blog' },
+    { value: 'blog', label: 'Blog and news' },
     { value: 'message', label: 'Messages' },
     { value: 'company', label: 'Settings' },
 ];

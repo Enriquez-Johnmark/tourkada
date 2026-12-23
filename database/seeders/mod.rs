@@ -6,8 +6,8 @@ use laravel::time::civil::date;
 use crate::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure,
     DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, Guest, GuestEmail,
-    GuestEmailKind, ItineraryDay, MessageKind, PickupPlace, Post, Question, Review, Role, TourPackage, TripRequest,
-    User, Vehicle, VehicleKind, WaitingListEntry,
+    GuestEmailKind, ItineraryDay, MessageKind, PickupPlace, Post, Question, Review, Role, Subscriber, TourPackage,
+    TripRequest, User, Vehicle, VehicleKind, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -37,6 +37,7 @@ pub async fn database() -> laravel::Result<()> {
                 takes_online_bookings: true,
                 asks_for_reviews: true,
                 takes_private_trips: true,
+                sends_news: true,
                 about: "We are a small team from Tagbilaran, and most of our guides grew up in the towns we visit.\n\n\
                     ## How we travel\n\n\
                     - Small groups, so everyone hears the guide\n\
@@ -291,6 +292,7 @@ pub async fn database() -> laravel::Result<()> {
             .await?;
         create!(Guest::factory().confirmed() { booking: &pair, first_name: "Lea", last_name: "Reyes" }).await?;
         create!(WaitingListEntry::factory() { departure: &full, email: "waiting@example.com" }).await?;
+        Subscriber::factory().count(3).create().await?;
 
         create!(DepartureSchedule::factory() {
             tour_package: &tour,

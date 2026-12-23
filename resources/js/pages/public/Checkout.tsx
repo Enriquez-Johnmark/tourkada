@@ -38,6 +38,7 @@ interface Props {
     date: SaleDate;
     can_book: boolean;
     held_until: string;
+    offers_news: boolean;
     max_guests: number;
     /** The guest came with the link to a trip for only their group. */
     is_private: boolean;
@@ -101,6 +102,7 @@ function CheckoutForm({
     date,
     pickups,
     held_until,
+    offers_news,
     max_guests,
     rates,
     extras,
@@ -117,6 +119,7 @@ function CheckoutForm({
         pickup_place: '',
         affiliate_code: code?.text ?? '',
         accepts_terms: false,
+        wants_news: false,
         website: '',
     });
     const { data, setData } = form;
@@ -362,6 +365,22 @@ function CheckoutForm({
                             I accept these terms and the fees for cancelling.
                         </label>
                         <FieldError message={errors.accepts_terms} />
+                        {offers_news && (
+                            <label className="flex min-h-11 items-start gap-3 py-2">
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5 size-5 shrink-0 accent-primary"
+                                    checked={data.wants_news}
+                                    onChange={(event) => setData('wants_news', event.target.checked)}
+                                />
+                                <span>
+                                    Email me new trips and offers too.
+                                    <span className="block text-muted-foreground">
+                                        You don't have to. We ask you once more by email first.
+                                    </span>
+                                </span>
+                            </label>
+                        )}
                     </div>
                 </section>
                 {/* People never see this field, so whoever fills it in is a program... */}

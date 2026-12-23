@@ -7,8 +7,8 @@ use app::actions::audit;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
     ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest,
-    Guest, GuestEmail, HiddenBecause, MoveRequest, PackagePhoto, Post, ReportPhoto, Review, Role, Room, TourPackage,
-    TripReport, User, Vehicle, WaitingListEntry,
+    Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, PackagePhoto, Post, ReportPhoto, Review, Role, Room,
+    TourPackage, TripReport, User, Vehicle, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -167,6 +167,12 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "/waiting-list/{departure}",
         Public("trips on the site: a_waiting_list_opens_only_for_what_the_site_shows"),
     ),
+    ("GET", "/news", Public("the form")),
+    (
+        "POST",
+        "/news",
+        Public("asks an address for this company only: nobody_gets_news_without_having_said_yes"),
+    ),
     ("GET", "/private-trips", Public("the form")),
     (
         "POST",
@@ -197,6 +203,26 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "GET",
         "{company}.tourkada.test/my-ticket/{id}",
         Public("signed link: a_ticket_needs_its_link_and_a_confirmed_seat"),
+    ),
+    (
+        "GET",
+        "{company}.tourkada.test/my-news/{id}",
+        Public("signed link: nobody_gets_news_without_having_said_yes"),
+    ),
+    (
+        "POST",
+        "{company}.tourkada.test/my-news/{id}",
+        Public("signed link: nobody_gets_news_without_having_said_yes"),
+    ),
+    (
+        "DELETE",
+        "{company}.tourkada.test/my-news/{id}",
+        Public("signed link: one_press_stops_the_news"),
+    ),
+    (
+        "POST",
+        "{company}.tourkada.test/news-stops/{id}",
+        Public("signed link: one_press_stops_the_news"),
     ),
     (
         "GET",
@@ -443,6 +469,14 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/departures/{departure}/rooms/export", Manager),
     ("DELETE", "/departures/{departure}/rooms/{room}", Manager),
     ("PUT", "/departures/{departure}/room-guests", Manager),
+    ("GET", "/newsletters", Manager),
+    ("GET", "/newsletters/create", Manager),
+    ("POST", "/newsletters", Manager),
+    ("GET", "/newsletters/{newsletter}/edit", Manager),
+    ("PUT", "/newsletters/{newsletter}", Manager),
+    ("DELETE", "/newsletters/{newsletter}", Manager),
+    ("POST", "/newsletters/{newsletter}/test", Manager),
+    ("POST", "/newsletters/{newsletter}/sending", Manager),
     ("GET", "/departures/{departure}/costs", Manager),
     ("PUT", "/departures/{departure}/costs", Manager),
     ("POST", "/trip-reports/{trip_report}/resolution", Manager),
@@ -591,6 +625,7 @@ struct Records<'a> {
     blackout: &'a BlackoutDate,
     vehicle: &'a Vehicle,
     report: &'a TripReport,
+    newsletter: &'a Newsletter,
     room: &'a Room,
     booking: &'a Booking,
     guest: &'a Guest,
@@ -619,6 +654,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{departure}", &records.departure.id.to_string())
         .replace("{departure_schedule}", &records.schedule.id.to_string())
         .replace("{blackout_date}", &records.blackout.id.to_string())
+        .replace("{newsletter}", &records.newsletter.id.to_string())
         .replace("{trip_report}", &records.report.id.to_string())
         .replace("{vehicle}", &records.vehicle.id.to_string())
         .replace("{room}", &records.room.id.to_string())
@@ -680,6 +716,7 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
             post: &Post::factory().create().await?,
             blackout: &BlackoutDate::factory().create().await?,
             vehicle: &Vehicle::factory().create().await?,
+            newsletter: &Newsletter::factory().create().await?,
             report: &create!(TripReport::factory() {
             departure: &blank,
             photo: Json(ReportPhoto { name: "railing".to_owned(), width: 480 }),
@@ -836,7 +873,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 30);
+    assert_eq!(before.len(), 32);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -856,6 +893,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 blackout: &other.blackout,
                 vehicle: &other.vehicle,
                 report: &other.report,
+                newsletter: &other.newsletter,
                 room: &other.room,
                 booking: &other.booking,
                 guest: &other.guest,

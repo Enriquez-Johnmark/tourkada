@@ -60,6 +60,9 @@ pub struct Company {
     /// Its site has a form to ask for a trip for one group.
     #[default]
     pub takes_private_trips: bool,
+    /// Whether the site asks who wants news by email.
+    #[default]
+    pub sends_news: bool,
     /// Markdown for the company's own page. The site has that page once there is text.
     pub about: Option<String>,
     pub about_photo: Option<Json<Cover>>,

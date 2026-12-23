@@ -164,6 +164,14 @@ function Footer() {
                 {contact?.address && <p className="py-2 whitespace-pre-line md:mr-auto">{contact.address}</p>}
                 {contact?.dot_accreditation && <p>DOT accreditation {contact.dot_accreditation}</p>}
                 <p>All times are Philippine time.</p>
+                {site.has.news && (
+                    <Link
+                        href="/news"
+                        className={`${focus} inline-flex min-h-11 items-center rounded-sm underline underline-offset-4`}
+                    >
+                        News by email
+                    </Link>
+                )}
                 {site.has.private_trips && (
                     <Link
                         href="/private-trips"

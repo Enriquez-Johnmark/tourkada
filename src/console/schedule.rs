@@ -1,6 +1,8 @@
 use laravel::schedule::{self, Schedule};
 
-use crate::jobs::{AskForReviews, CheckDepartures, DeleteOldGuestDetails, OfferFreeSeats, SendReminders};
+use crate::jobs::{
+    AskForReviews, CheckDepartures, DeleteOldGuestDetails, ForgetUnansweredNews, OfferFreeSeats, SendReminders,
+};
 
 /// From 8 in the morning to 7 in the evening in the Philippines. The scheduler counts in UTC.
 const DAYTIME: (&str, &str) = ("00:00", "10:59");
@@ -34,6 +36,11 @@ fn schedule(schedule: &mut Schedule) {
     schedule
         .job(DeleteOldGuestDetails)
         .daily_at("18:20")
+        .without_overlapping()
+        .on_one_runner();
+    schedule
+        .job(ForgetUnansweredNews)
+        .daily_at("18:30")
         .without_overlapping()
         .on_one_runner();
     // A failed job can hold the address of an email it couldn't send...

@@ -11,6 +11,7 @@ use crate::models::{
     DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest,
     PackagePhoto, Post, Question, Review, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry, Waiver,
 };
+use crate::models::{Newsletter, Subscriber};
 use crate::tenancy::{self, Tenant};
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
@@ -39,6 +40,7 @@ pub struct Neighbour {
     pub blackout: BlackoutDate,
     pub vehicle: Vehicle,
     pub report: TripReport,
+    pub newsletter: Newsletter,
     pub waiver: Waiver,
     pub room: Room,
     pub booking: Booking,
@@ -119,6 +121,9 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             .insert()
             .await?;
 
+        create!(Subscriber::factory() { email: "reader@isla-verde.test" }).await?;
+        let newsletter = create!(Newsletter::factory() { subject: "Isla Verde News" }).await?;
+
         let waiver = create!(Waiver::factory() {
             booking: &booking,
             guest: &guest,
@@ -177,6 +182,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             blackout,
             vehicle,
             report,
+            newsletter,
             waiver,
             room,
             booking,

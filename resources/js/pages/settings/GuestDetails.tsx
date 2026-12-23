@@ -30,12 +30,15 @@ interface Props {
     conversations: FoundConversation[];
     /** Trips whose waiting list has their address. */
     waiting: { id: number; title: string; departs_on: string }[];
+    /** They asked for the news. */
+    gets_news: boolean;
 }
 
-export default function GuestDetails({ search, bookings, conversations, waiting }: Props) {
-    const hasFound = bookings.length + conversations.length + waiting.length > 0;
+export default function GuestDetails({ search, bookings, conversations, waiting, gets_news }: Props) {
+    const hasFound = bookings.length + conversations.length + waiting.length > 0 || gets_news;
     const canDelete =
         waiting.length > 0 ||
+        gets_news ||
         conversations.length > 0 ||
         bookings.some((booking) => booking.has_review || (booking.is_over && !booking.is_deleted));
 
@@ -131,6 +134,7 @@ export default function GuestDetails({ search, bookings, conversations, waiting 
                     </ul>
                 </section>
             )}
+            {gets_news && <p>They asked for your news by email.</p>}
             {hasFound && (
                 <div className="flex flex-wrap gap-3">
                     <Button variant="outline" asChild>

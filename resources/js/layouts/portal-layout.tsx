@@ -9,6 +9,7 @@ import {
     ContactRound,
     History,
     ListChecks,
+    Mail,
     MessagesSquare,
     LogOut,
     Map,
@@ -43,7 +44,7 @@ const sections: [RegExp, string][] = [
 
 export function PortalLayout({ title, actions, children }: Props) {
     const { props, url, flash } = usePage<SharedProps>();
-    const { auth, support } = props;
+    const { auth, site, support } = props;
 
     useEffect(() => void refreshKeptPages(), []);
 
@@ -66,6 +67,7 @@ export function PortalLayout({ title, actions, children }: Props) {
         { href: '/affiliate-codes', label: 'Codes', icon: Tag, visible: auth?.can.manage_packages },
         { href: '/guest-reviews', label: 'Reviews', icon: Star, visible: auth?.can.manage_packages },
         { href: '/posts', label: 'Blog', icon: Newspaper, visible: auth?.can.manage_packages },
+        { href: '/newsletters', label: 'News', icon: Mail, visible: auth?.can.manage_packages && site.has.news },
         { href: '/reports', label: 'Reports', icon: ChartNoAxesColumn, visible: auth?.can.manage_packages },
         { href: '/staff', label: 'Staff', icon: Users, visible: auth?.can.manage_staff },
         { href: '/audit-log', label: 'Audit log', icon: History, visible: auth?.can.view_audit_log },

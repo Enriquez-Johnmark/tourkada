@@ -3,7 +3,7 @@ use app::jobs::DeleteOldGuestDetails;
 use app::models::{
     AuditAction, AuditLog, BirthDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
     Departure, DepartureStatus, DiscountRequest, Guest, GuestEmail, GuestEmailStatus, MessageKind, MoveRequest, Review,
-    User, WaitingListEntry,
+    Subscriber, User, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{isla_verde, red_carabao};
@@ -551,22 +551,34 @@ async fn a_review_stays_until_the_guest_asks(app: Application) -> laravel::Resul
 }
 
 #[laravel::test]
-async fn someone_who_only_waits_for_a_seat_can_be_forgotten(app: Application) -> laravel::Result<()> {
+async fn someone_who_never_booked_can_be_forgotten(app: Application) -> laravel::Result<()> {
     red_carabao().await?;
     let admin = User::factory().admin().create().await?;
     create!(WaitingListEntry::factory() { email: "rosa@example.com" }).await?;
+    create!(Subscriber::factory() { email: "rosa@example.com" }).await?;
 
     app.get("/settings/guest-details?search=Rosa@example.com")
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .has_count("waiting", 1);
+        .has_count("waiting", 1)
+        .equals("gets_news", true);
+    let sheet = app
+        .get("/settings/guest-details/download?search=rosa@example.com")
+        .acting_as(&admin)
+        .await
+        .text();
+    assert!(
+        sheet.contains(r#""News by email","Email","rosa@example.com""#),
+        "{sheet}"
+    );
     app.delete("/settings/guest-details")
         .acting_as(&admin)
         .json(json!({ "search": "Rosa@example.com" }))
         .await
         .assert_redirect();
     assert_eq!(WaitingListEntry::query().count().await?, 0);
+    assert_eq!(Subscriber::query().count().await?, 0);
 
     Ok(())
 }

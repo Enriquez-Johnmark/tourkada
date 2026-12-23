@@ -152,6 +152,26 @@ test('the blog', async ({ page }) => {
     await check(page);
 });
 
+test('news by email', async ({ page }, { project }) => {
+    await page.goto(`${COMPANY}/news`);
+    await check(page);
+    await page.getByLabel('Email address').fill(`reader.${project.name}@example.com`);
+    await page.getByRole('button', { name: 'Send me news' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Look in your inbox' })).toBeVisible();
+    await check(page);
+
+    await expect.poll(() => emailedLink('/my-news/')).toContain('/my-news/');
+    await page.goto(emailedLink('/my-news/'));
+    await expect(page.getByRole('heading', { level: 1, name: /^Do you want news from/ })).toBeVisible();
+    await check(page);
+    await page.getByRole('button', { name: 'Yes, send me news' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'You get our news' })).toBeVisible();
+    await check(page);
+    await page.getByRole('button', { name: 'Stop these emails' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'You get no news from us' })).toBeVisible();
+    await check(page);
+});
+
 test('what the company and its guests say', async ({ page }) => {
     await page.goto(COMPANY);
     await page.getByRole('link', { name: /^Read all \d+ reviews$/ }).click();
