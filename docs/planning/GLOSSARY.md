@@ -72,6 +72,9 @@ _Avoid_: accommodation, unit
 **Waiver**: The words a guest signs before some trips, about its risks and what they promise.
 _Avoid_: disclaimer, consent form
 
+**Trip report**: What a guide tells the office about one trip: an incident, something lost or found, or something else.
+_Avoid_: incident form, log
+
 ## Bookings
 
 **Booking**: One or more guests on one departure, with a reference and one lead guest.

@@ -92,6 +92,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-15f.** A ticket is refused when the booking is of another company, cancelled, not confirmed, for another date, or for a trip the person who scans doesn't run. The page says which, and shows no guests (D-082).
 - **BR-15g.** A mark made without a signal counts from the moment it was made. It never undoes what someone decided later, and it is refused once the trip is completed (D-094).
 - **BR-15h.** A phone keeps the list of guests from the day before the trip until its last day, and never after the trip is completed or the person signed out (D-094).
+- **BR-15i.** Guides report about a trip from its first day. An incident emails every Manager and Admin at once, without its words (D-095).
 
 ## Emails
 
