@@ -15,6 +15,9 @@ export async function keepPage(path: string): Promise<void> {
         return;
     }
 
+    // Opened before the page is read. When someone signs out meanwhile, this cache is deleted, and what we still write to
+    // it is gone with it...
+    const cache = await caches.open(PREFIX + path);
     let response: Response;
 
     try {
@@ -40,7 +43,6 @@ export async function keepPage(path: string): Promise<void> {
     }
 
     await navigator.serviceWorker.register('/offline.js');
-    const cache = await caches.open(PREFIX + path);
     const headers = (from: HeadersInit) => {
         const all = new Headers(from);
         all.set('x-keep-until', String(Date.parse(until)));
@@ -93,10 +95,12 @@ export async function refreshKeptPages(): Promise<void> {
         const page = await caches.match(path);
 
         if (Number(page?.headers.get('x-keep-until')) < Date.now()) {
-            await caches.delete(PREFIX + path);
-        } else {
-            await keepPage(path);
+            // Only the page, because its cache may be waiting for a new one...
+            const cache = await caches.open(PREFIX + path);
+            await Promise.all([cache.delete(path), cache.delete(`/kept${path}`)]);
         }
+
+        await keepPage(path);
     }
 }
 

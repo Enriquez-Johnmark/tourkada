@@ -490,7 +490,13 @@ test('a guide reports an incident, and a Manager deals with it', async ({ browse
 test('a guide checks guests in without a signal', async ({ browser }) => {
     const context = await browser.newContext();
     const phone = await context.newPage();
-    const kept = () => phone.evaluate(async () => (await caches.keys()).length);
+    const kept = () =>
+        phone.evaluate(async () => {
+            const names = await caches.keys();
+            const pages = await Promise.all(names.map((name) => caches.match(name.replace('trip:', '/kept'))));
+
+            return pages.filter(Boolean).length;
+        });
     const arrived = phone.getByRole('button', {
         name: suffix() === 'desktop' ? 'Arrived: Elena Cruz' : 'Arrived: Paolo Cruz',
     });
@@ -519,12 +525,34 @@ test('a guide checks guests in without a signal', async ({ browser }) => {
     // Once it is sent, only the server knows it...
     await expect.poll(() => phone.evaluate(() => localStorage.getItem('tourkada.marks'))).toBe('[]');
     await phone.evaluate(() => localStorage.clear());
+
+    // They sign out while the phone is still reading the pages to keep...
+    await phone.addInitScript(() => {
+        const read = window.fetch;
+        const held: (() => void)[] = [];
+        window.fetch = async (...request) => {
+            const response = await read(...request);
+
+            if (new Headers(request[1]?.headers).has('x-keep')) {
+                await new Promise<void>((release) => held.push(release));
+            }
+
+            return response;
+        };
+        Object.assign(window, { held });
+    });
+    const held = () => phone.evaluate(() => (window as unknown as { held: (() => void)[] }).held.length);
     await phone.reload();
     await expect(arrived).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(held).toBeGreaterThan(0);
 
     await press(phone.getByRole('button', { name: 'Sign out' }));
     await expect(phone).toHaveURL(`${COMPANY}/login`);
     await expect.poll(kept).toBe(0);
+    await phone.evaluate(() => (window as unknown as { held: (() => void)[] }).held.forEach((release) => release()));
+    // Long enough to keep a page again, if it still could...
+    await phone.waitForTimeout(1_000);
+    expect(await kept()).toBe(0);
     await context.close();
 });
 
