@@ -18,9 +18,9 @@ use crate::http::handlers::{
     newsletters, no_show_overrides, notices, package_archives, package_copies, package_photo_positions, package_photos,
     package_publications, packages, passwords, pictures, place_texts, post_covers, post_publications, posts, public,
     recovery_codes, reports, review_hidings, reviews, room_guests, rooms, schedules, sessions, settings, setup,
-    site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step,
-    support_access, support_visits, ticket_checks, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
-    two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries, welcome,
+    site_looks, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions,
+    staff_two_step, support_access, support_visits, ticket_checks, trip_report_photos, trip_report_resolutions,
+    trip_reports, two_step, two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -591,6 +591,10 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/settings/site/first-page", first_pages::edit)
                 .with_head(Head::new().title("First page of your site"));
             route.post("/settings/site/first-page", first_pages::update);
+            route
+                .get("/settings/site/look", site_looks::edit)
+                .with_head(Head::new().title("Look of your site"));
+            route.put("/settings/site/look", site_looks::update);
             route
                 .get("/settings/site/places", place_texts::index)
                 .with_head(Head::new().title("Texts about places"));

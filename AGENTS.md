@@ -29,6 +29,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/rules.rs`: validation rules used by several forms, such as phone numbers and countries.
 - `src/testing.rs`: the test application and the company most tests use.
 - `database/migrations/` and `database/seeders/`: tables, and sample data for local use.
+- `resources/css/app.css`: colors, fonts and the themes of the booking site. `resources/js/lib/themes.ts` describes each theme.
 - `resources/js/`: pages, layouts, components (shadcn/ui in `components/ui/`) and `lib/`.
 - `resources/maps/`: the coast and the places of the Philippines, for the map of a trip. `scripts/map-data.py` makes them.
 - `public/offline.js`: shows a kept check-in page where there is no signal. `resources/js/lib/kept-pages.ts` decides what a phone keeps, and `lib/marks.ts` sends what a guide marked there.

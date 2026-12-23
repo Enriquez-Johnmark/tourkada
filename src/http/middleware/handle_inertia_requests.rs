@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use crate::actions::{conversations, support};
 use crate::help;
 use crate::http::handlers::setup;
-use crate::models::{Notice, PortalPolicy, Post, Review, User};
+use crate::models::{Notice, PortalPolicy, Post, Review, Theme, User};
 use crate::tenancy::{self, Site};
 
 pub struct HandleInertiaRequests;
@@ -25,7 +25,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let mut contact = json!(null);
         let mut has = json!({ "posts": false, "reviews": false, "about": false, "questions": false });
         let mut is_answering = false;
-        let (site_name, brand_color, logo) = match site {
+        let (site_name, brand_color, theme, logo) = match site {
             Some(Site::Company(_)) => {
                 // Read again, because this request may have just changed it...
                 let company = tenancy::company().await?;
@@ -47,9 +47,9 @@ impl inertia::Middleware for HandleInertiaRequests {
                 });
                 is_answering = Box::pin(conversations::office_is_here()).await?;
 
-                (company.name, company.brand_color, company.logo)
+                (company.name, company.brand_color, company.theme, company.logo)
             }
-            _ => (laravel::config().app.name.clone(), None, None),
+            _ => (laravel::config().app.name.clone(), None, Theme::default(), None),
         };
 
         // Everyone who can see the bookings may know that someone else can see them too...
@@ -80,6 +80,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             site => json!({
                 "name": site_name,
                 "brand_color": brand_color,
+                "theme": theme,
                 "logo": logo,
                 "is_platform": is_platform,
                 "contact": contact,

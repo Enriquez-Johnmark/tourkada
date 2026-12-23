@@ -105,3 +105,46 @@ fn whole(value: &InputValue) -> Option<i64> {
         None => value.as_number()?.as_i64(),
     }
 }
+
+/// White text sits on the brand color and the color is used for text on white, so it can't be pale.
+pub struct ReadableColor;
+
+impl ValidationRule for ReadableColor {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let Some(color) = field
+            .value
+            .and_then(|value| value.as_str())
+            .filter(|color| !color.is_empty())
+        else {
+            return Ok(());
+        };
+
+        match contrast_with_white(color) {
+            None => Err(field.reject("Enter a color such as #9b2c1f.")),
+            Some(contrast) if contrast < 4.5 => {
+                Err(field.reject("This color is too light to read with white text. Choose a darker one."))
+            }
+            Some(_) => Ok(()),
+        }
+    }
+}
+
+/// The WCAG contrast ratio, from 1 to 21.
+fn contrast_with_white(color: &str) -> Option<f64> {
+    let digits = color
+        .strip_prefix('#')
+        .filter(|digits| digits.len() == 6 && digits.bytes().all(|byte| byte.is_ascii_hexdigit()))?;
+    let rgb = u32::from_str_radix(digits, 16).ok()?;
+    let linear = |shift: u32| {
+        let channel = f64::from((rgb >> shift) & 0xff) / 255.0;
+
+        if channel <= 0.04045 {
+            channel / 12.92
+        } else {
+            ((channel + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let luminance = 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0);
+
+    Some(1.05 / (luminance + 0.05))
+}

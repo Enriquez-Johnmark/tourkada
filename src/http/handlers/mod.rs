@@ -90,6 +90,7 @@ pub mod schedules;
 pub mod sessions;
 pub mod settings;
 pub mod setup;
+pub mod site_looks;
 pub mod site_pages;
 pub mod staff;
 pub mod staff_invitations;

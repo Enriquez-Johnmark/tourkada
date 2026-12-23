@@ -36,7 +36,7 @@ export function Gallery({ photos, title, trip }: Props) {
                 title={title}
                 trip={trip}
                 sizes="92vw"
-                className="aspect-[3/2] rounded-3xl md:aspect-[3/1] md:rounded-[2rem]"
+                className="aspect-[3/2] rounded-3xl md:aspect-[3/1] md:rounded-4xl"
             />
         );
     }
@@ -117,7 +117,7 @@ function Viewer({ dialog, photos, title, index, onMove }: ViewerProps) {
     const photo = photos[index];
     const move = (steps: number) => onMove((index + steps + photos.length) % photos.length);
     const control =
-        'grid size-12 place-items-center rounded-full bg-white/15 outline-none transition-colors hover:bg-white/30 focus-visible:ring-[3px] focus-visible:ring-white';
+        'grid size-12 place-items-center rounded-pill bg-white/15 outline-none transition-colors hover:bg-white/30 focus-visible:ring-[3px] focus-visible:ring-white';
 
     return (
         <dialog

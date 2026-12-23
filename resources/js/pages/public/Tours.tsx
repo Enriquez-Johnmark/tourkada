@@ -149,7 +149,7 @@ function HowItWorks() {
     return (
         <section
             aria-labelledby="how"
-            className="grid gap-10 rounded-[2rem] bg-(--brand-tint) p-6 sm:p-10 lg:grid-cols-[2fr_3fr] lg:gap-16 lg:p-14"
+            className="grid gap-10 rounded-4xl bg-(--brand-tint) p-6 sm:p-10 lg:grid-cols-[2fr_3fr] lg:gap-16 lg:p-14"
         >
             <h2 id="how" className="text-[clamp(1.875rem,4vw,3rem)] font-bold leading-[1.05] tracking-[-0.03em]">
                 How booking works

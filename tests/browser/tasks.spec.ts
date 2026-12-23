@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { themes } from '../../resources/js/lib/themes';
 import {
     COMPANY,
     TEAM,
@@ -711,6 +712,49 @@ test('an Admin sees the first page before saving it', async ({ page, browser }) 
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'When do you want to go?' })).toBeVisible();
     await expect(page.getByRole('img', { name: 'A boat at noon' })).toHaveCount(0);
+    await context.close();
+});
+
+test('an Admin chooses the look of the site', async ({ page, browser }) => {
+    const context = await browser.newContext({ storageState: session('admin') });
+    const office = await context.newPage();
+    await office.goto(`${COMPANY}/settings/site`);
+    await press(office.getByRole('link', { name: 'Look', exact: true }));
+    const color = office.getByLabel('Your own color', { exact: true });
+    const before = await color.inputValue();
+
+    for (const { name, colors } of themes) {
+        await office.getByRole('radio', { name: new RegExp(`^${name}`) }).focus();
+        await office.keyboard.press('Space');
+        await expect(office.getByRole('heading', { name: `Your site in ${name}` })).toBeVisible();
+
+        for (const [title, value] of colors) {
+            await press(office.getByRole('button', { name: title }));
+            await expect(color).toHaveValue(value);
+        }
+
+        await check(office);
+    }
+
+    // Visitors see the new look once it is saved...
+    await page.goto(COMPANY);
+    await expect(page.locator('.site')).toHaveAttribute('data-theme', 'island');
+    await press(office.getByRole('button', { name: 'Save look' }));
+    await expect(office.getByText('Your site has its new look.')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('.site')).toHaveAttribute('data-theme', 'heritage');
+
+    await color.fill('#ffee99');
+    await press(office.getByRole('button', { name: 'Save look' }));
+    await expect(
+        office.getByText('This color is too light to read with white text. Choose a darker one.'),
+    ).toBeVisible();
+    await office.getByRole('radio', { name: /^Island/ }).check();
+    await color.fill(before);
+    await press(office.getByRole('button', { name: 'Save look' }));
+    await expect(office.getByText('This color is too light')).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('.site')).toHaveAttribute('data-theme', 'island');
     await context.close();
 });
 

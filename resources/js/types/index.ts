@@ -1,3 +1,5 @@
+import type { ThemeName } from '@/lib/themes';
+
 export type Role = 'platform_admin' | 'admin' | 'manager' | 'field_staff' | 'agent' | 'support';
 
 export interface Auth {
@@ -20,6 +22,8 @@ export interface SharedProps {
     site: {
         name: string;
         brand_color: string | null;
+        /** The look of the booking site. */
+        theme: ThemeName;
         logo: string | null;
         is_platform: boolean;
         /** How customers reach the company. The Tourkada team's own site has none. */

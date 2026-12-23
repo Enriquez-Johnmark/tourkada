@@ -14,8 +14,6 @@ import { focusFirstError } from '@/lib/forms';
 import { pictureTypes } from '@/lib/pictures';
 import type { Company } from '@/types';
 
-const defaultColor = '#0f5c63';
-
 export default function Edit({ company, url }: { company: Company; url: string }) {
     const { data, setData, put, processing, errors, hasErrors } = useForm({
         name: company.name,
@@ -23,7 +21,6 @@ export default function Edit({ company, url }: { company: Company; url: string }
         contact_phone: company.contact_phone ?? '',
         address: company.address ?? '',
         dot_accreditation: company.dot_accreditation ?? '',
-        brand_color: company.brand_color ?? '',
         email_sender_name: company.email_sender_name ?? '',
         booking_terms: company.booking_terms ?? '',
         cancellation_policy: company.cancellation_policy ?? '',
@@ -113,29 +110,12 @@ export default function Edit({ company, url }: { company: Company; url: string }
                 </Section>
 
                 <Section title="Brand">
-                    <Field
-                        id="brand_color"
-                        label="Brand color"
-                        hint="Used for buttons and links. Choose a dark color so white text is easy to read on it."
-                        error={errors.brand_color}
-                    >
-                        <div className="flex items-center gap-2">
-                            <input
-                                type="color"
-                                aria-label="Pick a brand color"
-                                className="size-9 shrink-0 cursor-pointer rounded-md border border-input bg-card p-1"
-                                value={/^#[0-9a-f]{6}$/i.test(data.brand_color) ? data.brand_color : defaultColor}
-                                onChange={(event) => setData('brand_color', event.target.value)}
-                            />
-                            <Input
-                                {...bind('brand_color')}
-                                className="max-w-32"
-                                placeholder={defaultColor}
-                                maxLength={7}
-                                spellCheck={false}
-                            />
-                        </div>
-                    </Field>
+                    <p className="text-sm">
+                        <Link href="/settings/site/look" className="font-medium underline underline-offset-4">
+                            Choose the theme and color
+                        </Link>{' '}
+                        of your booking site.
+                    </p>
                     <Field
                         id="email_sender_name"
                         label="Sender name on emails"

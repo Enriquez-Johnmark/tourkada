@@ -40,7 +40,12 @@ The owner named three travel websites as inspiration for the booking site. We lo
 | Send a trip to friends | TruTravels | Built (W6.14) |
 | Map of the route, and the place, meals and bed of each day | TruTravels, Tao | Built (W6.15) |
 | A page for each place, with its trips, photos, reviews and articles | TruTravels | Built (W6.16) |
+| A choice of looks for the site, one with navy words, trips on white cards and handwritten place names | Travlla | Built (W6.19) |
 | Waiting list, reviews, blog, private trips, filters by place and kind | All three | Had it already |
+
+## Travlla
+
+The owner also likes the look of [Travlla](https://travlla.botble.com/), a design that is sold to travel companies. Its website refuses automated visitors, so we haven't seen it. From its public listing we know only its fonts, which are free: Afacad, Figtree and Kaushan Script. The theme Lagoon uses them, and everything else about it is our own (D-110). Screenshots from the owner can bring it closer.
 
 ## What we leave out
 

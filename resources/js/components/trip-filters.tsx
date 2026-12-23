@@ -23,7 +23,7 @@ export interface TripChoices {
 }
 
 const pill =
-    'min-h-12 rounded-full border px-5 text-base font-medium outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring';
+    'min-h-12 rounded-pill border px-5 text-base font-medium outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring';
 
 /** The query of the front page, without what isn't chosen. */
 export const toQuery = ({ date, guests, place, kind, length }: TripFilter) => ({

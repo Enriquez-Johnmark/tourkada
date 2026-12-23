@@ -29,6 +29,18 @@ pub struct Question {
     pub answer: String,
 }
 
+/// The fonts, corners and shades of the booking site. `resources/js/lib/themes.ts` describes each one, and
+/// `resources/css/app.css` draws it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Theme {
+    #[default]
+    Island,
+    Lagoon,
+    Fiesta,
+    Heritage,
+}
+
 /// A tour operator that uses Tourkada. The database keeps each company's records apart.
 #[model]
 pub struct Company {
@@ -43,6 +55,8 @@ pub struct Company {
     pub address: Option<String>,
     pub dot_accreditation: Option<String>,
     pub brand_color: Option<String>,
+    #[default]
+    pub theme: Theme,
     pub email_sender_name: Option<String>,
     /// The file's name in the company's folder of pictures.
     pub logo: Option<String>,

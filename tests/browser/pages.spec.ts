@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { themes } from '../../resources/js/lib/themes';
 import { check, COMPANY, emailedLink, expect, session, TEAM, test } from './support';
 
 /** Every page each person can open. A pattern means: follow the first link that matches it. */
@@ -61,6 +62,7 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
             '/settings',
             '/settings/site',
             '/settings/site/first-page',
+            '/settings/site/look',
             '/settings/site/places',
             ['/settings/site/places', 'main li a'],
             '/settings/support',
@@ -165,6 +167,30 @@ for (const color of ['#9b2c1f', '#0f5c63', '#1d3fa8', '#5b5b5b', '#7a5c00', '#c2
             await check(page);
         }
 
+        await page.goto(COMPANY + (await page.locator('a[href^="/book/"]').first().getAttribute('href')));
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await check(page);
+    });
+}
+
+// A theme changes letters, corners and shades, so each one is read on the pages that sell a trip...
+for (const { id, name, colors } of themes) {
+    test(`the booking site in ${name}`, async ({ page }) => {
+        const color = colors[0]![1];
+        await rewrite(
+            page,
+            /"brand_color":"#[0-9a-f]{6}","theme":"[a-z]+"/,
+            `"brand_color":"${color}","theme":"${id}"`,
+        );
+
+        for (const path of ['/', '/tours/panglao-island-hopping', '/places/bohol', '/reviews', '/contact']) {
+            await page.goto(COMPANY + path);
+            await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+            await expect(page.locator('.site')).toHaveAttribute('data-theme', id);
+            await check(page);
+        }
+
+        await page.goto(COMPANY);
         await page.goto(COMPANY + (await page.locator('a[href^="/book/"]').first().getAttribute('href')));
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await check(page);

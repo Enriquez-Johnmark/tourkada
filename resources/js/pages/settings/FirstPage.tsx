@@ -1,7 +1,8 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Field } from '@/components/field';
 import { SaveBar, Section } from '@/components/form-section';
+import { ScreenPreview } from '@/components/screen-preview';
 import { type FirstPage as Chosen, SiteHero, usualHeadline, usualText } from '@/components/site-hero';
 import type { Tour } from '@/components/tour-card';
 import { Button } from '@/components/ui/button';
@@ -199,39 +200,4 @@ function usePicture(file: File | null): string | null {
     }, [file]);
 
     return address;
-}
-
-/** A part of the site as wide as this screen, made smaller to fit. Nothing in it can be pressed. */
-function ScreenPreview({ children }: { children: ReactNode }) {
-    const frame = useRef<HTMLDivElement>(null);
-    const page = useRef<HTMLDivElement>(null);
-    const [{ width, scale, height }, setSize] = useState({ width: 0, scale: 1, height: 0 });
-
-    useEffect(() => {
-        const measure = () => {
-            if (frame.current && page.current) {
-                const width = document.documentElement.clientWidth;
-                const scale = frame.current.clientWidth / width;
-                setSize({ width, scale, height: page.current.offsetHeight * scale });
-            }
-        };
-        const observer = new ResizeObserver(measure);
-        observer.observe(frame.current!);
-        observer.observe(page.current!);
-
-        return () => observer.disconnect();
-    }, []);
-
-    return (
-        <div ref={frame} className="overflow-hidden rounded-lg border bg-white" style={{ height: height || undefined }}>
-            <div
-                ref={page}
-                inert
-                className="site origin-top-left py-4"
-                style={{ width: width || undefined, transform: `scale(${scale})` }}
-            >
-                {children}
-            </div>
-        </div>
-    );
 }

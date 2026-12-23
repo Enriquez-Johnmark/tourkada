@@ -45,7 +45,7 @@ export default function Post({ post, body, tags, more }: Props) {
                             title={post.title}
                             sizes="(min-width: 1280px) 76rem, 92vw"
                             eager
-                            className="aspect-[3/2] rounded-3xl md:aspect-[2/1] md:rounded-[2rem]"
+                            className="aspect-[3/2] rounded-3xl md:aspect-[2/1] md:rounded-4xl"
                         />
                     )}
                     <div className="mx-auto grid w-full max-w-[42rem] gap-8 text-lg">
@@ -59,7 +59,7 @@ export default function Post({ post, body, tags, more }: Props) {
                                     <li key={tag}>
                                         <Link
                                             href={`/blog?tag=${encodeURIComponent(tag)}`}
-                                            className="flex min-h-11 items-center rounded-full border px-5 outline-none hover:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                            className="flex min-h-11 items-center rounded-pill border px-5 outline-none hover:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                         >
                                             {tag}
                                         </Link>
@@ -69,7 +69,7 @@ export default function Post({ post, body, tags, more }: Props) {
                         )}
                         <Link
                             href="/"
-                            className="flex min-h-12 w-fit items-center rounded-full bg-primary px-7 font-semibold text-primary-foreground outline-none hover:bg-(--brand-deep) focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            className="flex min-h-12 w-fit items-center rounded-pill bg-primary px-7 font-semibold text-primary-foreground outline-none hover:bg-(--brand-deep) focus-visible:ring-[3px] focus-visible:ring-ring/50"
                         >
                             See the trips you can book
                         </Link>

@@ -98,10 +98,95 @@
         U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* For the themes of a company's site. A browser loads only those of the theme it shows. */
+@font-face {
+    font-family: 'Afacad';
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('/fonts/afacad-5.3.1-latin-ext.woff2') format('woff2');
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+        U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Afacad';
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('/fonts/afacad-5.3.1-latin.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+        U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Figtree';
+    font-weight: 300 900;
+    font-display: swap;
+    src: url('/fonts/figtree-5.3.1-latin-ext.woff2') format('woff2');
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+        U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Figtree';
+    font-weight: 300 900;
+    font-display: swap;
+    src: url('/fonts/figtree-5.3.1-latin.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+        U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Newsreader';
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('/fonts/newsreader-5.3.1-latin-ext.woff2') format('woff2');
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+        U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Newsreader';
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('/fonts/newsreader-5.3.1-latin.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+        U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Kaushan Script';
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/kaushan-script-5.3.1-latin-ext.woff2') format('woff2');
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+        U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Kaushan Script';
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/kaushan-script-5.3.1-latin.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+        U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @theme {
     /* A company's own site. */
     --font-display: 'Mona Sans', ui-sans-serif, system-ui, sans-serif;
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    /* The company's site names its places in it. */
+    --font-place: var(--font-display);
+    /* What people press, unless a theme has other corners. */
+    --radius-pill: 9999px;
 }
 
 @layer base {
@@ -158,7 +243,128 @@
     }
 
     [data-slot='button'] {
-        border-radius: 9999px;
+        border-radius: var(--radius-pill);
+    }
+}
+
+/*
+ * The themes, one of which an Admin chooses (lib/themes.ts). The rules above are Island. Each other one changes the
+ * fonts, the corners and the shades, never the places of things, so that a page works the same in all of them.
+ */
+
+/* Friendly and bright: navy words, trips on white cards, and place names written by hand as on a postcard. */
+.site[data-theme='lagoon'] {
+    /* Figtree has no peso sign, so that one comes from Afacad... */
+    --font-display: 'Figtree', 'Afacad', ui-sans-serif, system-ui, sans-serif;
+    --font-place: 'Kaushan Script', 'Afacad', cursive;
+    --radius-2xl: 0.75rem;
+    --radius-3xl: 1rem;
+    --radius-4xl: 1.5rem;
+    --radius-pill: 0.625rem;
+    --foreground: oklch(0.25 0.055 258);
+    --muted-foreground: oklch(0.47 0.035 258);
+    --brand-tint: oklch(from var(--primary) 0.968 min(calc(c * 0.2), 0.024) h);
+
+    h1,
+    h2,
+    h3,
+    .font-display {
+        font-family: 'Afacad', ui-sans-serif, system-ui, sans-serif;
+        letter-spacing: -0.02em;
+    }
+
+    .font-place {
+        font-family: var(--font-place);
+        font-weight: 400;
+        letter-spacing: 0;
+        line-height: 1.15;
+    }
+
+    /* Handwriting looks smaller than print... */
+    h3.font-place {
+        font-size: 1.875rem;
+    }
+
+    [data-slot='tour'] {
+        gap: 0;
+        border: 1px solid var(--brand-line);
+        border-radius: var(--radius-3xl);
+        background: #fff;
+        box-shadow: 0 14px 34px -22px oklch(from var(--foreground) l c h / 0.35);
+    }
+
+    [data-slot='tour-photo'] > div {
+        border-radius: calc(var(--radius-3xl) - 1px) calc(var(--radius-3xl) - 1px) 0 0;
+        aspect-ratio: 4 / 3;
+    }
+
+    @media (width >= 48rem) {
+        [data-alone] [data-slot='tour-photo'] > div {
+            border-radius: calc(var(--radius-3xl) - 1px) 0 0 calc(var(--radius-3xl) - 1px);
+            aspect-ratio: 3 / 2;
+        }
+    }
+
+    [data-slot='tour-words'] {
+        padding: 1.25rem 1.25rem 1.5rem;
+    }
+}
+
+/* Loud and quick: narrow, very heavy headings and nearly square corners. */
+.site[data-theme='fiesta'] {
+    --radius: 0.375rem;
+    --radius-2xl: 0.375rem;
+    --radius-3xl: 0.375rem;
+    --radius-4xl: 0.5rem;
+    --radius-pill: 0.375rem;
+    --foreground: oklch(0.17 0 0);
+    --muted-foreground: oklch(0.44 0 0);
+    --brand-tint: oklch(from var(--primary) 0.955 min(calc(c * 0.24), 0.034) h);
+
+    h1,
+    h2,
+    h3,
+    .font-display,
+    .font-place {
+        font-stretch: 78%;
+        font-weight: 900;
+        letter-spacing: 0;
+    }
+
+    h1,
+    h2,
+    p.font-display,
+    .sample-heading {
+        text-transform: uppercase;
+        line-height: 0.95;
+    }
+}
+
+/* Calm and classic: a book's letters, square corners and thin lines. */
+.site[data-theme='heritage'] {
+    /* The body's font has no peso sign... */
+    --font-display: 'Instrument Sans', 'Newsreader', ui-sans-serif, system-ui, sans-serif;
+    --font-place: 'Newsreader', ui-serif, Georgia, serif;
+    --radius: 0.125rem;
+    --radius-sm: 0;
+    --radius-xl: 0;
+    --radius-2xl: 0;
+    --radius-3xl: 0;
+    --radius-4xl: 0;
+    --radius-pill: 0;
+    --foreground: oklch(from var(--primary) 0.24 min(calc(c * 0.25), 0.03) h);
+    --brand-tint: oklch(from var(--primary) 0.965 min(calc(c * 0.12), 0.012) h);
+    --brand-line: oklch(from var(--primary) 0.84 min(calc(c * 0.2), 0.026) h);
+
+    h1,
+    h2,
+    h3,
+    .font-display,
+    .font-place {
+        font-family: 'Newsreader', ui-serif, Georgia, serif;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
     }
 }
 

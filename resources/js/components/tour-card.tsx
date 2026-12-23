@@ -57,12 +57,14 @@ export function TourCard({ tour, canBook, guests = 1, isAlone = false }: Props) 
 
     return (
         <li
+            data-slot="tour"
+            data-alone={isAlone || undefined}
             className={cn(
                 'group relative grid content-start gap-5',
                 isAlone && 'md:grid-cols-[3fr_2fr] md:items-center md:gap-12',
             )}
         >
-            <div className="relative">
+            <div data-slot="tour-photo" className="relative">
                 <TourPicture
                     photo={tour.photo}
                     title={tour.title}
@@ -77,12 +79,12 @@ export function TourCard({ tour, canBook, guests = 1, isAlone = false }: Props) 
                         isAlone ? 'aspect-[3/2]' : 'aspect-[4/3] sm:aspect-[4/5]',
                     )}
                 />
-                <span className="absolute top-4 left-4 rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold">
+                <span className="absolute top-4 left-4 rounded-pill bg-white px-3.5 py-1.5 text-sm font-semibold">
                     {plural(Math.max(tour.days, 1), 'day')}
                     {tour.place && ` in ${tour.place}`}
                 </span>
             </div>
-            <div className="grid content-start gap-4">
+            <div data-slot="tour-words" className="grid content-start gap-4">
                 <div className="grid gap-1.5">
                     <h3 className="text-2xl font-bold leading-tight tracking-[-0.02em]">
                         {/* The whole card opens the trip, except for its dates. */}
@@ -113,7 +115,7 @@ export function TourCard({ tour, canBook, guests = 1, isAlone = false }: Props) 
                             <li key={date.id}>
                                 <Link
                                     href={canBook ? bookPath(date.id, guests) : page}
-                                    className="relative flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.9375rem] outline-none transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
+                                    className="relative flex min-h-11 items-center gap-2 rounded-pill border px-4 text-[0.9375rem] outline-none transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
                                 >
                                     <span className="font-semibold">{formatShortDay(date.departs_on)}</span>
                                     <span className="sr-only">at {formatTime(date.departure_time)}</span>

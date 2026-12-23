@@ -66,9 +66,9 @@ function Ratings({ ratings, count }: { ratings: number[]; count: number }) {
                     <dt>
                         {5 - index} {index === 4 ? 'star' : 'stars'}
                     </dt>
-                    <dd aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-foreground/10">
+                    <dd aria-hidden="true" className="h-2 overflow-hidden rounded-pill bg-foreground/10">
                         <span
-                            className="block h-full rounded-full bg-foreground"
+                            className="block h-full rounded-pill bg-foreground"
                             style={{ width: `${(given / count) * 100}%` }}
                         />
                     </dd>

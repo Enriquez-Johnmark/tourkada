@@ -26,9 +26,9 @@ const steps: { id: Step; title: string; description: string; href: string }[] = 
     },
     {
         id: 'brand_color',
-        title: 'Choose your brand color',
-        description: 'It replaces the Tourkada color across your site.',
-        href: '/settings#brand_color',
+        title: 'Choose how your site looks',
+        description: 'Pick a theme and your color, and see your own site in it.',
+        href: '/settings/site/look',
     },
 ];
 

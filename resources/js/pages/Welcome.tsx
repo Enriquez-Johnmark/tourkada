@@ -208,7 +208,7 @@ function YourSite() {
                         Your name on it, not ours
                     </h2>
                     <p className="max-w-[46ch] text-lg leading-relaxed text-muted-foreground">
-                        Each company gets a booking site with its own address, logo, color and photos. You have a
+                        Each company gets a booking site with its own address, logo, theme, color and photos. You have a
                         website already? Put a button on it that opens your trips.
                     </p>
                     <fieldset>

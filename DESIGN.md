@@ -144,6 +144,11 @@ The site looks like the best travel sites people already know: a white page, one
 - **Color.** Every shade comes from the company's one color with `oklch(from …)`: `--brand-tint` for quiet panels and `--brand-line` for lines. White text on the company's color is safe because of the Readable Brand Rule. `tests/browser/pages.spec.ts` checks six colors.
 - **Photos.** Large, with rounded corners, and never decorated. Text lies on a photo only at the top of the first page (`components/site-hero.tsx`), over a dark fade that keeps it readable on any photo. The company can choose that photo and the words on it. A headline of more than 30 letters gets smaller. A trip page shows up to five photos side by side and opens all of them on the whole screen. On a phone they are a row to swipe.
 - **No photo yet.** `components/island-chart.tsx` draws islands on a sea chart in the company's color. Each trip has islands of its own, always the same.
+- **Themes.** An Admin chooses one (D-110). What this section says is Island. `resources/css/app.css` draws the others with other values for the same variables, and `lib/themes.ts` describes them:
+  - **Lagoon:** Afacad headings and Figtree text in navy, trips on white cards with a soft shadow, and place names in Kaushan Script.
+  - **Fiesta:** Mona Sans, narrow and very heavy, with first and second titles in capitals, and corners of 0.375rem.
+  - **Heritage:** Newsreader headings with Instrument Sans text, square corners and darker lines.
+  - A theme never moves things. So a page of the site uses `rounded-pill`, `rounded-3xl` and `rounded-4xl`, never a corner of its own, and `font-place` for the name of a place. Numbered dots stay round everywhere, as on the map.
 - **Type.** Mona Sans for everything, wider and bold in headings. Text is 1rem or more, except for small notes.
 - **Shape.** Buttons are pills. Photos and panels have corners of 1.5rem, and 2rem when they fill the width. Only what floats above the page has a shadow (`shadow-float`): the search bar, the booking card, the phone's menu and its price bar.
 - **Motion.** The first photo settles into place once. A trip's photo grows from the list into its page in browsers that can do it. Photos move closer under the pointer. All of it stays still for people who ask for less motion.

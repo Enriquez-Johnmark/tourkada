@@ -34,7 +34,7 @@ export function PlaceList({ places }: { places: Place[] }) {
                         className="aspect-square rounded-3xl md:aspect-[4/3] *:transition-transform *:duration-700 *:ease-out group-hover:*:scale-[1.04]"
                     />
                     <div className="min-w-0">
-                        <h3 className="text-xl font-bold tracking-[-0.02em] break-words sm:text-2xl">
+                        <h3 className="font-place text-xl font-bold tracking-[-0.02em] break-words sm:text-2xl">
                             <Link
                                 href={`/places/${place.slug}`}
                                 className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-[3px] focus-visible:after:ring-ring focus-visible:after:ring-offset-4"

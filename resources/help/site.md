@@ -1,4 +1,15 @@
-Your booking site has your name, logo and color. Customers find your trips there and book without an account.
+Your booking site has your name, logo, theme and color. Customers find your trips there and book without an account.
+
+## The look
+
+Open **Look** and choose a theme and a color. The page shows your own trips in it before you save:
+
+- **Island:** clean and modern
+- **Lagoon:** friendly and bright
+- **Fiesta:** loud and quick
+- **Heritage:** calm and classic
+
+Each theme comes with colors that suit it, or pick your own. It has to be dark enough to read white words on it. Your words, photos and trips stay the same.
 
 ## The first page
 

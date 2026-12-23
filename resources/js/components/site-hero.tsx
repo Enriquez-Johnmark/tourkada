@@ -52,7 +52,7 @@ export function SiteHero({ words, photo, tours, filters, today, headlineAs: Head
 
     return (
         <div className="px-3 sm:px-4">
-            <div className="relative isolate flex min-h-[min(44rem,calc(100svh-6rem))] flex-col justify-end overflow-hidden rounded-[2rem] bg-primary text-white">
+            <div className="relative isolate flex min-h-[min(44rem,calc(100svh-6rem))] flex-col justify-end overflow-hidden rounded-4xl bg-primary text-white">
                 <div className="settle absolute inset-0 -z-20">
                     {next.length === 0 && !photo && <IslandChart seed={site.name} />}
                     {photo && (
@@ -158,7 +158,7 @@ function Finder({ filters, today }: Pick<Props, 'filters' | 'today'>) {
 
     return (
         <form
-            className="grid max-w-2xl gap-2 rounded-[1.75rem] bg-white p-2 text-foreground shadow-float sm:grid-cols-[1fr_auto_auto] sm:items-center sm:rounded-full"
+            className="grid max-w-2xl gap-2 rounded-3xl bg-white p-2 text-foreground shadow-float sm:grid-cols-[1fr_auto_auto] sm:items-center sm:rounded-pill"
             onSubmit={(event) => {
                 event.preventDefault();
                 form.transform(({ date, guests }) => toQuery({ ...filters, date: date || null, guests }));
@@ -169,7 +169,7 @@ function Finder({ filters, today }: Pick<Props, 'filters' | 'today'>) {
                 });
             }}
         >
-            <div className="relative grid rounded-[1.375rem] px-5 py-2 transition-shadow focus-within:ring-[3px] focus-within:ring-ring sm:rounded-full sm:px-6">
+            <div className="relative grid rounded-2xl px-5 py-2 transition-shadow focus-within:ring-[3px] focus-within:ring-ring sm:rounded-pill sm:px-6">
                 <label htmlFor="date" className="text-sm font-semibold">
                     Leaving on or after
                 </label>

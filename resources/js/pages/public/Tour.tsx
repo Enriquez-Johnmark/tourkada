@@ -271,7 +271,7 @@ function DatesBar({ prices }: { prices: number[] }) {
     return (
         <div
             hidden={!isNeeded}
-            className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between gap-4 rounded-full bg-white py-2 pr-2 pl-6 shadow-float ring-1 ring-foreground/10 lg:hidden"
+            className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between gap-4 rounded-pill bg-white py-2 pr-2 pl-6 shadow-float ring-1 ring-foreground/10 lg:hidden"
         >
             <p>
                 {prices.some((price) => price !== lowest) && 'From '}
@@ -320,7 +320,7 @@ function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
                                     aria-hidden="true"
                                     className="absolute top-9 bottom-0 left-8 w-px bg-foreground/20 group-last:hidden"
                                 />
-                                <span className="mt-1 grid h-8 w-16 shrink-0 place-items-center rounded-full bg-(--brand-tint) font-bold text-primary">
+                                <span className="mt-1 grid h-8 w-16 shrink-0 place-items-center rounded-pill bg-(--brand-tint) font-bold text-primary">
                                     Day {index + 1}
                                 </span>
                             </>

@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 const PAGE: &str = "/settings/site";
 const FIRST_PAGE: &str = "/settings/site/first-page";
+const LOOK: &str = "/settings/site/look";
 
 #[laravel::test]
 async fn an_admin_writes_the_pages_that_visitors_read(app: Application) -> laravel::Result<()> {
@@ -254,6 +255,59 @@ async fn the_booking_button_opens_only_this_company(app: Application) -> laravel
             "packages.0.url",
             "http://red-carabao.tourkada.test/tours/bohol-day-tour",
         );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_admin_chooses_the_look_of_the_site(app: Application) -> laravel::Result<()> {
+    red_carabao().await?;
+    let admin = User::factory().admin().create().await?;
+    let save = async |theme: &str, color: &str| {
+        app.put(LOOK)
+            .acting_as(&admin)
+            .form([("theme", theme), ("brand_color", color)])
+            .await
+    };
+    let site = async || app.get("/").await.assert_inertia();
+
+    site().await.equals("site.theme", "island");
+    app.get("/setup")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .satisfies("missing", |missing: Vec<String>| {
+            missing.contains(&"brand_color".to_owned())
+        });
+
+    // The color is put into the page's styles, and white words have to be easy to read on it...
+    for color in ["", "#ffee99", "red", "#12345", "#9b2c1f;}"] {
+        save("lagoon", color).await.assert_invalid(&["brand_color"]);
+    }
+    save("neon", "#0b72a8").await.assert_invalid(&["theme"]);
+    site().await.equals("site.theme", "island");
+
+    save("lagoon", "#0B72A8").await.assert_redirect_to(LOOK);
+    site()
+        .await
+        .equals("site.theme", "lagoon")
+        .equals("site.brand_color", "#0b72a8");
+    app.get("/setup")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .satisfies("missing", |missing: Vec<String>| {
+            !missing.contains(&"brand_color".to_owned())
+        });
+
+    let entry = AuditLog::query()
+        .filter(AuditLog::action.eq(AuditAction::CompanyUpdated))
+        .first_or_fail()
+        .await?;
+    assert_eq!(
+        entry.after,
+        Some(json!({ "brand_color": "#0b72a8", "theme": "lagoon" }))
+    );
 
     Ok(())
 }

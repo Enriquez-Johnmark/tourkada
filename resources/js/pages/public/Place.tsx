@@ -43,7 +43,7 @@ export default function Place({ place, text, tours, photos, score, reviews, post
                         <BackLink href="/" label="All trips" />
                         <ShareButton title={`Trips in ${place.name}`} label="Share this place" />
                     </div>
-                    <h1 className="max-w-[20ch] text-[clamp(2.75rem,8vw,6rem)] font-bold leading-[0.98] tracking-[-0.04em] break-words">
+                    <h1 className="font-place max-w-[20ch] text-[clamp(2.75rem,8vw,6rem)] font-bold leading-[0.98] tracking-[-0.04em] break-words">
                         {place.name}
                     </h1>
                     <ul className="flex flex-wrap gap-x-6 gap-y-2 text-lg" aria-label="In short">

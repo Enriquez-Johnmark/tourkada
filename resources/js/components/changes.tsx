@@ -161,6 +161,7 @@ const fieldNames: Record<string, string> = {
     about: 'About page',
     about_photo: 'Photo of the About page',
     headline: 'Headline',
+    theme: 'Theme',
     headline_text: 'Line under the headline',
     headline_photo: 'Photo of the first page',
     questions: 'Common questions',

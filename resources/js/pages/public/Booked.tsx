@@ -40,7 +40,7 @@ export default function Booked({
     return (
         <SiteLayout>
             <div className="px-3 sm:px-4">
-                <div className="relative isolate overflow-hidden rounded-[2rem] bg-primary text-primary-foreground">
+                <div className="relative isolate overflow-hidden rounded-4xl bg-primary text-primary-foreground">
                     <IslandChart
                         seed={tour.title}
                         isOutline

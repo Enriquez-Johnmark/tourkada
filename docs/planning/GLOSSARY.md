@@ -122,6 +122,9 @@ _Avoid_: private note, which is on a conversation
 **Review**: What a guest who travelled wrote about a trip, with a rating from 1 to 5. It appears on the booking site.
 _Avoid_: testimonial, feedback
 
+**Theme**: The letters, corners and shades of a company's booking site. An Admin chooses one of four: Island, Lagoon, Fiesta or Heritage. The company's color is a separate choice.
+_Avoid_: template, skin
+
 **Private note**: Something staff write in a conversation that the customer never sees.
 
 **Post**: A story or tip on a company's blog. It is a draft, scheduled for a later time, or published.

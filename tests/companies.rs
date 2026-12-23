@@ -251,26 +251,20 @@ async fn only_the_platform_team_manages_companies(app: Application) -> laravel::
 async fn an_admin_changes_the_companys_details(app: Application) -> laravel::Result<()> {
     let company = app::testing::red_carabao().await?;
     let admin = User::factory().admin().create().await?;
-    let save = |color: &str| {
-        app.put("/settings")
-            .form([
-                ("name", "Red Carabao Travel"),
-                ("contact_email", "hello@example.com"),
-                ("brand_color", color),
-                ("cancellation_fees[0][days_before]", "0"),
-                ("cancellation_fees[0][percent]", "100"),
-            ])
-            .acting_as(&admin)
-    };
 
-    for color in ["#ffee99", "red", "#12345", "#9b2c1f;}"] {
-        save(color).await.assert_invalid(&["brand_color"]);
-    }
-
-    save("#9B2C1F").await.assert_redirect_to("/settings");
+    app.put("/settings")
+        .form([
+            ("name", "Red Carabao Travel"),
+            ("contact_email", "hello@example.com"),
+            ("cancellation_fees[0][days_before]", "0"),
+            ("cancellation_fees[0][percent]", "100"),
+        ])
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/settings");
 
     let company = Company::find_or_fail(company.id).await?;
-    assert_eq!(company.brand_color.as_deref(), Some("#9b2c1f"));
+    assert_eq!(company.name, "Red Carabao Travel");
     assert_eq!(company.slug, "red-carabao");
     app.assert_database_has(
         "audit_logs",

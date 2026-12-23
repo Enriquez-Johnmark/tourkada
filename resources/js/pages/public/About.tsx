@@ -26,7 +26,7 @@ export default function About({ text, photo, score }: Props) {
                         title={site.name}
                         sizes="(min-width: 1280px) 76rem, 92vw"
                         eager
-                        className="aspect-[3/2] rounded-3xl md:aspect-[2/1] md:rounded-[2rem]"
+                        className="aspect-[3/2] rounded-3xl md:aspect-[2/1] md:rounded-4xl"
                     />
                 )}
                 <div className="grid gap-14 lg:grid-cols-[1fr_20rem] lg:gap-20">
@@ -35,7 +35,7 @@ export default function About({ text, photo, score }: Props) {
                         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-base">
                             <Link
                                 href="/"
-                                className="flex min-h-12 items-center rounded-full bg-primary px-7 font-semibold text-primary-foreground outline-none hover:bg-(--brand-deep) focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                className="flex min-h-12 items-center rounded-pill bg-primary px-7 font-semibold text-primary-foreground outline-none hover:bg-(--brand-deep) focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             >
                                 See our trips
                             </Link>

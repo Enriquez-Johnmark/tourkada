@@ -12,10 +12,10 @@ const focusOnBrand = 'rounded-sm outline-none focus-visible:ring-[3px] focus-vis
 
 /** The frame of a company's own site. */
 export function SiteLayout({ children }: { children: ReactNode }) {
-    const { flash } = usePage<SharedProps>();
+    const { flash, props } = usePage<SharedProps>();
 
     return (
-        <div className="site flex min-h-svh flex-col">
+        <div data-theme={props.site.theme} className="site flex min-h-svh flex-col">
             <Brand />
             <a
                 href="#main"
@@ -72,14 +72,14 @@ function Header() {
                         <Link
                             key={href}
                             href={href}
-                            className={`${focus} hidden min-h-11 items-center rounded-full px-4 font-medium transition-colors hover:bg-(--brand-tint) lg:flex`}
+                            className={`${focus} hidden min-h-11 items-center rounded-pill px-4 font-medium transition-colors hover:bg-(--brand-tint) lg:flex`}
                         >
                             {label}
                         </Link>
                     ))}
                     <Link
                         href="/my-booking"
-                        className={`${focus} flex min-h-11 items-center rounded-full border border-foreground/20 px-4 font-medium transition-colors hover:border-foreground lg:ml-3 lg:px-5`}
+                        className={`${focus} flex min-h-11 items-center rounded-pill border border-foreground/20 px-4 font-medium transition-colors hover:border-foreground lg:ml-3 lg:px-5`}
                     >
                         My booking
                     </Link>
@@ -88,7 +88,7 @@ function Header() {
                         aria-expanded={isOpen}
                         aria-controls="menu"
                         aria-label="Menu"
-                        className={`${focus} -mr-2 grid size-11 place-items-center rounded-full lg:hidden`}
+                        className={`${focus} -mr-2 grid size-11 place-items-center rounded-pill lg:hidden`}
                         onClick={() => setIsOpen(!isOpen)}
                     >
                         {isOpen ? <X aria-hidden="true" /> : <MenuIcon aria-hidden="true" />}
@@ -121,7 +121,7 @@ function Footer() {
 
     return (
         <footer id="contact" className="mt-24 grid gap-2 px-3 pb-3 print:hidden sm:px-4 sm:pb-4 lg:mt-32">
-            <div className="relative isolate overflow-hidden rounded-[2rem] bg-primary text-primary-foreground">
+            <div className="relative isolate overflow-hidden rounded-4xl bg-primary text-primary-foreground">
                 <IslandChart
                     seed={site.name}
                     isOutline
