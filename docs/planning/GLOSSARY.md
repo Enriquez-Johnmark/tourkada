@@ -10,7 +10,7 @@ _Avoid_: tenant (except in `src/tenancy.rs`), client, operator, account
 **Web address**: Where a company's site lives, such as `red-carabao.tourkada.com`. The first part is chosen when the company is added and can't be changed later.
 _Avoid_: domain, subdomain, slug (on screens)
 
-**Front door**: The page at the main address, where staff find their company's sign-in.
+**Front door**: The page at the main address, under `/sign-in`, where staff find their company's sign-in.
 
 **Tourkada team**: The people who run Tourkada. They add, suspend and close companies. In code: `platform_admin`.
 _Avoid_: super admin, owner

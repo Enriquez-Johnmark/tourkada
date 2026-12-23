@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 94 done, 4 partly done, 14 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W1.16, then the rest.
+**Now:** 126 work items: 95 done, 4 partly done, 13 pending and 14 on hold.
+**Next:** choose a host, an email service and storage for photos (W14.1, W11.1). Everything that needs nothing from outside is built, except more languages (OQ-025).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -55,7 +55,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | Stage | Theme | Ends with | Status |
 | --- | --- | --- | --- |
 | 0 | Foundation | The project runs, is checked and is written down | Done |
-| 1 | Companies | Many companies use one app without seeing each other | 13 of 18 done, 1 on hold |
+| 1 | Companies | Many companies use one app without seeing each other | 14 of 18 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
 | 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | Done |
@@ -145,7 +145,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W1.13](#w113-plans-and-limits) | Plans and limits | W1.3, OQ-011 | Pending |
 | [W1.14](#w114-data-export-for-a-company) | Data export for a company | W5.8 | Done |
 | [W1.15](#w115-subscription-billing) | Subscription billing | W1.13 | On hold |
-| [W1.16](#w116-tourkadas-own-website) | Tourkada's own website | W14.1 | Pending |
+| [W1.16](#w116-tourkadas-own-website) | Tourkada's own website | W14.1 | Done |
 | [W1.17](#w117-bring-packages-and-bookings-along) | Bring packages and bookings along | W5.8 | Done |
 | [W1.18](#w118-help-and-news-for-companies) | Help and news for companies | W1.9 | Done |
 
@@ -495,12 +495,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W1.16 Tourkada's own website
 
-**Status:** Pending · **Depends on:** W14.1 · **Rules:** D-080
+**Status:** Done · **Depends on:** W14.1 · **Rules:** D-080, D-102
 
 **Scope:** The main address explains Tourkada to tour companies and lets them ask for a demonstration. Prices wait for OQ-011.
 
-- [ ] A company can ask for a demonstration, and the Tourkada team is told.
-- [ ] It claims nothing that isn't true yet.
+- [x] A company can ask for a demonstration, and the Tourkada team is told.
+- [x] It claims nothing that isn't true yet.
 
 #### W1.17 Bring packages and bookings along
 
@@ -1536,7 +1536,7 @@ Everything here is on hold (D-005). The rules are agreed, but acceptance criteri
 
 #### W15.3 More languages
 
-**Status:** Pending · **Depends on:** W6.1 · **Rules:** D-080
+**Status:** Pending · **Depends on:** W6.1 · **Rules:** D-080, OQ-025
 
 **Scope:** The booking site in more languages than English.
 

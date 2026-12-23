@@ -151,3 +151,11 @@ The site looks like the best travel sites people already know: a white page, one
 - **Dates** always say the weekday, the day and the seats left. On a trip's page, a date that can't be booked says why instead of disappearing. On a phone, the price and a way to the dates stay at the bottom of the screen until the dates are in view.
 - **Task pages** (`components/site-page.tsx`) have a large title on white and one column of work. What a customer can do next sits in one tinted panel beside it.
 - **Words.** Say trip, guest and seats. Say plainly that nothing is paid on the site and that the company confirms. Never add reviews, figures or claims that the company or its guests didn't give. Stars are the color of the text, because they can't be pressed.
+
+## Tourkada's Own Website
+
+The main address (`pages/Welcome.tsx`) sells Tourkada to tour companies (D-102). It looks like the booking site, in Tourkada's teal, because that is what a company gets.
+
+- **The boat.** `components/seat-demo.tsx` is the one thing to remember: a bangka from above with 12 seats, sold from three places that always show the same number. White, sand and pale teal say who booked, and an icon says it again.
+- **No proof we don't have.** No quotes, logos, figures or photos until a real company gives them. Pieces of the product are drawn with real components, and an example is called an example.
+- **Say what is missing** as plainly as what works.

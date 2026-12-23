@@ -13,6 +13,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/http/handlers/`: request handlers, one file per resource.
 - `src/http/handlers/public/`: the booking site, for customers without an account. It starts at `/`, and the staff pages at `/portal`.
 - `src/http/middleware/`: `browser.rs` says what browsers may run and keep, `site.rs` enters the company, `staff_access.rs` checks roles, `handle_inertia_requests.rs` shares props with every page.
+- `src/http/handlers/welcome.rs`: Tourkada's own website, on the main address. It says only what is true today, so change it when a feature comes or goes.
 - `src/actions/`: rules that span several steps, such as staff changes, package states, departure states, bookings and seats, company changes and the audit log.
 - `src/models/`: models, with their factories and policies in the same file.
 - `src/listeners/`: records sign-in events in the audit log.

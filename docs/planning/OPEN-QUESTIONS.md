@@ -27,6 +27,7 @@ Questions only the owner, a lawyer or an accountant can answer. When one is answ
 | OQ-014 | Should WhatsApp send notifications, or is it only a contact detail? | Only a contact detail at first | W11.3 |
 | OQ-015 | Does a blog post need approval before it is published? | No | W12.1 |
 | OQ-024 | Do the client companies also sell flights, hotels, visas or trips abroad, as many travel agencies do? Tourkada is for companies that run their own trips. | No at first. Such sales need other suppliers, licences and passport details | — |
+| OQ-025 | Which languages should the booking site have besides English, and who checks each translation? | Wait for the first company, and start with the one language that most of its foreign guests read. Every later change must then be written in each language, and a wrong word about fees or safety is worse than English | W15.3 |
 
 ## On hold with payments (D-005)
 
