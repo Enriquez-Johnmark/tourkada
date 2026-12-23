@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 138 work items: 110 done, 6 partly done, 20 pending and 2 on hold.
-**Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)). Then an email service (W11.1). Without anything from outside, only more languages can be built, once the owner chooses which (OQ-025).
+**Now:** 153 work items: 110 done, 6 partly done, 35 pending and 2 on hold.
+**Next:** paying online with a company's own provider (W13.1, W13.2), then its own email service (W11.9) and where it runs trips (W6.23). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -57,19 +57,20 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 0 | Foundation | The project runs, is checked and is written down | Done |
 | 1 | Companies | Many companies use one app without seeing each other | 14 of 18 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
-| 3 | Packages | A company describes what it sells | Done |
-| 4 | Departures | Tours get dates and seats | Done |
-| 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
-| 6 | Public booking site | Guests find a tour and book it | 21 of 22 done |
+| 3 | Packages | A company describes what it sells | 10 of 12 done |
+| 4 | Departures | Tours get dates and seats | 7 of 10 done |
+| 5 | Bookings by staff | Staff take bookings without selling a seat twice | 12 of 13 done |
+| 6 | Public booking site | Guests find a tour and book it | 21 of 24 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 partly done |
 | 9 | Field staff | The day itself runs from a phone | 4 of 5 done |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
-| 11 | Emails and support | Guests hear from the company and can reach it | 4 of 8 done, 3 partly done |
+| 11 | Emails and support | Guests hear from the company and can reach it | 4 of 12 done, 3 partly done |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | 9 of 10 done |
 | 13 | Payments | Guests pay in the app | 3 of 9 done |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
 | 15 | Growth | Companies sell in more places and languages | Pending |
+| 16 | Boats and vans | Companies rent out a whole boat or van | Pending |
 
 ```mermaid
 flowchart TD
@@ -174,6 +175,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W3.8](#w38-copy-a-package) | Copy a package | W3.1 | Done |
 | [W3.9](#w39-activity-level-and-highlights) | Activity level and highlights | W3.1, W6.2 | Done |
 | [W3.10](#w310-who-a-trip-suits) | Who a trip suits | W3.9 | Done |
+| [W3.11](#w311-videos) | Videos | W3.4 | Pending |
+| [W3.12](#w312-fees-that-go-to-someone-else) | Fees that go to someone else | W3.7 | Pending |
 
 **Stage 4: Departures**
 
@@ -186,6 +189,9 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W4.5](#w45-assign-field-staff) | Assign field staff | W4.1 | Done |
 | [W4.6](#w46-a-price-of-its-own-for-a-date) | A price of its own for a date | W3.2, W4.1 | Done |
 | [W4.7](#w47-vans-boats-and-guides) | Vans, boats and guides | W4.5 | Done |
+| [W4.8](#w48-dates-still-to-be-decided) | Dates still to be decided | W4.1, W6.9 | Pending |
+| [W4.9](#w49-how-early-guests-can-book) | How early guests can book | W4.1 | Pending |
+| [W4.10](#w410-cancel-a-whole-day-for-weather) | Cancel a whole day for weather | W8.2, W11.4 | Pending |
 
 **Stage 5: Bookings by staff**
 
@@ -203,6 +209,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W5.10](#w510-customers) | Customers | W5.8 | Done |
 | [W5.11](#w511-pick-up) | Pick-up | W5.9, W4.1 | Done |
 | [W5.12](#w512-rooms) | Rooms | W5.7 | Done |
+| [W5.13](#w513-passenger-list-for-the-coast-guard) | Passenger list for the Coast Guard | W5.7 | Pending |
 
 **Stage 6: Public booking site**
 
@@ -230,6 +237,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.20](#w620-links-to-the-parts-of-a-trip) | Links to the parts of a trip | W6.2 | Done |
 | [W6.21](#w621-kinds-of-trips-with-photos) | Kinds of trips with photos | W3.6, W6.1 | Done |
 | [W6.22](#w622-a-trip-on-paper) | A trip on paper | W6.2 | Done |
+| [W6.23](#w623-where-a-company-runs-trips) | Where a company runs trips | W3.6, W6.16 | Pending |
+| [W6.24](#w624-our-impact) | Our impact | W12.6 | Pending |
 
 **Stage 7: Manage My Booking**
 
@@ -287,6 +296,10 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W11.6](#w116-support-requests) | Support requests | W11.1, W7.2 | Partly done |
 | [W11.7](#w117-web-chat) | Web chat | W11.6 | Done |
 | [W11.8](#w118-text-messages-and-whatsapp) | Text messages and WhatsApp | W11.1, OQ-014 | Pending |
+| [W11.9](#w119-a-companys-own-email-service) | A company's own email service | W11.1 | Pending |
+| [W11.10](#w1110-group-chat-after-confirmation) | Group chat after confirmation | W11.2 | Pending |
+| [W11.11](#w1111-meet-again-after-the-trip) | Meet again after the trip | W11.3, W12.5 | Pending |
+| [W11.12](#w1112-an-email-when-a-guest-cancels) | An email when a guest cancels | W11.2 | Pending |
 
 **Stage 12: Content and reports**
 
@@ -336,6 +349,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W15.1](#w151-sell-through-other-travel-sites) | Sell through other travel sites | W6.4, W14.1 | Pending |
 | [W15.2](#w152-connect-other-programs) | Connect other programs | W14.1 | Pending |
 | [W15.3](#w153-more-languages) | More languages | W6.1 | Pending |
+
+**Stage 16: Boats and vans**
+
+| ID | Work item | Depends on | Status |
+| --- | --- | --- | --- |
+| [W16.1](#w161-boats) | Boats | W3.4, W6.1 | Pending |
+| [W16.2](#w162-book-a-whole-boat) | Book a whole boat | W16.1, W5.2, W13.6 | Pending |
+| [W16.3](#w163-vans-on-their-own) | Vans on their own | W4.7, W13.6 | Pending |
 
 ## 6. Work items
 
@@ -685,6 +706,23 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] The trip's page shows them together with how active the trip is, and a link to ask the company (`a trip says who it suits`).
 - [x] They advise and never stop a booking. Changing them emails nobody (`guests_hear_what_changed_about_a_trip_they_booked`).
 
+#### W3.11 Videos
+
+**Status:** Pending · **Depends on:** W3.4 · **Rules:** none
+
+**Scope:** A trip shows videos as well as photos.
+
+- [ ] A video starts only when a guest presses it, and nothing loads from another site before that.
+
+#### W3.12 Fees that go to someone else
+
+**Status:** Pending · **Depends on:** W3.7 · **Rules:** none
+
+**Scope:** Environmental, lagoon and terminal fees: in the price, or paid on the day.
+
+- [ ] A guest sees every fee before they book.
+- [ ] Reports keep these fees apart from what the company earns.
+
 ### Stage 4: Departures
 
 #### W4.1 Departures
@@ -762,6 +800,30 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 - [x] Nothing and nobody is on two departures at the same time without a warning.
 - [x] A departure with more guests than its vehicles have seats says so.
+
+#### W4.8 Dates still to be decided
+
+**Status:** Pending · **Depends on:** W4.1, W6.9 · **Rules:** none
+
+**Scope:** A trip that is planned but has no day yet.
+
+- [ ] A guest can ask to hear when the day is set.
+
+#### W4.9 How early guests can book
+
+**Status:** Pending · **Depends on:** W4.1 · **Rules:** none
+
+**Scope:** A company opens a date a number of days before it, such as 30.
+
+- [ ] The calendar says when booking opens. Nobody can book before.
+
+#### W4.10 Cancel a whole day for weather
+
+**Status:** Pending · **Depends on:** W8.2, W11.4 · **Rules:** none
+
+**Scope:** One step for every trip on a day, such as when the Coast Guard closes the port.
+
+- [ ] Every guest gets one email, and chooses another date or their money back.
 
 ### Stage 5: Bookings by staff
 
@@ -882,6 +944,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 - [x] Every guest is in one room or named as without one.
 - [x] The list can be exported.
+
+#### W5.13 Passenger list for the Coast Guard
+
+**Status:** Pending · **Depends on:** W5.7 · **Rules:** none
+
+**Scope:** A list of everyone on board, ready to print for the port.
+
+- [ ] It has only what the port asks for, and only the office and the trip's own staff open it.
 
 ### Stage 6: Public booking site
 
@@ -1105,6 +1175,25 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] The paper has every day, the map, the next 12 dates with prices, the terms, and how to reach the company (`a trip on paper has all its days, dates and the way to book`).
 - [x] What only works on a screen stays off it, such as menus, the calendar and the booking card.
 - [x] It says that dates and prices can change, because paper gets old.
+
+#### W6.23 Where a company runs trips
+
+**Status:** Pending · **Depends on:** W3.6, W6.16 · **Rules:** D-116
+
+**Scope:** One area, one country or several countries. The site's menu and search follow from it.
+
+- [ ] One area: trips come first, and no menu of places.
+- [ ] One country: a menu of places, with a page for each.
+- [ ] Several countries: a country, then its places, then their trips.
+- [ ] A company can change it at any time and loses nothing.
+
+#### W6.24 Our impact
+
+**Status:** Pending · **Depends on:** W12.6 · **Rules:** none
+
+**Scope:** A page about what the company does for the place and its people.
+
+- [ ] It is in the menu only once the company wrote it.
 
 ### Stage 7: Manage My Booking
 
@@ -1431,6 +1520,40 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 - [ ] A guest who said no gets none.
 
+#### W11.9 A company's own email service
+
+**Status:** Pending · **Depends on:** W11.1 · **Rules:** D-117
+
+**Scope:** An Admin enters the company's own SMTP details, so guests get email from the company's own address.
+
+- [ ] The password is encrypted, never shown again and never in an export.
+- [ ] A test email proves that it works before guests depend on it.
+- [ ] When it stops working, the office is told and the email still goes out.
+
+#### W11.10 Group chat after confirmation
+
+**Status:** Pending · **Depends on:** W11.2 · **Rules:** none
+
+**Scope:** A WhatsApp or other group link for one date, in the confirmation email.
+
+- [ ] Only confirmed guests of that date see it.
+
+#### W11.11 Meet again after the trip
+
+**Status:** Pending · **Depends on:** W11.3, W12.5 · **Rules:** none
+
+**Scope:** An email after the trip: where everyone meets, and a request for a review.
+
+- [ ] A company turns it on for a trip and writes the text itself.
+
+#### W11.12 An email when a guest cancels
+
+**Status:** Pending · **Depends on:** W11.2 · **Rules:** BR-2
+
+**Scope:** The guest hears that their seat is cancelled and what it costs.
+
+- [ ] It goes out once, whoever cancelled.
+
 ### Stage 12: Content and reports
 
 #### W12.1 Blog
@@ -1703,6 +1826,28 @@ The owner reopened guests' payments (D-114). Money always goes to the company's 
 **Scope:** The booking site in more languages than English.
 
 - [ ] A guest chooses, and emails follow the choice.
+
+### Stage 16: Boats and vans
+
+The owner decides how these work before anything is built. Acceptance boxes are written then.
+
+#### W16.1 Boats
+
+**Status:** Pending · **Depends on:** W3.4, W6.1 · **Rules:** none
+
+**Scope:** A page for each boat: photos, videos, cabins, length, and how many guests by day and overnight.
+
+#### W16.2 Book a whole boat
+
+**Status:** Pending · **Depends on:** W16.1, W5.2, W13.6 · **Rules:** none
+
+**Scope:** A price for the boat with a number of guests, and a price for each extra guest.
+
+#### W16.3 Vans on their own
+
+**Status:** Pending · **Depends on:** W4.7, W13.6 · **Rules:** none
+
+**Scope:** A van transfer that someone books without a trip.
 
 ## 7. Quality track
 
