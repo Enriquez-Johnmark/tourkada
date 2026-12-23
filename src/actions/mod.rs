@@ -27,3 +27,4 @@ pub mod staff;
 pub mod support;
 pub mod tickets;
 pub mod two_step;
+pub mod waiting_list;

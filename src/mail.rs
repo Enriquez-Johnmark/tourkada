@@ -387,6 +387,49 @@ impl Mailable for AddressChanged {
     }
 }
 
+/// Tells someone on a waiting list that they can book.
+pub struct SeatsFree {
+    sender: Sender,
+    trip: String,
+    leaves: String,
+    guests: i32,
+    pub url: String,
+    later_url: String,
+}
+
+impl SeatsFree {
+    /// Needs the package.
+    pub async fn on(departure: &Departure, guests: i32) -> laravel::Result<Self> {
+        let sender = Sender::company().await?;
+        let site = tenancy::company_url(&sender.label);
+
+        Ok(Self {
+            trip: departure.tour_package.title.clone(),
+            leaves: leaves(departure)?,
+            guests,
+            url: format!("{site}/book/{}", departure.id),
+            later_url: format!("{site}/waiting-list/{}", departure.id),
+            sender,
+        })
+    }
+}
+
+impl Mailable for SeatsFree {
+    fn build(&self) -> laravel::Result<Message> {
+        Ok(self.sender.message(
+            format!("Seats are free for {}", self.trip),
+            "mail.seats-free",
+            data! {
+                trip => self.trip,
+                leaves => self.leaves,
+                guests => self.guests,
+                url => self.url,
+                later_url => self.later_url,
+            },
+        ))
+    }
+}
+
 /// Something the office has to do, with a link to each thing.
 pub struct StaffAlert {
     sender: Sender,

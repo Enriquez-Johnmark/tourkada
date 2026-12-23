@@ -19,3 +19,4 @@ pub mod search_engines;
 pub mod ticket_calendars;
 pub mod tickets;
 pub mod tours;
+pub mod waiting_list;

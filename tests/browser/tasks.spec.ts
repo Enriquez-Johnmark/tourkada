@@ -341,11 +341,35 @@ test('a guest reviews a trip and the office answers', async ({ page, browser }) 
     await expect(page.getByRole('heading', { level: 1, name: /^How was/ })).toBeVisible();
 });
 
+test('a customer waits for seats on a full date', async ({ page }) => {
+    await page.goto(`${COMPANY}/tours/panglao-island-hopping`);
+    await press(page.getByRole('link', { name: /^Tell me when seats are free on/ }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Tell me when seats are free' })).toBeVisible();
+    await check(page);
+    await type(page.getByLabel('Email address'), `${suffix()}@example.com`);
+    await press(page.getByRole('button', { name: 'Tell me' }));
+    await expect(page.getByRole('heading', { level: 1, name: "We'll write to you" })).toBeVisible();
+    await check(page);
+
+    const office = await page
+        .context()
+        .browser()!
+        .newContext({ storageState: session('manager') });
+    const desk = await office.newPage();
+    const departure = page.url().split('/').at(-1);
+    await desk.goto(`${COMPANY}/departures/${departure}/guests`);
+    await check(desk);
+    const entry = desk.getByRole('listitem').filter({ hasText: `${suffix()}@example.com` });
+    await confirm(entry.getByRole('button', { name: 'Remove' }), 'Remove');
+    await expect(entry).toHaveCount(0);
+    await office.close();
+});
+
 test('a guest shows a ticket and the guide checks it', async ({ page, browser }) => {
     const office = await browser.newContext({ storageState: session('manager') });
     const desk = await office.newPage();
     await desk.goto(`${COMPANY}/bookings?show=confirmed&search=Santos`);
-    await press(desk.locator('main a[href*="/bookings/"]').first());
+    await press(desk.locator('main table a').first());
     await press(desk.getByRole('button', { name: /^Send confirmation/ }));
     await press(desk.getByRole('alertdialog').getByRole('button', { name: /^Send/ }));
     await expect(desk.getByRole('button', { name: 'Send confirmation again' })).toBeVisible();
@@ -379,7 +403,7 @@ test('signs in with a code', async ({ page }) => {
     await expect(async () => {
         await page.getByLabel('Code').fill(code(readFileSync('test-results/admin.key', 'utf8'), 1));
         await page.keyboard.press('Enter');
-        await expect(page).toHaveURL(`${COMPANY}/packages`, { timeout: 2_000 });
+        await expect(page).toHaveURL(`${COMPANY}/portal`, { timeout: 2_000 });
     }).toPass({ intervals: [5_000], timeout: 50_000 });
 });
 

@@ -28,10 +28,14 @@ interface Props {
     search: string;
     bookings: FoundBooking[];
     conversations: FoundConversation[];
+    /** Trips whose waiting list has their address. */
+    waiting: { id: number; title: string; departs_on: string }[];
 }
 
-export default function GuestDetails({ search, bookings, conversations }: Props) {
+export default function GuestDetails({ search, bookings, conversations, waiting }: Props) {
+    const hasFound = bookings.length + conversations.length + waiting.length > 0;
     const canDelete =
+        waiting.length > 0 ||
         conversations.length > 0 ||
         bookings.some((booking) => booking.has_review || (booking.is_over && !booking.is_deleted));
 
@@ -55,7 +59,7 @@ export default function GuestDetails({ search, bookings, conversations }: Props)
                 </p>
             </div>
             <SearchForm href="/settings/guest-details" search={search} label="Email address or booking reference" />
-            {search !== '' && bookings.length === 0 && conversations.length === 0 && (
+            {search !== '' && !hasFound && (
                 <p role="status" className="text-muted-foreground">
                     Nothing is kept under “{search}”. Check the spelling, or try the booking reference.
                 </p>
@@ -115,7 +119,19 @@ export default function GuestDetails({ search, bookings, conversations }: Props)
                     </ul>
                 </section>
             )}
-            {(bookings.length > 0 || conversations.length > 0) && (
+            {waiting.length > 0 && (
+                <section className="grid gap-3">
+                    <h2 className="font-semibold">Waiting lists</h2>
+                    <ul className="divide-y rounded-lg border bg-card">
+                        {waiting.map(({ id, title, departs_on }) => (
+                            <li key={id} className="px-4 py-3 break-words">
+                                {title}, {formatDay(departs_on)}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+            {hasFound && (
                 <div className="flex flex-wrap gap-3">
                     <Button variant="outline" asChild>
                         <a href={`/settings/guest-details/download?search=${encodeURIComponent(search)}`}>

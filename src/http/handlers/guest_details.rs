@@ -60,7 +60,16 @@ pub async fn show(Query(query): Query<PersonQuery>) -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "settings/GuestDetails",
-        props! { "search" => search, "bookings" => bookings, "conversations" => conversations },
+        props! {
+            "search" => search,
+            "bookings" => bookings,
+            "conversations" => conversations,
+            "waiting" => found.waiting.iter().map(|entry| json!({
+                "id": entry.id,
+                "title": entry.departure.tour_package.title,
+                "departs_on": entry.departure.departs_on,
+            })).collect::<Vec<_>>(),
+        },
     ))
 }
 
@@ -82,7 +91,7 @@ pub async fn destroy(
 ) -> laravel::Result<Redirect> {
     let deleted = guest_details::delete(&actor, &form.search).await?;
 
-    if deleted.bookings + deleted.conversations == 0 {
+    if deleted.bookings + deleted.conversations + deleted.waiting == 0 {
         invalid!(search => "There is nothing to delete now. A booking keeps its details until the trip is over.");
     }
 
@@ -92,6 +101,10 @@ pub async fn destroy(
         count(deleted.bookings, "booking"),
         count(deleted.conversations, "conversation")
     );
+
+    if deleted.waiting > 0 {
+        text += &format!(" Took them off {}.", count(deleted.waiting, "waiting list"));
+    }
 
     if deleted.kept > 0 {
         text += &format!(" {} still to come and kept them.", count(deleted.kept, "booking"));

@@ -59,6 +59,11 @@ export default function Checkout(props: Props) {
                             ? `You can't book this date: ${seatsText(date.availability, 0).toLowerCase()}.`
                             : "We don't take bookings on this site yet. Contact us to book."}
                     </p>
+                    {can_book && date.availability === 'full' && (
+                        <Button asChild className="h-12 w-fit px-6 text-base">
+                            <Link href={`/waiting-list/${date.id}`}>Tell me when seats are free</Link>
+                        </Button>
+                    )}
                     <Link
                         href={`/tours/${tour.slug}`}
                         className="flex min-h-11 w-fit items-center font-medium text-primary underline underline-offset-4"

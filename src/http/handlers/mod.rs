@@ -87,3 +87,4 @@ pub mod ticket_checks;
 pub mod today;
 pub mod two_step;
 pub mod two_step_challenges;
+pub mod waiting_list_entries;

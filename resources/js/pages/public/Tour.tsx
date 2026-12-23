@@ -8,7 +8,7 @@ import { Terms } from '@/components/terms';
 import { CalendarDay, seatsText } from '@/components/tour-dates';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
-import { formatMonth, formatPrice, formatTime, plural, rateName } from '@/lib/format';
+import { formatDay, formatMonth, formatPrice, formatTime, plural, rateName } from '@/lib/format';
 import type { PackagePhoto, PublicReview, Rate, SaleDate, Score, Terms as TermsShape } from '@/types';
 
 /** How many dates show before someone asks for the rest. */
@@ -367,6 +367,13 @@ function DateRow({ date, canBook }: { date: SaleDate; canBook: boolean }) {
                 className={`flex items-center gap-4 rounded-2xl border px-3 py-2.5 ${isOpen ? '' : 'border-dashed text-muted-foreground'}`}
             >
                 {text}
+                {canBook && date.availability === 'full' && (
+                    <Button asChild variant="outline" className="h-11 bg-white px-4 text-base text-foreground">
+                        <Link href={`/waiting-list/${date.id}`}>
+                            Tell me<span className="sr-only"> when seats are free on {formatDay(date.departs_on)}</span>
+                        </Link>
+                    </Button>
+                )}
             </div>
         );
     }

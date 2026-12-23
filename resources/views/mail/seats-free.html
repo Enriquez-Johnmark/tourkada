@@ -1,0 +1,16 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Seats are free for {{ trip }}</h1>
+    <p>This date was full when you asked us to write to you. Now there {% if guests == 1 %}is a seat{% else %}are seats for {{ guests }} guests{% endif %}.</p>
+
+    {% call mail.panel() %}
+        <p style="margin: 0 0 8px;"><strong>Trip</strong><br>{{ trip }}</p>
+        <p style="margin: 0;"><strong>Leaves</strong><br>{{ leaves }}</p>
+    {% endcall %}
+
+    {{ mail.button("Book this date", url) }}
+    <p>We don't hold the seats, so anyone can book them. If they are gone when you get there, <a href="{{ later_url }}">ask us to write to you again</a>.</p>
+    <p>You are off the waiting list now, and we won't write to you about it again.</p>
+{% endblock %}

@@ -8,7 +8,7 @@ use crate::actions::two_step;
 use crate::models::{
     AffiliateCode, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage, DateChange,
     DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest, Guest, GuestEmail, MoveRequest,
-    PackagePhoto, Post, Question, Review, TourPackage, User,
+    PackagePhoto, Post, Question, Review, TourPackage, User, WaitingListEntry,
 };
 use crate::tenancy::{self, Tenant};
 
@@ -47,6 +47,7 @@ pub struct Neighbour {
     pub answer: ConversationMessage,
     pub date_change_answer: DateChangeAnswer,
     pub review: Review,
+    pub waiting: WaitingListEntry,
 }
 
 /// Create the second company. Give its Admin the email address of someone at Red Carabao to test shared addresses.
@@ -123,6 +124,12 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         })
         .await?;
 
+        let waiting = create!(WaitingListEntry::factory() {
+            departure: &departure,
+            email: "waiting@isla-verde.test",
+        })
+        .await?;
+
         let review = create!(Review::factory() {
             booking: &booking,
             tour_package: &package,
@@ -152,6 +159,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             answer,
             date_change_answer,
             review,
+            waiting,
         })
     })
     .await

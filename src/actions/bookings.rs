@@ -7,7 +7,9 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
-use crate::actions::{cancellation_requests, date_changes, departures, discounts, move_requests, office_alerts, seats};
+use crate::actions::{
+    cancellation_requests, date_changes, departures, discounts, move_requests, office_alerts, seats, waiting_list,
+};
 use crate::models::{
     AuditAction, Booking, BookingSource, Departure, DepartureStatus, Guest, Rate, Role, SeatState, User, rates_of,
 };
@@ -140,6 +142,10 @@ pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) ->
             }),
         )
         .await?;
+
+        if let Some(email) = &new.email {
+            waiting_list::booked(departure.id, email).await?;
+        }
 
         Ok(booking)
     })

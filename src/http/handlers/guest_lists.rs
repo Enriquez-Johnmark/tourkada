@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::actions::audit;
 use crate::csv;
-use crate::models::{AuditAction, Booking, Departure, Guest, SeatState, User};
+use crate::models::{AuditAction, Booking, Departure, Guest, SeatState, User, WaitingListEntry};
 
 #[laravel::query]
 pub struct GuestListFilters {
@@ -50,6 +50,23 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
             })
         })
         .collect();
+    let waiting: Vec<Value> = WaitingListEntry::query()
+        .filter(WaitingListEntry::departure_id.eq(departure.id))
+        .order_by(WaitingListEntry::asked_at.asc())
+        .order_by(WaitingListEntry::id.asc())
+        .get()
+        .await?
+        .iter()
+        .map(|entry| {
+            json!({
+                "id": entry.id,
+                "email": entry.email,
+                "guests": entry.guests,
+                "asked_at": entry.asked_at,
+                "told_at": entry.told_at,
+            })
+        })
+        .collect();
     let staff: Vec<&str> = departure.staff.iter().map(|person| person.name.as_str()).collect();
 
     Ok(inertia::render(
@@ -58,6 +75,7 @@ pub async fn show(mut departure: Departure, Query(filters): Query<GuestListFilte
             "bookings" => bookings,
             "held" => filters.held,
             "staff" => staff,
+            "waiting" => waiting,
             "departure" => &departure,
         },
     ))

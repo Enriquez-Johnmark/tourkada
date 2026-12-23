@@ -8,6 +8,7 @@ use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
     ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest,
     Guest, GuestEmail, HiddenBecause, MoveRequest, PackagePhoto, Post, Review, Role, TourPackage, User,
+    WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -154,6 +155,16 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "GET",
         "/questions",
         Public("what the company wrote: the_pages_of_another_company_stay_there"),
+    ),
+    (
+        "GET",
+        "/waiting-list/{departure}",
+        Public("trips on the site: a_waiting_list_opens_only_for_what_the_site_shows"),
+    ),
+    (
+        "POST",
+        "/waiting-list/{departure}",
+        Public("trips on the site: a_waiting_list_opens_only_for_what_the_site_shows"),
     ),
     (
         "GET",
@@ -418,6 +429,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/messages/{conversation}/resolution", Manager),
     ("DELETE", "/messages/{conversation}/resolution", Manager),
     ("POST", "/answers/{conversation_message}/retry", Manager),
+    ("DELETE", "/waiting-list-entries/{waiting_list_entry}", Manager),
     ("GET", "/guest-reviews", Manager),
     ("PUT", "/guest-reviews/{review}", Manager),
     ("POST", "/guest-reviews/{review}/hiding", Manager),
@@ -548,6 +560,7 @@ struct Records<'a> {
     answer: &'a ConversationMessage,
     date_change_answer: &'a DateChangeAnswer,
     review: &'a Review,
+    waiting: &'a WaitingListEntry,
 }
 
 /// Put the IDs into a route's address.
@@ -558,6 +571,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{tour_package}", &records.package.id.to_string())
         .replace("{package_photo}", &records.photo.id.to_string())
         .replace("{review}", &records.review.id.to_string())
+        .replace("{waiting_list_entry}", &records.waiting.id.to_string())
         .replace("{post}", &records.post.id.to_string())
         .replace("{departure}", &records.departure.id.to_string())
         .replace("{departure_schedule}", &records.schedule.id.to_string())
@@ -645,6 +659,7 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
                 date_change: DateChange::factory().for_(DateChange::departure, &departure).cancelled_trip(),
             })
             .await?,
+            waiting: &WaitingListEntry::factory().create().await?,
             // Only a hidden review can be shown again...
             review: &create!(Review::factory() {
                 booking: &booking,
@@ -764,7 +779,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 23);
+    assert_eq!(before.len(), 24);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -793,6 +808,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 answer: &other.answer,
                 date_change_answer: &other.date_change_answer,
                 review: &other.review,
+                waiting: &other.waiting,
             },
         );
         let person = if access == Agent { &pia } else { &ana };

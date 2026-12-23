@@ -17,7 +17,7 @@ use crate::http::handlers::{
     package_photo_positions, package_photos, package_publications, packages, passwords, pictures, post_covers,
     post_publications, posts, public, recovery_codes, reports, review_hidings, reviews, schedules, sessions, settings,
     setup, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions,
-    staff_two_step, support_access, support_visits, ticket_checks, two_step, two_step_challenges,
+    staff_two_step, support_access, support_visits, ticket_checks, two_step, two_step_challenges, waiting_list_entries,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -106,6 +106,10 @@ fn public_site(route: &mut Router) {
             .middleware(Throttle::per_minute(60).bucket("checkout"))
             .with_head(Head::new().title("Book your trip"));
         route.post("/book/{departure}", public::bookings::store);
+        route
+            .get("/waiting-list/{departure}", public::waiting_list::create)
+            .with_head(Head::new().title("Waiting list"));
+        route.post("/waiting-list/{departure}", public::waiting_list::store);
         route
             .get("/booked", public::bookings::show)
             .with_head(Head::new().title("Your booking"));
@@ -297,6 +301,10 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/departures/{departure}/guests", guest_lists::show)
                 .with_head(Head::new().title("Guest list"));
             route.get("/departures/{departure}/guests/export", guest_lists::export);
+            route.delete(
+                "/waiting-list-entries/{waiting_list_entry}",
+                waiting_list_entries::destroy,
+            );
             route
                 .get("/departures/{departure}/date-change", departure_date_changes::show)
                 .with_head(Head::new().title("Move guests"));

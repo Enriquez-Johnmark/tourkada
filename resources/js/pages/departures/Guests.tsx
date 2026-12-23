@@ -1,9 +1,10 @@
 import { Link } from '@inertiajs/react';
 import { Fragment } from 'react';
+import { ConfirmButton } from '@/components/confirm-button';
 import { FilterTabs } from '@/components/filter-tabs';
 import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { countryName, formatBirthday, formatDay, formatTime, plural, rateName } from '@/lib/format';
+import { countryName, formatBirthday, formatDateTime, formatDay, formatTime, plural, rateName } from '@/lib/format';
 import type { Departure, SeatState } from '@/types';
 
 interface ListedGuest {
@@ -27,11 +28,21 @@ interface ListedBooking {
     guests: ListedGuest[];
 }
 
+/** Someone who wants to hear about free seats. */
+interface Waiting {
+    id: number;
+    email: string;
+    guests: number;
+    asked_at: string;
+    told_at: string | null;
+}
+
 interface Props {
     departure: Departure;
     bookings: ListedBooking[];
     held: boolean;
     staff: string[];
+    waiting: Waiting[];
 }
 
 const choices = [
@@ -39,7 +50,7 @@ const choices = [
     { value: 'held', label: 'Confirmed and held' },
 ];
 
-export default function Guests({ departure, bookings, held, staff }: Props) {
+export default function Guests({ departure, bookings, held, staff, waiting }: Props) {
     const path = `/departures/${departure.id}/guests`;
     const query = held ? '?held=true' : '';
     const count = bookings.reduce((sum, booking) => sum + booking.guests.length, 0);
@@ -153,7 +164,44 @@ export default function Guests({ departure, bookings, held, staff }: Props) {
                     </p>
                 </>
             )}
+            {waiting.length > 0 && <WaitingList waiting={waiting} />}
         </PortalLayout>
+    );
+}
+
+function WaitingList({ waiting }: { waiting: Waiting[] }) {
+    return (
+        <section aria-labelledby="waiting" className="grid gap-3 border-t pt-6 print:hidden">
+            <h2 id="waiting" className="font-semibold">
+                Waiting list
+            </h2>
+            <p className="max-w-prose text-sm text-muted-foreground">
+                They get one email when enough seats are free, in this order. Waiting holds no seat.
+            </p>
+            <ol className="divide-y rounded-lg border bg-card">
+                {waiting.map(({ id, email, guests, asked_at, told_at }) => (
+                    <li key={id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                        <div className="min-w-0 flex-1">
+                            <p className="font-medium break-words">
+                                {email}, {plural(guests, 'guest')}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                                {told_at
+                                    ? `Told about free seats ${formatDateTime(told_at)}`
+                                    : `Asked ${formatDateTime(asked_at)}`}
+                            </p>
+                        </div>
+                        <ConfirmButton
+                            label="Remove"
+                            title="Take them off the waiting list?"
+                            description={`${email} won't hear about free seats on this date.`}
+                            href={`/waiting-list-entries/${id}`}
+                            method="delete"
+                        />
+                    </li>
+                ))}
+            </ol>
+        </section>
     );
 }
 

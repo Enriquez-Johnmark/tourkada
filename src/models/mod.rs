@@ -19,6 +19,7 @@ mod post;
 mod review;
 mod tour_package;
 mod user;
+mod waiting_list_entry;
 
 pub use affiliate_code::{AffiliateCode, AffiliateCodeFactory};
 pub use audit_log::{AuditAction, AuditArea, AuditLog};
@@ -45,3 +46,4 @@ pub use post::{Cover, Post, PostFactory};
 pub use review::{HiddenBecause, Review, ReviewFactory};
 pub use tour_package::{DownpaymentType, ExtraRate, ItineraryDay, PackageStatus, TourPackage, TourPackageFactory};
 pub use user::{PortalPolicy, Role, User, UserFactory};
+pub use waiting_list_entry::{WaitingListEntry, WaitingListEntryFactory};

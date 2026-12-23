@@ -6,7 +6,7 @@ use laravel::time::civil::date;
 use crate::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure,
     DepartureSchedule, DepartureStatus, ExtraRate, Guest, GuestEmail, GuestEmailKind, ItineraryDay, MessageKind, Post,
-    Question, Review, Role, TourPackage, User,
+    Question, Review, Role, TourPackage, User, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -152,6 +152,21 @@ pub async fn database() -> laravel::Result<()> {
             })
             .await?;
         }
+
+        let full = create!(Departure::factory().status(DepartureStatus::Scheduled) {
+            tour_package: &island,
+            departs_on: today + 42.days(),
+            decision_on: today + 35.days(),
+            departure_time: "06:00",
+            capacity: 2,
+            min_pax: 2,
+        })
+        .await?;
+        let pair = create!(Booking::factory() { departure: &full, source: BookingSource::WalkIn }).await?;
+        create!(Guest::factory().lead().confirmed() { booking: &pair, first_name: "Paolo", last_name: "Reyes" })
+            .await?;
+        create!(Guest::factory().confirmed() { booking: &pair, first_name: "Lea", last_name: "Reyes" }).await?;
+        create!(WaitingListEntry::factory() { departure: &full, email: "waiting@example.com" }).await?;
 
         create!(DepartureSchedule::factory() {
             tour_package: &tour,
