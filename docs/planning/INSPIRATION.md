@@ -40,12 +40,32 @@ The owner named three travel websites as inspiration for the booking site. We lo
 | Send a trip to friends | TruTravels | Built (W6.14) |
 | Map of the route, and the place, meals and bed of each day | TruTravels, Tao | Built (W6.15) |
 | A page for each place, with its trips, photos, reviews and articles | TruTravels | Built (W6.16) |
-| A choice of looks for the site, one with navy words, trips on white cards and handwritten place names | Travlla | Built (W6.19) |
+| A choice of looks for the site, one with a second color, trips on white cards and handwritten place names | Travlla | Built (W6.19) |
 | Waiting list, reviews, blog, private trips, filters by place and kind | All three | Had it already |
 
 ## Travlla
 
-The owner also likes the look of [Travlla](https://travlla.botble.com/), a design that is sold to travel companies. Its website refuses automated visitors, so we haven't seen it. From its public listing we know only its fonts, which are free: Afacad, Figtree and Kaushan Script. The theme Lagoon uses them, and everything else about it is our own (D-110). Screenshots from the owner can bring it closer.
+The owner also likes the look of [Travlla](https://travlla.botble.com/), a design that is sold to travel companies. We looked at its first page, a list, a trip and a place on 2026-12-23. The theme Lagoon (D-110) learned these from it:
+
+- Words in deep teal on a very pale page, with a mango yellow beside it for buttons, stars and bands.
+- Trips on white cards with a soft shadow, and the length of the trip on a label at the edge of the photo.
+- The name of a place on white paper over the foot of its photo, and big words by hand.
+- Boxes in cream between the pale parts of the page.
+
+We leave out its numbers about happy customers, its cut-out people, planes and balloons, and photos that slide by themselves.
+
+## Three more tour companies
+
+On the same day we looked for other modern websites of companies that run small group trips, and read the first page and one more page of [Intrepid](https://www.intrepidtravel.com), [Much Better Adventures](https://www.muchbetteradventures.com) and [Wilderness Travel](https://www.wildernesstravel.com). What all three do well is to help someone see whether a trip suits them. The owner decides which of these we build:
+
+| Idea | From | Status |
+|---|---|---|
+| How active a trip is, in five steps, on its card and its page | All three | Not built |
+| A few highlights near the top of a trip | Intrepid, Wilderness Travel | Not built |
+| "Is this trip right for you?": the youngest age, how much walking, long drives, food | Intrepid | Not built |
+| Kinds of trips with a photo each on the first page | Wilderness Travel | Not built |
+| Links to the parts of a long trip page that stay beside it | Wilderness Travel | Not built |
+| The trip as a file to keep or print | Intrepid, Wilderness Travel | Not built |
 
 ## What we leave out
 
