@@ -197,7 +197,11 @@ async fn emails_ask_until_everyone_signed(app: Application) -> laravel::Result<(
         let mut email =
             create!(GuestEmail::factory() { booking: &trip.booking, kind: GuestEmailKind::Reminder }).await?;
         email
-            .load(GuestEmail::booking.with((Booking::guests, Booking::departure.with(Departure::tour_package))))
+            .load(GuestEmail::booking.with((
+                Booking::guests,
+                Booking::payments,
+                Booking::departure.with(Departure::tour_package),
+            )))
             .await?;
 
         tenancy::within(tenancy::Tenant::Company(trip.company.id), async || {
