@@ -134,6 +134,7 @@ function Footer() {
                     <div className="flex flex-wrap items-center gap-x-8 gap-y-4 text-lg font-medium">
                         <Button
                             asChild
+                            data-bright
                             className="h-13 bg-white px-7 has-[>svg]:px-7 text-base text-foreground hover:bg-white/90 focus-visible:ring-white/60"
                         >
                             <Link href="/contact">

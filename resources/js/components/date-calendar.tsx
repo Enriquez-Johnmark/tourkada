@@ -95,6 +95,7 @@ function Turn({ label, to, onTurn, children }: TurnProps) {
     return (
         <Button
             type="button"
+            data-bright
             variant="outline"
             size="icon"
             className="size-11"

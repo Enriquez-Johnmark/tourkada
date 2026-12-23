@@ -208,6 +208,8 @@
     --brand-deep: oklch(from var(--primary) calc(l * 0.72) c h);
     --brand-tint: oklch(from var(--primary) 0.972 min(calc(c * 0.12), 0.014) h);
     --brand-line: oklch(from var(--primary) 0.89 min(calc(c * 0.16), 0.02) h);
+    /* What a page sets apart in a box. */
+    --brand-panel: var(--brand-tint);
     --background: oklch(1 0 0);
     --foreground: oklch(from var(--primary) 0.21 min(calc(c * 0.12), 0.016) h);
     --muted-foreground: oklch(from var(--primary) 0.47 min(calc(c * 0.12), 0.016) h);
@@ -252,18 +254,26 @@
  * fonts, the corners and the shades, never the places of things, so that a page works the same in all of them.
  */
 
-/* Friendly and bright: navy words, trips on white cards, and place names written by hand as on a postcard. */
+/*
+ * Friendly and bright: words in the company's color on a pale page, a second color like a ripe mango, trips on white
+ * cards, and place names written by hand as on a postcard.
+ */
 .site[data-theme='lagoon'] {
     /* Figtree has no peso sign, so that one comes from Afacad... */
     --font-display: 'Figtree', 'Afacad', ui-sans-serif, system-ui, sans-serif;
     --font-place: 'Kaushan Script', 'Afacad', cursive;
-    --radius-2xl: 0.75rem;
-    --radius-3xl: 1rem;
-    --radius-4xl: 1.5rem;
-    --radius-pill: 0.625rem;
-    --foreground: oklch(0.25 0.055 258);
-    --muted-foreground: oklch(0.47 0.035 258);
-    --brand-tint: oklch(from var(--primary) 0.968 min(calc(c * 0.2), 0.024) h);
+    --radius-2xl: 1rem;
+    --radius-3xl: 1.625rem;
+    --radius-4xl: 2.5rem;
+    /* Too light for words, so it only goes behind them and into stars... */
+    --bright: oklch(0.82 0.165 76);
+    --background: oklch(from var(--primary) 0.983 min(calc(c * 0.16), 0.014) h);
+    --foreground: oklch(from var(--primary) min(l, 0.37) min(c, 0.1) h);
+    --muted-foreground: oklch(from var(--primary) 0.45 min(calc(c * 0.5), 0.045) h);
+    --brand-tint: oklch(from var(--primary) 0.945 min(calc(c * 0.3), 0.028) h);
+    --brand-line: oklch(from var(--primary) 0.88 min(calc(c * 0.35), 0.035) h);
+    --brand-panel: oklch(0.972 0.026 82);
+    --card-shadow: 0 18px 36px -20px oklch(from var(--primary) l c h / 0.4);
 
     h1,
     h2,
@@ -273,11 +283,13 @@
         letter-spacing: -0.02em;
     }
 
-    .font-place {
+    .font-place,
+    [data-slot='headline'],
+    .sample-heading {
         font-family: var(--font-place);
         font-weight: 400;
         letter-spacing: 0;
-        line-height: 1.15;
+        line-height: 1.1;
     }
 
     /* Handwriting looks smaller than print... */
@@ -287,26 +299,76 @@
 
     [data-slot='tour'] {
         gap: 0;
-        border: 1px solid var(--brand-line);
         border-radius: var(--radius-3xl);
         background: #fff;
-        box-shadow: 0 14px 34px -22px oklch(from var(--foreground) l c h / 0.35);
+        box-shadow: var(--card-shadow);
     }
 
     [data-slot='tour-photo'] > div {
-        border-radius: calc(var(--radius-3xl) - 1px) calc(var(--radius-3xl) - 1px) 0 0;
-        aspect-ratio: 4 / 3;
+        border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;
+        aspect-ratio: 1;
     }
 
     @media (width >= 48rem) {
         [data-alone] [data-slot='tour-photo'] > div {
-            border-radius: calc(var(--radius-3xl) - 1px) 0 0 calc(var(--radius-3xl) - 1px);
+            border-radius: var(--radius-3xl) 0 0 var(--radius-3xl);
             aspect-ratio: 3 / 2;
         }
     }
 
+    [data-slot='tour-label'] {
+        left: 0;
+        border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+        background: var(--primary);
+        color: var(--primary-foreground);
+    }
+
     [data-slot='tour-words'] {
-        padding: 1.25rem 1.25rem 1.5rem;
+        padding: 1.25rem 1.5rem 1.625rem;
+    }
+
+    [data-slot='place'] {
+        gap: 0;
+    }
+
+    /* The name lies over the foot of its photo, on paper of its own. */
+    [data-slot='place-words'] {
+        /* Not a position, or the link would stop covering the photo... */
+        z-index: 1;
+        margin-top: calc(var(--radius-3xl) * -1);
+        border-radius: var(--radius-3xl);
+        background: #fff;
+        padding: 0.875rem 1rem 1rem;
+        text-align: center;
+        box-shadow: var(--card-shadow);
+    }
+
+    [data-slot='finder'] {
+        box-shadow: 0 0 0 0.5rem rgb(255 255 255 / 0.3);
+    }
+
+    [data-slot='stars'] {
+        fill: var(--bright);
+    }
+
+    [data-slot='button'][data-bright] {
+        border-color: transparent;
+        background: var(--bright);
+        color: var(--foreground);
+
+        &:hover {
+            background: oklch(from var(--bright) calc(l - 0.05) c h);
+        }
+
+        &:disabled {
+            background: var(--brand-tint);
+        }
+    }
+
+    [data-slot='week'],
+    [data-slot='input'],
+    [data-slot='textarea'] {
+        background: #fff;
     }
 }
 

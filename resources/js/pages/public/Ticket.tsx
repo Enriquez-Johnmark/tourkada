@@ -40,7 +40,7 @@ export default function Ticket({ reference, is_valid, code, guests, pickup, trip
         <SitePage title="Your ticket" intro="Show this when you check in, on your phone or on paper.">
             <div className="mx-auto max-w-7xl px-5 pt-8 sm:px-8">
                 {waiver_url && (
-                    <div className="mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-4 rounded-3xl bg-(--brand-tint) px-6 py-5 text-lg print:hidden">
+                    <div className="mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-4 rounded-3xl bg-(--brand-panel) px-6 py-5 text-lg print:hidden">
                         <p className="max-w-[40ch]">Before the trip, every guest signs our waiver.</p>
                         <Button asChild className="h-12 px-6 text-base">
                             <a href={waiver_url}>Read and sign</a>

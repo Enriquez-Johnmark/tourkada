@@ -79,7 +79,10 @@ export function TourCard({ tour, canBook, guests = 1, isAlone = false }: Props) 
                         isAlone ? 'aspect-[3/2]' : 'aspect-[4/3] sm:aspect-[4/5]',
                     )}
                 />
-                <span className="absolute top-4 left-4 rounded-pill bg-white px-3.5 py-1.5 text-sm font-semibold">
+                <span
+                    data-slot="tour-label"
+                    className="absolute top-4 left-4 rounded-pill bg-white px-3.5 py-1.5 text-sm font-semibold"
+                >
                     {plural(Math.max(tour.days, 1), 'day')}
                     {tour.place && ` in ${tour.place}`}
                 </span>

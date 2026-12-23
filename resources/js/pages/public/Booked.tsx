@@ -93,7 +93,7 @@ export default function Booked({
                 </section>
                 <section
                     aria-labelledby="trip"
-                    className="grid content-start gap-3 self-start rounded-3xl bg-(--brand-tint) p-6"
+                    className="grid content-start gap-3 self-start rounded-3xl bg-(--brand-panel) p-6"
                 >
                     <h2 id="trip" className="text-2xl font-bold tracking-tight">
                         {tour.title}

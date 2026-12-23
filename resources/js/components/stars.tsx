@@ -22,6 +22,7 @@ export function Stars({ rating, className }: { rating: number; className?: strin
                 <g
                     key={String(isFilled)}
                     clipPath={isFilled ? `url(#${id})` : undefined}
+                    data-slot={isFilled ? 'stars' : undefined}
                     className={isFilled ? 'fill-current' : 'fill-foreground/15'}
                 >
                     {[0, 1, 2, 3, 4].map((index) => (
@@ -35,7 +36,7 @@ export function Stars({ rating, className }: { rating: number; className?: strin
 
 export function Star({ className }: { className?: string }) {
     return (
-        <svg aria-hidden="true" viewBox="0 0 24 24" className={cn('size-5 fill-current', className)}>
+        <svg data-slot="stars" aria-hidden="true" viewBox="0 0 24 24" className={cn('size-5 fill-current', className)}>
             <path d={star} />
         </svg>
     );

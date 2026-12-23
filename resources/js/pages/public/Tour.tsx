@@ -434,7 +434,7 @@ function Meeting({ tour }: { tour: Props['tour'] }) {
                 Where we meet
             </h2>
             {tour.meeting_point && (
-                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-3xl bg-(--brand-tint) p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-3xl bg-(--brand-panel) p-5 sm:p-6">
                     <p className="flex items-center gap-3 text-xl font-semibold">
                         <MapPin aria-hidden="true" className="size-6 shrink-0 text-primary" />
                         {tour.meeting_point}

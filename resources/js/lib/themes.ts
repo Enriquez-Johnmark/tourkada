@@ -24,12 +24,13 @@ export const themes: Theme[] = [
     {
         id: 'lagoon',
         name: 'Lagoon',
-        description: 'Friendly and bright. Trips on white cards, and place names as if written on a postcard.',
+        description:
+            'Friendly and bright, like a postcard. Trips on white cards, touches of mango yellow, and place names by hand.',
         colors: [
-            ['Lagoon blue', '#0b72a8'],
-            ['Mango orange', '#c2410c'],
-            ['Turquoise', '#0f766e'],
-            ['Hibiscus pink', '#be185d'],
+            ['Lagoon teal', '#07656d'],
+            ['Reef blue', '#0b5f94'],
+            ['Coconut green', '#1f6b45'],
+            ['Dragon fruit', '#a3195b'],
         ],
     },
     {

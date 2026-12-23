@@ -51,7 +51,7 @@ export function WeekStrip({ week, filters, today }: Props) {
                     </Arrow>
                 </div>
             </div>
-            <ul className="grid grid-cols-7 overflow-hidden rounded-2xl border sm:rounded-3xl">
+            <ul data-slot="week" className="grid grid-cols-7 overflow-hidden rounded-2xl border sm:rounded-3xl">
                 {week.map((day) => {
                     const isChosen = day.day === filters.date;
                     const content = (
@@ -141,7 +141,7 @@ interface ArrowProps {
 
 function Arrow({ label, date, filters, children }: ArrowProps) {
     return (
-        <Button asChild variant="outline" size="icon" className="size-11">
+        <Button asChild data-bright variant="outline" size="icon" className="size-11">
             <Link href="/" data={toQuery({ ...filters, date })} preserveScroll preserveState aria-label={label}>
                 {children}
             </Link>

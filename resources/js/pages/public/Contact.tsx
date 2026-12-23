@@ -133,7 +133,7 @@ export default function Contact({ booking_reference, has_conversation }: Props) 
                             .
                         </p>
                     )}
-                    <section aria-labelledby="wrote" className="grid gap-3 rounded-3xl bg-(--brand-tint) p-6">
+                    <section aria-labelledby="wrote" className="grid gap-3 rounded-3xl bg-(--brand-panel) p-6">
                         <h2 id="wrote" className="text-2xl font-bold tracking-tight">
                             Wrote to us before?
                         </h2>

@@ -89,6 +89,7 @@ export function SiteHero({ words, photo, tours, filters, today, headlineAs: Head
                     <div className="grid gap-7">
                         <div className="grid gap-4">
                             <Headline
+                                data-slot="headline"
                                 className={cn(
                                     'font-display font-bold tracking-[-0.04em] text-balance wrap-break-word',
                                     headline.length > SHORT_HEADLINE
@@ -158,6 +159,7 @@ function Finder({ filters, today }: Pick<Props, 'filters' | 'today'>) {
 
     return (
         <form
+            data-slot="finder"
             className="grid max-w-2xl gap-2 rounded-3xl bg-white p-2 text-foreground shadow-float sm:grid-cols-[1fr_auto_auto] sm:items-center sm:rounded-pill"
             onSubmit={(event) => {
                 event.preventDefault();

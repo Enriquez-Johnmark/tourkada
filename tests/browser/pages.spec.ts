@@ -191,6 +191,13 @@ for (const { id, name, colors } of themes) {
         }
 
         await page.goto(COMPANY);
+        for (const [, suggested] of colors) {
+            await page.evaluate((color) => {
+                document.documentElement.style.setProperty('--primary', color);
+            }, suggested);
+            await check(page);
+        }
+
         await page.goto(COMPANY + (await page.locator('a[href^="/book/"]').first().getAttribute('href')));
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await check(page);

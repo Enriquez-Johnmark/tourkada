@@ -46,7 +46,7 @@ export default function WaitingList({ tour, date, max_guests }: Props) {
         >
             <div className="mx-auto grid max-w-7xl gap-8 px-5 pt-8 sm:px-8">
                 {isOpen && (
-                    <div className="grid max-w-xl gap-4 rounded-3xl bg-(--brand-tint) p-6 text-lg">
+                    <div className="grid max-w-xl gap-4 rounded-3xl bg-(--brand-panel) p-6 text-lg">
                         <p>{plural(date.seats_left, 'seat is', 'seats are')} free now. Enough for you? Then book.</p>
                         <Button asChild className="h-12 w-fit px-6 text-base">
                             <Link href={`/book/${date.id}`}>Book this date</Link>

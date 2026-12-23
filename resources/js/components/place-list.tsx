@@ -22,7 +22,7 @@ export function PlaceList({ places }: { places: Place[] }) {
             )}
         >
             {places.map((place) => (
-                <li key={place.slug} className="group relative grid content-start gap-3">
+                <li key={place.slug} data-slot="place" className="group relative grid content-start gap-3">
                     <TourPicture
                         photo={place.photo}
                         title={place.name}
@@ -33,7 +33,7 @@ export function PlaceList({ places }: { places: Place[] }) {
                         }
                         className="aspect-square rounded-3xl md:aspect-[4/3] *:transition-transform *:duration-700 *:ease-out group-hover:*:scale-[1.04]"
                     />
-                    <div className="min-w-0">
+                    <div data-slot="place-words" className="min-w-0">
                         <h3 className="font-place text-xl font-bold tracking-[-0.02em] break-words sm:text-2xl">
                             <Link
                                 href={`/places/${place.slug}`}

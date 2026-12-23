@@ -79,7 +79,7 @@ export default function FindConversation() {
                     </p>
                 </form>
                 <form
-                    className="grid content-start gap-4 rounded-3xl bg-(--brand-tint) p-6"
+                    className="grid content-start gap-4 rounded-3xl bg-(--brand-panel) p-6"
                     onSubmit={(event) => {
                         event.preventDefault();
                         form.put('/conversation/code', { onError: focusFirstError });

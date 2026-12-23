@@ -185,7 +185,7 @@ function Unlock({ sendsTo }: { sendsTo: string | null }) {
     const problem = form.errors.code ?? (send.errors as Record<string, string | undefined>).code;
 
     return (
-        <section aria-labelledby="unlock" className="grid gap-4 rounded-3xl bg-(--brand-tint) p-6">
+        <section aria-labelledby="unlock" className="grid gap-4 rounded-3xl bg-(--brand-panel) p-6">
             <h2 id="unlock" className="text-2xl font-bold tracking-tight">
                 See and change everything
             </h2>
@@ -264,7 +264,7 @@ function Details({ reference, details, departsOn }: { reference: string; details
                 </Button>
             )}
             {details.waiver_url && (
-                <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-(--brand-tint) px-6 py-5 text-lg">
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-(--brand-panel) px-6 py-5 text-lg">
                     <p className="max-w-[40ch]">Before the trip, every guest signs our waiver.</p>
                     <Button asChild variant="outline" className="h-12 px-6 text-base">
                         <a href={details.waiver_url}>Read and sign</a>
@@ -515,7 +515,7 @@ function Withdraw({ href }: { href: string }) {
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <section aria-labelledby="change" className="grid gap-4 rounded-3xl bg-(--brand-tint) p-6">
+        <section aria-labelledby="change" className="grid gap-4 rounded-3xl bg-(--brand-panel) p-6">
             <h2 id="change" className="text-2xl font-bold tracking-tight">
                 {title}
             </h2>
