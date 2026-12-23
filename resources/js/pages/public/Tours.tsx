@@ -4,33 +4,22 @@ import { useState } from 'react';
 import { CountInput } from '@/components/count-input';
 import { IslandChart } from '@/components/island-chart';
 import { PostList } from '@/components/post-list';
-import { ReviewList, ScoreSummary, ShortScore } from '@/components/review-list';
+import { ReviewList, ScoreSummary } from '@/components/review-list';
 import { TourPicture } from '@/components/tour-picture';
+import { type Tour, TourCard } from '@/components/tour-card';
 import { toQuery, type TripChoices, type TripFilter, TripFilters } from '@/components/trip-filters';
+import { type WeekDay, WeekStrip } from '@/components/week-strip';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
-import { formatDay, formatPrice, formatShortDay, formatTime, plural } from '@/lib/format';
+import { formatDay, formatShortDay, plural } from '@/lib/format';
 import { photoSources } from '@/lib/pictures';
 import { cn } from 'cn';
-import type { PackagePhoto, PostSummary, PublicReview, Score, SharedProps, TripDate } from '@/types';
-
-interface Tour {
-    slug: string;
-    title: string;
-    summary: string | null;
-    score: Score | null;
-    days: number;
-    place: string | null;
-    /** The lowest one of the dates that take bookings. */
-    price_centavos: number;
-    has_other_prices: boolean;
-    photo: PackagePhoto | null;
-    dates: (TripDate & { seats_left: number })[];
-    more_dates: number;
-}
+import type { PostSummary, PublicReview, Score, SharedProps } from '@/types';
 
 interface Props {
     tours: Tour[];
+    /** Seven days, with the chosen one in the middle where possible. Empty when there are no trips at all. */
+    week: WeekDay[];
     posts: PostSummary[];
     reviews: PublicReview[];
     score: Score | null;
@@ -40,7 +29,7 @@ interface Props {
     can_book: boolean;
 }
 
-export default function Tours({ tours, posts, reviews, score, filters, choices, today, can_book }: Props) {
+export default function Tours({ tours, week, posts, reviews, score, filters, choices, today, can_book }: Props) {
     const isFiltered = Object.keys(toQuery(filters)).length > 0;
 
     return (
@@ -67,6 +56,7 @@ export default function Tours({ tours, posts, reviews, score, filters, choices, 
                         )}
                     </div>
                     <TripFilters filters={filters} choices={choices} />
+                    {week.length > 0 && <WeekStrip week={week} filters={filters} today={today} />}
                     {tours.length === 0 ? (
                         <NothingFound isFiltered={isFiltered} />
                     ) : (
@@ -78,7 +68,13 @@ export default function Tours({ tours, posts, reviews, score, filters, choices, 
                             )}
                         >
                             {tours.map((tour) => (
-                                <TourCard key={tour.slug} tour={tour} canBook={can_book} isAlone={tours.length === 1} />
+                                <TourCard
+                                    key={tour.slug}
+                                    tour={tour}
+                                    canBook={can_book}
+                                    guests={filters.guests}
+                                    isAlone={tours.length === 1}
+                                />
                             ))}
                         </ul>
                     )}
@@ -183,7 +179,7 @@ function Hero({ tours, filters, today }: Pick<Props, 'tours' | 'filters' | 'toda
                                 everyone.
                             </p>
                         </div>
-                        <Finder filters={filters} today={today} />
+                        <Finder key={`${filters.date} ${filters.guests}`} filters={filters} today={today} />
                     </div>
                     {next.length > 1 && (
                         <section aria-labelledby="next" className="hidden w-88 gap-3 lg:grid">
@@ -293,86 +289,6 @@ function Finder({ filters, today }: Pick<Props, 'filters' | 'today'>) {
                 See trips
             </Button>
         </form>
-    );
-}
-
-function TourCard({ tour, canBook, isAlone }: { tour: Tour; canBook: boolean; isAlone: boolean }) {
-    const page = `/tours/${tour.slug}`;
-
-    return (
-        <li
-            className={cn(
-                'group relative grid content-start gap-5',
-                isAlone && 'md:grid-cols-[3fr_2fr] md:items-center md:gap-12',
-            )}
-        >
-            <div className="relative">
-                <TourPicture
-                    photo={tour.photo}
-                    title={tour.title}
-                    trip={tour.slug}
-                    sizes={
-                        isAlone
-                            ? '(min-width: 768px) 58vw, 92vw'
-                            : '(min-width: 1024px) 40rem, (min-width: 640px) 80vw, 92vw'
-                    }
-                    className={cn(
-                        'rounded-3xl *:transition-transform *:duration-700 *:ease-out group-hover:*:scale-[1.04]',
-                        isAlone ? 'aspect-[3/2]' : 'aspect-[4/3] sm:aspect-[4/5]',
-                    )}
-                />
-                <span className="absolute top-4 left-4 rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold">
-                    {plural(Math.max(tour.days, 1), 'day')}
-                    {tour.place && ` in ${tour.place}`}
-                </span>
-            </div>
-            <div className="grid content-start gap-4">
-                <div className="grid gap-1.5">
-                    <h3 className="text-2xl font-bold leading-tight tracking-[-0.02em]">
-                        {/* The whole card opens the trip, except for its dates. */}
-                        <Link
-                            href={page}
-                            viewTransition
-                            className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-[3px] focus-visible:after:ring-ring focus-visible:after:ring-offset-4"
-                        >
-                            {tour.title}
-                        </Link>
-                    </h3>
-                    {tour.summary && <p className="line-clamp-2 text-muted-foreground">{tour.summary}</p>}
-                    <p className="pt-1">
-                        {tour.has_other_prices && 'From '}
-                        <span className="text-lg font-bold">{formatPrice(tour.price_centavos)}</span> per guest
-                    </p>
-                    {tour.score && (
-                        <p>
-                            <ShortScore score={tour.score} />
-                        </p>
-                    )}
-                </div>
-                <ul className="flex flex-wrap gap-2" aria-label={`Dates of ${tour.title}`}>
-                    {tour.dates.map((date) => (
-                        <li key={date.id}>
-                            <Link
-                                href={canBook ? `/book/${date.id}` : page}
-                                className="relative flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.9375rem] outline-none transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
-                            >
-                                <span className="font-semibold">{formatShortDay(date.departs_on)}</span>
-                                <span className="sr-only">at {formatTime(date.departure_time)}</span>
-                                <span className="tabular-nums">
-                                    {date.seats_left}
-                                    <span className="sr-only"> seats</span> left
-                                </span>
-                            </Link>
-                        </li>
-                    ))}
-                    {tour.more_dates > 0 && (
-                        <li className="flex min-h-11 items-center text-[0.9375rem]">
-                            and {plural(tour.more_dates, 'more date')}
-                        </li>
-                    )}
-                </ul>
-            </div>
-        </li>
     );
 }
 

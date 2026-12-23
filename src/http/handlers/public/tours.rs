@@ -20,6 +20,10 @@ use crate::{philippine_time, pictures, tenancy};
 
 /// How many of a tour's next dates a list shows.
 const DATES_IN_LIST: usize = 4;
+/// How many other trips a trip's page shows.
+const OTHER_TRIPS: usize = 3;
+/// How many of the company's answers a trip's page shows.
+const QUESTIONS_ON_TRIP: usize = 5;
 
 #[laravel::query]
 pub struct TourFilters {
@@ -98,36 +102,12 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
     let today = philippine_time::today()?;
     let guests = filters.guests.filter(|guests| (1..=1000).contains(guests)).unwrap_or(1);
     let from = filters.date.unwrap_or(today).max(today);
-    let departures = upcoming(from, None).await?;
+    // The chosen day stands in the middle of its week, as long as no day is over...
+    let first_day = (from - 3.days()).max(today);
+    let departures = upcoming(first_day).await?;
     let left = seats_left(&departures).await?;
-    let mut tours: Vec<(u64, Vec<Value>)> = Vec::new();
-
-    // They come in order of date, so the tour that leaves first is listed first...
-    for departure in &departures {
-        let left = left[&departure.id];
-
-        if availability(departure, left)? != Availability::Open || left < guests {
-            continue;
-        }
-
-        let date = json!({
-            "id": departure.id,
-            "departs_on": departure.departs_on,
-            "departure_time": departure.departure_time,
-            "seats_left": left,
-            "price_centavos": departure.price_centavos(),
-        });
-
-        match tours.iter_mut().find(|(id, _)| *id == departure.tour_package_id) {
-            Some((_, dates)) => dates.push(date),
-            None => tours.push((departure.tour_package_id, vec![date])),
-        }
-    }
-
-    let packages: HashMap<u64, &TourPackage> = departures
-        .iter()
-        .map(|departure| (departure.tour_package_id, &*departure.tour_package))
-        .collect();
+    let mut tours = open_tours(&departures, &left, from, guests)?;
+    let packages = packages_of(&departures);
     // Only what these dates offer can be chosen, before the choice itself takes any away...
     let offered = || tours.iter().map(|(id, _)| packages[id]);
     let mut places = distinct(offered().filter_map(|package| package.place.clone()));
@@ -140,6 +120,10 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
     let choices = json!({ "places": places, "kinds": kinds, "lengths": lengths });
     tours.retain(|(id, _)| filters.matches(packages[id]));
 
+    let next_day = departures
+        .iter()
+        .find(|departure| tours.first().is_some_and(|(_, dates)| dates[0]["id"] == departure.id))
+        .map(|departure| departure.departs_on);
     let photos = photos_of(tours.iter().map(|(id, _)| *id)).await?;
 
     // The photo that fills the top of the page...
@@ -152,31 +136,22 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
     }
 
     let ratings = reviews::ratings().await?;
-    let tours: Vec<Value> = tours
-        .into_iter()
-        .map(|(id, dates)| {
-            let package = packages[&id];
-            let prices: Vec<i64> = dates
-                .iter()
-                .filter_map(|date| date["price_centavos"].as_i64())
-                .collect();
-            let lowest = prices.iter().min().copied().unwrap_or(package.base_price_centavos);
-
-            Ok(json!({
-                "slug": package.slug,
-                "title": package.title,
-                "summary": package.summary,
-                "score": ratings.get(&id).map(reviews::score).transpose()?.flatten(),
-                "days": package.itinerary.len(),
-                "place": package.place,
-                "price_centavos": lowest,
-                "has_other_prices": prices.iter().any(|price| *price != lowest),
-                "photo": photos.get(&id).and_then(|photos| photos.first()),
-                "more_dates": dates.len().saturating_sub(DATES_IN_LIST),
-                "dates": dates.into_iter().take(DATES_IN_LIST).collect::<Vec<_>>(),
-            }))
-        })
-        .collect::<laravel::Result<_>>()?;
+    let tours = cards(tours, &packages, &photos, &ratings)?;
+    let of_choice: Vec<&Departure> = departures
+        .iter()
+        .filter(|departure| filters.matches(&departure.tour_package))
+        .collect();
+    // Until someone chooses a day, the week starts with the first one that has a trip...
+    let first_day = match filters.date {
+        Some(_) => Some(first_day),
+        None => next_day,
+    };
+    let week = match first_day {
+        Some(first) => (0..7_i64)
+            .map(|day| day_of_week(first + day.days(), &of_choice, &left, guests))
+            .collect::<laravel::Result<Vec<Value>>>()?,
+        None => Vec::new(),
+    };
 
     let company = tenancy::company().await?;
     head::merge(about_company(&company));
@@ -185,6 +160,7 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
         "public/Tours",
         props! {
             "tours" => tours,
+            "week" => week,
             "posts" => posts::newest(None).await?,
             "reviews" => public::reviews::newest(None).await?,
             "score" => reviews::score(&reviews::sum(ratings.values()))?,
@@ -213,20 +189,36 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
         .or_abort(404)?;
     let is_offered = package.status == PackageStatus::Published;
     let company = tenancy::company().await?;
-    let departures = if is_offered {
-        upcoming(philippine_time::today()?, Some(package.id)).await?
-    } else {
-        Vec::new()
-    };
-    let left = seats_left(&departures).await?;
+    let today = philippine_time::today()?;
+    let all = upcoming(today).await?;
+    let left = seats_left(&all).await?;
+    let departures: Vec<&Departure> = all
+        .iter()
+        .filter(|departure| departure.tour_package_id == package.id)
+        .collect();
     let dates = departures
         .iter()
-        .map(|departure| date(departure, left[&departure.id]))
+        .map(|departure| {
+            let mut date = date(departure, left[&departure.id])?;
+            date["rates"] = json!(departure.rates());
+
+            Ok(date)
+        })
         .collect::<laravel::Result<Vec<Value>>>()?;
 
     visits::count(&request, package.id, Step::Opened).await?;
 
-    let photos = photos_of([package.id]).await?.remove(&package.id).unwrap_or_default();
+    let mut others = open_tours(&all, &left, today, 1)?;
+    others.retain(|(id, _)| *id != package.id);
+    let packages = packages_of(&all);
+    // Those of the same place first, and otherwise the one that leaves first...
+    others.sort_by_key(|(id, _)| package.place.is_none() || packages[id].place != package.place);
+    others.truncate(OTHER_TRIPS);
+
+    let mut photos = photos_of(others.iter().map(|(id, _)| *id).chain([package.id])).await?;
+    let ratings = reviews::ratings().await?;
+    let others = cards(others, &packages, &photos, &ratings)?;
+    let photos = photos.remove(&package.id).unwrap_or_default();
     let mut open_prices = Vec::new();
 
     for departure in &departures {
@@ -236,7 +228,7 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
     }
 
     let lowest = open_prices.iter().min().copied();
-    let score = match reviews::ratings().await?.get(&package.id) {
+    let score = match ratings.get(&package.id) {
         Some(ratings) => reviews::score(ratings)?,
         None => None,
     };
@@ -255,6 +247,9 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
         props! {
             "is_offered" => is_offered,
             "dates" => dates,
+            "others" => others,
+            "questions" => company.questions.iter().take(QUESTIONS_ON_TRIP).collect::<Vec<_>>(),
+            "has_more_questions" => company.questions.len() > QUESTIONS_ON_TRIP,
             "photos" => photos,
             "score" => score,
             "reviews" => public::reviews::newest(Some(package.id)).await?,
@@ -400,8 +395,8 @@ pub fn date(departure: &Departure, left: i64) -> laravel::Result<Value> {
 
 /// The dates of published packages within a year, in order. Cancelled ones are included, so nobody wonders where a
 /// date went.
-async fn upcoming(from: Date, package_id: Option<u64>) -> laravel::Result<Vec<Departure>> {
-    let mut query = Departure::query()
+async fn upcoming(from: Date) -> laravel::Result<Vec<Departure>> {
+    let query = Departure::query()
         .with(Departure::tour_package)
         .has_where(
             Departure::tour_package,
@@ -416,10 +411,6 @@ async fn upcoming(from: Date, package_id: Option<u64>) -> laravel::Result<Vec<De
                     DepartureStatus::Cancelled,
                 ]),
         );
-
-    if let Some(id) = package_id {
-        query = query.filter(Departure::tour_package_id.eq(id));
-    }
 
     let mut departures = query
         .order_by(Departure::departs_on.asc())
@@ -437,6 +428,109 @@ async fn upcoming(from: Date, package_id: Option<u64>) -> laravel::Result<Vec<De
     departures.retain(|_| !has_left.next().unwrap_or_default());
 
     Ok(departures)
+}
+
+/// The dates that take bookings for this many guests, by package. They come in order of date, so the tour that leaves
+/// first is listed first.
+fn open_tours(
+    departures: &[Departure],
+    left: &HashMap<u64, i64>,
+    from: Date,
+    guests: i64,
+) -> laravel::Result<Vec<(u64, Vec<Value>)>> {
+    let mut tours: Vec<(u64, Vec<Value>)> = Vec::new();
+
+    for departure in departures.iter().filter(|departure| departure.departs_on >= from) {
+        let left = left[&departure.id];
+
+        if availability(departure, left)? != Availability::Open || left < guests {
+            continue;
+        }
+
+        let date = json!({
+            "id": departure.id,
+            "departs_on": departure.departs_on,
+            "departure_time": departure.departure_time,
+            "seats_left": left,
+            "price_centavos": departure.price_centavos(),
+        });
+
+        match tours.iter_mut().find(|(id, _)| *id == departure.tour_package_id) {
+            Some((_, dates)) => dates.push(date),
+            None => tours.push((departure.tour_package_id, vec![date])),
+        }
+    }
+
+    Ok(tours)
+}
+
+fn packages_of(departures: &[Departure]) -> HashMap<u64, &TourPackage> {
+    departures
+        .iter()
+        .map(|departure| (departure.tour_package_id, &*departure.tour_package))
+        .collect()
+}
+
+/// Trips as a list shows them, from what `open_tours` found.
+fn cards(
+    tours: Vec<(u64, Vec<Value>)>,
+    packages: &HashMap<u64, &TourPackage>,
+    photos: &BTreeMap<u64, Vec<PackagePhoto>>,
+    ratings: &HashMap<u64, reviews::Ratings>,
+) -> laravel::Result<Vec<Value>> {
+    tours
+        .into_iter()
+        .map(|(id, dates)| {
+            let package = packages[&id];
+            let prices: Vec<i64> = dates
+                .iter()
+                .filter_map(|date| date["price_centavos"].as_i64())
+                .collect();
+            let lowest = prices.iter().min().copied().unwrap_or(package.base_price_centavos);
+
+            Ok(json!({
+                "slug": package.slug,
+                "title": package.title,
+                "summary": package.summary,
+                "score": ratings.get(&id).map(reviews::score).transpose()?.flatten(),
+                "days": package.itinerary.len(),
+                "place": package.place,
+                "price_centavos": lowest,
+                "has_other_prices": prices.iter().any(|price| *price != lowest),
+                "photo": photos.get(&id).and_then(|photos| photos.first()),
+                "more_dates": dates.len().saturating_sub(DATES_IN_LIST),
+                "dates": dates.into_iter().take(DATES_IN_LIST).collect::<Vec<_>>(),
+            }))
+        })
+        .collect()
+}
+
+/// What one day offers a group: the lowest price, and the most seats that one trip still has.
+fn day_of_week(day: Date, departures: &[&Departure], left: &HashMap<u64, i64>, guests: i64) -> laravel::Result<Value> {
+    let mut open = Vec::new();
+    let mut is_full = false;
+
+    for departure in departures.iter().filter(|departure| departure.departs_on == day) {
+        let left = left[&departure.id];
+
+        match availability(departure, left)? {
+            Availability::Open => open.push((departure.price_centavos(), left)),
+            Availability::Full => is_full = true,
+            _ => {}
+        }
+    }
+
+    let most = open.iter().map(|(_, left)| *left).max();
+    open.retain(|(_, left)| *left >= guests);
+
+    Ok(json!({
+        "day": day,
+        "trips": open.len(),
+        "price_centavos": open.iter().map(|(price, _)| *price).min(),
+        // Seats of a trip that is too small for the group still say how many can come...
+        "seats_left": most.unwrap_or_default(),
+        "is_full": is_full && most.is_none(),
+    }))
 }
 
 async fn seats_left(departures: &[Departure]) -> laravel::Result<HashMap<u64, i64>> {

@@ -36,6 +36,8 @@ interface Props {
     pickups: Pickup[];
     tour: { slug: string; title: string; meeting_point: string | null };
     date: SaleDate;
+    /** How many places the form starts with. */
+    guests: number;
     can_book: boolean;
     held_until: string;
     offers_news: boolean;
@@ -100,6 +102,7 @@ function CheckoutForm({
     photo,
     tour,
     date,
+    guests: places,
     pickups,
     held_until,
     offers_news,
@@ -112,7 +115,7 @@ function CheckoutForm({
     countries,
 }: Props) {
     const form = useForm(`checkout-${date.id}`, {
-        guests: [newGuest],
+        guests: Array.from({ length: places }, () => newGuest),
         emergency_contact_name: '',
         emergency_contact_number: '',
         guest_request: '',

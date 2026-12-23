@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { check, COMPANY, emailedLink, expect, session, TEAM, test } from './support';
 
 /** Every page each person can open. A pattern means: follow the first link that matches it. */
@@ -129,22 +130,27 @@ for (const [person, site, pages] of PAGES) {
     });
 }
 
+/** Show the booking site's pages with something else in what the server sent. */
+async function rewrite(page: Page, sent: RegExp, instead: string) {
+    await page.route(`${COMPANY}/**`, async (route) => {
+        if (route.request().resourceType() !== 'document') {
+            return route.continue();
+        }
+
+        // Only the browser itself finds a name that ends in .localhost...
+        const url = new URL(route.request().url());
+        const headers = { ...route.request().headers(), host: url.host };
+        url.hostname = '127.0.0.1';
+        const response = await route.fetch({ url: url.href, headers });
+        const body = (await response.text()).replace(sent, instead);
+        await route.fulfill({ response, body });
+    });
+}
+
 // The company picks the color, and every shade on its site comes from it...
 for (const color of ['#9b2c1f', '#0f5c63', '#1d3fa8', '#5b5b5b', '#7a5c00', '#c2185b']) {
     test(`the booking site in ${color}`, async ({ page }) => {
-        await page.route(`${COMPANY}/**`, async (route) => {
-            if (route.request().resourceType() !== 'document') {
-                return route.continue();
-            }
-
-            // Only the browser itself finds a name that ends in .localhost...
-            const url = new URL(route.request().url());
-            const headers = { ...route.request().headers(), host: url.host };
-            url.hostname = '127.0.0.1';
-            const response = await route.fetch({ url: url.href, headers });
-            const body = (await response.text()).replace(/"brand_color":"#[0-9a-f]{6}"/, `"brand_color":"${color}"`);
-            await route.fulfill({ response, body });
-        });
+        await rewrite(page, /"brand_color":"#[0-9a-f]{6}"/, `"brand_color":"${color}"`);
 
         for (const path of ['/', '/tours/panglao-island-hopping']) {
             await page.goto(COMPANY + path);
@@ -161,6 +167,24 @@ for (const color of ['#9b2c1f', '#0f5c63', '#1d3fa8', '#5b5b5b', '#7a5c00', '#c2
         await check(page);
     });
 }
+
+test('a long trip shows its days one by one', async ({ page }) => {
+    // The sample trips are short...
+    const days = [1, 2, 3, 4, 5].map((day) => ({ title: `Stop ${day}`, description: `What we do at stop ${day}.` }));
+    await rewrite(page, /"itinerary":\[.*?\]/, `"itinerary":${JSON.stringify(days)}`);
+    await page.goto(`${COMPANY}/tours/panglao-island-hopping`);
+    await expect(page.getByText('What we do at stop 1.')).toBeVisible();
+    await expect(page.getByText('What we do at stop 5.')).toBeHidden();
+    await check(page);
+
+    await page.getByText('Stop 5', { exact: true }).click();
+    await expect(page.getByText('What we do at stop 5.')).toBeVisible();
+    await page.getByRole('button', { name: 'Open all days' }).click();
+    await expect(page.getByText('What we do at stop 3.')).toBeVisible();
+    await check(page);
+    await page.getByRole('button', { name: 'Close all days' }).click();
+    await expect(page.getByText('What we do at stop 1.')).toBeHidden();
+});
 
 test('the blog', async ({ page }) => {
     await page.goto(COMPANY);

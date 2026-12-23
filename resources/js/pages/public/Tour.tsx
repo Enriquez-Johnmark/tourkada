@@ -1,27 +1,31 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Check, Clock, type LucideIcon, MapPin, Users, X } from 'lucide-react';
+import { CalendarDays, Check, Clock, type LucideIcon, MapPin, Plus, Users, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
+import { BookingCard, type TourDate } from '@/components/booking-card';
+import { DateCalendar } from '@/components/date-calendar';
 import { Gallery } from '@/components/gallery';
+import { QuestionList } from '@/components/question-list';
 import { ReviewList, ScoreSummary, ShortScore } from '@/components/review-list';
+import { ShareButton } from '@/components/share-button';
 import { BackLink } from '@/components/site-page';
 import { Terms } from '@/components/terms';
-import { CalendarDay, seatsText } from '@/components/tour-dates';
+import { type Tour as OtherTour, TourCard } from '@/components/tour-card';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
-import { formatDay, formatMonth, formatPrice, formatTime, plural, rateName } from '@/lib/format';
+import { formatPrice, formatShortDay, formatTime, plural } from '@/lib/format';
 import type {
     Extra,
     PackagePhoto,
     PublicReview,
+    Question,
     Rate,
-    SaleDate,
     Score,
     SharedProps,
     Terms as TermsShape,
 } from '@/types';
 
-/** How many dates show before someone asks for the rest. */
-const FIRST_DATES = 6;
+/** A trip with more days than this shows their titles first. */
+const DAYS_IN_FULL = 3;
 
 interface Props {
     tour: {
@@ -42,7 +46,11 @@ interface Props {
         extras: Extra[];
     };
     is_offered: boolean;
-    dates: SaleDate[];
+    dates: TourDate[];
+    /** Trips to look at next. */
+    others: OtherTour[];
+    questions: Question[];
+    has_more_questions: boolean;
     photos: PackagePhoto[];
     score: Score | null;
     reviews: PublicReview[];
@@ -52,17 +60,20 @@ interface Props {
 }
 
 export default function Tour(props: Props) {
-    const { tour, is_offered, dates, photos, score, reviews, can_book, max_guests, terms } = props;
+    const { tour, is_offered, dates, others, questions, photos, score, reviews, can_book, max_guests, terms } = props;
     const days = Math.max(tour.itinerary.length, 1);
     const { site } = usePage<SharedProps>().props;
-    const standard = tour.rates[0]?.price_centavos ?? 0;
     const open = dates.filter(({ availability }) => availability === 'open');
+    const [chosen, setChosen] = useState((open[0] ?? dates[0])?.departs_on ?? null);
 
     return (
         <SiteLayout>
             <div className="mx-auto grid max-w-7xl gap-6 px-5 pt-3 sm:px-8 sm:pt-6 lg:gap-8">
                 <div className="grid gap-4">
-                    <BackLink href="/" label="All trips" />
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <BackLink href="/" label="All trips" />
+                        {is_offered && <ShareButton title={tour.title} />}
+                    </div>
                     <h1 className="max-w-[20ch] text-[clamp(2.25rem,5.5vw,4.25rem)] font-bold leading-[1] tracking-[-0.04em]">
                         {tour.title}
                     </h1>
@@ -84,6 +95,7 @@ export default function Tour(props: Props) {
                             </Fact>
                             {tour.meeting_point && <Fact icon={MapPin}>{tour.meeting_point}</Fact>}
                             <Fact icon={Users}>Runs with {plural(tour.min_pax, 'guest')} or more</Fact>
+                            {open[0] && <Fact icon={CalendarDays}>Next trip {formatShortDay(open[0].departs_on)}</Fact>}
                         </ul>
                     ) : (
                         <p role="status" className="max-w-prose text-lg font-medium">
@@ -95,7 +107,61 @@ export default function Tour(props: Props) {
                     )}
                 </div>
                 <Gallery photos={photos} title={tour.title} trip={tour.slug} />
-                <div className="grid gap-14 pt-4 lg:grid-cols-[1fr_24rem] lg:gap-20 lg:pt-8">
+                <div className="grid gap-x-20 gap-y-14 pt-4 lg:grid-cols-[1fr_24rem] lg:gap-y-16 lg:pt-8">
+                    {is_offered && (
+                        <section aria-labelledby="dates" className="grid min-w-0 content-start gap-5">
+                            <h2 id="dates" className={`${sectionTitle} scroll-mt-28`}>
+                                Choose a date
+                            </h2>
+                            {dates.length > 0 ? (
+                                <DateCalendar dates={dates} value={chosen} onChange={setChosen} />
+                            ) : (
+                                <p className="text-lg">
+                                    No dates are planned yet.{' '}
+                                    <a href="#contact" className="underline underline-offset-4">
+                                        Ask us when the next trip leaves
+                                    </a>
+                                    .
+                                </p>
+                            )}
+                        </section>
+                    )}
+                    {is_offered && (
+                        <aside aria-label="Book this trip" className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                            <div className="grid gap-5 rounded-3xl border bg-white p-5 shadow-float sm:p-6 lg:sticky lg:top-24">
+                                <BookingCard
+                                    key={chosen}
+                                    rates={tour.rates}
+                                    extras={tour.extras}
+                                    dates={dates.filter(({ departs_on }) => departs_on === chosen)}
+                                    canBook={can_book}
+                                    maxGuests={max_guests}
+                                />
+                                <p className="border-t pt-4 text-sm text-muted-foreground">
+                                    {site.has.private_trips ? (
+                                        <>
+                                            Only your own group, or more than {max_guests} of you?{' '}
+                                            <Link
+                                                href={`/private-trips?trip=${tour.slug}`}
+                                                className="underline underline-offset-4"
+                                            >
+                                                Ask for a private trip
+                                            </Link>
+                                            .
+                                        </>
+                                    ) : (
+                                        <>
+                                            More than {max_guests} of you?{' '}
+                                            <a href="#contact" className="underline underline-offset-4">
+                                                Contact us
+                                            </a>
+                                            .
+                                        </>
+                                    )}
+                                </p>
+                            </div>
+                        </aside>
+                    )}
                     <div className="grid min-w-0 content-start gap-14 lg:gap-16">
                         {tour.summary && (
                             <p className="max-w-[38ch] text-2xl leading-snug font-medium tracking-[-0.015em] text-pretty sm:text-3xl">
@@ -128,40 +194,34 @@ export default function Tour(props: Props) {
                             </h2>
                             <Terms terms={terms} />
                         </section>
+                        {is_offered && questions.length > 0 && (
+                            <section aria-labelledby="questions" className="grid gap-5">
+                                <h2 id="questions" className={sectionTitle}>
+                                    Common questions
+                                </h2>
+                                <QuestionList questions={questions} heading="h3" />
+                                <Link
+                                    href={props.has_more_questions ? '/questions' : '/contact'}
+                                    className="flex min-h-11 w-fit items-center font-medium underline underline-offset-4"
+                                >
+                                    {props.has_more_questions ? 'See all questions' : 'Ask us something else'}
+                                </Link>
+                            </section>
+                        )}
                     </div>
-                    {is_offered && (
-                        <aside
-                            aria-labelledby="dates"
-                            className="grid content-start gap-6 rounded-3xl border bg-white p-5 shadow-float max-lg:row-start-1 sm:p-6 lg:sticky lg:top-24 lg:self-start"
-                        >
-                            <Prices rates={tour.rates} extras={tour.extras} />
-                            <Dates dates={dates} canBook={can_book} price={standard} />
-                            <p className="text-sm text-muted-foreground">
-                                {can_book && 'You pay nothing on this site. '}
-                                {site.has.private_trips ? (
-                                    <>
-                                        Only your own group, or more than {max_guests} of you?{' '}
-                                        <Link
-                                            href={`/private-trips?trip=${tour.slug}`}
-                                            className="underline underline-offset-4"
-                                        >
-                                            Ask for a private trip
-                                        </Link>
-                                        .
-                                    </>
-                                ) : (
-                                    <>
-                                        More than {max_guests} of you?{' '}
-                                        <a href="#contact" className="underline underline-offset-4">
-                                            Contact us
-                                        </a>
-                                        .
-                                    </>
-                                )}
-                            </p>
-                        </aside>
-                    )}
                 </div>
+                {others.length > 0 && (
+                    <section aria-labelledby="others" className="grid gap-8 pt-14 lg:pt-20">
+                        <h2 id="others" className={sectionTitle}>
+                            {is_offered ? 'Other trips you might like' : 'Trips you can book'}
+                        </h2>
+                        <ul className="grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+                            {others.map((other) => (
+                                <TourCard key={other.slug} tour={other} canBook={can_book} />
+                            ))}
+                        </ul>
+                    </section>
+                )}
             </div>
             {is_offered && open.length > 0 && <DatesBar prices={open.map((date) => date.price_centavos)} />}
         </SiteLayout>
@@ -185,7 +245,7 @@ function DatesBar({ prices }: { prices: number[] }) {
     const [isNeeded, setIsNeeded] = useState(false);
 
     useEffect(() => {
-        const dates = document.getElementById('dates')?.closest('aside');
+        const dates = document.getElementById('dates')?.closest('section');
 
         if (!dates) {
             return;
@@ -214,14 +274,32 @@ function DatesBar({ prices }: { prices: number[] }) {
 }
 
 function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
+    const isLong = days.length > DAYS_IN_FULL;
+    const [open, setOpen] = useState<number[]>([0]);
+    const isAllOpen = open.length === days.length;
+
     return (
         <section aria-labelledby="itinerary" className="grid gap-7">
-            <h2 id="itinerary" className={sectionTitle}>
-                {days.length > 1 ? 'Day by day' : 'The day'}
-            </h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                <h2 id="itinerary" className={sectionTitle}>
+                    {days.length > 1 ? 'Day by day' : 'The day'}
+                </h2>
+                {isLong && (
+                    <button
+                        type="button"
+                        className="min-h-11 rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                        onClick={() => setOpen(isAllOpen ? [] : days.map((_, index) => index))}
+                    >
+                        {isAllOpen ? 'Close all days' : 'Open all days'}
+                    </button>
+                )}
+            </div>
             <ol className="grid">
                 {days.map((day, index) => (
-                    <li key={index} className="group relative flex gap-5 pb-9 last:pb-0 sm:gap-7">
+                    <li
+                        key={index}
+                        className={`group relative flex gap-5 last:pb-0 sm:gap-7 ${isLong ? 'pb-5' : 'pb-9'}`}
+                    >
                         {days.length > 1 && (
                             <>
                                 <span
@@ -234,19 +312,42 @@ function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
                                 </span>
                             </>
                         )}
-                        <div className={`grid gap-1.5 ${days.length > 1 ? 'pt-2' : ''}`}>
-                            <h3 className="text-xl font-bold tracking-tight">{day.title}</h3>
-                            {day.description && (
-                                <p className="max-w-[60ch] text-lg leading-relaxed whitespace-pre-line text-muted-foreground">
-                                    {day.description}
-                                </p>
-                            )}
-                        </div>
+                        {isLong && day.description ? (
+                            <details
+                                className="group/day min-w-0 flex-1"
+                                open={open.includes(index)}
+                                onToggle={(event) => {
+                                    const isOpen = event.currentTarget.open;
+                                    setOpen((others) => [
+                                        ...others.filter((other) => other !== index),
+                                        ...(isOpen ? [index] : []),
+                                    ]);
+                                }}
+                            >
+                                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                                    <h3 className="text-xl font-bold tracking-tight">{day.title}</h3>
+                                    <Plus
+                                        aria-hidden="true"
+                                        className="size-6 shrink-0 transition-transform group-open/day:rotate-45"
+                                    />
+                                </summary>
+                                <DayText text={day.description} />
+                            </details>
+                        ) : (
+                            <div className={`grid gap-1.5 ${days.length > 1 ? 'pt-2' : ''}`}>
+                                <h3 className="text-xl font-bold tracking-tight">{day.title}</h3>
+                                {day.description && <DayText text={day.description} />}
+                            </div>
+                        )}
                     </li>
                 ))}
             </ol>
         </section>
     );
+}
+
+function DayText({ text }: { text: string }) {
+    return <p className="max-w-[60ch] text-lg leading-relaxed whitespace-pre-line text-muted-foreground">{text}</p>;
 }
 
 function Things({ title, items, isIncluded }: { title: string; items: string[]; isIncluded?: boolean }) {
@@ -313,145 +414,5 @@ function Meeting({ tour }: { tour: Props['tour'] }) {
             )}
             {tour.arrival_time && <p>We are back at about {formatTime(tour.arrival_time)}.</p>}
         </section>
-    );
-}
-
-function Prices({ rates, extras }: { rates: Rate[]; extras: Extra[] }) {
-    return (
-        <section aria-labelledby="prices" className="grid gap-2">
-            <h2 id="prices" className="font-semibold">
-                Price per guest
-            </h2>
-            <dl className="grid gap-1">
-                {rates.map((rate, index) => (
-                    <div key={rate.name ?? ''} className="flex items-baseline justify-between gap-4">
-                        <dt>{rateName(rate.name)}</dt>
-                        <dd className={`font-bold tracking-tight tabular-nums ${index === 0 ? 'text-3xl' : 'text-xl'}`}>
-                            {formatPrice(rate.price_centavos)}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
-            <p className="text-sm text-muted-foreground">In Philippine pesos. This is the full price.</p>
-            {extras.length > 0 && (
-                <section aria-labelledby="extras" className="mt-2 grid gap-1 border-t pt-4">
-                    <h3 id="extras" className="font-semibold">
-                        You can add
-                    </h3>
-                    <ul className="grid gap-1">
-                        {extras.map(({ name, price_centavos, per }) => (
-                            <li key={name} className="flex items-baseline justify-between gap-4">
-                                <span className="min-w-0 break-words">
-                                    {name}
-                                    {per === 'booking' && ', for your whole group'}
-                                </span>
-                                <span className="tabular-nums">{formatPrice(price_centavos)}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-        </section>
-    );
-}
-
-function Dates({ dates, canBook, price }: { dates: SaleDate[]; canBook: boolean; price: number }) {
-    const [isAll, setIsAll] = useState(false);
-    const shown = isAll ? dates : dates.slice(0, FIRST_DATES);
-
-    return (
-        <section aria-labelledby="dates" className="grid gap-3 border-t pt-5">
-            <h2 id="dates" className="scroll-mt-28 text-2xl font-bold tracking-tight">
-                Choose a date
-            </h2>
-            {dates.length === 0 && (
-                <p>
-                    No dates are planned yet.{' '}
-                    <a href="#contact" className="underline">
-                        Ask us when the next trip leaves
-                    </a>
-                    .
-                </p>
-            )}
-            <ul className="grid gap-2">
-                {shown.map((date, index) => {
-                    const isNewMonth = date.departs_on.slice(0, 7) !== shown[index - 1]?.departs_on.slice(0, 7);
-
-                    return (
-                        <li key={date.id} className="grid gap-2">
-                            {isNewMonth && (
-                                <p className={`font-medium ${index > 0 ? 'pt-3' : ''}`}>
-                                    {formatMonth(date.departs_on)}
-                                </p>
-                            )}
-                            <DateRow date={date} canBook={canBook} price={price} />
-                        </li>
-                    );
-                })}
-            </ul>
-            {!isAll && dates.length > FIRST_DATES && (
-                <Button type="button" variant="outline" className="h-11" onClick={() => setIsAll(true)}>
-                    Show {plural(dates.length - FIRST_DATES, 'more date')}
-                </Button>
-            )}
-            {!canBook && dates.length > 0 && (
-                <p>
-                    <a href="#contact" className="font-medium underline">
-                        Contact us to book
-                    </a>
-                    . We don't take bookings on this site yet.
-                </p>
-            )}
-        </section>
-    );
-}
-
-/** `price` is the usual one, so a date only names a price that differs. */
-function DateRow({ date, canBook, price }: { date: SaleDate; canBook: boolean; price: number }) {
-    const isOpen = date.availability === 'open';
-    const text = (
-        <>
-            <span className="w-12 shrink-0">
-                <CalendarDay day={date.departs_on} />
-            </span>
-            <span className="grid min-w-0 flex-1 text-left">
-                <span>{formatTime(date.departure_time)}</span>
-                <span className={isOpen ? 'font-medium tabular-nums' : ''}>
-                    {seatsText(date.availability, date.seats_left)}
-                </span>
-                {isOpen && date.price_centavos !== price && (
-                    <span className="font-bold tabular-nums">{formatPrice(date.price_centavos)} per guest</span>
-                )}
-            </span>
-        </>
-    );
-
-    if (!isOpen || !canBook) {
-        return (
-            <div
-                className={`flex items-center gap-4 rounded-2xl border px-3 py-2.5 ${isOpen ? '' : 'border-dashed text-muted-foreground'}`}
-            >
-                {text}
-                {canBook && date.availability === 'full' && (
-                    <Button asChild variant="outline" className="h-11 bg-white px-4 text-base text-foreground">
-                        <Link href={`/waiting-list/${date.id}`}>
-                            Tell me<span className="sr-only"> when seats are free on {formatDay(date.departs_on)}</span>
-                        </Link>
-                    </Button>
-                )}
-            </div>
-        );
-    }
-
-    return (
-        <Link
-            href={`/book/${date.id}`}
-            className="group flex items-center gap-4 rounded-2xl border px-3 py-2.5 outline-none transition-colors hover:border-primary focus-visible:ring-[3px] focus-visible:ring-ring"
-        >
-            {text}
-            <span className="rounded-full bg-primary px-5 py-2 font-semibold transition-colors text-primary-foreground group-hover:bg-(--brand-deep)">
-                Book
-            </span>
-        </Link>
     );
 }

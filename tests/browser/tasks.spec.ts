@@ -69,7 +69,7 @@ test('a customer books for two', async ({ page }) => {
     await page.goto(COMPANY);
     await press(page.getByRole('link', { name: 'Panglao Island Hopping', exact: true }));
     await expect(page.getByRole('heading', { level: 1, name: 'Panglao Island Hopping' })).toBeVisible();
-    await press(page.getByRole('link', { name: /Book$/ }).first());
+    await press(page.getByRole('link', { name: /^Book .* for 1 guest$/ }));
 
     await expect(page.getByRole('heading', { name: 'Book Panglao Island Hopping' })).toBeVisible();
     await type(page.getByLabel('Last name'), 'Santos');
@@ -350,8 +350,39 @@ test('a guest reviews a trip and the office answers', async ({ page, browser }) 
     await expect(page.getByRole('heading', { level: 1, name: /^How was/ })).toBeVisible();
 });
 
+test('a customer picks a day on the calendar and books for the group', async ({ page }) => {
+    await page.goto(COMPANY);
+    await press(page.getByRole('link', { name: /per guest, \d+ seats left/ }).first());
+    await expect(page.locator('[aria-current="date"]')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 2, name: /^\d trips? from / })).toBeVisible();
+    await check(page);
+
+    await page.goto(`${COMPANY}/tours/panglao-island-hopping`);
+    const card = page.getByRole('complementary', { name: 'Book this trip' });
+    const day = page.getByRole('button', { name: /per guest, \d+ seats left$/ }).last();
+    await press(day);
+    await expect(day).toHaveAttribute('aria-pressed', 'true');
+    await press(card.getByRole('button', { name: 'One more: guests' }));
+    // A day can have a price of its own...
+    const price = Number(/₱\s?([\d,]+)/.exec((await day.textContent())!)![1].replace(',', ''));
+    await expect(card.getByText(`₱${price.toLocaleString('en-PH')} × 2 guests`)).toBeVisible();
+    await expect(card.getByText(`₱${(price * 2).toLocaleString('en-PH')}`)).toBeVisible();
+    await check(page);
+    await press(card.getByRole('link', { name: /for 2 guests$/ }));
+    await expect(page.getByRole('heading', { name: 'Book Panglao Island Hopping' })).toBeVisible();
+    await expect(page.getByLabel('Birthday')).toHaveCount(2);
+});
+
 test('a customer waits for seats on a full date', async ({ page }) => {
     await page.goto(`${COMPANY}/tours/panglao-island-hopping`);
+    const full = page.getByRole('button', { name: /, Full$/ });
+
+    while ((await full.count()) === 0) {
+        await press(page.getByRole('button', { name: /^Later dates/ }));
+    }
+
+    await press(full.first());
+    await check(page);
     await press(page.getByRole('link', { name: /^Tell me when seats are free on/ }));
     await expect(page.getByRole('heading', { level: 1, name: 'Tell me when seats are free' })).toBeVisible();
     await check(page);

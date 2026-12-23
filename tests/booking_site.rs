@@ -175,6 +175,117 @@ async fn a_visitor_finds_only_trips_with_seats_for_everyone(app: Application) ->
 }
 
 #[laravel::test]
+async fn a_week_shows_the_price_and_seats_of_each_day(app: Application) -> laravel::Result<()> {
+    let site = site(&app).await?;
+    let mut second = trip(&site.package, date(2027, 1, 11), 9).await?;
+    update!(second {
+        own_price_centavos: 300_000
+    })
+    .await?;
+    let full = trip(&site.package, date(2027, 1, 12), 1).await?;
+    create!(Guest::factory().lead() { booking: Booking::factory().for_(Booking::departure, &full) }).await?;
+    let mut private = trip(&site.package, date(2027, 1, 13), 10).await?;
+    update!(private {
+        is_private: true,
+        private_code: "FORONEGROUPONLY"
+    })
+    .await?;
+
+    // It starts with the first day that someone can book...
+    let page = app.get("/").await;
+    let page = page.assert_inertia();
+    page.has_count("week", 7)
+        .equals(
+            "week.0",
+            json!({ "day": "2027-01-11", "trips": 2, "price_centavos": 300_000, "seats_left": 9, "is_full": false }),
+        )
+        .equals(
+            "week.1",
+            json!({ "day": "2027-01-12", "trips": 0, "price_centavos": null, "seats_left": 0, "is_full": true }),
+        )
+        .equals(
+            "week.2",
+            json!({ "day": "2027-01-13", "trips": 0, "price_centavos": null, "seats_left": 0, "is_full": false }),
+        );
+
+    // ...and a chosen day stands in the middle, but the list starts with that day.
+    app.get("/?date=2027-01-12&guests=5")
+        .await
+        .assert_inertia()
+        .equals("week.0.day", "2027-01-09")
+        .equals("week.2.trips", 1)
+        .equals("week.2.price_centavos", 300_000)
+        .has_count("tours", 0);
+    app.get("/?date=2027-01-11&guests=10")
+        .await
+        .assert_inertia()
+        .equals("week.3.trips", 0)
+        .equals("week.3.seats_left", 9);
+    app.get("/?date=2027-01-02")
+        .await
+        .assert_inertia()
+        .equals("week.0.day", "2027-01-01");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_trip_page_leads_to_booking_for_the_group_and_to_other_trips(app: Application) -> laravel::Result<()> {
+    let mut site = site(&app).await?;
+    let question = |number: i32| app::models::Question {
+        question: format!("Question {number}?"),
+        answer: "Yes.".into(),
+    };
+    update!(site.company { questions: (1..=6).map(question).collect::<Vec<_>>() }).await?;
+    let mut secret = trip(&site.package, date(2027, 1, 10), 10).await?;
+    update!(secret {
+        is_private: true,
+        private_code: "FORONEGROUPONLY"
+    })
+    .await?;
+    update!(site.package { place: "Bohol" }).await?;
+
+    for (title, place, day) in [
+        ("Siquijor", "Siquijor", 5),
+        ("Anda", "Bohol", 20),
+        ("Loboc", "Bohol", 19),
+    ] {
+        let package = create!(TourPackage::factory().published() { title: title, place: place }).await?;
+        trip(&package, date(2027, 1, day), 10).await?;
+    }
+
+    let full = create!(TourPackage::factory().published() { title: "Full trip" }).await?;
+    let full = trip(&full, date(2027, 1, 6), 1).await?;
+    create!(Guest::factory().lead() { booking: Booking::factory().for_(Booking::departure, &full) }).await?;
+
+    app.get("/tours/bohol-day-tour")
+        .await
+        .assert_inertia()
+        .has_count("dates", 1)
+        .has_count("others", 3)
+        .equals("others.0.title", "Loboc")
+        .equals("others.1.title", "Anda")
+        .equals("others.2.title", "Siquijor")
+        .has_count("questions", 5)
+        .equals("has_more_questions", true);
+
+    for (query, guests) in [
+        ("", 1),
+        ("?guests=3", 3),
+        ("?guests=99", 4),
+        ("?guests=-2", 1),
+        ("?guests=many", 1),
+    ] {
+        app.get(format!("/book/{}{query}", site.trip.id))
+            .await
+            .assert_inertia()
+            .equals("guests", guests);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_first_page_shows_the_next_trips_photo_and_the_newest_posts(app: Application) -> laravel::Result<()> {
     let site = site(&app).await?;
     create!(PackagePhoto::factory() { tour_package: &site.package, name: "hills", width: 1200 }).await?;
@@ -458,6 +569,7 @@ async fn a_date_can_have_a_price_of_its_own(app: Application) -> laravel::Result
         .await
         .assert_inertia()
         .equals("dates.0.price_centavos", 420_000)
+        .equals("dates.0.rates.1.price_centavos", 240_000)
         .equals("dates.1.price_centavos", 350_000)
         .equals("tour.rates.0.price_centavos", 350_000);
 

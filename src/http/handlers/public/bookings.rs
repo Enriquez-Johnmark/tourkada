@@ -23,6 +23,8 @@ pub struct CodeQuery {
     code: Option<String>,
     /// What the link to a private trip has.
     private: Option<String>,
+    /// How many are coming, as chosen on the trip's page.
+    guests: Option<i64>,
 }
 
 #[laravel::input]
@@ -98,6 +100,7 @@ pub async fn create(
             "photo" => tours::photos_of([package.id]).await?.remove(&package.id).and_then(|photos| photos.into_iter().next()),
             "tour" => json!({ "slug": package.slug, "title": package.title, "meeting_point": package.meeting_point }),
             "date" => tours::date(&departure, left)?,
+            "guests" => query.guests.unwrap_or(1).min(left).clamp(1, i64::try_from(max_guests(&departure)?)?),
             "can_book" => company.takes_online_bookings,
             "offers_news" => company.sends_news,
             "held_until" => (laravel::now().timestamp() + 24.hours()).min(departure.booking_cutoff()?),
