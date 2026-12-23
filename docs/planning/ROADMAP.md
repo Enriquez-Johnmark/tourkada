@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 86 done, 4 partly done, 22 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W9.4, W9.5, then the rest.
+**Now:** 126 work items: 87 done, 4 partly done, 21 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W9.5, W12.8, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -63,7 +63,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 6 | Public booking site | Guests find a tour and book it | 10 of 12 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
-| 9 | Field staff | The day itself runs from a phone | 2 of 5 done, 1 on hold |
+| 9 | Field staff | The day itself runs from a phone | 3 of 5 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 4 of 8 done, 3 partly done |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | 6 of 10 done, 1 on hold |
@@ -249,7 +249,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W9.1](#w91-my-departures) | My departures | W4.5, W5.7 | Done |
 | [W9.2](#w92-arrived-or-no-show) | Arrived or no-show | W9.1 | Done |
 | [W9.3](#w93-collect-balances) | Collect balances | W9.1, W13.6 | On hold |
-| [W9.4](#w94-work-without-a-signal) | Work without a signal | W9.2 | Pending |
+| [W9.4](#w94-work-without-a-signal) | Work without a signal | W9.2 | Done |
 | [W9.5](#w95-trip-report) | Trip report | W9.2 | Pending |
 
 **Stage 10: Agents**
@@ -1131,12 +1131,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W9.4 Work without a signal
 
-**Status:** Pending · **Depends on:** W9.2 · **Rules:** D-080
+**Status:** Done · **Depends on:** W9.2 · **Rules:** D-080
 
 **Scope:** The guest list and check-in keep working at sea or on a mountain, and send the marks later.
 
-- [ ] Marks made without a signal arrive once, in order.
-- [ ] Guest details leave the phone when the trip is completed or the person signs out.
+- [x] Marks made without a signal arrive once, in order.
+- [x] Guest details leave the phone when the trip is completed or the person signs out.
 
 #### W9.5 Trip report
 

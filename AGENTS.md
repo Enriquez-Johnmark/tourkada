@@ -28,6 +28,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/testing.rs`: the test application and the company most tests use.
 - `database/migrations/` and `database/seeders/`: tables, and sample data for local use.
 - `resources/js/`: pages, layouts, components (shadcn/ui in `components/ui/`) and `lib/`.
+- `public/offline.js`: shows a kept check-in page where there is no signal. `resources/js/lib/kept-pages.ts` decides what a phone keeps, and `lib/marks.ts` sends what a guide marked there.
 - `tests/`: feature and database tests (`#[laravel::test]`).
 - `scripts/`: the checks that GitHub runs.
 - `docs/`: the plan and decision records. Not part of the framework's layout.
@@ -66,6 +67,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Draw text that someone wrote in Markdown only with `components/post-text.tsx`.
 - Customers without an account change a booking only behind `require_verified_booking`, and handlers there take the booking from `my_bookings::verified`, never from the address. Pass no actor, and the audit log says "The customer".
 - Keep guests' birthdays, addresses, emails and phone numbers out of logs, errors and the audit log. The audit log only names the details that changed.
+- A phone keeps a page only while the server sends `kept_until` with it (D-094). Never keep a page of the office there.
 - A new column for something personal, or a new place where someone types, must also be cleared in `actions::guest_details`. Encrypt birthdays, addresses and the like with `Encrypted`, and list such a column in `ENCRYPTED` in `data_exports.rs`.
 - Booking, seat, cancellation and agent rules are in `docs/planning/BUSINESS-RULES.md`. Never invent one: if it isn't there, ask the owner.
 
