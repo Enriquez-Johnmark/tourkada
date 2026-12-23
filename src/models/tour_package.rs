@@ -23,12 +23,50 @@ pub enum DownpaymentType {
 }
 
 #[laravel::input]
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct ItineraryDay {
     #[validate(required, max_length(150))]
     pub title: String,
     #[validate(max_length(5000))]
     pub description: Option<String>,
+    /// Where the day goes, in order. The trip's page draws a map of them.
+    #[serde(default)]
+    #[validate(max_items(10))]
+    pub stops: Vec<Stop>,
+    /// Those that the price includes.
+    #[serde(default)]
+    #[validate(max_items(3), distinct)]
+    pub meals: Vec<Meal>,
+    /// Where guests sleep that night.
+    #[serde(default)]
+    #[validate(max_length(100), label = "where guests sleep")]
+    pub stay: Option<String>,
+}
+
+/// A place on the map of the Philippines, which is the only one we have.
+#[laravel::input]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Stop {
+    #[validate(required, max_length(80))]
+    pub name: String,
+    #[validate(
+        required.message("Choose a place from the list, or paste its position from Google Maps."),
+        between(4.2, 21.4).message("This position is outside the Philippines.")
+    )]
+    pub latitude: f64,
+    #[validate(
+        required.message("Choose a place from the list, or paste its position from Google Maps."),
+        between(116.0, 127.2).message("This position is outside the Philippines.")
+    )]
+    pub longitude: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Meal {
+    Breakfast,
+    Lunch,
+    Dinner,
 }
 
 /// A price other than the standard one, such as child or senior.
@@ -123,7 +161,7 @@ pub struct TourPackage {
 impl TourPackage {
     /// Whether guests who already booked would notice the difference on the day.
     pub fn changes_trip_of(&self, before: &Self) -> bool {
-        self.itinerary != before.itinerary
+        !same_days(&self.itinerary, &before.itinerary)
             || self.inclusions != before.inclusions
             || self.exclusions != before.exclusions
             || self.meeting_point != before.meeting_point
@@ -159,6 +197,23 @@ impl TourPackage {
     }
 }
 
+/// A stop that only moved on the map is still the same trip.
+fn same_days(one: &[ItineraryDay], other: &[ItineraryDay]) -> bool {
+    let names = |day: &ItineraryDay| -> Vec<String> { day.stops.iter().map(|stop| stop.name.clone()).collect() };
+
+    one.len() == other.len()
+        && one.iter().zip(other).all(|(one, other)| {
+            names(one) == names(other)
+                && ItineraryDay {
+                    stops: Vec::new(),
+                    ..one.clone()
+                } == ItineraryDay {
+                    stops: Vec::new(),
+                    ..other.clone()
+                }
+        })
+}
+
 #[factory(TourPackage)]
 pub struct TourPackageFactory;
 
@@ -171,6 +226,7 @@ impl TourPackageFactory {
             itinerary: vec![ItineraryDay {
                 title: "Arrival".into(),
                 description: Some("Pick-up at the pier.".into()),
+                ..ItineraryDay::default()
             }],
             inclusions: vec!["Lunch".to_owned()],
             exclusions: Vec::<String>::new(),

@@ -421,6 +421,23 @@ async fn guests_hear_what_changed_about_a_trip_they_booked(app: Application) -> 
     put(&form).await.assert_redirect();
     office.mail.assert_sent_times::<GuestMail>(1);
 
+    // A meal more or a new stop is a change too, but not a stop that only lies better on the map...
+    form["is_wording_only"] = false.into();
+    form["change_note"] = Value::Null;
+    form["itinerary"][0]["meals"] = json!(["lunch"]);
+    put(&form).await.assert_invalid(&["change_note"]);
+    form["itinerary"][0]["stops"] = json!([{ "name": "Anda", "latitude": 9.7, "longitude": 124.5 }]);
+    form["change_note"] = "We have lunch in Anda.".into();
+    put(&form).await.assert_redirect();
+    office.mail.assert_sent_times::<GuestMail>(2);
+
+    form["change_note"] = Value::Null;
+    form["itinerary"][0]["stops"][0]["latitude"] = 9.746.into();
+    put(&form).await.assert_redirect();
+    form["itinerary"][0]["stops"][0]["name"] = "Anda Beach".into();
+    put(&form).await.assert_invalid(&["change_note"]);
+    office.mail.assert_sent_times::<GuestMail>(2);
+
     Ok(())
 }
 

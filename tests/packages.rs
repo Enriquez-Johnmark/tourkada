@@ -1,4 +1,5 @@
-use app::models::{AuditLog, PackageStatus, TourPackage, User};
+use app::models::{AuditAction, AuditLog, PackageStatus, TourPackage, User};
+use laravel::db;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::Value;
@@ -63,6 +64,83 @@ async fn a_manager_creates_a_draft_with_exact_prices(app: Application) -> larave
     Ok(())
 }
 
+fn stop(name: &str, latitude: f64, longitude: f64) -> Value {
+    json!({ "name": name, "latitude": latitude, "longitude": longitude })
+}
+
+fn day(details: Value) -> Value {
+    let mut day = json!({ "title": "To Anda" });
+
+    for (field, value) in details.as_object().unwrap() {
+        day[field] = value.clone();
+    }
+
+    json!({ "itinerary": [day] })
+}
+
+#[laravel::test]
+async fn a_day_has_stops_meals_and_a_bed(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
+    let manager = User::factory().create().await?;
+    let details = json!({
+        "stops": [stop("Tagbilaran Pier", 9.6496, 123.8515), stop("Anda", 9.746, 124.5767)],
+        "meals": ["breakfast", "lunch"],
+        "stay": "Beach inn in Anda",
+    });
+
+    app.post("/packages")
+        .json(form(day(details.clone())))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+
+    let package = TourPackage::query().first().await?.unwrap();
+    let mut saved = serde_json::to_value(&package.itinerary[0]).unwrap();
+    assert_eq!(saved["title"], "To Anda");
+
+    for (field, value) in details.as_object().unwrap() {
+        assert_eq!(&saved[field].take(), value, "{field}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_package_from_before_the_route_map_still_works(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
+    let manager = User::factory().create().await?;
+    let package = TourPackage::factory().published().create().await?;
+    db::query!(
+        r#"UPDATE tour_packages SET itinerary = '[{{"title": "Chocolate Hills", "description": "Morning visit."}}]'"#
+    )
+    .update()
+    .await?;
+
+    app.get(format!("/tours/{}", package.slug))
+        .await
+        .assert_inertia()
+        .equals("tour.itinerary.0.title", "Chocolate Hills")
+        .has_count("tour.itinerary.0.stops", 0)
+        .has_count("tour.itinerary.0.meals", 0)
+        .equals("tour.itinerary.0.stay", json!(null));
+
+    // Saving it again without a change to its days doesn't count as one in the audit log...
+    app.put(format!("/packages/{}", package.id))
+        .json(form(json!({ "slug": package.slug, "title": "Hills at sunrise" })))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    let entry = AuditLog::query()
+        .filter(AuditLog::action.eq(AuditAction::PackageUpdated))
+        .first_or_fail()
+        .await?;
+    let after = entry.after.unwrap();
+    assert_eq!(after["title"], "Hills at sunrise");
+    assert!(after.get("itinerary").is_none(), "{after:?}");
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn impossible_packages_are_refused(app: Application) -> laravel::Result<()> {
     app::testing::red_carabao().await?;
@@ -91,6 +169,29 @@ async fn impossible_packages_are_refused(app: Application) -> laravel::Result<()
         ),
         (json!({ "non_refundable_centavos": 250_051 }), "non_refundable_centavos"),
         (json!({ "itinerary": [{ "title": "" }] }), "itinerary.0.title"),
+        (day(json!({ "stay": "x".repeat(101) })), "itinerary.0.stay"),
+        (day(json!({ "meals": ["lunch", "lunch"] })), "itinerary.0.meals"),
+        (
+            day(json!({ "stops": vec![stop("Anda", 9.746, 124.5767); 11] })),
+            "itinerary.0.stops",
+        ),
+        (
+            day(json!({ "stops": [stop("", 9.746, 124.5767)] })),
+            "itinerary.0.stops.0.name",
+        ),
+        (
+            day(json!({ "stops": [{ "name": "Anda" }] })),
+            "itinerary.0.stops.0.latitude",
+        ),
+        // Tokyo, and Anda with its numbers the wrong way round.
+        (
+            day(json!({ "stops": [stop("Tokyo", 35.68, 139.69)] })),
+            "itinerary.0.stops.0.longitude",
+        ),
+        (
+            day(json!({ "stops": [stop("Anda", 124.5767, 9.746)] })),
+            "itinerary.0.stops.0.latitude",
+        ),
         (
             json!({ "extra_rates": [{ "name": "Child", "price_centavos": -1 }] }),
             "extra_rates.0.price_centavos",

@@ -6,8 +6,8 @@ use laravel::time::civil::date;
 use crate::models::{
     AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage, Departure,
     DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, Guest, GuestEmail,
-    GuestEmailKind, ItineraryDay, MessageKind, PickupPlace, Post, Question, Review, Role, Subscriber, TourPackage,
-    TripRequest, User, Vehicle, VehicleKind, WaitingListEntry,
+    GuestEmailKind, ItineraryDay, Meal, MessageKind, PickupPlace, Post, Question, Review, Role, Stop, Subscriber,
+    TourPackage, TripRequest, User, Vehicle, VehicleKind, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -109,6 +109,14 @@ pub async fn database() -> laravel::Result<()> {
             itinerary: vec![ItineraryDay {
                 title: "Out to the islands".into(),
                 description: Some("We leave the beach at 6, when the dolphins are out, and are back by 2.".into()),
+                stops: stops([
+                    ("Alona Beach", 9.548, 123.7716),
+                    ("Balicasag Island", 9.517, 123.6844),
+                    ("Virgin Island", 9.5617, 123.719),
+                    ("Alona Beach", 9.548, 123.7716),
+                ]),
+                meals: vec![Meal::Lunch],
+                ..ItineraryDay::default()
             }],
             inclusions: vec!["Boat and crew".to_owned(), "Snorkel and mask".into(), "Lunch".into()],
             exclusions: vec!["Island fees".to_owned()],
@@ -130,13 +138,38 @@ pub async fn database() -> laravel::Result<()> {
             kinds: vec!["For couples".to_owned(), "Beach".into()],
             summary: "Three slow days of waterfalls, old trees and coral, with two nights by the beach.",
             itinerary: [
-                ("Around the island", "The ferry leaves at 8. We go around the coast and swim at Cambugahay Falls."),
-                ("On the reef", "Snorkeling at Tulapos with a guide from the village, then a free afternoon."),
-                ("Home again", "Breakfast by the sea, the old convent of Lazi, and the ferry at 2."),
+                (
+                    "Around the island",
+                    "The ferry leaves at 8. We go around the coast and swim at Cambugahay Falls.",
+                    stops([
+                        ("Tagbilaran Pier", 9.6496, 123.8515),
+                        ("Larena", 9.2486, 123.591),
+                        ("Cambugahay Falls", 9.1353, 123.6277),
+                    ]),
+                    vec![Meal::Lunch],
+                    Some("Beach inn in San Juan".to_owned()),
+                ),
+                (
+                    "On the reef",
+                    "Snorkeling at Tulapos with a guide from the village, then a free afternoon.",
+                    stops([("Tulapos", 9.2745, 123.6416), ("San Juan", 9.1586, 123.4948)]),
+                    vec![Meal::Breakfast, Meal::Lunch],
+                    Some("Beach inn in San Juan".to_owned()),
+                ),
+                (
+                    "Home again",
+                    "Breakfast by the sea, the old convent of Lazi, and the ferry at 2.",
+                    stops([("Lazi", 9.1283, 123.6336), ("Tagbilaran Pier", 9.6496, 123.8515)]),
+                    vec![Meal::Breakfast],
+                    None,
+                ),
             ]
-            .map(|(title, description)| ItineraryDay {
+            .map(|(title, description, stops, meals, stay)| ItineraryDay {
                 title: title.to_owned(),
                 description: Some(description.to_owned()),
+                stops,
+                meals,
+                stay,
             })
             .to_vec(),
             inclusions: vec!["Ferry".to_owned(), "Two nights in a twin room".into(), "Breakfast".into()],
@@ -464,4 +497,14 @@ async fn sample_reviews(departure: &Departure) -> laravel::Result<()> {
     }
 
     Ok(())
+}
+
+fn stops<const COUNT: usize>(places: [(&str, f64, f64); COUNT]) -> Vec<Stop> {
+    places
+        .map(|(name, latitude, longitude)| Stop {
+            name: name.to_owned(),
+            latitude,
+            longitude,
+        })
+        .to_vec()
 }

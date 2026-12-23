@@ -38,7 +38,7 @@ The owner named three travel websites as inspiration for the booking site. We lo
 | A booking card that stays beside the text | TruTravels | Built (W6.14) |
 | Days that open and close, questions and other trips on the trip's page | TruTravels | Built (W6.14) |
 | Send a trip to friends | TruTravels | Built (W6.14) |
-| Map of the route, and the place, meals and bed of each day | TruTravels, Tao | Planned (W6.15) |
+| Map of the route, and the place, meals and bed of each day | TruTravels, Tao | Built (W6.15) |
 | A page for each place, with its trips, reviews and questions | TruTravels | Planned (W6.16) |
 | Waiting list, reviews, blog, private trips, filters by place and kind | All three | Had it already |
 

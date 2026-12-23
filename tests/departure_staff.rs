@@ -106,6 +106,7 @@ async fn the_page_warns_when_someone_already_runs_a_trip_on_those_days(app: Appl
     let day = |title: &str| ItineraryDay {
         title: title.into(),
         description: None,
+        ..ItineraryDay::default()
     };
     let three_days = create!(TourPackage::factory().published() {
         title: "Island hopping",

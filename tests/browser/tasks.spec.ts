@@ -770,6 +770,35 @@ test.describe('a Manager', () => {
         await press(page.getByRole('button', { name: 'Add a day' }));
         await type(page.getByLabel('Title', { exact: true }).nth(1), 'Around the island');
         await type(page.getByLabel('What happens'), 'We leave the port at 8 and are back before dark.');
+
+        // By its name, and by a position from Google Maps for what isn't in the list...
+        const stop = page.getByRole('combobox', { name: 'Add a stop to day 1 (optional)' });
+        await type(stop, 'larena siq');
+        await expect(page.getByRole('option', { name: 'Larena, Siquijor' })).toBeVisible();
+        await check(page);
+        await page.keyboard.press('Enter');
+        await expect(page.getByLabel('Name of stop 1')).toHaveValue('Larena');
+        await stop.fill('Nowhere at all');
+        await expect(page.getByText("We don't know that place.")).toBeVisible();
+        await stop.fill('35.68123, 139.69123');
+        await expect(page.getByText('This position is outside the Philippines.')).toBeVisible();
+        await stop.fill('lazi');
+        await stop.blur();
+        await expect(page.getByText('This stop is not added yet.')).toBeVisible();
+        await stop.fill(
+            'https://www.google.com/maps/place/Cambugahay+Falls/@9.13,123.62,15z/data=!3m1!4b1!3d9.1353!4d123.6277',
+        );
+        await expect(page.getByLabel('Name of stop 2')).toHaveValue('Cambugahay Falls');
+        await stop.fill('9.2745, 123.6416');
+        await expect(page.getByLabel('Name of stop 3')).toBeFocused();
+        await page.keyboard.type('Tulapos');
+        await press(page.getByRole('button', { name: 'Move stop 3 up' }));
+        await expect(page.getByLabel('Name of stop 2')).toHaveValue('Tulapos');
+        await expect(
+            page.getByRole('img', { name: 'Map of the route: Larena, then Tulapos, then Cambugahay Falls' }),
+        ).toBeVisible();
+        await tabTo(page.getByRole('checkbox', { name: 'Lunch' }));
+        await page.keyboard.press('Space');
         await type(page.getByLabel('Included', { exact: true }), 'Van\nLunch');
         await type(page.getByLabel('Meeting point'), 'Siquijor Port');
         await tabTo(page.getByLabel('Departure time'));
@@ -790,6 +819,9 @@ test.describe('a Manager', () => {
 
         await confirm(page.getByRole('button', { name: 'Publish' }), 'Publish');
         await expect(page.getByText('Published', { exact: true })).toBeVisible();
+        await page.reload();
+        await expect(page.getByLabel('Name of stop 3')).toHaveValue('Cambugahay Falls');
+        await expect(page.getByRole('checkbox', { name: 'Lunch' })).toBeChecked();
     });
 
     test('writes a post, and nothing harmful in it runs', async ({ page, browser }) => {

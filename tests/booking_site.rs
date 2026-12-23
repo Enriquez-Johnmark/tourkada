@@ -602,6 +602,7 @@ async fn visitors_find_trips_by_place_kind_and_length(app: Application) -> larav
     let day = |title: &str| ItineraryDay {
         title: title.into(),
         description: None,
+        ..ItineraryDay::default()
     };
     let dive = create!(TourPackage::factory().published() {
         title: "Apo Island Dive Safari",

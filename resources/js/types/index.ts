@@ -115,6 +115,24 @@ export interface StaffMember {
 export type PackageStatus = 'draft' | 'published' | 'archived';
 export type DownpaymentType = 'percent' | 'fixed' | 'full';
 
+export type Meal = 'breakfast' | 'lunch' | 'dinner';
+
+/** A place on the map. */
+export interface Stop {
+    name: string;
+    latitude: number;
+    longitude: number;
+}
+
+export interface ItineraryDay {
+    title: string;
+    description: string | null;
+    stops: Stop[];
+    meals: Meal[];
+    /** Where guests sleep that night. */
+    stay: string | null;
+}
+
 export interface TourPackage {
     id: number;
     title: string;
@@ -123,7 +141,7 @@ export interface TourPackage {
     summary: string | null;
     place: string | null;
     kinds: string[];
-    itinerary: { title: string; description: string | null }[];
+    itinerary: ItineraryDay[];
     inclusions: string[];
     exclusions: string[];
     needs_waiver: boolean;

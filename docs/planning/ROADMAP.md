@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 131 work items: 98 done, 5 partly done, 14 pending and 14 on hold.
-**Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)). Then an email service (W11.1). Without anything from outside, these can be built: the route map (W6.15), a page for each place (W6.16) and more languages (OQ-025).
+**Now:** 131 work items: 99 done, 5 partly done, 13 pending and 14 on hold.
+**Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)). Then an email service (W11.1). Without anything from outside, these can be built: a page for each place (W6.16) and more languages (OQ-025).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -60,7 +60,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | Done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
-| 6 | Public booking site | Guests find a tour and book it | 14 of 17 done |
+| 6 | Public booking site | Guests find a tour and book it | 15 of 17 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 4 of 5 done, 1 on hold |
@@ -220,7 +220,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.12](#w612-prices-in-other-currencies) | Prices in other currencies | W6.3 | Pending |
 | [W6.13](#w613-calendar-with-prices-and-seats) | Calendar with prices and seats | W6.4 | Done |
 | [W6.14](#w614-fuller-trip-page) | Fuller trip page | W6.3, W12.6 | Done |
-| [W6.15](#w615-route-map-and-what-each-day-includes) | Route map and what each day includes | W6.14 | Pending |
+| [W6.15](#w615-route-map-and-what-each-day-includes) | Route map and what each day includes | W6.14 | Done |
 | [W6.16](#w616-a-page-for-each-place) | A page for each place | W3.6, W12.5 | Pending |
 | [W6.17](#w617-the-first-page-in-the-companys-own-words) | The first page in the company's own words | W6.1, W12.6 | Done |
 
@@ -996,12 +996,16 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W6.15 Route map and what each day includes
 
-**Status:** Pending · **Depends on:** W6.14 · **Rules:** D-105
+**Status:** Done · **Depends on:** W6.14 · **Rules:** D-105, D-107
 
 **Scope:** The place, meals and bed of each day, entered with the package, and a map drawn from the places. The map loads nothing from another address.
 
-- [ ] A trip shows its number of places, meals and nights at a glance.
-- [ ] A package without these details still looks complete.
+- [x] A trip shows its number of places, meals and nights at a glance.
+- [x] A package without these details still looks complete, also one from before this work (`a_package_from_before_the_route_map_still_works`).
+- [x] Each stop has its number on the map and in its day, and a line joins the stops in order.
+- [x] Staff find a stop by its name or paste its position from Google Maps, and see the map before saving (`publishes a package` in the browser checks).
+- [x] A position outside the Philippines is refused (`impossible_packages_are_refused`).
+- [x] Guests who booked hear about a new stop, meal or bed, but not about a stop that only moved on the map (`guests_hear_what_changed_about_a_trip_they_booked`).
 
 #### W6.16 A page for each place
 

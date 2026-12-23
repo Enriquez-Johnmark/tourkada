@@ -1,11 +1,24 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, Check, Clock, type LucideIcon, MapPin, Plus, Users, X } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import {
+    BedDouble,
+    CalendarDays,
+    Check,
+    Clock,
+    type LucideIcon,
+    MapPin,
+    Plus,
+    Route,
+    Users,
+    Utensils,
+    X,
+} from 'lucide-react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { BookingCard, type TourDate } from '@/components/booking-card';
 import { DateCalendar } from '@/components/date-calendar';
 import { Gallery } from '@/components/gallery';
 import { QuestionList } from '@/components/question-list';
 import { ReviewList, ScoreSummary, ShortScore } from '@/components/review-list';
+import { hasRoute, RouteMap } from '@/components/route-map';
 import { ShareButton } from '@/components/share-button';
 import { BackLink } from '@/components/site-page';
 import { Terms } from '@/components/terms';
@@ -13,8 +26,10 @@ import { type Tour as OtherTour, TourCard } from '@/components/tour-card';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatPrice, formatShortDay, formatTime, plural } from '@/lib/format';
+import { countRoute, describeMeals, firstNumbers } from '@/lib/route';
 import type {
     Extra,
+    ItineraryDay,
     PackagePhoto,
     PublicReview,
     Question,
@@ -33,7 +48,7 @@ interface Props {
         title: string;
         summary: string | null;
         place: string | null;
-        itinerary: { title: string; description: string | null }[];
+        itinerary: ItineraryDay[];
         inclusions: string[];
         exclusions: string[];
         meeting_point: string | null;
@@ -62,6 +77,7 @@ interface Props {
 export default function Tour(props: Props) {
     const { tour, is_offered, dates, others, questions, photos, score, reviews, can_book, max_guests, terms } = props;
     const days = Math.max(tour.itinerary.length, 1);
+    const { places, meals, nights } = countRoute(tour.itinerary);
     const { site } = usePage<SharedProps>().props;
     const open = dates.filter(({ availability }) => availability === 'open');
     const [chosen, setChosen] = useState((open[0] ?? dates[0])?.departs_on ?? null);
@@ -91,8 +107,11 @@ export default function Tour(props: Props) {
                             )}
                             <Fact icon={Clock}>
                                 {plural(days, 'day')}
+                                {nights > 0 && ` and ${plural(nights, 'night')}`}
                                 {tour.place && ` in ${tour.place}`}
                             </Fact>
+                            {places > 1 && <Fact icon={Route}>{plural(places, 'place')}</Fact>}
+                            {meals > 0 && <Fact icon={Utensils}>{plural(meals, 'meal')} included</Fact>}
                             {tour.meeting_point && <Fact icon={MapPin}>{tour.meeting_point}</Fact>}
                             <Fact icon={Users}>Runs with {plural(tour.min_pax, 'guest')} or more</Fact>
                             {open[0] && <Fact icon={CalendarDays}>Next trip {formatShortDay(open[0].departs_on)}</Fact>}
@@ -277,6 +296,8 @@ function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
     const isLong = days.length > DAYS_IN_FULL;
     const [open, setOpen] = useState<number[]>([0]);
     const isAllOpen = open.length === days.length;
+    const stops = useMemo(() => days.flatMap((day) => day.stops), [days]);
+    const numbers = firstNumbers(days);
 
     return (
         <section aria-labelledby="itinerary" className="grid gap-7">
@@ -294,25 +315,25 @@ function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
                     </button>
                 )}
             </div>
+            {hasRoute(stops) && <RouteMap stops={stops} isLow={days.length === 1} />}
             <ol className="grid">
                 {days.map((day, index) => (
                     <li
                         key={index}
-                        className={`group relative flex gap-5 last:pb-0 sm:gap-7 ${isLong ? 'pb-5' : 'pb-9'}`}
+                        className={`group relative flex gap-4 last:pb-0 sm:gap-7 ${isLong ? 'pb-5' : 'pb-9'}`}
                     >
                         {days.length > 1 && (
                             <>
                                 <span
                                     aria-hidden="true"
-                                    className="absolute top-11 bottom-0 left-[1.3125rem] w-px bg-foreground/20 group-last:hidden"
+                                    className="absolute top-9 bottom-0 left-8 w-px bg-foreground/20 group-last:hidden"
                                 />
-                                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-(--brand-tint) text-lg font-bold text-primary">
-                                    <span className="sr-only">Day </span>
-                                    {index + 1}
+                                <span className="mt-1 grid h-8 w-16 shrink-0 place-items-center rounded-full bg-(--brand-tint) font-bold text-primary">
+                                    Day {index + 1}
                                 </span>
                             </>
                         )}
-                        {isLong && day.description ? (
+                        {isLong && hasDetails(day) ? (
                             <details
                                 className="group/day min-w-0 flex-1"
                                 open={open.includes(index)}
@@ -331,12 +352,12 @@ function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
                                         className="size-6 shrink-0 transition-transform group-open/day:rotate-45"
                                     />
                                 </summary>
-                                <DayText text={day.description} />
+                                <DayDetails day={day} firstNumber={numbers[index]} />
                             </details>
                         ) : (
-                            <div className={`grid gap-1.5 ${days.length > 1 ? 'pt-2' : ''}`}>
+                            <div className={`grid gap-1.5 ${days.length > 1 ? 'pt-1.5' : ''}`}>
                                 <h3 className="text-xl font-bold tracking-tight">{day.title}</h3>
-                                {day.description && <DayText text={day.description} />}
+                                <DayDetails day={day} firstNumber={numbers[index]} />
                             </div>
                         )}
                     </li>
@@ -346,8 +367,41 @@ function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
     );
 }
 
-function DayText({ text }: { text: string }) {
-    return <p className="max-w-[60ch] text-lg leading-relaxed whitespace-pre-line text-muted-foreground">{text}</p>;
+const hasDetails = ({ description, stops, meals, stay }: ItineraryDay) =>
+    Boolean(description || stay) || stops.length > 0 || meals.length > 0;
+
+function DayDetails({ day, firstNumber = 1 }: { day: ItineraryDay; firstNumber?: number }) {
+    if (!hasDetails(day)) {
+        return null;
+    }
+
+    return (
+        <div className="grid gap-4 pt-1.5">
+            {day.stops.length > 0 && (
+                <ul className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Stops">
+                    {day.stops.map(({ name }, index) => (
+                        <li key={index} className="flex items-center gap-2 font-medium">
+                            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-sm leading-none font-bold text-white tabular-nums">
+                                {firstNumber + index}
+                            </span>
+                            {name}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {day.description && (
+                <p className="max-w-[60ch] text-lg leading-relaxed whitespace-pre-line text-muted-foreground">
+                    {day.description}
+                </p>
+            )}
+            {(day.meals.length > 0 || day.stay) && (
+                <ul className="flex flex-wrap gap-x-6 gap-y-2">
+                    {day.meals.length > 0 && <Fact icon={Utensils}>{describeMeals(day.meals)} included</Fact>}
+                    {day.stay && <Fact icon={BedDouble}>Sleep: {day.stay}</Fact>}
+                </ul>
+            )}
+        </div>
+    );
 }
 
 function Things({ title, items, isIncluded }: { title: string; items: string[]; isIncluded?: boolean }) {

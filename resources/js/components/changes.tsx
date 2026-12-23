@@ -9,7 +9,8 @@ import {
     hiddenReasons,
     sourceNames,
 } from '@/lib/format';
-import type { BookingSource, Discount, HiddenBecause } from '@/types';
+import { describeMeals } from '@/lib/route';
+import type { BookingSource, Discount, HiddenBecause, ItineraryDay } from '@/types';
 
 export type Fields = Record<string, unknown>;
 
@@ -233,6 +234,19 @@ function fieldName(field: string): string {
     return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** One day in a few lines. Days from before stops, meals and beds have none. */
+function describeDay({ title, description, stops = [], meals = [], stay }: Partial<ItineraryDay>, index: number) {
+    return [
+        `Day ${index + 1}: ${title}`,
+        description,
+        stops.length > 0 && `Stops: ${stops.map(({ name }) => name).join(', ')}`,
+        meals.length > 0 && `Meals: ${describeMeals(meals)}`,
+        stay && `Sleep: ${stay}`,
+    ]
+        .filter(Boolean)
+        .join('\n');
+}
+
 function displayValue(field: string, value: unknown): string {
     if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) {
         return '(empty)';
@@ -280,6 +294,10 @@ function displayValue(field: string, value: unknown): string {
 
     if (field === 'logo') {
         return 'Picture';
+    }
+
+    if (field === 'itinerary' && Array.isArray(value)) {
+        return value.map(describeDay).join('\n');
     }
 
     if (field === 'mark') {

@@ -8,6 +8,12 @@ A package is a trip you sell: its itinerary, price, photos and rules. A departur
 
 Each package has one standard price for a guest. Add other rates, such as for a child or a senior, and extras, such as lunch or a snorkel. A booking keeps the price it was sold with, even when you change the package later.
 
+## The route map
+
+Add the stops of each day in the order you visit them. Type the name of a town, island or beach and choose it from the list. For a place that isn't there, open Google Maps, right-click the place (or hold it on a phone), copy the two numbers and paste them. You can change the name to what guests know.
+
+With two places or more, guests see a map with a number at each stop. You see the same map under the days. Also mark the meals that are in the price, and say where guests sleep.
+
 ## Before you publish
 
 Look at the itinerary, what is included, the meeting point and what guests should bring. When you change these later, everyone with a seat on a coming trip is told by email.

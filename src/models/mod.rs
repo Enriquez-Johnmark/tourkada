@@ -57,7 +57,7 @@ pub use post::{Cover, Post, PostFactory};
 pub use review::{HiddenBecause, Review, ReviewFactory};
 pub use room::{Room, RoomFactory};
 pub use tour_package::{
-    DownpaymentType, Extra, ExtraPer, ExtraRate, ItineraryDay, PackageStatus, PickupPlace, TourPackage,
+    DownpaymentType, Extra, ExtraPer, ExtraRate, ItineraryDay, Meal, PackageStatus, PickupPlace, Stop, TourPackage,
     TourPackageFactory,
 };
 pub use trip_report::{ReportPhoto, TripReport, TripReportFactory, TripReportKind};

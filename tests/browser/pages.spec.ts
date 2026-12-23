@@ -169,10 +169,45 @@ for (const color of ['#9b2c1f', '#0f5c63', '#1d3fa8', '#5b5b5b', '#7a5c00', '#c2
     });
 }
 
+const itinerary = /"itinerary":\[.*?"stay":(?:null|"[^"]*")\}\],"inclusions"/;
+const plainDay = { title: 'Out and back', description: null, stops: [], meals: [], stay: null };
+
+test('a trip shows its route on a map', async ({ page }) => {
+    await page.goto(`${COMPANY}/tours/siquijor-long-weekend`);
+    const facts = page.getByRole('list', { name: 'In short' });
+    await expect(facts).toContainText('3 days and 2 nights in Siquijor');
+    await expect(facts).toContainText('6 places');
+    await expect(facts).toContainText('4 meals included');
+
+    const map = page.getByRole('img', { name: /^Map of the route: Tagbilaran Pier, then Larena, then/ });
+    await map.scrollIntoViewIfNeeded();
+    await expect(map.getByText('Tulapos')).toBeVisible();
+    // The pier is where the trip starts and where it ends.
+    await expect(map.getByText('1 · 7')).toBeVisible();
+    // The coast comes from our own server, once the map is near...
+    await expect.poll(() => map.locator('path').first().getAttribute('d')).toMatch(/^M.{1000}/);
+    await expect(page.getByText('Breakfast and lunch included')).toBeVisible();
+    await expect(page.getByText('Sleep: Beach inn in San Juan').first()).toBeVisible();
+    await check(page);
+});
+
+test('a trip without stops, meals and beds has no gaps', async ({ page }) => {
+    await rewrite(page, itinerary, `"itinerary":${JSON.stringify([plainDay, plainDay])},"inclusions"`);
+    await page.goto(`${COMPANY}/tours/panglao-island-hopping`);
+    await expect(page.getByRole('heading', { name: 'Out and back' })).toHaveCount(2);
+    await expect(page.getByRole('list', { name: 'In short' })).not.toContainText(/night|place|meal/);
+    await expect(page.getByRole('img', { name: /^Map/ })).toHaveCount(0);
+    await check(page);
+});
+
 test('a long trip shows its days one by one', async ({ page }) => {
     // The sample trips are short...
-    const days = [1, 2, 3, 4, 5].map((day) => ({ title: `Stop ${day}`, description: `What we do at stop ${day}.` }));
-    await rewrite(page, /"itinerary":\[.*?\]/, `"itinerary":${JSON.stringify(days)}`);
+    const days = [1, 2, 3, 4, 5].map((day) => ({
+        ...plainDay,
+        title: `Stop ${day}`,
+        description: `What we do at stop ${day}.`,
+    }));
+    await rewrite(page, itinerary, `"itinerary":${JSON.stringify(days)},"inclusions"`);
     await page.goto(`${COMPANY}/tours/panglao-island-hopping`);
     await expect(page.getByText('What we do at stop 1.')).toBeVisible();
     await expect(page.getByText('What we do at stop 5.')).toBeHidden();

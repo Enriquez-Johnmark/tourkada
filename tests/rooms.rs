@@ -22,6 +22,7 @@ async fn office(app: &Application) -> laravel::Result<Office> {
     let day = ItineraryDay {
         title: "A day".to_owned(),
         description: None,
+        ..ItineraryDay::default()
     };
     let package = create!(TourPackage::factory().published() {
         slug: "bohol-three-days",

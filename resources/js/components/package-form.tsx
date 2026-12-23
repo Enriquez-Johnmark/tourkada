@@ -1,10 +1,12 @@
 import { useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FeeList, FeeTable, feeError } from '@/components/fee-table';
 import { Field, FieldError } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
+import { hasRoute, RouteMap } from '@/components/route-map';
+import { type StopItem, StopList } from '@/components/stop-list';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -13,10 +15,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { formatTime, plural } from '@/lib/format';
 import { focusFirstError, splitWords, toSlug } from '@/lib/forms';
-import type { DownpaymentType, Extra, FeeStep, TourPackage } from '@/types';
+import { firstNumbers, mealNames } from '@/lib/route';
+import type { DownpaymentType, Extra, FeeStep, Meal, TourPackage } from '@/types';
 
 type ListItem<T> = T & { key: string };
 
+type DayItem = ListItem<{ title: string; description: string; stops: StopItem[]; meals: Meal[]; stay: string }>;
 type PickupItem = ListItem<{ name: string; minutes_before: string }>;
 type ExtraItem = ListItem<{ name: string; price_centavos: number | null; per: Extra['per'] }>;
 
@@ -26,7 +30,7 @@ interface FormData {
     summary: string;
     place: string;
     kinds: string;
-    itinerary: ListItem<{ title: string; description: string }>[];
+    itinerary: DayItem[];
     inclusions: string;
     exclusions: string;
     needs_waiver: boolean;
@@ -81,7 +85,13 @@ function initialData(tour?: TourPackage): FormData {
         place: tour?.place ?? '',
         kinds: (tour?.kinds ?? []).join(', '),
         itinerary: (tour?.itinerary ?? []).map((day) =>
-            withKey({ title: day.title, description: day.description ?? '' }),
+            withKey({
+                title: day.title,
+                description: day.description ?? '',
+                stops: day.stops.map(withKey),
+                meals: day.meals,
+                stay: day.stay ?? '',
+            }),
         ),
         inclusions: (tour?.inclusions ?? []).join('\n'),
         exclusions: (tour?.exclusions ?? []).join('\n'),
@@ -117,7 +127,13 @@ function initialData(tour?: TourPackage): FormData {
 function changesTheTrip(data: FormData, before: FormData): boolean {
     const trip = ({ itinerary, inclusions, exclusions, meeting_point, pickup_places, check_in_info }: FormData) =>
         JSON.stringify([
-            itinerary.map(({ title, description }) => [title.trim(), description.trim()]),
+            itinerary.map(({ title, description, stops, meals, stay }) => [
+                title.trim(),
+                description.trim(),
+                stops.map(({ name }) => name.trim()),
+                meals,
+                stay.trim(),
+            ]),
             toLines(inclusions),
             toLines(exclusions),
             meeting_point.trim(),
@@ -151,7 +167,13 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
     form.transform((data) => ({
         ...data,
         kinds: splitWords(data.kinds),
-        itinerary: data.itinerary.map(({ title, description }) => ({ title, description })),
+        itinerary: data.itinerary.map(({ title, description, stops, meals, stay }) => ({
+            title,
+            description,
+            stops: stops.map(({ name, latitude, longitude }) => ({ name, latitude, longitude })),
+            meals,
+            stay,
+        })),
         extra_rates: data.extra_rates.map(({ name, price_centavos }) => ({ name, price_centavos })),
         pickup_places: data.pickup_places.map(({ name, minutes_before }) => ({ name, minutes_before })),
         extras: data.extras.map(({ name, price_centavos, per }) => ({ name, price_centavos, per })),
@@ -169,6 +191,14 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
         'aria-invalid': errors[name] ? true : undefined,
         onChange: (event: { target: { value: string } }) => setData(name, event.target.value),
     });
+
+    const setDay = (key: string, changes: Partial<DayItem>) =>
+        setData(
+            'itinerary',
+            data.itinerary.map((day) => (day.key === key ? { ...day, ...changes } : day)),
+        );
+    const stops = useMemo(() => data.itinerary.flatMap((day) => day.stops), [data.itinerary]);
+    const numbers = firstNumbers(data.itinerary);
 
     const listError = (name: string) =>
         errors[name] ?? Object.entries(errors).find(([key]) => key.startsWith(`${name}.`))?.[1];
@@ -275,14 +305,7 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
                                 aria-invalid={errors[`itinerary.${index}.title`] ? true : undefined}
                                 required
                                 value={day.title}
-                                onChange={(event) =>
-                                    setData(
-                                        'itinerary',
-                                        data.itinerary.map((item) =>
-                                            item.key === day.key ? { ...item, title: event.target.value } : item,
-                                        ),
-                                    )
-                                }
+                                onChange={(event) => setDay(day.key, { title: event.target.value })}
                             />
                         </Field>
                         <Field
@@ -294,23 +317,80 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
                                 id={`${day.key}-description`}
                                 rows={3}
                                 value={day.description}
-                                onChange={(event) =>
-                                    setData(
-                                        'itinerary',
-                                        data.itinerary.map((item) =>
-                                            item.key === day.key ? { ...item, description: event.target.value } : item,
-                                        ),
-                                    )
-                                }
+                                onChange={(event) => setDay(day.key, { description: event.target.value })}
                             />
                         </Field>
+                        <StopList
+                            day={index + 1}
+                            firstNumber={numbers[index] ?? 1}
+                            stops={day.stops}
+                            onChange={(stops) => setDay(day.key, { stops })}
+                            withKey={withKey}
+                            errorOf={(field) => errors[`itinerary.${index}.${field}`]}
+                        />
+                        <Pair>
+                            <fieldset className="grid content-start gap-2">
+                                <legend className="mb-2 text-sm leading-none font-medium">Meals in the price</legend>
+                                <div className="flex min-h-9 flex-wrap items-center gap-x-5 gap-y-2">
+                                    {(Object.keys(mealNames) as Meal[]).map((meal) => (
+                                        <Label key={meal} className="font-normal">
+                                            <Checkbox
+                                                checked={day.meals.includes(meal)}
+                                                onCheckedChange={(isChecked) =>
+                                                    setDay(day.key, {
+                                                        meals: (Object.keys(mealNames) as Meal[]).filter((other) =>
+                                                            other === meal ? isChecked : day.meals.includes(other),
+                                                        ),
+                                                    })
+                                                }
+                                            />
+                                            {mealNames[meal]}
+                                        </Label>
+                                    ))}
+                                </div>
+                            </fieldset>
+                            <Field
+                                id={`${day.key}-stay`}
+                                label="Where guests sleep (optional)"
+                                hint="Such as Beach inn in Anda. Leave it empty when they go home that day."
+                                error={errors[`itinerary.${index}.stay`]}
+                            >
+                                <Input
+                                    id={`${day.key}-stay`}
+                                    aria-invalid={errors[`itinerary.${index}.stay`] ? true : undefined}
+                                    maxLength={100}
+                                    list="stays"
+                                    autoComplete="off"
+                                    value={day.stay}
+                                    onChange={(event) => setDay(day.key, { stay: event.target.value })}
+                                />
+                            </Field>
+                        </Pair>
                     </fieldset>
                 ))}
+                <datalist id="stays">
+                    {[...new Set(data.itinerary.map(({ stay }) => stay.trim()).filter(Boolean))].map((stay) => (
+                        <option key={stay} value={stay} />
+                    ))}
+                </datalist>
                 <FieldError message={errors.itinerary} />
                 <AddButton
                     label="Add a day"
-                    onClick={() => setData('itinerary', [...data.itinerary, withKey({ title: '', description: '' })])}
+                    onClick={() =>
+                        setData('itinerary', [
+                            ...data.itinerary,
+                            withKey({ title: '', description: '', stops: [], meals: [], stay: '' }),
+                        ])
+                    }
                 />
+                {hasRoute(stops) && (
+                    <div className="grid gap-2">
+                        <h3 className="text-sm font-medium">The map that guests see</h3>
+                        <div className="site bg-transparent!">
+                            <RouteMap stops={stops} isLow={data.itinerary.length === 1} />
+                        </div>
+                    </div>
+                )}
                 <Pair>
                     <Field id="inclusions" label="Included" hint="One per line." error={listError('inclusions')}>
                         <Textarea {...text('inclusions')} rows={5} />
