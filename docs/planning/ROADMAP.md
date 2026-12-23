@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 81 done, 4 partly done, 27 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W4.7, W5.10, then the rest.
+**Now:** 126 work items: 82 done, 4 partly done, 26 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W5.10, W5.11, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -58,7 +58,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 1 | Companies | Many companies use one app without seeing each other | 11 of 18 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
 | 3 | Packages | A company describes what it sells | Done |
-| 4 | Departures | Tours get dates and seats | 6 of 7 done |
+| 4 | Departures | Tours get dates and seats | Done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | 9 of 12 done |
 | 6 | Public booking site | Guests find a tour and book it | 10 of 12 done |
 | 7 | Manage My Booking | Guests help themselves without an account | 6 of 7 done |
@@ -183,7 +183,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W4.4](#w44-decision-date-alert) | Decision date alert | W4.1, W5.1, W11.1 | Done |
 | [W4.5](#w45-assign-field-staff) | Assign field staff | W4.1 | Done |
 | [W4.6](#w46-a-price-of-its-own-for-a-date) | A price of its own for a date | W3.2, W4.1 | Done |
-| [W4.7](#w47-vans-boats-and-guides) | Vans, boats and guides | W4.5 | Pending |
+| [W4.7](#w47-vans-boats-and-guides) | Vans, boats and guides | W4.5 | Done |
 
 **Stage 5: Bookings by staff**
 
@@ -724,12 +724,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W4.7 Vans, boats and guides
 
-**Status:** Pending · **Depends on:** W4.5 · **Rules:** D-080
+**Status:** Done · **Depends on:** W4.5 · **Rules:** D-089, BR-14k
 
 **Scope:** A list of vehicles and boats with their seats, and who and what is on each departure.
 
-- [ ] Nothing and nobody is on two departures at the same time without a warning.
-- [ ] A departure with more guests than its vehicles have seats says so.
+- [x] Nothing and nobody is on two departures at the same time without a warning.
+- [x] A departure with more guests than its vehicles have seats says so.
 
 ### Stage 5: Bookings by staff
 

@@ -123,6 +123,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 ## Prices and payments
 
 - **BR-11.** A package has one standard price and may have extra rates, such as foreign guest, child or senior. The booking keeps the price and terms it was sold with.
+- **BR-14k.** Every guest needs a seat on the road and a seat on the water, when a departure has both. So the seats of vans and of boats are counted apart, for confirmed and held guests. Too few is a warning, not a refusal (D-089).
 - **BR-11b.** An extra keeps the price of the day it was added. It counts in the total, the cancellation fee and the points. When a booking moves to another date, its extras go with it at the same price. Only the office changes the extras of a guest who is on the booking already (D-088).
 - **BR-11a.** A departure can have a standard price of its own. The package's extra rates then go up or down in the same proportion, rounded to whole pesos. Bookings that exist keep their prices (D-084).
 - **BR-12.** Prices are in Philippine pesos (D-007). The site may show US dollars as a guide only.

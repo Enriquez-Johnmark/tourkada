@@ -132,6 +132,9 @@ _Avoid_: date change (that is the company's own proposal)
 **Affiliate code**: A code that shows which agent brought a customer and may give a discount.
 _Avoid_: referral code
 
+**Vehicle**: A van, bus, car or boat that carries guests, with its number of seats. On screens it is "van" or "boat". One that is no longer used is _out of use_.
+_Avoid_: fleet, asset, resource
+
 **Extra**: Something a guest adds to a booking for a price, such as a kayak. It is for one guest or for the whole booking.
 _Avoid_: add-on, upsell
 
