@@ -1,6 +1,6 @@
 # Where Tourkada could run
 
-A comparison for OQ-004, from the providers' own pages on 23 December 2026. Prices are in US dollars and before tax. Nothing is chosen yet.
+A comparison for OQ-004, from the providers' own pages on 23 December 2026. Prices are in US dollars and before tax. The owner chose to try Laravel Cloud (D-103), and [these are the steps](../laravel-cloud.md).
 
 **Recommendation: Laravel Cloud, in Singapore.** DigitalOcean is the second choice.
 
@@ -8,7 +8,7 @@ A comparison for OQ-004, from the providers' own pages on 23 December 2026. Pric
 
 - **One program that runs in three ways:** the site, the queue worker that sends emails, and the schedule that runs every minute. The worker asks the database for work all the time, so the database never sleeps.
 - **About 185 MB of memory** for all three, with the site under load. Redrawing one large photo may take up to 256 MB more, so 1 GB is safe and 512 MB is tight.
-- **A release build of 7.5 minutes** on 4 processors, starting from nothing. The database with the sample company is 22 MB.
+- **A release build of 6 minutes** on 4 processors, starting from nothing. The database with the sample company is 22 MB.
 - **PostgreSQL 15 or newer** where we may create a role, because the row policies depend on `tourkada_app`.
 - **A wildcard address** with a certificate, so that each company gets its own (`<company>.<domain>`).
 - **Private file storage** that works like S3, for photos and logos.
@@ -40,7 +40,7 @@ The monthly cost is our own sum for a first company with little traffic: 1 GB fo
 
 **What speaks against it**
 
-- A build may take 15 minutes at most. Ours took 7.5 on our machine, and theirs may be slower. Later builds reuse earlier work.
+- A build may take 15 minutes at most. Ours took 6 on our machine, and theirs may be slower. Later builds reuse earlier work.
 - The price of keeping the database's history isn't on their pages.
 - Support for Rust is new.
 - The cheapest plan keeps logs for one day.
@@ -57,7 +57,7 @@ The monthly cost is our own sum for a first company with little traffic: 1 GB fo
 
 Laravel Cloud and DigitalOcean hand out a login that may **skip row policies**. Requests stay safe, because `tenancy::within` switches to `tourkada_app`. But code that forgets to enter a company would then read every company. We tried it with the sample data: such a login saw all 18 bookings, and a plain login saw none.
 
-So at any host, make a second, plain login that owns the database, and give only that one to the app. The host's own login stays out of the app's settings.
+So at any host, `platform:database-login` makes a second, plain login that owns the database, and only that one goes to the app. `platform:check` stops a release that uses another. The host's own login stays out of the app's settings.
 
 ## Try it before deciding for good
 

@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 95 done, 4 partly done, 13 pending and 14 on hold.
-**Next:** choose a host, an email service and storage for photos (W14.1, W11.1). Everything that needs nothing from outside is built, except more languages (OQ-025).
+**Now:** 126 work items: 95 done, 5 partly done, 12 pending and 14 on hold.
+**Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)). Then an email service (W11.1). Everything that needs nothing from outside is built, except more languages (OQ-025).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -309,7 +309,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W14.1](#w141-hosting-and-web-addresses) | Hosting and web addresses | W0.1 | Pending |
+| [W14.1](#w141-hosting-and-web-addresses) | Hosting and web addresses | W0.1 | Partly done |
 | [W14.2](#w142-backups) | Backups | W14.1 | Pending |
 | [W14.3](#w143-error-and-downtime-alerts) | Error and downtime alerts | W14.1 | Pending |
 | [W14.4](#w144-two-company-check-by-hand) | Two-company check by hand | W14.1, W1.8 | Pending |
@@ -1448,13 +1448,15 @@ Everything here is on hold (D-005). The rules are agreed, but acceptance criteri
 
 #### W14.1 Hosting and web addresses
 
-**Status:** Pending · **Depends on:** W0.1 · **Rules:** OQ-004
+**Status:** Partly done · **Depends on:** W0.1 · **Rules:** OQ-004, D-103, D-104
 
 **Scope:** A host, the domain, a wildcard certificate, and a safe way to release.
 
 - [ ] A release can be undone.
 - [ ] The app's database user is not a superuser, and can't skip row policies ([why](HOSTING.md#the-database-login)).
 - [ ] Secrets are kept outside the repository.
+
+**Note:** The app is ready for a trial on Laravel Cloud, with [the steps](../laravel-cloud.md). The boxes are ticked once they are seen there.
 
 #### W14.2 Backups
 
