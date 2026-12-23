@@ -65,12 +65,12 @@ pub async fn store(session: Session, Valid(form): Valid<MyCancellationForm>) -> 
         let is_everyone = staying.iter().all(|guest| form.guest_ids.contains(&guest.id));
 
         if !is_everyone || booking.has_confirmed_guest() {
-            cancellation_requests::ask(None, booking.id, &form.guest_ids, &form.reason).await?;
+            // Boxed, because one large transaction inside another can overflow the stack...
+            Box::pin(cancellation_requests::ask(None, booking.id, &form.guest_ids, &form.reason)).await?;
 
             return Ok(false);
         }
 
-        // Boxed, because one large transaction inside another can overflow the stack...
         Box::pin(actions::bookings::cancel(
             None,
             booking.id,
