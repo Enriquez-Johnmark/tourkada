@@ -63,6 +63,9 @@ _Avoid_: charter, exclusive tour
 
 **Booking cutoff**: The last moment to book a departure or add a guest.
 
+**Pick-up place**: Where the van stops for guests before the trip, some minutes before the departure time. Guests who choose none come to the meeting point.
+_Avoid_: hotel transfer, stop
+
 ## Bookings
 
 **Booking**: One or more guests on one departure, with a reference and one lead guest.
