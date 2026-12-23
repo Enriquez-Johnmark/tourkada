@@ -63,6 +63,8 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Agents are outsiders. Their pages are in `src/http/handlers/agent/`, and every route with a booking stays inside `require_own_booking`. Never send them what the office keeps to itself.
 - A new staff page needs help about it: a text in `resources/help/`, or its address at a topic in `src/help.rs`. When a page changes, change its help too.
 - New portal routes go inside the `require_agent`, `require_company_staff`, `require_manager`, `require_admin`, `require_staff_manager` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check. Add each new route to `ROUTES` in `tests/isolation.rs`.
+- Money changes only through `actions::payments`, which locks the departure and the booking first. What is owed is worked out by `Money::of`, never stored. Accepted payments never change; a refund is a row of its own.
+- A receipt is private. Send it only through `payments::show`, and never tell a page its file name.
 - Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
 - The booking site is open to everyone, so never send it what the office keeps to itself, such as why a trip was cancelled. Book there only through `actions::online_bookings`.
 - Email a guest only through `actions::guest_emails::queue`, which keeps a copy with the booking and tries again when it fails. Say in `still_true` when a new kind is out of date. Only a one-time code, the notice about a changed address, the email to someone on a waiting list and news go out without a copy.

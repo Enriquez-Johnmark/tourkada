@@ -1,4 +1,4 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ExtraChoices, priceOfExtras } from '@/components/extra-choices';
@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDateTime, formatDiscount, formatPesos, plural, rateName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Discount, Extra, PackagePhoto, Rate, SaleDate, Terms as TermsShape, Pickup } from '@/types';
+import type { Discount, Extra, PackagePhoto, Rate, SaleDate, SharedProps, Terms as TermsShape, Pickup } from '@/types';
 
 type CheckoutGuest = GuestFieldsData & { rate_name: string | null } & Chosen;
 
@@ -114,6 +114,7 @@ function CheckoutForm({
     terms,
     countries,
 }: Props) {
+    const { site } = usePage<SharedProps>().props;
     const form = useForm(`checkout-${date.id}`, {
         guests: Array.from({ length: places }, () => newGuest),
         emergency_contact_name: '',
@@ -457,8 +458,10 @@ function CheckoutForm({
                         }
                     />
                     <p className="text-sm text-muted-foreground">
-                        You pay nothing now. We hold your seats until {formatDateTime(held_until)} and write to you when
-                        your booking is confirmed, with how to pay.
+                        You pay nothing on this page. We hold your seats until {formatDateTime(held_until)}
+                        {site.has.payments
+                            ? ', and show you how to pay next.'
+                            : ' and write to you when your booking is confirmed, with how to pay.'}
                     </p>
                 </div>
             </aside>

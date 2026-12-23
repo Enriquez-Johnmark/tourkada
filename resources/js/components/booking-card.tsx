@@ -1,10 +1,10 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { CountInput } from '@/components/count-input';
 import { bookPath, seatsText } from '@/components/tour-dates';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatDays, formatPrice, formatTime, plural, rateName } from '@/lib/format';
-import type { Extra, Rate, SaleDate } from '@/types';
+import type { Extra, Rate, SaleDate, SharedProps } from '@/types';
 
 /** A date with what each kind of guest pays on it. */
 export type TourDate = SaleDate & { rates: Rate[] };
@@ -114,6 +114,8 @@ interface BookingProps {
 }
 
 function Booking({ date, guests, most, hasOtherPrices, onGuests }: BookingProps) {
+    const { site } = usePage<SharedProps>().props;
+
     if (date.availability === 'full') {
         return (
             <Button asChild className="h-12 text-base font-semibold">
@@ -161,7 +163,7 @@ function Booking({ date, guests, most, hasOtherPrices, onGuests }: BookingProps)
             </Button>
             <p className="text-sm text-muted-foreground">
                 {hasOtherPrices && 'At the standard price. You choose each guest’s price on the next page. '}
-                You pay nothing on this site.
+                {site.has.payments ? 'You see how to pay after you book.' : 'You pay nothing on this site.'}
             </p>
         </>
     );

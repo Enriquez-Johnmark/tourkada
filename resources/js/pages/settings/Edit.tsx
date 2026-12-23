@@ -59,6 +59,9 @@ export default function Edit({ company, url }: { company: Company; url: string }
                         <Link href="/settings/site">Pages of your site</Link>
                     </Button>
                     <Button variant="outline" asChild>
+                        <Link href="/settings/payments">How guests pay</Link>
+                    </Button>
+                    <Button variant="outline" asChild>
                         <Link href="/settings/support">Support access</Link>
                     </Button>
                     <Button variant="outline" asChild>
@@ -166,7 +169,7 @@ export default function Edit({ company, url }: { company: Company; url: string }
                         <a href={url} className="break-all text-foreground underline">
                             {url}
                         </a>
-                        . Customers can't pay there. A booking holds its seats for 24 hours, and you confirm it.
+                        . A booking holds its seats for 24 hours, until you accept the payment or confirm it yourself.
                     </p>
                     <label className="flex min-h-11 items-center gap-3 text-sm">
                         <Checkbox

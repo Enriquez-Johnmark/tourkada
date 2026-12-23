@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::{
     AffiliateCode, CancellationRequest, Departure, DepartureStatus, Discount, DiscountRequest, FeeStep, Guest,
-    MoveRequest, SeatState, TourPackage, User, cancellation_fee,
+    MoveRequest, Payment, SeatState, TourPackage, User, cancellation_fee,
 };
 use crate::readable_code;
 
@@ -64,6 +64,13 @@ pub struct Booking {
     pub cancellation_fees: Json<Vec<FeeStep>>,
     /// The least that a cancelled guest pays.
     pub non_refundable_centavos: i64,
+    /// What secures the seats: a part of the total, or an amount for each guest. Neither was asked for before
+    /// payments came to Tourkada.
+    pub downpayment_percent: Option<i32>,
+    pub downpayment_centavos: Option<i64>,
+    /// Days before the trip when everything has to be paid.
+    #[default]
+    pub balance_due_days: i32,
     /// When the customer accepted the terms on the company's site.
     pub terms_accepted_at: Option<Timestamp>,
     /// Days before the trip when the customer asked to move it, if they did. The fewest, if they moved twice.
@@ -99,6 +106,8 @@ pub struct Booking {
     pub cancellation_requests: HasMany<CancellationRequest>,
     #[has_many]
     pub move_requests: HasMany<MoveRequest>,
+    #[has_many]
+    pub payments: HasMany<Payment>,
 }
 
 impl Booking {
@@ -158,6 +167,21 @@ impl Booking {
             .filter(|guest| guest.cancelled_at.is_none())
             .map(|guest| self.price_of(guest))
             .sum()
+    }
+
+    /// What has to be paid to secure the seats of everyone who is still coming, in whole pesos. Needs the guests.
+    pub fn downpayment(&self) -> i64 {
+        let total = self.total();
+
+        if let Some(each) = self.downpayment_centavos {
+            let coming = self.guests.iter().filter(|guest| guest.cancelled_at.is_none());
+
+            return coming.map(|_| each).sum::<i64>().min(total);
+        }
+
+        let part = total * i64::from(self.downpayment_percent.unwrap_or(0));
+
+        ((part + 9_999) / 10_000 * 100).min(total)
     }
 
     /// What this guest owes for cancelling on that day. A seat that was never confirmed costs nothing.

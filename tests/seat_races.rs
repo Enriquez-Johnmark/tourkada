@@ -1,8 +1,11 @@
-//! W5.2: a seat is never sold twice, checked with requests that really run at the same time. Every other test runs in one
+//! W5.2 and W13.6: a seat is never sold twice and a payment never counts twice, checked with requests that really run at the same time. Every other test runs in one
 //! transaction, where requests can only take turns, so these commit to a database of their own.
 
 use app::actions::seats;
-use app::models::{AffiliateCode, Booking, Departure, DepartureStatus, Discount, DiscountKind, Guest, User};
+use app::models::{
+    AffiliateCode, Booking, Departure, DepartureStatus, Discount, DiscountKind, Guest, Payment, PaymentStatus, User,
+};
+use app::philippine_time;
 use app::tenancy::{self, Tenant};
 use app::testing::{configure_with_commits, red_carabao};
 use laravel::model::create;
@@ -76,6 +79,85 @@ async fn many_people_taking_the_last_seat_never_sell_it_twice(app: Application) 
         assert_eq!(sold + usize::from(confirmed?), 1);
         assert_eq!(taken(inside, &trip).await?, 1);
     }
+
+    // One receipt was sent for two bookings, and several people accept both at once. It counts once...
+    for round in 0..ROUNDS {
+        let payments = tenancy::within(inside, async || {
+            let trip = create!(Departure::factory().status(DepartureStatus::Scheduled) { capacity: 9 }).await?;
+            let mut payments = Vec::new();
+
+            for _ in 0..2 {
+                let booking = create!(Booking::factory() { departure: &trip }).await?;
+                Guest::factory().lead().for_(Guest::booking, &booking).create().await?;
+                payments.push(
+                    create!(Payment::factory() {
+                        booking: &booking,
+                        amount_centavos: 250_000,
+                        reference_key: format!("gcash:{round}"),
+                    })
+                    .await?,
+                );
+            }
+
+            Ok(payments)
+        })
+        .await?;
+        stream::iter((0..PEOPLE).map(|person| {
+            app.post(format!("/payments/{}/acceptance", payments[person % 2].id))
+                .json(json!({}))
+                .acting_as(&manager)
+                .into_future()
+        }))
+        .buffer_unordered(PEOPLE)
+        .collect::<Vec<_>>()
+        .await;
+        let ids = payments.iter().map(|payment| payment.booking_id);
+        let (accepted, confirmed) = tenancy::within(inside, async || {
+            Ok((
+                Payment::query()
+                    .filter(Payment::booking_id.is_in(ids) & Payment::status.eq(PaymentStatus::Accepted))
+                    .count()
+                    .await?,
+                Guest::query()
+                    .filter(
+                        Guest::booking_id.is_in(payments.iter().map(|payment| payment.booking_id))
+                            & Guest::confirmed_at.is_not_null(),
+                    )
+                    .count()
+                    .await?,
+            ))
+        })
+        .await?;
+        assert_eq!((accepted, confirmed), (1, 1));
+    }
+
+    // Cash is written down once, however often someone presses the button...
+    let booking = tenancy::within(inside, async || {
+        let trip = create!(Departure::factory().status(DepartureStatus::Scheduled) { capacity: 9 }).await?;
+        let booking = create!(Booking::factory() { departure: &trip }).await?;
+        Guest::factory().lead().for_(Guest::booking, &booking).create().await?;
+
+        Ok(booking)
+    })
+    .await?;
+    let today = philippine_time::today()?;
+    stream::iter((0..PEOPLE).map(|_| {
+        app.post(format!("/bookings/{}/payments", booking.id))
+            .json(json!({ "way": "Cash", "amount_centavos": 50_000, "paid_on": today }))
+            .acting_as(&manager)
+            .into_future()
+    }))
+    .buffer_unordered(PEOPLE)
+    .collect::<Vec<_>>()
+    .await;
+    let written = tenancy::within(inside, async || {
+        Payment::query()
+            .filter(Payment::booking_id.eq(booking.id))
+            .count()
+            .await
+    })
+    .await?;
+    assert_eq!(written, 1);
 
     // One discount is left, and everyone wants it for a trip of their own, so the lock on a trip can't help...
     let trips = tenancy::within(inside, async || {

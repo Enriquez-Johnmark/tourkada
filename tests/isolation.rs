@@ -8,8 +8,8 @@ use app::help;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
     ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest,
-    Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice, PackagePhoto, PlaceText, Post, ReportPhoto,
-    Review, Role, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
+    Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice, PackagePhoto, Payment, PaymentWay, PlaceText,
+    Post, ReportPhoto, Review, Role, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -245,6 +245,16 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ),
     (
         "GET",
+        "{company}.tourkada.test/my-payment/{id}",
+        Public("signed link: a_guest_shows_that_they_paid_and_the_office_confirms_the_seats"),
+    ),
+    (
+        "POST",
+        "{company}.tourkada.test/my-payment/{id}",
+        Public("signed link: a_guest_shows_that_they_paid_and_the_office_confirms_the_seats"),
+    ),
+    (
+        "GET",
         "{company}.tourkada.test/my-waiver/{id}",
         Public("signed link: guests_sign_with_the_link_and_the_lists_show_who_has_not"),
     ),
@@ -426,6 +436,19 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/bookings/{booking}/confirmation", Manager),
     ("POST", "/bookings/{booking}/confirmation-email", Manager),
     ("PUT", "/bookings/{booking}/hold", Manager),
+    ("GET", "/payments", Manager),
+    ("GET", "/payments/{payment}/proof", Manager),
+    ("POST", "/payments/{payment}/acceptance", Manager),
+    ("POST", "/payments/{payment}/refusal", Manager),
+    ("POST", "/bookings/{booking}/payments", Manager),
+    ("POST", "/bookings/{booking}/refunds", Manager),
+    ("GET", "/settings/payments", Admin),
+    ("PUT", "/settings/payments", Admin),
+    ("POST", "/settings/payments/ways", Admin),
+    ("GET", "/settings/payments/ways/{payment_way}", Admin),
+    ("POST", "/settings/payments/ways/{payment_way}", Admin),
+    ("POST", "/settings/payments/ways/{payment_way}/retirement", Admin),
+    ("DELETE", "/settings/payments/ways/{payment_way}/retirement", Admin),
     ("GET", "/emails", Manager),
     ("POST", "/emails/{guest_email}/retry", Manager),
     ("GET", "/departures/{departure}/date-change", Manager),
@@ -681,6 +704,8 @@ struct Records<'a> {
     date_change_answer: &'a DateChangeAnswer,
     review: &'a Review,
     waiting: &'a WaitingListEntry,
+    payment: &'a Payment,
+    payment_way: &'a PaymentWay,
     notice: u64,
 }
 
@@ -696,6 +721,8 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{package_photo}", &records.photo.id.to_string())
         .replace("{review}", &records.review.id.to_string())
         .replace("{waiting_list_entry}", &records.waiting.id.to_string())
+        .replace("{payment}", &records.payment.id.to_string())
+        .replace("{payment_way}", &records.payment_way.id.to_string())
         .replace("{post}", &records.post.id.to_string())
         .replace("{slug}", &records.place.slug)
         .replace("{departure}", &records.departure.id.to_string())
@@ -800,6 +827,12 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
             })
             .await?,
             waiting: &WaitingListEntry::factory().create().await?,
+            payment: &create!(Payment::factory() {
+                booking: &booking,
+                proof: Json(ReportPhoto { name: "receipt".to_owned(), width: 480 }),
+            })
+            .await?,
+            payment_way: &PaymentWay::factory().create().await?,
             notice: create!(Notice {
                 body: "Back soon",
                 shows_until: laravel::now().timestamp()
@@ -923,11 +956,12 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let _disk = storage::fake("local")?;
     let company = red_carabao().await?;
     storage::put(&format!("companies/{}/railing-480.jpg", company.id), "A photo").await?;
+    storage::put(&format!("companies/{}/receipt-480.jpg", company.id), "A photo").await?;
     let ana = User::factory().admin().create().await?;
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 33);
+    assert_eq!(before.len(), 35);
 
     for (method, uri, access) in private_routes() {
         // Help is the same at every company...
@@ -963,6 +997,8 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 date_change_answer: &other.date_change_answer,
                 review: &other.review,
                 waiting: &other.waiting,
+                payment: &other.payment,
+                payment_way: &other.payment_way,
                 // Only the Tourkada team opens an address with one...
                 notice: 0,
             },

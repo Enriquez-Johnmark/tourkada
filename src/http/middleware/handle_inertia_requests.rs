@@ -2,7 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::actions::{conversations, support};
+use crate::actions::{conversations, payments, support};
 use crate::help;
 use crate::http::handlers::setup;
 use crate::models::{Notice, PortalPolicy, Post, Review, Theme, User};
@@ -23,7 +23,8 @@ impl inertia::Middleware for HandleInertiaRequests {
         let is_platform = matches!(site, Some(Site::Platform));
         let mut support_until = None;
         let mut contact = json!(null);
-        let mut has = json!({ "posts": false, "reviews": false, "about": false, "questions": false });
+        let mut has =
+            json!({ "posts": false, "reviews": false, "about": false, "questions": false, "payments": false });
         let mut is_answering = false;
         let (site_name, brand_color, theme, logo) = match site {
             Some(Site::Company(_)) => {
@@ -44,6 +45,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "questions": !company.questions.is_empty(),
                     "private_trips": company.takes_private_trips,
                     "news": company.sends_news,
+                    "payments": Box::pin(payments::takes()).await?,
                 });
                 is_answering = Box::pin(conversations::office_is_here()).await?;
 
@@ -122,5 +124,6 @@ async fn auth(user: Option<&User>) -> laravel::Result<Value> {
         },
         "needs_setup": manages_company && !setup::missing_steps().await?.is_empty(),
         "messages_waiting": if manages_packages { conversations::waiting().await? } else { 0 },
+        "payments_waiting": if manages_packages { payments::to_check().await? } else { 0 },
     }))
 }

@@ -6,17 +6,17 @@ use laravel::time::civil::Date;
 use serde_json::json;
 
 use crate::actions::bookings::{guest_label, lock};
-use crate::actions::{audit, conversations, news, reviews, trip_reports, waiting_list};
+use crate::actions::{audit, conversations, news, payments, reviews, trip_reports, waiting_list};
 use crate::http::handlers::public::my_bookings::tidy;
 use crate::models::{
     AuditAction, BirthDate, Booking, CancellationRequest, Conversation, ConversationMessage, Departure,
-    DepartureStatus, DiscountRequest, Guest, GuestEmail, MessageKind, MoveRequest, SeatState, Subscriber, User,
-    WaitingListEntry, Waiver,
+    DepartureStatus, DiscountRequest, Guest, GuestEmail, MessageKind, MoveRequest, Payment, PaymentKind, PaymentStatus,
+    SeatState, Subscriber, User, WaitingListEntry, Waiver,
 };
 use crate::{csv, philippine_time, tenancy};
 
 /// What stands where a person's own words were, in columns that can't be empty.
-const DELETED: &str = "Deleted with the guest's details";
+pub const DELETED: &str = "Deleted with the guest's details";
 
 /// Everything that belongs to one person.
 #[derive(Default)]
@@ -241,6 +241,7 @@ async fn forget(actor: Option<&User>, id: u64, guest_ids: &[u64]) -> laravel::Re
                 guest_details_deleted_at: laravel::now(),
             })
             .await?;
+            payments::forget(id).await?;
             GuestEmail::query()
                 .filter(GuestEmail::booking_id.eq(id))
                 .delete()
@@ -345,6 +346,29 @@ pub async fn sheet(actor: &User, search: &str) -> laravel::Result<String> {
             add(&about, "Review by", Some(&review.author));
             add(&about, "Rating", Some(&format!("{} of 5", review.rating)));
             add(&about, "Review", review.body.as_deref());
+        }
+
+        for payment in Payment::query()
+            .filter(Payment::booking_id.eq(booking.id))
+            .order_by(Payment::id.asc())
+            .get()
+            .await?
+        {
+            let what = match (payment.kind, payment.status) {
+                (PaymentKind::Refund, _) => "Refund",
+                (_, PaymentStatus::Accepted) => "Payment",
+                (_, PaymentStatus::Waiting) => "Payment to check",
+                (_, PaymentStatus::Refused) => "Refused payment",
+            };
+            let amount = payment.amount_centavos;
+            let mut text = format!("PHP {}.{:02}", amount / 100, amount % 100);
+            text.push_str(&format!(" by {} on {}", payment.way, payment.paid_on));
+
+            if let Some(number) = &payment.reference {
+                text.push_str(&format!(", number {number}"));
+            }
+
+            add(&about, what, Some(&text));
         }
 
         for email in GuestEmail::query()

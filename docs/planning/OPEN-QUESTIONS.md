@@ -29,11 +29,10 @@ Questions only the owner, a lawyer or an accountant can answer. When one is answ
 | OQ-024 | Do the client companies also sell flights, hotels, visas or trips abroad, as many travel agencies do? Tourkada is for companies that run their own trips. | No at first. Such sales need other suppliers, licences and passport details | — |
 | OQ-025 | Which languages should the booking site have besides English, and who checks each translation? | Wait for the first company, and start with the one language that most of its foreign guests read. Every later change must then be written in each language, and a wrong word about fees or safety is worse than English | W15.3 |
 
-## On hold with payments (D-005)
+## About payments (D-114)
 
 | ID | Question |
 | --- | --- |
-| OQ-017 | Which payment provider? PayMongo was recommended, because it takes foreign cards and refunds QR Ph. |
 | OQ-018 | Do foreign and Filipino guests pay the same price? Packages already support extra rates. |
 | OQ-019 | Which packages have supplier costs that can't be recovered, and need a higher downpayment or stricter fees? |
 | OQ-020 | Who pays the provider's or bank's fee on a refund, and is travel credit offered instead of cash? |

@@ -487,6 +487,76 @@ test('a guest shows a ticket and signs the waiver', async ({ page, browser }) =>
     await tour.close();
 });
 
+test('a guest pays, and the office accepts it', async ({ page, browser }) => {
+    const admin = await (await browser.newContext({ storageState: session('admin') })).newPage();
+    const wallet = `Wallet ${suffix()}`;
+    await admin.goto(`${COMPANY}/settings/payments`);
+    await press(admin.getByRole('button', { name: 'Add another' }));
+    await type(admin.getByLabel('Bank or e-wallet'), wallet);
+    await type(admin.getByLabel('Account or mobile number'), '0917 555 0144');
+    await admin
+        .getByLabel('QR code (optional)')
+        .setInputFiles({ name: 'code.png', mimeType: 'image/png', buffer: PICTURE });
+    await check(admin);
+    await press(admin.getByRole('button', { name: 'Add', exact: true }));
+    await expect(admin.getByText('Added. Guests see it when they pay.')).toBeVisible();
+    await press(admin.getByRole('link', { name: `Change ${wallet}` }));
+    await type(admin.getByLabel('Note to guests (optional)'), 'Send it as a gift.');
+    await check(admin);
+    await press(admin.getByRole('button', { name: 'Save' }));
+    await expect(admin.getByText('Changes saved.')).toBeVisible();
+
+    const desk = await (await browser.newContext({ storageState: session('manager') })).newPage();
+    await desk.goto(`${COMPANY}/bookings?show=confirmed&search=Santos`);
+    await press(desk.locator('main table a').first());
+    const link = (await desk.getByRole('link', { name: 'See what the guest sees' }).getAttribute('href'))!;
+
+    await page.goto(link);
+    await expect(page.getByRole('heading', { level: 1, name: /^Pay ₱/ })).toBeVisible();
+    await tabTo(page.getByRole('radio', { name: 'GCash' }));
+
+    while (!(await page.getByRole('radio', { name: wallet }).isChecked())) {
+        await page.keyboard.press('ArrowRight');
+    }
+
+    await expect(page.getByText('Send it as a gift.')).toBeVisible();
+    await check(page);
+    await page
+        .getByLabel('Picture of the receipt')
+        .setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PICTURE });
+    const number = `REF ${suffix()} 1`;
+    await type(page.getByLabel('Or its number'), number);
+    const amount = page.getByLabel('How much you sent');
+    await tabTo(amount);
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.insertText('10');
+    await press(page.getByRole('button', { name: 'I have paid' }));
+    await expect(page.getByText('Thank you! We check it and email you.')).toBeVisible();
+    await expect(page.getByText('We are checking it').first()).toBeVisible();
+    await check(page);
+
+    await desk.goto(`${COMPANY}/payments`);
+    const row = desk.getByRole('listitem').filter({ hasText: number });
+    await expect(row.getByAltText(/^Receipt for ₱10\.00/)).toBeVisible();
+    await check(desk);
+    await confirm(row.getByRole('button', { name: 'Accept' }), 'Accept');
+    await expect(desk.getByText('Payment accepted, and the guest hears about it.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('We have it').first()).toBeVisible();
+
+    // Money handed over at the office...
+    await press(desk.getByRole('listitem').filter({ hasText: number }).getByRole('link').last());
+    await press(desk.getByRole('button', { name: 'Add a payment' }));
+    await tabTo(desk.getByLabel('Amount'));
+    await desk.keyboard.press('ControlOrMeta+a');
+    await desk.keyboard.insertText(suffix() === 'phone' ? '20' : '30');
+    await check(desk);
+    await press(desk.getByRole('button', { name: 'Save payment' }));
+    await expect(desk.getByText('Payment added.')).toBeVisible();
+    await press(admin.getByRole('button', { name: `Hide ${wallet} from guests` }));
+    await expect(admin.getByText(`Guests don't see ${wallet} any more.`)).toBeVisible();
+});
+
 test('a guide reports an incident, and a Manager deals with it', async ({ browser }) => {
     const guide = await browser.newContext({ storageState: session('field') });
     const phone = await guide.newPage();

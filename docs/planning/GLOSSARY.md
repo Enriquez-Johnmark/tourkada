@@ -144,11 +144,20 @@ _Avoid_: date change (that is the company's own proposal)
 
 **Cancellation fee**: The part of the price a customer still owes after cancelling. It depends on the days left before the departure.
 
-## Money (on hold)
+## Money
 
 **Downpayment**: The part of the price paid to secure a booking.
 
 **Balance**: What is still owed.
+
+**Payment**: Money for a booking. It waits until the office checks it, and only then counts.
+
+**Receipt**: The picture or number with which a guest shows that they paid.
+_Avoid_: proof of payment
+
+**Way to pay**: Where guests send money, such as the company's GCash number.
+
+**Refund**: Money that the company sent back.
 
 **Agent credit**: What an agent may book without paying first. Repaid later.
 

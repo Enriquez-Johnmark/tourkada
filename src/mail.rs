@@ -6,6 +6,7 @@ use laravel::url;
 use laravel::view::{ViewData, data, view};
 use serde_json::{Value, json};
 
+use crate::actions::payments::{self, Money};
 use crate::actions::pickups::{self, Pickup};
 use crate::actions::{extras, one_time_codes, tickets, waivers};
 use crate::http::handlers::{date_changes, invitations, public};
@@ -149,6 +150,10 @@ pub struct GuestMail {
     pub ticket_url: Option<String>,
     /// Where the guests sign the waiver, while one of them still has to.
     pub waiver_url: Option<String>,
+    /// Where the guest pays, while something is left.
+    pub pay_url: Option<String>,
+    /// Whether paying is what this email is about.
+    pays_first: bool,
     /// Where the guest can look after the booking themselves.
     booking_url: String,
 }
@@ -240,6 +245,24 @@ impl GuestMail {
             );
         }
 
+        let pays_first = matches!(
+            email.kind,
+            GuestEmailKind::Received | GuestEmailKind::PaymentRefused | GuestEmailKind::BalanceDue
+        );
+        let pay_url = if pays_first
+            || matches!(
+                email.kind,
+                GuestEmailKind::Confirmation | GuestEmailKind::Reminder | GuestEmailKind::PaymentAccepted
+            ) {
+            payments::link(booking).await?
+        } else {
+            None
+        };
+
+        if pay_url.is_some() {
+            facts.push(("Left to pay", pesos(Money::of(booking)?.left_centavos)));
+        }
+
         let answer_url = question
             .map(|question| url::signed_route(date_changes::show, (&sender.label, question.id)))
             .transpose()?;
@@ -255,7 +278,10 @@ impl GuestMail {
 
         let ticket_url = if matches!(
             email.kind,
-            GuestEmailKind::Confirmation | GuestEmailKind::Reminder | GuestEmailKind::Moved
+            GuestEmailKind::Confirmation
+                | GuestEmailKind::Reminder
+                | GuestEmailKind::Moved
+                | GuestEmailKind::PaymentAccepted
         ) && tickets::is_valid(booking)?
         {
             Some(tickets::link(booking).await?)
@@ -270,6 +296,8 @@ impl GuestMail {
         Ok(Self {
             ticket_url,
             waiver_url,
+            pay_url,
+            pays_first,
             booking_url: format!(
                 "{}/my-booking?reference={}",
                 tenancy::company_url(&sender.label),
@@ -302,6 +330,8 @@ impl Mailable for GuestMail {
                 review_url => self.review_url,
                 ticket_url => self.ticket_url,
                 waiver_url => self.waiver_url,
+                pay_url => self.pay_url,
+                pays_first => self.pays_first,
                 review_days => REVIEW_LINK_DAYS,
                 booking_url => self.booking_url,
             },

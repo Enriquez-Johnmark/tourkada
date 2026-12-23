@@ -8,8 +8,9 @@ use serde_json::json;
 
 use crate::actions::bookings::{self, NewBooking, Seats};
 use crate::actions::guest_emails::{self, NewEmail};
+use crate::actions::payments::{self, Money};
 use crate::actions::{atomically, departures, discounts, office_alerts, pickups};
-use crate::mail::long_moment;
+use crate::mail::{long_moment, pesos};
 use crate::models::{BirthDate, Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, SeatState};
 use crate::tenancy;
 
@@ -171,7 +172,14 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
             terms_accepted_at: laravel::now(),
         })
         .await?;
-        booking.load((Booking::guests, Booking::agent)).await?;
+        booking
+            .load((
+                Booking::guests,
+                Booking::agent,
+                Booking::payments,
+                Booking::departure.with(Departure::tour_package),
+            ))
+            .await?;
 
         if booking.total() != new.total_centavos {
             invalid!(status => "The total just changed. Check it, then send your booking.");
@@ -198,11 +206,19 @@ async fn send_emails(departure: &Departure, booking: &Booking) -> laravel::Resul
     let email = NewEmail {
         kind: GuestEmailKind::Received,
         subject: format!("We received your booking {}", booking.reference),
-        message: format!(
-            "Your booking isn't confirmed yet. We hold your seats until {}, and we'll write to you when it is \
-             confirmed.\n\nYou haven't paid anything. We'll tell you how to pay.",
-            long_moment(held_until)?
-        ),
+        message: match payments::link(booking).await? {
+            Some(_) => format!(
+                "Your seats are held until {}. Pay {} before then to keep them, and we confirm your booking as soon as \
+                 the money is here.",
+                long_moment(held_until)?,
+                pesos(Money::of(booking)?.due_now_centavos)
+            ),
+            None => format!(
+                "Your booking isn't confirmed yet. We hold your seats until {}, and we'll write to you when it is \
+                 confirmed.\n\nYou haven't paid anything. We'll tell you how to pay.",
+                long_moment(held_until)?
+            ),
+        },
         once_key: None,
     };
     guest_emails::queue(None, booking, email).await?;

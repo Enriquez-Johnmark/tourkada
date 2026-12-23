@@ -1,5 +1,6 @@
 use laravel::inertia::{self, Page, props};
 
+use crate::actions::payments;
 use crate::models::{PackageStatus, SetupStep, TourPackage};
 use crate::tenancy;
 
@@ -13,5 +14,7 @@ pub async fn missing_steps() -> laravel::Result<Vec<SetupStep>> {
         .exists()
         .await?;
 
-    Ok(tenancy::company().await?.missing_setup(has_published_package))
+    Ok(tenancy::company()
+        .await?
+        .missing_setup(has_published_package, payments::takes().await?))
 }

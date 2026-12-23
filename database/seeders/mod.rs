@@ -6,8 +6,8 @@ use laravel::time::civil::date;
 use crate::models::{
     ActivityLevel, AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage,
     Departure, DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, Guest,
-    GuestEmail, GuestEmailKind, ItineraryDay, Meal, MessageKind, PickupPlace, PlaceText, Post, Question, Review, Role,
-    Stop, Subscriber, TourPackage, TripRequest, User, Vehicle, VehicleKind, WaitingListEntry,
+    GuestEmail, GuestEmailKind, ItineraryDay, Meal, MessageKind, Payment, PaymentWay, PickupPlace, PlaceText, Post,
+    Question, Review, Role, Stop, Subscriber, TourPackage, TripRequest, User, Vehicle, VehicleKind, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -378,6 +378,14 @@ pub async fn database() -> laravel::Result<()> {
         })
         .await?;
 
+        create!(PaymentWay::factory() { name: "GCash" }).await?;
+        create!(PaymentWay::factory() {
+            name: "BDO",
+            account_number: "0012 3456 7890",
+            instructions: "From abroad, use the SWIFT code BNORPHMM.",
+        })
+        .await?;
+
         let van = create!(Vehicle::factory() { name: "White van", seats: 12 }).await?;
         create!(Vehicle::factory() { name: "MB Amihan", kind: VehicleKind::Boat, seats: 20 }).await?;
 
@@ -465,7 +473,28 @@ async fn sample_bookings(departure: &Departure) -> laravel::Result<()> {
     })
     .await?;
 
-    let visitor = create!(Booking::factory() { departure: departure, source: BookingSource::Email }).await?;
+    create!(Payment::factory().accepted() {
+        booking: &family,
+        amount_centavos: 150_000,
+        paid_on: philippine_time::today()? - 9.days(),
+        reference: "9012 345 678901",
+        checked_by: "Marco Manager",
+    })
+    .await?;
+
+    let visitor = create!(Booking::factory() {
+        departure: departure,
+        source: BookingSource::Email,
+        downpayment_percent: 30,
+    })
+    .await?;
+    create!(Payment::factory() {
+        booking: &visitor,
+        amount_centavos: 75_000,
+        paid_on: philippine_time::today()? - 9.days(),
+        reference: "9012 345 678902",
+    })
+    .await?;
     create!(Guest::factory().lead() {
         booking: &visitor,
         first_name: None::<String>,

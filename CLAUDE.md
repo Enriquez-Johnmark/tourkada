@@ -11,6 +11,6 @@ Before you start a work item, read its entry in `docs/planning/ROADMAP.md`. Upda
 - The repository owner is the author and committer of every commit, signed with their key so GitHub shows it as Verified. Do not add `Co-Authored-By` or session trailers.
 - No model names or identifiers in commits, code or documents.
 - The repository is public. Never commit secrets, personal data or a client company's documents.
-- Work marked **On hold** in the roadmap stays unbuilt until the owner reopens it. All payments are on hold (D-005).
+- Work marked **On hold** in the roadmap stays unbuilt until the owner reopens it. Guests' payments are reopened (D-114). Subscription billing and agent credit are not.
 
 @AGENTS.md

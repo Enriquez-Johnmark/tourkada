@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { ChevronRight, Circle, CircleCheck } from 'lucide-react';
 import { PortalLayout } from '@/layouts/portal-layout';
 
-type Step = 'contact_details' | 'brand_color' | 'policies' | 'published_package';
+type Step = 'contact_details' | 'brand_color' | 'policies' | 'published_package' | 'ways_to_pay';
 
 const steps: { id: Step; title: string; description: string; href: string }[] = [
     {
@@ -17,6 +17,12 @@ const steps: { id: Step; title: string; description: string; href: string }[] = 
         title: 'Add your contact details',
         description: 'The email and phone number customers can reach you on.',
         href: '/settings#contact_email',
+    },
+    {
+        id: 'ways_to_pay',
+        title: 'Say how guests pay you',
+        description: 'Add your GCash number or bank account. Guests send money straight to you.',
+        href: '/settings/payments',
     },
     {
         id: 'policies',

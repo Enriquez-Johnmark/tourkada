@@ -6,6 +6,7 @@ use laravel::validation::{ValidRequest, invalid};
 use serde_json::json;
 
 use crate::actions::online_bookings::{self, GuestDetails, OnlineBooking, max_guests};
+use crate::actions::payments::{self, Money};
 use crate::actions::visits::{self, Step};
 use crate::actions::{discounts, news, pickups, seats};
 use crate::connection;
@@ -207,7 +208,11 @@ pub async fn show(session: Session) -> laravel::Result<Response> {
     let booking = match session.get::<u64>(BOOKED) {
         Some(id) => {
             Booking::query()
-                .with((Booking::guests, Booking::departure.with(Departure::tour_package)))
+                .with((
+                    Booking::guests,
+                    Booking::payments,
+                    Booking::departure.with(Departure::tour_package),
+                ))
                 .filter(Booking::id.eq(id))
                 .first()
                 .await?
@@ -229,6 +234,8 @@ pub async fn show(session: Session) -> laravel::Result<Response> {
             "email" => lead.and_then(|lead| lead.email.as_ref()),
             "guests" => booking.guests.len(),
             "total_centavos" => booking.total(),
+            "pay_url" => payments::link(&booking).await?,
+            "money" => Money::of(&booking)?,
             "pickup" => pickups::of(&booking, departure)?,
             "tour" => json!({
                 "title": departure.tour_package.title,

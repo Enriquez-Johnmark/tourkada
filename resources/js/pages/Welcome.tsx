@@ -42,8 +42,8 @@ const story = [
 
 const facts = [
     {
-        title: 'Guests can’t pay online yet.',
-        text: 'They pay you the way they do now, and you confirm each booking.',
+        title: 'Money goes straight to you.',
+        text: 'Guests see your GCash or bank account and send you the receipt. They can’t pay by card on the site yet.',
     },
     {
         title: 'Your guests stay yours.',

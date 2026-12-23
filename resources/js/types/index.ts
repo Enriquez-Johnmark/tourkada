@@ -16,6 +16,8 @@ export interface Auth {
     needs_setup: boolean;
     /** Customers who wait for an answer. */
     messages_waiting: number;
+    /** Payments that somebody has to check. */
+    payments_waiting: number;
 }
 
 export interface SharedProps {
@@ -42,6 +44,8 @@ export interface SharedProps {
             questions: boolean;
             private_trips: boolean;
             news: boolean;
+            /** Whether guests can see how to pay. */
+            payments: boolean;
         };
         /** Whether someone at the company has Messages open, so a question gets an answer at once. */
         is_answering: boolean;
@@ -478,6 +482,46 @@ export interface DiscountRequest {
 }
 
 /** One email about a booking. */
+export type PaymentStatus = 'waiting' | 'accepted' | 'refused';
+
+export interface Payment {
+    id: number;
+    kind: 'payment' | 'refund';
+    status: PaymentStatus;
+    way: string;
+    amount_centavos: number;
+    paid_on: string;
+    reference: string | null;
+    has_proof: boolean;
+    /** Empty when the guest sent it. */
+    added_by: string | null;
+    checked_by: string | null;
+    refusal_reason: string | null;
+}
+
+/** Where a booking stands. The server works it out. */
+export interface Money {
+    owed_centavos: number;
+    paid_centavos: number;
+    waiting_centavos: number;
+    /** Less than nothing when the company owes the guest. */
+    left_centavos: number;
+    due_now_centavos: number;
+    due_on: string;
+}
+
+/** Where guests send money themselves, such as a GCash number. */
+export interface PaymentWay {
+    id: number;
+    name: string;
+    account_name: string | null;
+    account_number: string | null;
+    instructions: string | null;
+    /** The file name of its QR code. */
+    code: string | null;
+    retired_at: string | null;
+}
+
 export interface GuestEmail {
     id: number;
     kind: string;

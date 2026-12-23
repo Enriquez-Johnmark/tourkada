@@ -2,8 +2,8 @@ use app::actions::audit;
 use app::jobs::DeleteOldGuestDetails;
 use app::models::{
     AuditAction, AuditLog, BirthDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
-    Departure, DepartureStatus, DiscountRequest, Guest, GuestEmail, GuestEmailStatus, MessageKind, MoveRequest, Review,
-    Subscriber, User, WaitingListEntry,
+    Departure, DepartureStatus, DiscountRequest, Guest, GuestEmail, GuestEmailStatus, MessageKind, MoveRequest,
+    Payment, PaymentStatus, Review, Subscriber, User, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{isla_verde, red_carabao};
@@ -110,7 +110,7 @@ async fn everything() -> laravel::Result<String> {
                 (SELECT json_agg(t) FROM guest_emails t), (SELECT json_agg(t) FROM conversations t),
                 (SELECT json_agg(t) FROM conversation_messages t), (SELECT json_agg(t) FROM cancellation_requests t),
                 (SELECT json_agg(t) FROM move_requests t), (SELECT json_agg(t) FROM discount_requests t),
-                (SELECT json_agg(t) FROM reviews t),
+                (SELECT json_agg(t) FROM reviews t), (SELECT json_agg(t) FROM payments t),
                 (SELECT json_agg(t) FROM waiting_list_entries t),
                 (SELECT json_agg(t) FROM audit_logs t)
              ) AS text",
@@ -151,6 +151,7 @@ async fn an_admin_finds_and_downloads_what_is_kept_about_a_guest(app: Applicatio
     let Trip { booking, .. } = trip(date(2027, 5, 1)).await?;
     create!(GuestEmail::factory() { booking: &booking, subject: "See you soon" }).await?;
     create!(Review::factory() { booking: &booking, body: "Green hills" }).await?;
+    create!(Payment::factory().accepted() { booking: &booking, reference: "9012 345" }).await?;
     let theirs = conversation(&booking.reference, "hannah@example.com").await?;
     let stranger = conversation(&booking.reference, "someone@example.com").await?;
     let page = async |search: &str| app.get(format!("{PAGE}?search={search}")).acting_as(&office.ana).await;
@@ -199,6 +200,7 @@ async fn an_admin_finds_and_downloads_what_is_kept_about_a_guest(app: Applicatio
         "PHP 1500.00",
         "See you soon",
         "Green hills",
+        "PHP 1000.00 by GCash on 2026-12-01, number 9012 345",
         "She is small.",
         "Leo Braun",
     ] {
@@ -213,7 +215,7 @@ async fn an_admin_finds_and_downloads_what_is_kept_about_a_guest(app: Applicatio
         .await
         .text();
     assert!(friend.contains("Leo Braun"));
-    for private in ["Hannah", "Rosa", "See you soon", "Green hills"] {
+    for private in ["Hannah", "Rosa", "See you soon", "Green hills", "9012 345"] {
         assert!(!friend.contains(private), "{private}");
     }
 
@@ -481,6 +483,14 @@ async fn deleting_reaches_what_the_customer_and_the_office_typed_elsewhere(app: 
     create!(CancellationRequest::factory() { booking: &booking, dismissal_reason: "Hannah called back" }).await?;
     create!(MoveRequest::factory() { booking: &booking, refusal_reason: "Hannah can't" }).await?;
     create!(DiscountRequest::factory() { booking: &booking, agent: &agent, refusal_reason: "Hannah pays" }).await?;
+    create!(Payment::factory() {
+        booking: &booking,
+        status: PaymentStatus::Refused,
+        reference: "HANNAH-1",
+        reference_key: "gcash:HANNAH1",
+        refusal_reason: "Hannah sent it to someone else",
+    })
+    .await?;
     // What the customer did themselves came from their own connection...
     laravel::context::add_hidden(audit::IP_ADDRESS, "203.0.113.7");
     audit::changed(
@@ -498,7 +508,7 @@ async fn deleting_reaches_what_the_customer_and_the_office_typed_elsewhere(app: 
     delete(&app, &office.ana, "hannah@example.com").await.assert_valid(&[]);
 
     let text = everything().await?;
-    for private in ["Hannah", "hannah@", "Weiss", "weiss@", "203.0.113.7"] {
+    for private in ["Hannah", "hannah@", "HANNAH", "Weiss", "weiss@", "203.0.113.7"] {
         assert!(!text.contains(private), "{private}");
     }
 

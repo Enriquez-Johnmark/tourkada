@@ -1,0 +1,609 @@
+//! Money for bookings. A payment counts only once somebody at the company has seen it arrive. Everything here locks the
+//! departure and then the booking, so two people can't count one payment twice, or give away the seat it pays for.
+
+use laravel::db::Json;
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::time::ToSpan;
+use laravel::time::civil::Date;
+use laravel::url;
+use laravel::validation::invalid;
+use serde::Serialize;
+use serde_json::{Value, json};
+
+use crate::actions::guest_emails::{self, NewEmail};
+use crate::actions::{atomically, audit, bookings, guest_details, office_alerts};
+use crate::http::handlers::public;
+use crate::mail::{long_day, pesos};
+use crate::models::{
+    AuditAction, Booking, Departure, Guest, GuestEmailKind, Payment, PaymentKind, PaymentStatus, PaymentWay,
+    ReportPhoto, SeatState, User,
+};
+use crate::{philippine_time, pictures, tenancy};
+
+/// How the office writes down money that someone handed over.
+pub const CASH: &str = "Cash";
+
+/// Seats stay held at least this long after a guest shows that they paid, so checking it never costs them the seat.
+const CHECK_HOURS: i64 = 24;
+
+/// More than this waits for the office first.
+const MAX_WAITING: usize = 3;
+
+/// Where a booking stands. It is always worked out, and never typed in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Money {
+    /// Everything the guests owe: their prices, and the fees of those who cancelled.
+    pub owed_centavos: i64,
+    pub paid_centavos: i64,
+    /// What guests say they paid, and nobody checked yet.
+    pub waiting_centavos: i64,
+    /// Less than nothing when the company owes them.
+    pub left_centavos: i64,
+    /// What to pay first, or now.
+    pub due_now_centavos: i64,
+    pub due_on: Date,
+}
+
+impl Money {
+    /// Needs the guests, the payments and the departure.
+    pub fn of(booking: &Booking) -> laravel::Result<Self> {
+        let departs_on = booking.departure.departs_on;
+        let mut owed = 0;
+
+        for guest in &*booking.guests {
+            // A seat that waits for its confirmation has to be paid too...
+            owed += if guest.cancelled_at.is_none() && guest.no_show_at.is_none() {
+                booking.price_of(guest)
+            } else {
+                booking.owed_by(guest, departs_on)?
+            };
+        }
+
+        let sum = |status: PaymentStatus| -> i64 {
+            booking
+                .payments
+                .iter()
+                .filter(|payment| payment.status == status)
+                .map(|payment| match payment.kind {
+                    PaymentKind::Payment => payment.amount_centavos,
+                    PaymentKind::Refund => -payment.amount_centavos,
+                })
+                .sum()
+        };
+        let paid = sum(PaymentStatus::Accepted);
+        let left = owed - paid;
+        let due_on = departs_on - i64::from(booking.balance_due_days).days();
+        let due_now = if due_on <= philippine_time::today()? {
+            left
+        } else {
+            left.min(booking.downpayment() - paid)
+        };
+
+        Ok(Self {
+            owed_centavos: owed,
+            paid_centavos: paid,
+            waiting_centavos: sum(PaymentStatus::Waiting),
+            left_centavos: left,
+            due_now_centavos: due_now.max(0),
+            due_on,
+        })
+    }
+
+    /// When the rest has to be paid, as a sentence for the guest. Nothing when everything is paid.
+    pub fn rest(&self, departure: &Departure) -> Option<String> {
+        (self.left_centavos > 0).then(|| {
+            let left = pesos(self.left_centavos);
+
+            if self.due_on >= departure.departs_on {
+                format!("{left} is left to pay. Pay it before the trip, or when you check in.")
+            } else {
+                format!("{left} is left to pay, by {}.", long_day(self.due_on))
+            }
+        })
+    }
+}
+
+pub struct NewPayment {
+    pub way: String,
+    pub amount_centavos: i64,
+    pub paid_on: Date,
+    pub reference: Option<String>,
+    pub proof: Option<ReportPhoto>,
+}
+
+/// Where guests can send money now, in the order the company added them.
+pub async fn ways() -> laravel::Result<Vec<PaymentWay>> {
+    PaymentWay::query()
+        .filter(PaymentWay::retired_at.is_null())
+        .order_by(PaymentWay::id.asc())
+        .get()
+        .await
+}
+
+/// Whether the site can say how to pay.
+pub async fn takes() -> laravel::Result<bool> {
+    PaymentWay::query()
+        .filter(PaymentWay::retired_at.is_null())
+        .exists()
+        .await
+}
+
+/// How many payments somebody has to check.
+pub async fn to_check() -> laravel::Result<u64> {
+    Payment::query()
+        .filter(Payment::status.eq(PaymentStatus::Waiting))
+        .count()
+        .await
+}
+
+/// Where the guests of a booking see what to pay and how. Nothing while the company says nothing about paying, or
+/// when nothing is left.
+pub async fn link(booking: &Booking) -> laravel::Result<Option<String>> {
+    if booking.state() == SeatState::Cancelled || Money::of(booking)?.left_centavos <= 0 || !takes().await? {
+        return Ok(None);
+    }
+
+    Ok(Some(url::signed_route(
+        public::my_payments::show,
+        (tenancy::company().await?.slug, booking.id),
+    )?))
+}
+
+/// The guest shows that they paid. The office checks it.
+pub async fn send(booking_id: u64, new: NewPayment) -> laravel::Result<()> {
+    atomically(async || {
+        let (departure, booking) = lock(booking_id).await?;
+
+        if !ways().await?.iter().any(|way| way.name == new.way) {
+            invalid!(way => "This way to pay just changed. Reload the page and choose again.");
+        }
+
+        if booking
+            .payments
+            .iter()
+            .filter(|payment| payment.status == PaymentStatus::Waiting)
+            .count()
+            >= MAX_WAITING
+        {
+            invalid!(status => "We are still checking what you sent. Contact us if you need to add more.");
+        }
+
+        if new.reference.is_none() && new.proof.is_none() {
+            invalid!(proof => "Add a picture of your receipt, or type its number.");
+        }
+
+        refuse_other_days(new.paid_on, &booking)?;
+        let payment = add(&booking, new, PaymentStatus::Waiting, None).await?;
+        hold_longer(&departure, &booking).await?;
+        audit::changed(None, AuditAction::PaymentSent, &booking, None, line(&payment)).await?;
+
+        office_alerts::send(
+            &booking,
+            &departure,
+            &format!("A payment to check for booking {}", booking.reference),
+            &format!(
+                "The guest says they paid {} by {}. Look for it in your account, then accept or refuse it.",
+                pesos(payment.amount_centavos),
+                payment.way
+            ),
+        )
+        .await
+    })
+    .await
+}
+
+/// The office has the money. Answers whether there are seats for the guests, which can fail when a hold ran out.
+pub async fn record(actor: &User, booking_id: u64, new: NewPayment) -> laravel::Result<bool> {
+    atomically(async || {
+        let (departure, booking) = lock(booking_id).await?;
+        refuse_unknown_way(&new.way).await?;
+        refuse_other_days(new.paid_on, &booking)?;
+        refuse_again(&booking, &new, PaymentKind::Payment)?;
+        let payment = add(&booking, new, PaymentStatus::Accepted, Some(actor)).await?;
+        audit::changed(
+            Some(actor),
+            AuditAction::PaymentRecorded,
+            &booking,
+            None,
+            line(&payment),
+        )
+        .await?;
+
+        settle(Some(actor), &departure, booking.id, &payment).await
+    })
+    .await
+}
+
+/// The money that the guest told us about is there. Answers the same as `record`.
+pub async fn accept(actor: &User, id: u64) -> laravel::Result<bool> {
+    atomically(async || {
+        let (departure, booking, mut payment) = lock_waiting(id).await?;
+        refuse_used(&payment.reference_key, None).await?;
+        update!(payment {
+            status: PaymentStatus::Accepted,
+            checked_by: actor.name.as_str(),
+            checked_at: laravel::now(),
+        })
+        .await?;
+        audit::changed(
+            Some(actor),
+            AuditAction::PaymentAccepted,
+            &booking,
+            None,
+            line(&payment),
+        )
+        .await?;
+
+        settle(Some(actor), &departure, booking.id, &payment).await
+    })
+    .await
+}
+
+/// The money never came. The guest hears why and can send it again.
+pub async fn refuse(actor: &User, id: u64, reason: &str) -> laravel::Result<()> {
+    atomically(async || {
+        let (_, booking, mut payment) = lock_waiting(id).await?;
+        update!(payment {
+            status: PaymentStatus::Refused,
+            refusal_reason: reason,
+            checked_by: actor.name.as_str(),
+            checked_at: laravel::now(),
+        })
+        .await?;
+        audit::changed(Some(actor), AuditAction::PaymentRefused, &booking, None, line(&payment)).await?;
+
+        let email = NewEmail {
+            kind: GuestEmailKind::PaymentRefused,
+            subject: format!("We couldn't find your payment for {}", booking.reference),
+            message: format!(
+                "You told us about {} by {}, and we couldn't find it.\n\n{reason}",
+                pesos(payment.amount_centavos),
+                payment.way
+            ),
+            once_key: None,
+        };
+        guest_emails::queue(Some(actor), &booking, email).await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// Write down money that went back to the guest. It can never be more than they paid.
+pub async fn refund(actor: &User, booking_id: u64, new: NewPayment) -> laravel::Result<()> {
+    atomically(async || {
+        let (_, booking) = lock(booking_id).await?;
+        let paid = Money::of(&booking)?.paid_centavos;
+        refuse_unknown_way(&new.way).await?;
+        refuse_other_days(new.paid_on, &booking)?;
+        refuse_again(&booking, &new, PaymentKind::Refund)?;
+
+        if new.amount_centavos > paid {
+            invalid!(amount_centavos => format!("The guests paid {}, so you can't give back more.", pesos(paid)));
+        }
+
+        let payment = create!(Payment {
+            booking_id: booking.id,
+            kind: PaymentKind::Refund,
+            status: PaymentStatus::Accepted,
+            way: new.way,
+            amount_centavos: new.amount_centavos,
+            paid_on: new.paid_on,
+            reference: new.reference,
+            added_by: actor.name.as_str(),
+        })
+        .await?;
+        audit::changed(Some(actor), AuditAction::RefundRecorded, &booking, None, line(&payment)).await?;
+
+        let email = NewEmail {
+            kind: GuestEmailKind::Refund,
+            subject: format!("Your money back for {}", booking.reference),
+            message: format!(
+                "We sent {} back to you by {}. Your bank can need a few days to show it.",
+                pesos(payment.amount_centavos),
+                payment.way
+            ),
+            once_key: None,
+        };
+        guest_emails::queue(Some(actor), &booking, email).await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// Payments that somebody has to check, the oldest first.
+pub async fn waiting() -> laravel::Result<Vec<Payment>> {
+    Payment::query()
+        .with(Payment::booking.with((Booking::guests, Booking::departure.with(Departure::tour_package))))
+        .filter(Payment::status.eq(PaymentStatus::Waiting))
+        .order_by(Payment::id.asc())
+        .get()
+        .await
+}
+
+/// Tell guests when the day to pay everything is near. Those who pay at check-in read it in their trip reminder.
+pub async fn remind(days: i64) -> laravel::Result<()> {
+    if !takes().await? {
+        return Ok(());
+    }
+
+    let today = philippine_time::today()?;
+    let bookings = Booking::query()
+        .with((
+            Booking::guests,
+            Booking::agent,
+            Booking::payments,
+            Booking::departure.with(Departure::tour_package),
+        ))
+        .filter(
+            Booking::balance_due_days.gt(0)
+                & Booking::departure.exists_where(Departure::departs_on.gt(today))
+                & Booking::in_state(SeatState::Confirmed),
+        )
+        .order_by(Booking::id.asc())
+        .get()
+        .await?;
+
+    for booking in &bookings {
+        let money = Money::of(booking)?;
+
+        if money.left_centavos <= 0 || money.due_on > today + days.days() || !booking.departure.takes_bookings()? {
+            continue;
+        }
+
+        let once_key = format!("balance:{}:{}", booking.id, booking.departure_id);
+
+        if guest_emails::was_queued(&once_key).await? {
+            continue;
+        }
+
+        let email = NewEmail {
+            kind: GuestEmailKind::BalanceDue,
+            subject: format!("What is left to pay for {}", booking.reference),
+            message: money.rest(&booking.departure).unwrap_or_default(),
+            once_key: Some(once_key),
+        };
+        guest_emails::queue(None, booking, email).await?;
+    }
+
+    Ok(())
+}
+
+/// Remove the receipts of a booking and what was written about them. The amounts and days stay.
+pub async fn forget(booking_id: u64) -> laravel::Result<()> {
+    for mut payment in Payment::query()
+        .filter(Payment::booking_id.eq(booking_id))
+        .get()
+        .await?
+    {
+        let files = payment.proof.as_ref().map(|proof| proof.files()).unwrap_or_default();
+        let reason = payment.refusal_reason.is_some().then_some(guest_details::DELETED);
+        update!(payment {
+            proof: None::<Json<ReportPhoto>>,
+            reference: None::<String>,
+            reference_key: None::<String>,
+            refusal_reason: reason,
+        })
+        .await?;
+        pictures::delete(files).await?;
+    }
+
+    Ok(())
+}
+
+/// After money came in: confirm the seats it pays for, and thank the guest.
+async fn settle(
+    actor: Option<&User>,
+    departure: &Departure,
+    booking_id: u64,
+    payment: &Payment,
+) -> laravel::Result<bool> {
+    let (_, booking) = lock(booking_id).await?;
+    let money = Money::of(&booking)?;
+    let was_waiting = booking
+        .guests
+        .iter()
+        .any(|guest| guest.cancelled_at.is_none() && guest.confirmed_at.is_none());
+    let is_secured = money.paid_centavos >= booking.downpayment();
+    let has_seats = !was_waiting || !is_secured || bookings::confirm_paid(actor, &booking, departure).await?;
+
+    let mut paragraphs = vec![format!(
+        "We received {} by {}. Thank you!",
+        pesos(payment.amount_centavos),
+        payment.way
+    )];
+
+    if !has_seats {
+        paragraphs.push(
+            "Your seats were free again before the payment arrived, and someone else has them now. We'll contact you \
+             about another date or your money back."
+                .to_owned(),
+        );
+    } else if was_waiting && is_secured {
+        paragraphs.push("Your booking is confirmed.".to_owned());
+    }
+
+    if has_seats {
+        paragraphs.push(
+            money
+                .rest(departure)
+                .unwrap_or_else(|| "Everything is paid.".to_owned()),
+        );
+    }
+
+    let email = NewEmail {
+        kind: GuestEmailKind::PaymentAccepted,
+        subject: format!("We received your payment for {}", booking.reference),
+        message: paragraphs.join("\n\n"),
+        once_key: Some(format!("payment:{}", payment.id)),
+    };
+    guest_emails::queue(actor, &booking, email).await?;
+
+    Ok(has_seats)
+}
+
+async fn add(
+    booking: &Booking,
+    new: NewPayment,
+    status: PaymentStatus,
+    actor: Option<&User>,
+) -> laravel::Result<Payment> {
+    let reference_key = new.reference.as_deref().and_then(|text| key(&new.way, text));
+
+    if booking.payments.iter().any(|payment| {
+        payment.reference_key.is_some()
+            && payment.reference_key == reference_key
+            && payment.kind == PaymentKind::Payment
+            && payment.status != PaymentStatus::Refused
+    }) {
+        invalid!(reference => "This payment is already on the booking.");
+    }
+
+    // A guest never learns that a number belongs to another booking, and the office does...
+    if status == PaymentStatus::Accepted {
+        refuse_used(&reference_key, Some("reference")).await?;
+    }
+
+    create!(Payment {
+        booking_id: booking.id,
+        kind: PaymentKind::Payment,
+        status: status,
+        way: new.way,
+        amount_centavos: new.amount_centavos,
+        paid_on: new.paid_on,
+        reference: new.reference,
+        reference_key: reference_key,
+        proof: new.proof.map(Json),
+        added_by: actor.map(|actor| actor.name.as_str()),
+    })
+    .await
+}
+
+/// One transfer pays for one booking. The database refuses a second one too.
+async fn refuse_used(reference_key: &Option<String>, field: Option<&str>) -> laravel::Result<()> {
+    let Some(key) = reference_key else {
+        return Ok(());
+    };
+    let used = Payment::query()
+        .with(Payment::booking)
+        .filter(
+            Payment::reference_key.eq(key)
+                & Payment::status.eq(PaymentStatus::Accepted)
+                & Payment::kind.eq(PaymentKind::Payment),
+        )
+        .first()
+        .await?;
+
+    if let Some(used) = used {
+        invalid!(field.unwrap_or("status") => format!(
+            "This number already paid for booking {}. One transfer can't count twice.",
+            used.booking.reference
+        ));
+    }
+
+    Ok(())
+}
+
+/// The number of a receipt, however someone types it.
+fn key(way: &str, reference: &str) -> Option<String> {
+    let number: String = reference
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .collect::<String>()
+        .to_uppercase();
+
+    (!number.is_empty()).then(|| format!("{}:{number}", way.trim().to_lowercase()))
+}
+
+async fn refuse_unknown_way(way: &str) -> laravel::Result<()> {
+    if way != CASH && !PaymentWay::query().filter(PaymentWay::name.eq(way)).exists().await? {
+        invalid!(way => "Choose how it was paid.");
+    }
+
+    Ok(())
+}
+
+/// Someone who presses Save twice means one payment. Cash has no number that would tell.
+fn refuse_again(booking: &Booking, new: &NewPayment, kind: PaymentKind) -> laravel::Result<()> {
+    let just_now = laravel::now().timestamp() - 1.minute();
+
+    if booking.payments.iter().any(|payment| {
+        payment.kind == kind
+            && payment.status == PaymentStatus::Accepted
+            && payment.created_at > just_now
+            && payment.way == new.way
+            && payment.amount_centavos == new.amount_centavos
+            && payment.paid_on == new.paid_on
+            && payment.reference == new.reference
+    }) {
+        invalid!(status => "You just added this. If it was paid twice, add it again in a minute.");
+    }
+
+    Ok(())
+}
+
+fn refuse_other_days(day: Date, booking: &Booking) -> laravel::Result<()> {
+    if day > philippine_time::today()? {
+        invalid!(paid_on => "This day hasn't come yet.");
+    }
+
+    // A guest can pay before the office writes the booking down, but never years before...
+    if day < philippine_time::day_of(booking.created_at)? - 1.year() {
+        invalid!(paid_on => "This is long before the booking was made.");
+    }
+
+    Ok(())
+}
+
+/// Whoever showed that they paid keeps their seats while the office looks for the money.
+async fn hold_longer(departure: &Departure, booking: &Booking) -> laravel::Result<()> {
+    let now = laravel::now().timestamp();
+    let until = (now + CHECK_HOURS.hours()).min(departure.booking_cutoff()?);
+
+    for guest in &*booking.guests {
+        if guest.state_at(now) == SeatState::Held && guest.held_until.is_some_and(|held| held < until) {
+            let mut guest = Guest::clone(guest);
+            update!(guest { held_until: until }).await?;
+        }
+    }
+
+    Ok(())
+}
+
+fn line(payment: &Payment) -> Value {
+    json!({
+        "way": payment.way,
+        "amount_centavos": payment.amount_centavos,
+        "paid_on": payment.paid_on,
+        "reason": payment.refusal_reason,
+    })
+}
+
+async fn lock(booking_id: u64) -> laravel::Result<(Departure, Booking)> {
+    let (departure, mut booking) = bookings::lock(booking_id).await?;
+    booking
+        .load((Booking::payments, Booking::departure.with(Departure::tour_package)))
+        .await?;
+
+    Ok((departure, booking))
+}
+
+/// Lock the booking first, so whoever comes second sees that the payment was checked.
+async fn lock_waiting(id: u64) -> laravel::Result<(Departure, Booking, Payment)> {
+    let booking_id = Payment::find(id).await?.or_abort(404)?.booking_id;
+    let (departure, booking) = lock(booking_id).await?;
+    let payment = booking
+        .payments
+        .iter()
+        .find(|payment| payment.id == id)
+        .cloned()
+        .or_abort(404)?;
+
+    if payment.status != PaymentStatus::Waiting {
+        invalid!(status => "Someone already checked this payment.");
+    }
+
+    Ok((departure, booking, payment))
+}

@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { type ComponentProps, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { parsePesos } from '@/lib/format';
@@ -7,7 +8,7 @@ interface Props extends Omit<ComponentProps<typeof Input>, 'value' | 'onChange' 
     onCentavosChange: (centavos: number | null) => void;
 }
 
-export function MoneyInput({ centavos, onCentavosChange, ...props }: Props) {
+export function MoneyInput({ centavos, onCentavosChange, className, ...props }: Props) {
     const [text, setText] = useState(centavos === null ? '' : (centavos / 100).toFixed(2));
 
     return (
@@ -18,7 +19,7 @@ export function MoneyInput({ centavos, onCentavosChange, ...props }: Props) {
             <Input
                 {...props}
                 inputMode="decimal"
-                className="pl-7 tabular-nums"
+                className={cn('pl-7 tabular-nums', className)}
                 value={text}
                 onChange={(event) => {
                     setText(event.target.value);

@@ -5,7 +5,7 @@ use laravel::time::ToSpan;
 use serde_json::{Value, json};
 
 use crate::actions::seats::{self, Taken};
-use crate::actions::{check_ins, conversations, trip_reports, vehicles};
+use crate::actions::{check_ins, conversations, payments, trip_reports, vehicles};
 use crate::http::handlers::bookings::needs_answer;
 use crate::models::{Booking, Departure, DepartureStatus, GuestEmail, GuestEmailStatus, SeatState};
 use crate::philippine_time;
@@ -87,6 +87,7 @@ pub async fn page() -> laravel::Result<Page> {
             "unfinished" => unfinished.into_iter().take(NAMED).collect::<Vec<_>>(),
             "waiting" => json!({
                 "messages": conversations::waiting().await?,
+                "payments": payments::to_check().await?,
                 "requests": Booking::query().filter(needs_answer()).count().await?,
                 "held": Booking::query().filter(Booking::in_state(SeatState::Held)).count().await?,
                 "incidents": trip_reports::open_incidents().await?,

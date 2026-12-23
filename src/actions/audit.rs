@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 
 use crate::models::{
     AffiliateCode, AuditAction, AuditArea, AuditLog, BlackoutDate, Booking, Company, Conversation, Departure,
-    Newsletter, Notice, PlaceText, Post, TourPackage, User, Vehicle,
+    Newsletter, Notice, PaymentWay, PlaceText, Post, TourPackage, User, Vehicle,
 };
 
 pub const IP_ADDRESS: &str = "audit_ip_address";
@@ -174,6 +174,27 @@ impl Auditable for Vehicle {
 
     fn audit_label(&self) -> Cow<'_, str> {
         self.name.as_str().into()
+    }
+}
+
+/// Money goes there, so every change to it is kept.
+impl Auditable for PaymentWay {
+    const AREA: AuditArea = AuditArea::Company;
+
+    fn audit_id(&self) -> u64 {
+        self.id
+    }
+
+    fn audit_label(&self) -> Cow<'_, str> {
+        self.name.as_str().into()
+    }
+
+    /// A picture's file name says nothing to a person.
+    fn audit_fields(&self) -> serde_json::Result<Value> {
+        let mut fields = serde_json::to_value(self)?;
+        fields["code"] = self.code.is_some().into();
+
+        Ok(fields)
     }
 }
 

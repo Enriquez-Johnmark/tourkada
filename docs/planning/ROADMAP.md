@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 138 work items: 107 done, 5 partly done, 12 pending and 14 on hold.
+**Now:** 138 work items: 110 done, 6 partly done, 20 pending and 2 on hold.
 **Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)). Then an email service (W11.1). Without anything from outside, only more languages can be built, once the owner chooses which (OQ-025).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -36,7 +36,7 @@ Numbers are permanent. A new item takes the next free number in its stage, and a
 | **Done** | Every acceptance box is checked, and the code is on `main` |
 | **Partly done** | Some boxes are checked. The item says what is left |
 | **Pending** | Not finished, whether or not it has started |
-| **On hold** | Must not be built until the owner reopens it (D-005) |
+| **On hold** | Must not be built until the owner reopens it (D-005, D-114) |
 
 An item that waits for an answer names the question, such as OQ-003, under "Depends on" or "Rules".
 
@@ -45,7 +45,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 1. **Companies stay apart.** Every new company table is isolated, and another company's record answers 404 (D-003).
 2. **A seat is never sold twice.** Anything that takes a seat checks and holds it in one transaction (BR-14b).
 3. **Every change is recorded** in the audit log or the booking's history, in the same transaction.
-4. **Payments stay on hold.** No screen suggests that anyone can pay in the app (D-005).
+4. **Money counts once.** Only someone who saw it arrive accepts a payment, and accepted money never changes (BR-5d).
 5. **Phone first for guests and field staff**, and usable on a phone for everyone else.
 6. **Guest details are private.** They never appear in logs, web addresses, error reports or the public repository.
 7. **Checks pass before every push** (`TESTING.md`).
@@ -62,12 +62,12 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
 | 6 | Public booking site | Guests find a tour and book it | 21 of 22 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
-| 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
-| 9 | Field staff | The day itself runs from a phone | 4 of 5 done, 1 on hold |
+| 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 partly done |
+| 9 | Field staff | The day itself runs from a phone | 4 of 5 done |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 4 of 8 done, 3 partly done |
-| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 9 of 10 done, 1 on hold |
-| 13 | Payments | Guests pay in the app | On hold |
+| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 9 of 10 done |
+| 13 | Payments | Guests pay in the app | 3 of 9 done |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
 | 15 | Growth | Companies sell in more places and languages | Pending |
 
@@ -89,7 +89,7 @@ flowchart TD
     S6 --> S12["12 Content and reports"]
     S7 --> G2
     S8 --> G2
-    G2 --> S13["13 Payments, on hold"]
+    G2 --> S13["13 Payments"]
     S13 --> G3{{"Gate 3: guests pay"}}
 ```
 
@@ -114,7 +114,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 ### Gate 3: guests pay in the app
 
-- [ ] The owner reopened payments (D-005), and OQ-017 to OQ-023 are answered.
+- [ ] OQ-018 to OQ-023 are answered.
 - [ ] Stage 13, refunds (W8.6) and balances on arrival (W9.3) are done.
 
 ## 5. Index
@@ -252,7 +252,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W8.3](#w83-cancel-a-departure) | Cancel a departure | W5.6, W11.1 | Done |
 | [W8.4](#w84-cancellation-fees) | Cancellation fees | W3.5, W5.6 | Done |
 | [W8.5](#w85-cancellation-requests) | Cancellation requests | W8.4 | Done |
-| [W8.6](#w86-refunds) | Refunds | W8.5, W13.1 | On hold |
+| [W8.6](#w86-refunds) | Refunds | W8.5, W13.1 | Partly done |
 
 **Stage 9: Field staff**
 
@@ -260,7 +260,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | --- | --- | --- | --- |
 | [W9.1](#w91-my-departures) | My departures | W4.5, W5.7 | Done |
 | [W9.2](#w92-arrived-or-no-show) | Arrived or no-show | W9.1 | Done |
-| [W9.3](#w93-collect-balances) | Collect balances | W9.1, W13.6 | On hold |
+| [W9.3](#w93-collect-balances) | Collect balances | W9.1, W13.6 | Pending |
 | [W9.4](#w94-work-without-a-signal) | Work without a signal | W9.2 | Done |
 | [W9.5](#w95-trip-report) | Trip report | W9.2 | Done |
 
@@ -295,7 +295,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W12.1](#w121-blog) | Blog | W6.1 | Done |
 | [W12.2](#w122-search-engines) | Search engines | W6.3 | Done |
 | [W12.3](#w123-reports) | Reports | W5.8 | Done |
-| [W12.4](#w124-sales-reports) | Sales reports | W12.3, W13.6 | On hold |
+| [W12.4](#w124-sales-reports) | Sales reports | W12.3, W13.6 | Pending |
 | [W12.5](#w125-reviews) | Reviews | W7.2, W11.1 | Done |
 | [W12.6](#w126-about-page-and-common-questions) | About page and common questions | W6.1 | Done |
 | [W12.7](#w127-today-page) | Today page | W5.8, W4.4 | Done |
@@ -307,15 +307,15 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W13.1](#w131-payment-provider-and-each-companys-account) | Payment provider and each company's account | W6.5 | On hold |
-| [W13.2](#w132-pay-at-checkout) | Pay at checkout | W13.1 | On hold |
-| [W13.3](#w133-payment-links) | Payment links | W13.1 | On hold |
-| [W13.4](#w134-transfer-with-proof) | Transfer with proof | W13.6 | On hold |
-| [W13.5](#w135-pay-for-added-guests) | Pay for added guests | W13.2 | On hold |
-| [W13.6](#w136-payment-history-and-balance) | Payment history and balance | W5.1 | On hold |
-| [W13.7](#w137-receipts-invoices-and-vat) | Receipts, invoices and VAT | W13.6 | On hold |
-| [W13.8](#w138-disputes-and-matching) | Disputes and matching | W13.1 | On hold |
-| [W13.9](#w139-gift-vouchers) | Gift vouchers | W13.2 | On hold |
+| [W13.1](#w131-payment-provider-and-each-companys-account) | Payment provider and each company's account | W6.5 | Pending |
+| [W13.2](#w132-pay-at-checkout) | Pay at checkout | W13.1 | Pending |
+| [W13.3](#w133-payment-links) | Payment links | W13.1 | Pending |
+| [W13.4](#w134-transfer-with-proof) | Transfer with proof | W13.6 | Done |
+| [W13.5](#w135-pay-for-added-guests) | Pay for added guests | W13.6 | Done |
+| [W13.6](#w136-payment-history-and-balance) | Payment history and balance | W5.1 | Done |
+| [W13.7](#w137-receipts-invoices-and-vat) | Receipts, invoices and VAT | W13.6 | Pending |
+| [W13.8](#w138-disputes-and-matching) | Disputes and matching | W13.1 | Pending |
+| [W13.9](#w139-gift-vouchers) | Gift vouchers | W13.2 | Pending |
 
 **Stage 14: Launch**
 
@@ -1235,9 +1235,13 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W8.6 Refunds
 
-**Status:** On hold · **Depends on:** W8.5, W13.1 · **Rules:** BR-2g, D-005
+**Status:** Partly done · **Depends on:** W8.5, W13.6 · **Rules:** BR-2g, D-115
 
 **Scope:** The refund amount, approval and payout.
+
+- [x] The office writes down money it sent back, never more than was paid (`a_refund_is_never_more_than_what_was_paid`).
+- [ ] The booking suggests the amount after a cancellation, and says who may approve it (OQ-020, OQ-021).
+- [ ] A payment that came in online is sent back through the provider.
 
 ### Stage 9: Field staff
 
@@ -1265,7 +1269,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W9.3 Collect balances
 
-**Status:** On hold · **Depends on:** W9.1, W13.6 · **Rules:** BR-15a, D-005
+**Status:** Pending · **Depends on:** W9.1, W13.6 · **Rules:** BR-15a
 
 **Scope:** Record money collected on arrival.
 
@@ -1460,7 +1464,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W12.4 Sales reports
 
-**Status:** On hold · **Depends on:** W12.3, W13.6 · **Rules:** D-005
+**Status:** Pending · **Depends on:** W12.3, W13.6
 
 **Scope:** Sales and revenue.
 
@@ -1526,59 +1530,75 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 ### Stage 13: Payments
 
-Everything here is on hold (D-005). The rules are agreed, but acceptance criteria are written when the owner reopens payments.
+The owner reopened guests' payments (D-114). Money always goes to the company's own account, never through Tourkada.
 
 #### W13.1 Payment provider and each company's account
 
-**Status:** On hold · **Depends on:** W6.5 · **Rules:** D-005, OQ-017
+**Status:** Pending · **Depends on:** W6.5 · **Rules:** D-114
 
-**Scope:** Card, GCash and QR Ph, paid to each company's own account.
+**Scope:** An Admin chooses a provider and enters the company's own keys. Cards, GCash and QR Ph, paid to that company.
+
+- [ ] The keys are encrypted, never shown again and never in an export.
+- [ ] A test mode that only staff can use, so a company tries it before guests see it.
 
 #### W13.2 Pay at checkout
 
-**Status:** On hold · **Depends on:** W13.1 · **Rules:** BR-5, BR-5a
+**Status:** Pending · **Depends on:** W13.1 · **Rules:** BR-5, BR-5a
 
 **Scope:** A downpayment or the full price.
 
+- [ ] A payment counts only after we asked the provider itself, and only once.
+- [ ] Paying for the last seat at the same moment never sells it twice.
+
 #### W13.3 Payment links
 
-**Status:** On hold · **Depends on:** W13.1 · **Rules:** BR-5
+**Status:** Pending · **Depends on:** W13.1 · **Rules:** BR-5
 
 **Scope:** A link for a booking or a balance.
 
 #### W13.4 Transfer with proof
 
-**Status:** On hold · **Depends on:** W13.6 · **Rules:** BR-5, BR-14
+**Status:** Done · **Depends on:** W13.6 · **Rules:** BR-5, BR-14
 
-**Scope:** Uploaded proof that a Manager checks.
+**Scope:** Guests see where to send money and show the receipt. The office checks it.
+
+- [x] An accepted payment that covers the downpayment confirms the seats (`a_guest_shows_that_they_paid_and_the_office_confirms_the_seats`, `less_than_the_downpayment_confirms_nothing`).
+- [x] A receipt counts once, also when several people accept it at the same moment (`one_payment_never_counts_twice`, `many_people_taking_the_last_seat_never_sell_it_twice`).
+- [x] Money for seats that are gone never sells them again (`money_for_seats_that_are_gone_never_sells_them_twice`).
+- [x] An Admin says where guests send money, and only the office opens a receipt (`an_admin_says_how_guests_pay`, `another_companys_ids_answer_404_and_change_nothing`).
 
 #### W13.5 Pay for added guests
 
-**Status:** On hold · **Depends on:** W13.2 · **Rules:** BR-3
+**Status:** Done · **Depends on:** W13.6 · **Rules:** BR-3, BR-5c
 
 **Scope:** An extra payment when a guest is added.
 
+- [x] An added guest raises what is due, and paying it confirms their seat (`an_added_guest_is_paid_for_and_confirmed`).
+
 #### W13.6 Payment history and balance
 
-**Status:** On hold · **Depends on:** W5.1 · **Rules:** BR-5c
+**Status:** Done · **Depends on:** W5.1 · **Rules:** BR-5c
 
 **Scope:** Every payment, what is still owed, and reminders.
 
+- [x] What is left is always worked out, and accepted money can't be changed or deleted (`an_accepted_payment_can_never_be_changed`).
+- [x] One reminder before the rest is due (`guests_hear_once_that_the_rest_is_due`).
+
 #### W13.7 Receipts, invoices and VAT
 
-**Status:** On hold · **Depends on:** W13.6 · **Rules:** OQ-023
+**Status:** Pending · **Depends on:** W13.6 · **Rules:** OQ-023
 
 **Scope:** What the tax rules ask for.
 
 #### W13.8 Disputes and matching
 
-**Status:** On hold · **Depends on:** W13.1
+**Status:** Pending · **Depends on:** W13.1
 
 **Scope:** Card disputes, and comparing our records with the provider's.
 
 #### W13.9 Gift vouchers
 
-**Status:** On hold · **Depends on:** W13.2 · **Rules:** D-005, D-080
+**Status:** Pending · **Depends on:** W13.2 · **Rules:** D-080
 
 **Scope:** Someone buys a trip for someone else.
 

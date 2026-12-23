@@ -73,4 +73,4 @@ On the same day we looked for other modern websites of companies that run small 
 - **Colors alone for full and free.** We say it in words too, because not everyone sees red and green.
 - **Windows over the page** for cookies, chat and dates. Our site keeps no cookies that need a question, and the calendar is part of the page.
 - **Prices in dollars.** Prices are in pesos (D-007). A guide price in other currencies is W6.12.
-- **Paying a deposit online.** Payments are on hold (D-005).
+- **Paying a deposit online.** Guests can already send a deposit and show the receipt (D-115). Online is W13.2.

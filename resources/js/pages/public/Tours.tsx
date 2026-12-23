@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { type Kind, KindList } from '@/components/kind-list';
 import { type Place, PlaceList } from '@/components/place-list';
 import { PostList } from '@/components/post-list';
@@ -10,7 +10,7 @@ import { type WeekDay, WeekStrip } from '@/components/week-strip';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDay, plural } from '@/lib/format';
 import { photoSources } from '@/lib/pictures';
-import type { PostSummary, PublicReview, Score } from '@/types';
+import type { PostSummary, PublicReview, Score, SharedProps } from '@/types';
 
 interface Props {
     first_page: FirstPage;
@@ -154,13 +154,21 @@ function heading(count: number, { date, guests }: TripFilter): string {
         : `${plural(count, 'trip')} you can book${who}`;
 }
 
-const steps = [
+/** What happens, for a company that shows how to pay and for one that writes about it later. */
+const steps = (showsPayment: boolean) => [
     ['Choose a date', 'Every date shows how many seats are left.'],
-    ['Send your booking', 'Tell us who is coming. You need no account, and you pay nothing on this site.'],
-    ['We confirm by email', 'We hold your seats, check your booking and write to you with how to pay.'],
+    [
+        'Send your booking',
+        `Tell us who is coming. You need no account${showsPayment ? '.' : ', and you pay nothing on this site.'}`,
+    ],
+    showsPayment
+        ? ['Pay and show us the receipt', 'We hold your seats meanwhile, and confirm your booking by email.']
+        : ['We confirm by email', 'We hold your seats, check your booking and write to you with how to pay.'],
 ];
 
 function HowItWorks() {
+    const { site } = usePage<SharedProps>().props;
+
     return (
         <section
             aria-labelledby="how"
@@ -170,7 +178,7 @@ function HowItWorks() {
                 How booking works
             </h2>
             <ol className="grid divide-y">
-                {steps.map(([title, text], index) => (
+                {steps(site.has.payments).map(([title, text], index) => (
                     <li key={title} className="flex gap-6 py-6 first:pt-0 last:pb-0">
                         <span aria-hidden="true" className="w-8 shrink-0 font-display text-3xl font-bold text-primary">
                             {index + 1}

@@ -66,6 +66,9 @@ pub struct Company {
     pub waiver: Option<String>,
     #[default]
     pub cancellation_fees: Json<Vec<FeeStep>>,
+    /// Days before the trip when everything has to be paid. None means at check-in.
+    #[default]
+    pub balance_due_days: i32,
     /// Whether customers can book on the company's site. Until then it only shows the trips.
     #[default]
     pub takes_online_bookings: bool,
@@ -104,11 +107,12 @@ pub enum SetupStep {
     BrandColor,
     Policies,
     PublishedPackage,
+    WaysToPay,
 }
 
 impl Company {
     /// Steps still to do, in the order they're shown.
-    pub fn missing_setup(&self, has_published_package: bool) -> Vec<SetupStep> {
+    pub fn missing_setup(&self, has_published_package: bool, has_ways_to_pay: bool) -> Vec<SetupStep> {
         [
             (
                 SetupStep::ContactDetails,
@@ -120,6 +124,7 @@ impl Company {
                 self.booking_terms.is_some() && self.cancellation_policy.is_some(),
             ),
             (SetupStep::PublishedPackage, has_published_package),
+            (SetupStep::WaysToPay, has_ways_to_pay),
         ]
         .into_iter()
         .filter_map(|(step, done)| (!done).then_some(step))

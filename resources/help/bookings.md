@@ -10,7 +10,7 @@ A hold keeps the seats for 24 hours unless you choose another time. After that, 
 
 ## Confirm a booking
 
-A new booking from your site holds its seats for 24 hours. Open it and confirm it before then. The guest gets an email only after you confirm.
+A new booking from your site holds its seats for 24 hours. When you accept a payment that covers the downpayment, the booking is confirmed by itself. You can also open it and confirm it without a payment. The guest gets an email either way.
 
 ## Cancel or move
 

@@ -3,7 +3,7 @@
 What the owner agreed about how tours, bookings and agents work. Code, screens and tests follow this file.
 
 - Numbers marked **setting** are starting values that a company will be able to change.
-- **On hold** means the rule is agreed but waits until payments are reopened (D-005).
+- **On hold** means the rule is agreed but waits until the owner reopens it (D-005, D-114).
 - Decision numbers point to [DECISION-LOG.md](DECISION-LOG.md). Words follow [GLOSSARY.md](GLOSSARY.md).
 
 The rule numbers come from the first specification, so they have gaps.
@@ -24,7 +24,7 @@ The rule numbers come from the first specification, so they have gaps.
 
 - **BR-14.** An unconfirmed booking holds its seats for a limited time, and held seats count against capacity.
   - Bookings a Manager creates: 24 hours, or a deadline the Manager sets (**setting**, D-012).
-  - Online payment: 30 minutes. Manual transfer: 24 hours to upload proof (**setting**, D-012, on hold).
+  - Online payment: 30 minutes. A guest who sends a receipt keeps the seats for at least 24 more hours (D-012, D-115).
   - A hold ends at the booking cutoff if that comes first.
 - **BR-14b.** Seats left = capacity − confirmed seats − active holds. Checking and holding happen in one database transaction, so a seat is never sold twice.
 - **BR-14c.** An expired hold stops counting at once, even if the job that cleans it up runs late.
@@ -37,9 +37,9 @@ The rule numbers come from the first specification, so they have gaps.
 - **BR-14j.** A private departure is for one group. Only someone with its link can see and book it on the site, and only the office sees it otherwise. A group can take every seat in one booking. Whether a departure is private can't change once it is scheduled (D-085).
 - **BR-3.** Guests can be added until the booking cutoff if seats are free. An added guest holds a seat until confirmed. The other guests are not affected. A customer can do this too, up to 10 guests on the booking (D-059).
 
-### While payments are on hold
+### A booking from the site
 
-Customers can book, but no money moves through Tourkada. A Manager confirms each booking by hand, and its seats are released if the hold runs out first. A booking made on the public site is held for 24 hours (D-030).
+It is held for 24 hours (D-030). An accepted payment that covers the downpayment confirms it, or a Manager does by hand. Otherwise its seats are free again when the hold runs out. No money moves through Tourkada.
 
 ## Departures
 
@@ -79,7 +79,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-2e.** Seats are released when the Manager records the decision. The customer may withdraw the request until then. The remaining guests keep their booking.
 - **BR-2f.** Days are counted from the day the customer asked. If a customer moved to a later date first, cancelling can't cost less than it did on the day they asked to move (D-060).
 - **BR-2h.** Only a confirmed seat has a fee. Each booking keeps the fee table and minimum it was sold with, from its package if that has its own, or else from the company (D-041).
-- **BR-2g.** Refund amounts, approval and payout are on hold. The suggested refund is the amount paid minus the new total, never less than zero.
+- **BR-2g.** The office sends money back itself and writes it down, never more than was paid (D-115). Who approves a refund is not decided (OQ-021). The suggested refund is the amount paid minus the new total, never less than zero.
 
 ## On the day
 
@@ -137,9 +137,11 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-11a.** A departure can have a standard price of its own. The package's extra rates then go up or down in the same proportion, rounded to whole pesos. Bookings that exist keep their prices (D-084).
 - **BR-12.** Prices are in Philippine pesos (D-007). The site may show US dollars as a guide only.
 - **BR-12a.** The profit of a departure is what its guests owe minus its costs. A confirmed guest owes the price, and someone who cancelled or never came owes the fee. A no-show that a Manager excused owes nothing (D-096).
-- **BR-5a.** The downpayment is set per package, with a default of 30% of the price. The balance is due by check-in (**setting**, D-020, on hold).
-- **BR-5.** A payment confirmed by the payment provider confirms the booking. Transfers and cash need a Manager to check them (on hold).
-- **BR-5c.** Payment status is worked out from the total and the payments, never typed in (on hold).
+- **BR-5a.** The downpayment is set per package, with a default of 30% of the price. The balance is due by check-in, or a number of days before the trip that the company chooses. A booking keeps the downpayment and the day it was sold with (D-020, D-115).
+- **BR-5.** A payment confirmed by the payment provider confirms the booking. Transfers and cash need a Manager or an Admin to check them (D-115).
+- **BR-5c.** Payment status is worked out from the total and the payments, never typed in.
+- **BR-5d.** A payment counts once. The same receipt number is refused for any other booking of the company, and accepted money can't be changed or deleted (D-115).
+- **BR-5e.** Money for seats that someone else has by now is kept as paid, and never confirms those seats. The office then offers another date or gives it back (D-115).
 
 ## Not decided
 

@@ -23,7 +23,7 @@ import {
     rateName,
 } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { CancellationRequest, Extra, SeatState, SharedProps, Terms as TermsShape, Pickup } from '@/types';
+import type { CancellationRequest, Extra, Money, SeatState, SharedProps, Terms as TermsShape, Pickup } from '@/types';
 
 export interface MyTrip {
     title: string;
@@ -73,6 +73,9 @@ interface Everything {
     can_move: boolean;
     ticket_url: string | null;
     waiver_url: string | null;
+    /** Where to see how to pay, while something is left. */
+    pay_url: string | null;
+    money: Money;
     /** Where to answer the company's question about the date. */
     answer_url: string | null;
     moving: { departs_on: string; departure_time: string; asked_on: string; total_centavos: number } | null;
@@ -97,7 +100,7 @@ const stateNames: Record<SeatState, string> = {
 
 export default function MyBooking(props: Props) {
     const { reference, state, held_until, trip } = props;
-    const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const { errors, site } = usePage<SharedProps & { errors: Record<string, string> }>().props;
 
     return (
         <SitePage title={`Booking ${reference}`} intro={trip.title}>
@@ -118,8 +121,10 @@ export default function MyBooking(props: Props) {
                         )}
                         {state === 'held' && held_until && trip.status !== 'cancelled' && (
                             <p className="max-w-prose text-base">
-                                Your seats are held until {formatDateTime(held_until)}. We write to you when your
-                                booking is confirmed, with how to pay.
+                                Your seats are held until {formatDateTime(held_until)}.{' '}
+                                {site.has.payments
+                                    ? 'We confirm your booking when your payment is here. The email we sent you says how to pay.'
+                                    : 'We write to you when your booking is confirmed, with how to pay.'}
                             </p>
                         )}
                         {state === 'expired' && (
@@ -262,6 +267,22 @@ function Details({ reference, details, departsOn }: { reference: string; details
                         Open my ticket
                     </a>
                 </Button>
+            )}
+            {details.pay_url && (
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-(--brand-panel) px-6 py-5 text-lg">
+                    <p className="max-w-[40ch] tabular-nums">
+                        {details.money.waiting_centavos > 0
+                            ? 'We are checking your payment.'
+                            : details.money.due_now_centavos > 0
+                              ? `Pay ${formatPesos(details.money.due_now_centavos)} now to keep your seats.`
+                              : `${formatPesos(details.money.left_centavos)} is left to pay.`}
+                    </p>
+                    <Button asChild variant="outline" className="h-12 px-6 text-base">
+                        <a href={details.pay_url}>
+                            {details.money.waiting_centavos > 0 ? 'See your payments' : 'See how to pay'}
+                        </a>
+                    </Button>
+                </div>
             )}
             {details.waiver_url && (
                 <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-(--brand-panel) px-6 py-5 text-lg">

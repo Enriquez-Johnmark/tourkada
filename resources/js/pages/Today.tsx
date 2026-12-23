@@ -41,6 +41,7 @@ interface Props {
     waiting: {
         incidents: { id: number; title: string; departs_on: string }[];
         messages: number;
+        payments: number;
         requests: number;
         held: number;
         failed_emails: number;
@@ -68,6 +69,11 @@ export default function Today({ today, now, coming, undecided, crowded, unfinish
         waiting.messages > 0 && {
             href: '/messages',
             text: `Answer ${plural(waiting.messages, 'message')}`,
+        },
+        waiting.payments > 0 && {
+            href: '/payments',
+            text: `Check ${plural(waiting.payments, 'payment')}`,
+            detail: 'Guests say they paid',
         },
         waiting.requests > 0 && {
             href: '/bookings?show=requests',

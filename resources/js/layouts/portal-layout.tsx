@@ -23,6 +23,7 @@ import {
     Tag,
     Ticket,
     Users,
+    Wallet,
 } from 'lucide-react';
 import { type ReactNode, useEffect } from 'react';
 import { Brand, SiteName } from '@/components/brand';
@@ -65,6 +66,12 @@ export function PortalLayout({ title, actions, children }: Props) {
             href: '/messages',
             label: auth?.messages_waiting ? `Messages (${auth.messages_waiting})` : 'Messages',
             icon: MessagesSquare,
+            visible: auth?.can.manage_packages,
+        },
+        {
+            href: '/payments',
+            label: auth?.payments_waiting ? `Payments (${auth.payments_waiting})` : 'Payments',
+            icon: Wallet,
             visible: auth?.can.manage_packages,
         },
         { href: '/departures', label: 'Departures', icon: CalendarDays, visible: auth?.can.manage_packages },

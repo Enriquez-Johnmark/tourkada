@@ -15,6 +15,7 @@ import { MoveRequests } from '@/components/move-requests';
 import { Notice } from '@/components/notice';
 import { GuestEmails } from '@/components/guest-emails';
 import { GuestRequest } from '@/components/guest-request';
+import { type BookingMoney, BookingPayments } from '@/components/payments';
 import { ReasonButton } from '@/components/reason-button';
 import { SeatDialog } from '@/components/seat-dialog';
 import { SeatsLeft } from '@/components/seats-left';
@@ -81,6 +82,7 @@ interface Props extends CancellationFees {
     /** What the guests still have to answer about their date. */
     question: DateQuestion | null;
     emails: GuestEmail[];
+    payments: BookingMoney;
     waivers: SignedWaiver[];
     /** Where the guests who haven't signed do so. */
     waiver_url: string | null;
@@ -108,6 +110,7 @@ export default function Show({
     move_requests,
     question,
     emails,
+    payments,
     waivers,
     waiver_url,
     recipient,
@@ -264,6 +267,7 @@ export default function Show({
                     cancellation={{ fees, today, booked_on }}
                 />
             </section>
+            <BookingPayments bookingId={booking.id} payments={payments} />
             {(code || requests.length > 0) && (
                 <Section title="Discounts">
                     <Discounts

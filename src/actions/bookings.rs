@@ -11,8 +11,8 @@ use crate::actions::{
     pickups, seats, waiting_list,
 };
 use crate::models::{
-    AuditAction, Booking, BookingSource, Departure, DepartureStatus, Extra, ExtraPer, Guest, Rate, Role, SeatState,
-    User,
+    AuditAction, Booking, BookingSource, Departure, DepartureStatus, DownpaymentType, Extra, ExtraPer, Guest, Rate,
+    Role, SeatState, User,
 };
 use crate::philippine_time;
 use crate::tenancy;
@@ -101,6 +101,12 @@ pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) ->
             cancellation_policy: company.cancellation_policy,
             cancellation_fees: package.cancellation_fees.clone().unwrap_or(company.cancellation_fees),
             non_refundable_centavos: package.non_refundable_centavos,
+            downpayment_percent: match package.downpayment_type {
+                DownpaymentType::Full => Some(100),
+                DownpaymentType::Percent | DownpaymentType::Fixed => package.downpayment_percent,
+            },
+            downpayment_centavos: package.downpayment_centavos,
+            balance_due_days: company.balance_due_days,
             over_capacity_reason: reason,
             created_by: actor.map(|actor| actor.id),
             agent_id: new.agent_id,
@@ -312,6 +318,34 @@ pub async fn confirm(actor: &User, id: u64, over_capacity_reason: Option<&str>) 
         .await
     })
     .await
+}
+
+/// Secure the seats of a booking that was paid for. Answers `false` when its hold ran out and others have the seats, or
+/// when the departure takes no guests any more. Lock the departure and the booking first.
+pub async fn confirm_paid(actor: Option<&User>, booking: &Booking, departure: &Departure) -> laravel::Result<bool> {
+    let waiting = waiting_guests(booking)?;
+    let left = i64::from(departure.capacity) - seats::taken_on(departure).await?.total();
+
+    if refuse_closed(departure).is_err() || i64::try_from(expired(&waiting))? > left.max(0) {
+        return Ok(false);
+    }
+
+    let now = laravel::now().timestamp();
+
+    for mut guest in waiting.iter().cloned() {
+        update!(guest { confirmed_at: now }).await?;
+    }
+
+    record_seats(
+        actor,
+        AuditAction::BookingConfirmed,
+        booking.clone(),
+        json!({ "status": SeatState::Confirmed, "guests_confirmed": waiting.len() }),
+        None,
+    )
+    .await?;
+
+    Ok(true)
 }
 
 /// Hold the seats of everyone who is waiting until another moment.

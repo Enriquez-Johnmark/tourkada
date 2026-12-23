@@ -23,6 +23,8 @@ pub mod one_time_codes;
 pub mod online_bookings;
 pub mod package_photos;
 pub mod packages;
+pub mod payment_ways;
+pub mod payments;
 pub mod pickups;
 pub mod points;
 pub mod posts;

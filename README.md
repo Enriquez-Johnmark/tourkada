@@ -2,7 +2,7 @@
 
 A platform for tour operators in the Philippines. Each company gets its own web address, staff portal and private data. Built with [Laravel for Rust](https://laravel.com/rust/docs), PostgreSQL, Inertia, React, TypeScript, Tailwind and shadcn/ui.
 
-Payments are on hold. The [roadmap](docs/planning/ROADMAP.md) shows what comes next.
+Guests pay the company directly and show the receipt. Paying online comes next. The [roadmap](docs/planning/ROADMAP.md) shows what comes next.
 
 ## What works now
 

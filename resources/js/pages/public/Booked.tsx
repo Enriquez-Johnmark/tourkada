@@ -5,7 +5,7 @@ import { pickupText } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDateTime, formatPesos, plural } from '@/lib/format';
-import type { SeatState, Pickup } from '@/types';
+import type { Money, SeatState, Pickup } from '@/types';
 
 interface Props {
     reference: string;
@@ -15,6 +15,9 @@ interface Props {
     guests: number;
     total_centavos: number;
     pickup: Pickup | null;
+    /** Where to see how to pay, when the company says so. */
+    pay_url: string | null;
+    money: Money;
     tour: { title: string; meeting_point: string | null; check_in_info: string | null };
     date: { departs_on: string; last_day: string; departure_time: string };
 }
@@ -34,6 +37,8 @@ export default function Booked({
     guests,
     total_centavos,
     pickup,
+    pay_url,
+    money,
     tour,
     date,
 }: Props) {
@@ -62,7 +67,18 @@ export default function Booked({
                     <h2 id="next" className="text-3xl font-bold tracking-tight">
                         What happens next
                     </h2>
-                    {state === 'held' && held_until ? (
+                    {state === 'held' && held_until && pay_url ? (
+                        <ol className="grid list-decimal gap-4 pl-6 text-lg marker:font-display marker:font-bold marker:text-primary">
+                            <li className="pl-2">
+                                Pay {formatPesos(money.due_now_centavos)} by {formatDateTime(held_until)}. That keeps
+                                your seats.
+                            </li>
+                            <li className="pl-2">Show us the receipt on the same page.</li>
+                            <li className="pl-2">
+                                We check it and confirm your booking by email{email && ` to ${email}`}.
+                            </li>
+                        </ol>
+                    ) : state === 'held' && held_until ? (
                         <ol className="grid list-decimal gap-4 pl-6 text-lg marker:font-display marker:font-bold marker:text-primary">
                             <li className="pl-2">
                                 We check your booking. Your seats are held until {formatDateTime(held_until)}.
@@ -83,12 +99,19 @@ export default function Booked({
                         </p>
                     )}
                     <div className="flex flex-wrap gap-3 pt-2">
-                        <Button asChild className="h-12 px-6 text-base">
+                        {pay_url && (
+                            <Button asChild className="h-12 px-6 text-base">
+                                <a href={pay_url}>See how to pay</a>
+                            </Button>
+                        )}
+                        <Button asChild variant={pay_url ? 'outline' : 'default'} className="h-12 px-6 text-base">
                             <Link href={`/my-booking?reference=${reference}`}>See my booking</Link>
                         </Button>
-                        <Button asChild variant="outline" className="h-12 px-6 text-base">
-                            <Link href="/">See other trips</Link>
-                        </Button>
+                        {!pay_url && (
+                            <Button asChild variant="outline" className="h-12 px-6 text-base">
+                                <Link href="/">See other trips</Link>
+                            </Button>
+                        )}
                     </div>
                 </section>
                 <section

@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 
 use crate::actions;
 use crate::actions::bookings::{Details, guest_label};
+use crate::actions::payments::{self, Money};
 use crate::actions::{booking_codes, date_changes, move_requests, pickups, tickets, waivers};
 use crate::http::handlers;
 use crate::models::{Booking, Departure, Guest, MoveRequest, SeatState};
@@ -204,7 +205,11 @@ pub async fn opened(session: &Session) -> laravel::Result<Option<Booking>> {
     };
 
     Booking::query()
-        .with((Booking::guests, Booking::departure.with(Departure::tour_package)))
+        .with((
+            Booking::guests,
+            Booking::payments,
+            Booking::departure.with(Departure::tour_package),
+        ))
         .filter(Booking::id.eq(opened.booking_id))
         .first()
         .await
@@ -351,6 +356,8 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
         "answer_url": answer_url,
         "ticket_url": if tickets::is_valid(booking)? { Some(tickets::link(booking).await?) } else { None },
         "waiver_url": waivers::link(booking).await?,
+        "pay_url": payments::link(booking).await?,
+        "money": Money::of(booking)?,
         "moving": moving,
         "cancelling": cancelling,
         "days_left_when_moved": booking.days_left_when_moved,

@@ -5,6 +5,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::json;
 
+use crate::actions::payments::Money;
 use crate::actions::{atomically, audit, date_changes, reviews};
 use crate::jobs::SendGuestEmail;
 use crate::mail::{GuestMail, long_day};
@@ -15,7 +16,7 @@ use crate::models::{
 use crate::{philippine_time, tenancy};
 
 /// Guests are reminded once, this many days before their trip.
-const REMINDER_DAYS: i64 = 3;
+pub const REMINDER_DAYS: i64 = 3;
 
 /// Why a booking gets no email.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -83,6 +84,14 @@ pub async fn queue(actor: Option<&User>, booking: &Booking, new: NewEmail) -> la
     dispatch(&email).await?;
 
     Ok(true)
+}
+
+/// Whether an email with this key was written already.
+pub async fn was_queued(once_key: &str) -> laravel::Result<bool> {
+    GuestEmail::query()
+        .filter(GuestEmail::once_key.eq(once_key))
+        .exists()
+        .await
 }
 
 /// The bookings of a departure that still have a guest, with what an email needs.
@@ -219,11 +228,7 @@ pub async fn remind() -> laravel::Result<()> {
         for booking in departure.bookings.iter().filter(|booking| problem(booking).is_none()) {
             let once_key = format!("reminder:{}:{}", booking.id, departure.id);
 
-            if GuestEmail::query()
-                .filter(GuestEmail::once_key.eq(&once_key))
-                .exists()
-                .await?
-            {
+            if was_queued(&once_key).await? {
                 continue;
             }
 
@@ -272,7 +277,11 @@ pub async fn retry(id: u64) -> laravel::Result<()> {
 /// Build an email whose turn has come, or note that it is no longer true and answer nothing.
 pub async fn prepare(id: u64) -> laravel::Result<Option<(Address, GuestMail)>> {
     let email = GuestEmail::query()
-        .with(GuestEmail::booking.with((Booking::guests, Booking::departure.with(Departure::tour_package))))
+        .with(GuestEmail::booking.with((
+            Booking::guests,
+            Booking::payments,
+            Booking::departure.with(Departure::tour_package),
+        )))
         .filter(GuestEmail::id.eq(id) & GuestEmail::status.eq(GuestEmailStatus::Queued))
         .first()
         .await?;
@@ -338,7 +347,13 @@ async fn still_true(email: &GuestEmail, has_question: bool) -> laravel::Result<b
                 && reviews::may_write(booking)?
                 && reviews::of_booking(booking.id).await?.is_none()
         }
-        GuestEmailKind::Message | GuestEmailKind::Refund => true,
+        GuestEmailKind::BalanceDue => {
+            is_coming && booking.state() == SeatState::Confirmed && Money::of(booking)?.left_centavos > 0
+        }
+        GuestEmailKind::Message
+        | GuestEmailKind::Refund
+        | GuestEmailKind::PaymentAccepted
+        | GuestEmailKind::PaymentRefused => true,
     })
 }
 

@@ -24,6 +24,12 @@ pub enum GuestEmailKind {
     DepartureCancelled,
     /// The booking was cancelled with a full refund.
     Refund,
+    /// The company has their money.
+    PaymentAccepted,
+    /// The company couldn't find their money.
+    PaymentRefused,
+    /// Everything has to be paid soon.
+    BalanceDue,
     /// The trip is over, and other travellers would like to know how it was.
     ReviewRequest,
     /// Something a Manager wrote.
