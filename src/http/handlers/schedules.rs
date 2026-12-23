@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -6,7 +5,7 @@ use laravel::time::civil::Date;
 use laravel::validation::invalid;
 
 use crate::actions::schedules::Snapshot;
-use crate::actions::{self, audit};
+use crate::actions::{self, atomically, audit};
 use crate::http::handlers::departures::package_choices;
 use crate::models::{AuditAction, DepartureSchedule, PortalPolicy, TourPackage, User};
 use crate::philippine_time;
@@ -79,7 +78,7 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     form.check_length()?;
 
-    db::transaction(async |_| {
+    atomically(async || {
         let schedule = create!(DepartureSchedule { ..&form }).await?;
         actions::schedules::apply(&schedule).await?;
 
@@ -113,7 +112,7 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     form.check_length()?;
 
-    db::transaction(async |_| {
+    atomically(async || {
         let mut schedule = actions::schedules::lock(departure_schedule.id).await?;
 
         if form.tour_package_id != schedule.tour_package_id {

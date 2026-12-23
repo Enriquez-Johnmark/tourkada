@@ -1,17 +1,16 @@
-use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::actions::audit;
+use crate::actions::{atomically, audit};
 use crate::models::{AuditAction, Cover, Post, User};
 use crate::pictures;
 
 /// Show a post now, or by itself at a later time.
 pub async fn publish(actor: &User, id: u64, at: Option<Timestamp>) -> laravel::Result<Post> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut post = lock(id).await?;
         let now = laravel::now().timestamp();
         let missing = post.missing_for_publication();
@@ -46,7 +45,7 @@ pub async fn publish(actor: &User, id: u64, at: Option<Timestamp>) -> laravel::R
 
 /// Take a post off the site, or stop one that was going to appear.
 pub async fn unpublish(actor: &User, id: u64) -> laravel::Result<Post> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut post = lock(id).await?;
 
         if post.published_at.is_none() {
@@ -66,7 +65,7 @@ pub async fn unpublish(actor: &User, id: u64) -> laravel::Result<Post> {
 
 /// Give a post another picture, or none. The old one is deleted.
 pub async fn set_cover(actor: &User, id: u64, cover: Option<Cover>) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = lock(id).await?;
         let mut post = before.clone();
         update!(post { cover: cover.clone() }).await?;
@@ -78,7 +77,7 @@ pub async fn set_cover(actor: &User, id: u64, cover: Option<Cover>) -> laravel::
 }
 
 pub async fn delete(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let post = lock(id).await?;
         post.clone().delete().await?;
         pictures::delete(post.cover.iter().flat_map(|cover| cover.files()).collect()).await?;

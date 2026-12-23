@@ -1,10 +1,9 @@
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
-use crate::actions::{audit, package_photos};
+use crate::actions::{atomically, audit, package_photos};
 use crate::models::{AuditAction, PackageStatus, TourPackage, User};
 
 /// The longest title and web address of a package.
@@ -53,7 +52,7 @@ pub async fn restore(actor: &User, id: u64) -> laravel::Result<TourPackage> {
 
 /// Start a new package from this one, as a draft with its own photos.
 pub async fn copy(actor: &User, id: u64) -> laravel::Result<TourPackage> {
-    db::transaction(async |_| {
+    atomically(async || {
         let package = lock(id).await?;
         let title: String = format!("Copy of {}", package.title).chars().take(MAX_NAME).collect();
         let copy = create!(TourPackage {
@@ -111,7 +110,7 @@ async fn transition(
     action: AuditAction,
     next: impl Fn(&TourPackage) -> Result<PackageStatus, String>,
 ) -> laravel::Result<TourPackage> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = lock(id).await?;
 
         let status = match next(&before) {

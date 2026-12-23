@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
@@ -6,7 +5,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::bookings::{NO_RATE, NewGuest, find_rate, guest_label};
-use crate::actions::{self, audit, seats};
+use crate::actions::{self, atomically, audit, seats};
 use crate::http::handlers::bookings::{self, SeatStatus};
 use crate::models::{AuditAction, BirthDate, Booking, Departure, Extra, ExtraPer, Guest, PortalPolicy, User};
 use crate::rules::{Birthday, COUNTRIES, Country, PhoneNumber};
@@ -166,7 +165,7 @@ pub async fn save(actor: Option<&User>, booking_id: u64, guest_id: u64, form: &G
         invalid!(last_name => ONE_NAME);
     }
 
-    db::transaction(async |_| {
+    atomically(async || {
         let (_, booking) = actions::bookings::lock(booking_id).await?;
         let before = booking
             .guests

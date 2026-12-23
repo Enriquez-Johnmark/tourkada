@@ -1,13 +1,12 @@
 use std::collections::HashSet;
 
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Rule, Rules, invalid};
 use serde::Serialize;
 
-use crate::actions::{self, audit, guest_emails, package_photos};
+use crate::actions::{self, atomically, audit, guest_emails, package_photos};
 use crate::models::{
     AuditAction, DownpaymentType, Extra, ExtraRate, FeeStep, ItineraryDay, PackageStatus, PickupPlace, PortalPolicy,
     TourPackage, User,
@@ -224,7 +223,7 @@ pub async fn store(
     Valid(mut form): Valid<PackageForm>,
 ) -> laravel::Result<Redirect> {
     use_known_labels(&mut form).await?;
-    let package = db::transaction(async |_| {
+    let package = atomically(async || {
         let package = create!(TourPackage { ..&form }).await?;
         audit::created(Some(&actor), AuditAction::PackageCreated, &package).await?;
 
@@ -262,7 +261,7 @@ pub async fn update(
     Valid(mut form): Valid<PackageForm>,
 ) -> laravel::Result<Redirect> {
     use_known_labels(&mut form).await?;
-    db::transaction(async |_| {
+    atomically(async || {
         let before = actions::packages::lock(package.id).await?;
         let mut changed = before.clone();
         update!(changed { ..&form }).await?;

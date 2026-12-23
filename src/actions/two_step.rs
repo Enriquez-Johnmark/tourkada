@@ -3,14 +3,13 @@
 use hmac::{Hmac, KeyInit, Mac};
 use laravel::auth::RememberToken;
 use laravel::crypt::Encrypted;
-use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use sha1::Sha1;
 
-use crate::actions::audit;
+use crate::actions::{atomically, audit};
 use crate::models::{AuditAction, User};
 use crate::qr;
 use crate::readable_code;
@@ -98,7 +97,7 @@ fn matching_step(secret: &str, code: &str, used: Option<i64>) -> laravel::Result
 /// Turn it on after a first correct code, and return the recovery codes. Every other device is signed out, because
 /// those sessions began without a code.
 pub async fn enable(user_id: u64, secret: &str, code: &str) -> laravel::Result<(User, Vec<String>)> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut user = lock(user_id).await?;
 
         if user.has_two_step() {
@@ -128,7 +127,7 @@ pub async fn enable(user_id: u64, secret: &str, code: &str) -> laravel::Result<(
 
 /// Use up a code from the app or a recovery code. Returns nothing when it is wrong or was used before.
 pub async fn redeem(user_id: u64, code: &str) -> laravel::Result<Option<User>> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut user = lock(user_id).await?;
         let Some(secret) = user.two_step_secret.clone() else {
             return Ok(None);
@@ -160,7 +159,7 @@ pub async fn redeem(user_id: u64, code: &str) -> laravel::Result<Option<User>> {
 
 /// Replace the recovery codes, so the old ones stop working.
 pub async fn renew_recovery_codes(user_id: u64) -> laravel::Result<Vec<String>> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut user = lock(user_id).await?;
         laravel::abort_unless(user.has_two_step(), 404)?;
 
@@ -178,7 +177,7 @@ pub async fn renew_recovery_codes(user_id: u64) -> laravel::Result<Vec<String>> 
 
 /// Turn off your own. People whose role needs it can't.
 pub async fn disable(user_id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut user = lock(user_id).await?;
 
         if user.must_use_two_step() {

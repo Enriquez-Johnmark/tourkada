@@ -1,12 +1,11 @@
-use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::SignedDuration;
 use laravel::validation::invalid;
 use serde_json::{Value, json};
 
-use crate::actions::audit;
 use crate::actions::bookings::{self, guest_label};
+use crate::actions::{atomically, audit};
 use crate::models::{AuditAction, Booking, Departure, Guest, Mark, SeatState, User};
 
 /// Mark a guest as arrived or no-show, or take the mark away. Doing it twice changes nothing the second time, because
@@ -14,7 +13,7 @@ use crate::models::{AuditAction, Booking, Departure, Guest, Mark, SeatState, Use
 ///
 /// A mark made without a signal arrives later. `ago` says how much, and whatever someone decided since then stays.
 pub async fn mark(actor: &User, guest_id: u64, mark: Option<Mark>, ago: SignedDuration) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (departure, booking, mut guest) = lock(guest_id).await?;
         let now = laravel::now().timestamp();
 
@@ -65,7 +64,7 @@ pub async fn mark(actor: &User, guest_id: u64, mark: Option<Mark>, ago: SignedDu
 
 /// Decide that a no-show costs the guest nothing, even after the trip is completed.
 pub async fn override_no_show(actor: &User, guest_id: u64, reason: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (_, booking, mut guest) = lock(guest_id).await?;
 
         if guest.no_show_at.is_none() || guest.cancelled_at.is_some() {

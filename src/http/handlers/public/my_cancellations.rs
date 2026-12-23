@@ -1,10 +1,9 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::actions::bookings::guest_label;
-use crate::actions::{self, cancellation_requests, office_alerts};
+use crate::actions::{self, atomically, cancellation_requests, office_alerts};
 use crate::http::handlers::public::my_bookings::{self, fees, limit_requests, refuse_past, staying, verified};
 use crate::models::SeatState;
 use crate::philippine_time;
@@ -59,26 +58,18 @@ pub async fn store(session: Session, Valid(form): Valid<MyCancellationForm>) -> 
     refuse_past(&booking)?;
     limit_requests(&booking).await?;
 
-    let is_done = db::transaction(async |_| {
+    let is_done = atomically(async || {
         let (departure, booking) = actions::bookings::lock(booking.id).await?;
         let staying = staying(&booking);
         let is_everyone = staying.iter().all(|guest| form.guest_ids.contains(&guest.id));
 
         if !is_everyone || booking.has_confirmed_guest() {
-            // Boxed, because one large transaction inside another can overflow the stack...
-            Box::pin(cancellation_requests::ask(None, booking.id, &form.guest_ids, &form.reason)).await?;
+            cancellation_requests::ask(None, booking.id, &form.guest_ids, &form.reason).await?;
 
             return Ok(false);
         }
 
-        Box::pin(actions::bookings::cancel(
-            None,
-            booking.id,
-            None,
-            philippine_time::today()?,
-            &form.reason,
-        ))
-        .await?;
+        actions::bookings::cancel(None, booking.id, None, philippine_time::today()?, &form.reason).await?;
         office_alerts::send(
             &booking,
             &departure,

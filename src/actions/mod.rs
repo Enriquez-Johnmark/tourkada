@@ -38,3 +38,12 @@ pub mod vehicles;
 pub mod visits;
 pub mod waiting_list;
 pub mod waivers;
+
+use laravel::db;
+
+/// Do all of this or none of it.
+///
+/// The work is kept on the heap. One of these often runs inside another, and a thread's stack is too small for several.
+pub async fn atomically<T>(work: impl AsyncFnOnce() -> laravel::Result<T>) -> laravel::Result<T> {
+    Box::pin(db::transaction(async |_| Box::pin(work()).await)).await
+}

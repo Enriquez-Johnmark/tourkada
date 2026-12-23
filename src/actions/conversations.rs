@@ -1,12 +1,12 @@
+use laravel::cache;
 use laravel::mail::{self, Address};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use laravel::validation::invalid;
-use laravel::{cache, db};
 use serde_json::json;
 
-use crate::actions::audit;
+use crate::actions::{atomically, audit};
 use crate::jobs::{AlertOffice, SendAnswer};
 use crate::mail::{ConversationMail, StaffAlert};
 use crate::models::{
@@ -35,7 +35,7 @@ pub struct NewConversation {
 
 /// Keep a customer's question, and tell them and the company that it arrived.
 pub async fn start(new: NewConversation) -> laravel::Result<Conversation> {
-    db::transaction(async |_| {
+    atomically(async || {
         let conversation = create!(Conversation {
             reference: readable_code::generate(8),
             name: new.name,
@@ -62,7 +62,7 @@ pub async fn start(new: NewConversation) -> laravel::Result<Conversation> {
 
 /// The customer writes again, which opens a resolved conversation too.
 pub async fn write_back(id: u64, text: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut conversation = lock(id).await?;
         let message = add(None, &conversation, MessageKind::Customer, text).await?;
 
@@ -90,7 +90,7 @@ pub async fn write_back(id: u64, text: &str) -> laravel::Result<()> {
 
 /// Answer the customer. Whoever answers first takes the conversation.
 pub async fn answer(actor: &User, id: u64, text: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut conversation = lock(id).await?;
         refuse_resolved(&conversation)?;
         let message = add(Some(actor), &conversation, MessageKind::Answer, text).await?;
@@ -119,7 +119,7 @@ pub async fn answer(actor: &User, id: u64, text: &str) -> laravel::Result<()> {
 
 /// Write something for staff only.
 pub async fn note(actor: &User, id: u64, text: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let conversation = lock(id).await?;
         add(Some(actor), &conversation, MessageKind::Note, text).await?;
 
@@ -136,7 +136,7 @@ pub async fn note(actor: &User, id: u64, text: &str) -> laravel::Result<()> {
 }
 
 pub async fn assign(actor: &User, id: u64, user_id: Option<u64>) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut conversation = lock(id).await?;
         let person = match user_id {
             Some(id) => match people().await?.into_iter().find(|person| person.id == id) {
@@ -163,7 +163,7 @@ pub async fn assign(actor: &User, id: u64, user_id: Option<u64>) -> laravel::Res
 }
 
 pub async fn resolve(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut conversation = lock(id).await?;
         refuse_resolved(&conversation)?;
         update!(conversation {
@@ -185,7 +185,7 @@ pub async fn resolve(actor: &User, id: u64) -> laravel::Result<()> {
 }
 
 pub async fn reopen(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut conversation = lock(id).await?;
 
         if conversation.status == ConversationStatus::Open {
@@ -211,7 +211,7 @@ pub async fn reopen(actor: &User, id: u64) -> laravel::Result<()> {
 
 /// Remove a conversation and everything written in it, notes too.
 pub async fn delete(actor: Option<&User>, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let conversation = lock(id).await?;
         conversation.clone().delete().await?;
 

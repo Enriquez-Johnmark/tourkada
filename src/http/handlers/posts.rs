@@ -1,11 +1,10 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Rule, Rules, invalid};
 use serde::{Deserialize, Serialize};
 
-use crate::actions::{self, audit};
+use crate::actions::{self, atomically, audit};
 use crate::models::{AuditAction, PortalPolicy, Post, User};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -88,7 +87,7 @@ pub async fn store(
     Authenticated(actor): Authenticated<User>,
     Valid(form): Valid<PostForm>,
 ) -> laravel::Result<Redirect> {
-    let post = db::transaction(async |_| {
+    let post = atomically(async || {
         let post = create!(Post { ..&form }).await?;
         audit::created(Some(&actor), AuditAction::PostCreated, &post).await?;
 
@@ -120,7 +119,7 @@ pub async fn update(
     post: Post,
     Valid(form): Valid<PostForm>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = actions::posts::lock(post.id).await?;
         let mut changed = before.clone();
         update!(changed { ..&form }).await?;

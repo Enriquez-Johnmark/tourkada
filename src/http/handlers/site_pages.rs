@@ -1,9 +1,8 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::actions::{self, audit};
+use crate::actions::{self, atomically, audit};
 use crate::models::{AuditAction, Company, PortalPolicy, Question, User};
 use crate::tenancy;
 
@@ -35,7 +34,7 @@ pub async fn update(
     Authenticated(actor): Authenticated<User>,
     Valid(form): Valid<SitePagesForm>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = actions::companies::lock(tenancy::company().await?.id).await?;
         let mut company = before.clone();
         update!(company { ..&form }).await?;

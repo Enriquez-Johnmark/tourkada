@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
@@ -8,8 +7,8 @@ use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
 use crate::actions::{
-    cancellation_requests, date_changes, departures, discounts, extras, move_requests, office_alerts, pickups, seats,
-    waiting_list,
+    atomically, cancellation_requests, date_changes, departures, discounts, extras, move_requests, office_alerts,
+    pickups, seats, waiting_list,
 };
 use crate::models::{
     AuditAction, Booking, BookingSource, Departure, DepartureStatus, Extra, ExtraPer, Guest, Rate, Role, SeatState,
@@ -62,7 +61,7 @@ pub struct NewGuest {
 }
 
 pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) -> laravel::Result<Booking> {
-    db::transaction(async |_| {
+    atomically(async || {
         let departure = departures::lock(departure_id).await?;
         refuse_closed(&departure)?;
 
@@ -199,7 +198,7 @@ pub struct OfficeDetails {
 }
 
 pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (departure, before) = lock(id).await?;
         pickups::refuse_unknown(
             &departure.tour_package,
@@ -291,7 +290,7 @@ pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> 
 
 /// Secure the seats of everyone who is waiting. Guests whose hold ran out need seats that are still free.
 pub async fn confirm(actor: &User, id: u64, over_capacity_reason: Option<&str>) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (departure, booking) = lock(id).await?;
         refuse_closed(&departure)?;
 
@@ -322,7 +321,7 @@ pub async fn hold(
     until: Option<Timestamp>,
     over_capacity_reason: Option<&str>,
 ) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (departure, booking) = lock(id).await?;
         refuse_closed(&departure)?;
 
@@ -350,7 +349,7 @@ pub async fn hold(
 }
 
 pub async fn add_guest(actor: Option<&User>, id: u64, new: NewGuest) -> laravel::Result<Guest> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (departure, booking) = lock(id).await?;
         refuse_closed(&departure)?;
 
@@ -405,7 +404,7 @@ pub async fn cancel(
     asked_on: Date,
     reason: &str,
 ) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (departure, booking) = lock(id).await?;
 
         if asked_on > philippine_time::today()? {
@@ -530,7 +529,7 @@ async fn release(
 
 /// The booking's emails go to its lead guest, so that person needs a name and a way to be reached.
 pub async fn choose_lead(actor: &User, id: u64, guest_id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (_, booking) = lock(id).await?;
         let mut next = booking
             .guests

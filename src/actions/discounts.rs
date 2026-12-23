@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::actions::{audit, bookings};
+use crate::actions::{atomically, audit, bookings};
 use crate::models::{
     AffiliateCode, AuditAction, Booking, Departure, Discount, DiscountRequest, DiscountRequestStatus, Guest, Role,
     SeatState, User,
@@ -109,7 +109,7 @@ pub async fn find_code(code: &str, actor: Option<&User>) -> laravel::Result<Affi
 
 /// Ask for a discount on one's own booking. Nothing changes until `approve`.
 pub async fn request(agent: &User, booking_id: u64, discount: Discount, reason: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (departure, booking) = bookings::lock(booking_id).await?;
 
         if booking.state() == SeatState::Cancelled || !departure.is_upcoming()? {
@@ -148,7 +148,7 @@ pub async fn request(agent: &User, booking_id: u64, discount: Discount, reason: 
 }
 
 pub async fn approve(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (departure, mut booking, mut request) = lock_pending(actor, id).await?;
 
         // The agent already has their points for the old total...
@@ -198,7 +198,7 @@ pub async fn approve(actor: &User, id: u64) -> laravel::Result<()> {
 }
 
 pub async fn refuse(actor: &User, id: u64, reason: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (_, booking, mut request) = lock_pending(actor, id).await?;
         update!(request {
             status: DiscountRequestStatus::Refused,

@@ -1,9 +1,8 @@
-use laravel::db;
 use laravel::inertia;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::actions;
+use crate::actions::{self, atomically};
 use crate::models::{Booking, PortalPolicy, User};
 use crate::philippine_time;
 
@@ -20,7 +19,7 @@ pub async fn store(
     booking: Booking,
     Valid(form): Valid<AgentCancellationForm>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (_, booking) = actions::bookings::lock(booking.id).await?;
 
         if booking.has_confirmed_guest() {
@@ -29,15 +28,7 @@ pub async fn store(
 
         let today = philippine_time::today()?;
 
-        // Boxed, because one large transaction inside another can overflow the stack...
-        Box::pin(actions::bookings::cancel(
-            Some(&agent),
-            booking.id,
-            None,
-            today,
-            &form.reason,
-        ))
-        .await
+        actions::bookings::cancel(Some(&agent), booking.id, None, today, &form.reason).await
     })
     .await?;
     inertia::flash("toast", "Booking cancelled. The seats are free.")?;

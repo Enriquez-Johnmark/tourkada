@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::str;
@@ -6,7 +5,7 @@ use laravel::time::{Timestamp, ToSpan};
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::actions::{audit, companies};
+use crate::actions::{atomically, audit, companies};
 use crate::models::{AuditAction, Company, CompanyStatus, Role, User};
 use crate::tenancy::{self, Tenant};
 
@@ -21,7 +20,7 @@ pub fn open_until(company: &Company) -> Option<Timestamp> {
 
 /// Let the Tourkada team open this company's account for a day.
 pub async fn allow(actor: &User) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut company = companies::lock(tenancy::company().await?.id).await?;
         let until = laravel::now().timestamp() + HOURS.hours();
         update!(company {
@@ -43,7 +42,7 @@ pub async fn allow(actor: &User) -> laravel::Result<()> {
 
 /// Take the permission back and end every visit at once.
 pub async fn stop(actor: &User) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut company = companies::lock(tenancy::company().await?.id).await?;
         update!(company {
             support_allowed_until: None
@@ -62,7 +61,7 @@ pub async fn stop(actor: &User) -> laravel::Result<()> {
 /// Start a visit and return the person's account at the company. They have no password there, so only the link that
 /// `handlers::support_visits` makes signs them in.
 pub async fn start_visit(actor: &User, id: u64, reason: &str) -> laravel::Result<(Company, User)> {
-    db::transaction(async |_| {
+    atomically(async || {
         let company = companies::lock(id).await?;
         let Some(until) = open_until(&company) else {
             invalid!(reason => "The company doesn't allow a visit now. Ask an Admin there to open Support access in Settings.");
@@ -126,7 +125,7 @@ fn visitor_email(person: u64) -> String {
 
 /// Use up the link that starts a visit, so it works only once.
 pub async fn enter(id: u64, version: i32) -> laravel::Result<User> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut visitor = User::query()
             .filter(User::id.eq(id) & User::role.eq(Role::Support))
             .lock_for_update()

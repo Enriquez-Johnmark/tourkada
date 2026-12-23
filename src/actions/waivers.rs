@@ -2,7 +2,6 @@
 
 use std::collections::HashMap;
 
-use laravel::db;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::url;
@@ -10,7 +9,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::actions::{audit, bookings, tickets};
+use crate::actions::{atomically, audit, bookings, tickets};
 use crate::http::handlers::public;
 use crate::models::{AuditAction, Booking, Departure, Guest, SeatState, TourPackage, Waiver};
 use crate::tenancy;
@@ -100,7 +99,7 @@ pub fn confirmed(booking: &Booking) -> impl Iterator<Item = &Guest> {
 /// Sign for one or more guests. Whoever has the booking's link can, as with a paper that goes around the table.
 /// `read` is what the page showed, so nobody signs words that changed in the meantime.
 pub async fn sign(booking_id: u64, guest_ids: &[u64], name: &str, read: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (_, mut booking) = bookings::lock(booking_id).await?;
         booking.load(Booking::departure.with(Departure::tour_package)).await?;
         let words = words(&booking.departure.tour_package).await?.or_abort(404)?;

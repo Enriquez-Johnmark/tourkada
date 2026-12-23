@@ -1,7 +1,6 @@
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
-use laravel::db;
 use laravel::model::{row, update};
 use laravel::prelude::*;
 use laravel::time::ToSpan;
@@ -11,7 +10,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::actions::audit::{self, Auditable};
-use crate::actions::packages;
+use crate::actions::{atomically, packages};
 use crate::models::{
     AuditAction, AuditArea, BlackoutDate, Booking, DateChange, Departure, DepartureSchedule, DepartureStatus,
     PackageStatus, User,
@@ -128,7 +127,7 @@ pub async fn fill(schedule: &DepartureSchedule) -> laravel::Result<usize> {
 
 /// Delete a schedule and the departures nobody has decided about. The others stay, without a schedule.
 pub async fn delete(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let schedule = lock(id).await?;
         let before = Snapshot::of(&schedule).await?;
 

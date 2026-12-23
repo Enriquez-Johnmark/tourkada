@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -6,7 +5,7 @@ use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde_json::{Value, json};
 
-use crate::actions::{audit, discounts};
+use crate::actions::{atomically, audit, discounts};
 use crate::models::{AffiliateCode, AuditAction, Booking, Discount, DiscountKind, PortalPolicy, Role, User};
 use crate::philippine_time;
 
@@ -122,7 +121,7 @@ pub async fn store(
         invalid!(agent_id => "Choose an agent who isn't suspended.");
     }
 
-    let code = db::transaction(async |_| {
+    let code = atomically(async || {
         let code = create!(AffiliateCode {
             agent_id: agent.as_ref().map(|agent| agent.id),
             code: &new.code,
@@ -167,7 +166,7 @@ pub async fn update(
     affiliate_code: AffiliateCode,
     Valid(form): Valid<CodeForm>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = lock(affiliate_code.id).await?;
 
         // The rule for this refuses a last day without a first one...
@@ -206,7 +205,7 @@ pub async fn destroy(
     Authenticated(actor): Authenticated<User>,
     affiliate_code: AffiliateCode,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    atomically(async || {
         let code = lock(affiliate_code.id).await?;
 
         if is_used(&code).await? {

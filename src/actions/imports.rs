@@ -3,7 +3,6 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use laravel::db;
 use laravel::model::{Fill, create, update};
 use laravel::prelude::*;
 use laravel::str::Str;
@@ -13,7 +12,7 @@ use laravel::validation::{InvalidInput, Validate, ValidationError, invalid};
 use serde::{Deserialize, Serialize};
 
 use crate::actions::bookings::{self, NewBooking, Seats, find_rate};
-use crate::actions::{audit, departures};
+use crate::actions::{atomically, audit, departures};
 use crate::models::{
     AuditAction, BirthDate, Booking, BookingSource, Departure, DepartureStatus, DownpaymentType, Guest, PackageStatus,
     TourPackage, User,
@@ -151,14 +150,13 @@ impl Kind {
 pub async fn run(actor: &User, kind: Kind, dates: DateOrder, file: &[u8]) -> laravel::Result<usize> {
     let lines = read(kind, file)?;
 
-    // Boxed here and below, because large transactions inside each other can overflow the stack...
 
-    db::transaction(async |_| {
+    atomically(async || {
         let mut mistakes = Mistakes::default();
         let count = match kind {
-            Kind::Packages => Box::pin(packages(actor, &lines, &mut mistakes)).await?,
-            Kind::Departures => Box::pin(add_departures(actor, dates, &lines, &mut mistakes)).await?,
-            Kind::Bookings => Box::pin(add_bookings(actor, dates, &lines, &mut mistakes)).await?,
+            Kind::Packages => packages(actor, &lines, &mut mistakes).await?,
+            Kind::Departures => add_departures(actor, dates, &lines, &mut mistakes).await?,
+            Kind::Bookings => add_bookings(actor, dates, &lines, &mut mistakes).await?,
         };
         // The error takes back what the other lines saved...
         mistakes.refuse()?;
@@ -729,7 +727,7 @@ async fn add_bookings(
         }
 
         // One that doesn't fit must not hide the mistakes after it, so each has a savepoint...
-        if let Err(error) = Box::pin(add_booking(actor, group)).await {
+        if let Err(error) = add_booking(actor, group).await {
             mistakes.add_error(first_line, error)?;
         }
     }
@@ -886,7 +884,7 @@ async fn guest_of(line: &Line, dates: DateOrder, mistakes: &mut Mistakes) -> lar
 
 /// A seat is taken as for any other booking, so one that is gone is refused.
 async fn add_booking(actor: &User, group: Group) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let is_known = Booking::query()
             .filter(Booking::old_reference.eq(&group.number))
             .exists()
@@ -898,7 +896,7 @@ async fn add_booking(actor: &User, group: Group) -> laravel::Result<()> {
 
         // On sale from the same moment that these seats are taken, and not a moment before...
         if group.is_draft && departures::lock(group.departure_id).await?.status == DepartureStatus::Draft {
-            Box::pin(departures::schedule(actor, group.departure_id)).await?;
+            departures::schedule(actor, group.departure_id).await?;
         }
 
         let lead = &group.guests[0].1;
@@ -907,7 +905,7 @@ async fn add_booking(actor: &User, group: Group) -> laravel::Result<()> {
             .iter()
             .filter_map(|(_, guest)| guest.note.as_deref())
             .collect();
-        let mut booking = Box::pin(bookings::create(
+        let mut booking = bookings::create(
             Some(actor),
             group.departure_id,
             NewBooking {
@@ -925,7 +923,7 @@ async fn add_booking(actor: &User, group: Group) -> laravel::Result<()> {
                 seats: Seats::Confirm,
                 over_capacity_reason: None,
             },
-        ))
+        )
         .await?;
         update!(booking {
             old_reference: group.number.as_str(),

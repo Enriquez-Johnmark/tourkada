@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
@@ -6,7 +5,7 @@ use serde_json::json;
 
 use crate::actions::audit::{self, Auditable};
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{bookings, cancellation_requests, date_changes, office_alerts, seats};
+use crate::actions::{atomically, bookings, cancellation_requests, date_changes, office_alerts, seats};
 use crate::mail::long_day;
 use crate::models::{
     AuditAction, Booking, Departure, Guest, GuestEmailKind, MoveRequest, MoveRequestStatus, Rate, User,
@@ -45,7 +44,7 @@ pub fn total_with(booking: &Booking, rates: &[Rate]) -> i64 {
 
 /// Ask the company to move a booking to another date of the same package.
 pub async fn ask(booking_id: u64, departure_id: u64, note: Option<&str>) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (from, booking) = bookings::lock(booking_id).await?;
 
         if !from.takes_bookings()? || date_changes::active_guests(&booking).is_empty() {
@@ -99,7 +98,7 @@ pub async fn ask(booking_id: u64, departure_id: u64, note: Option<&str>) -> lara
 }
 
 pub async fn withdraw(booking_id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (_, booking) = bookings::lock(booking_id).await?;
         let Some(request) = pending(booking.id).await? else {
             invalid!(status => "We already answered this request.");
@@ -113,7 +112,7 @@ pub async fn withdraw(booking_id: u64) -> laravel::Result<()> {
 
 /// Move the booking, at the prices the customer saw. It keeps the terms and fees it was sold with.
 pub async fn approve(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let request = MoveRequest::find(id).await?.or_abort(404)?;
         let old_id = Booking::find_or_fail(request.booking_id).await?.departure_id;
         let locked = date_changes::lock(&[Some(old_id), Some(request.departure_id)]).await?;
@@ -194,7 +193,7 @@ pub async fn approve(actor: &User, id: u64) -> laravel::Result<()> {
 }
 
 pub async fn refuse(actor: &User, id: u64, reason: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let booking_id = MoveRequest::find(id).await?.or_abort(404)?.booking_id;
         let (departure, booking) = bookings::lock(booking_id).await?;
         let request = still_pending(id).await?;

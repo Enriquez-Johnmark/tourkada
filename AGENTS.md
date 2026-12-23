@@ -51,6 +51,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Store money as whole centavos in `i64` columns named `*_centavos`. Prices are in Philippine pesos only.
 - Show dates and times in Philippine time (`Asia/Manila`), with `formatDay` for calendar days and `formatDateTime` for moments.
 - A new company table also needs a file in `src/actions/data_exports.rs`, without its secrets. A test counts them.
+- Change records inside `actions::atomically`, not `db::transaction`, which overflows the stack when one runs inside another.
 - Write an audit entry with `actions::audit` in the same transaction as every change to staff or business data.
 - A password alone never signs in someone with two-step sign-in. Every way to start a session must go through `sessions::store` or ask for a code as `two_step_challenges.rs` does. Portal routes stay inside the `require_two_step` group.
 - An office note on a booking is only for Managers and Admins, never for guests, agents or field staff.

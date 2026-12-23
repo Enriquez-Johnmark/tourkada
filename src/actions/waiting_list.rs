@@ -2,7 +2,6 @@
 
 use std::collections::BTreeSet;
 
-use laravel::db;
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -10,7 +9,7 @@ use laravel::time::ToSpan;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::actions::{audit, departures, seats};
+use crate::actions::{atomically, audit, departures, seats};
 use crate::mail::SeatsFree;
 use crate::models::{AuditAction, Departure, User, WaitingListEntry};
 use crate::philippine_time;
@@ -20,7 +19,7 @@ const TURN_HOURS: i64 = 24;
 
 /// Put an address on the list of a full departure, or at the end of it when it was told before.
 pub async fn join(departure_id: u64, email: &str, guests: i32) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let departure = departures::lock(departure_id).await?;
 
         if !is_on_sale(&departure)? {
@@ -77,7 +76,7 @@ pub async fn join(departure_id: u64, email: &str, guests: i32) -> laravel::Resul
 
 /// Take someone off the list.
 pub async fn remove(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let entry = WaitingListEntry::query()
             .with(WaitingListEntry::departure.with(Departure::tour_package))
             .filter(WaitingListEntry::id.eq(id))
@@ -135,7 +134,7 @@ pub async fn offer() -> laravel::Result<()> {
 }
 
 async fn offer_seats_of(departure_id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         // The lock also keeps two runs from telling the same person twice...
         let departure = departures::lock(departure_id).await?;
 

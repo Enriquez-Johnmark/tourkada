@@ -1,10 +1,9 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::{Field, RuleError, ValidationRule, invalid};
 
-use crate::actions::{self, audit};
+use crate::actions::{self, atomically, audit};
 use crate::models::{AuditAction, Company, FeeStep, PortalPolicy, User};
 use crate::rules::FeeTable;
 use crate::tenancy;
@@ -127,7 +126,7 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     refuse_unready(&form)?;
 
-    db::transaction(async |_| {
+    atomically(async || {
         let before = actions::companies::lock(tenancy::company().await?.id).await?;
         let mut company = before.clone();
         update!(company { ..&form }).await?;

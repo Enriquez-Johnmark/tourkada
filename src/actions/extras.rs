@@ -1,11 +1,10 @@
-use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::actions::audit;
 use crate::actions::bookings::{guest_label, lock};
+use crate::actions::{atomically, audit};
 use crate::models::{AuditAction, Extra, ExtraPer, Guest, TourPackage, User};
 
 /// The extras with these names. One that the guest has already keeps its price, and a new one gets the price of today.
@@ -36,7 +35,7 @@ pub fn choose(
 }
 
 pub async fn change(actor: &User, booking_id: u64, guest_id: u64, names: &[String]) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (departure, booking) = lock(booking_id).await?;
         let mut guest = booking
             .guests

@@ -1,6 +1,5 @@
 use std::borrow::Cow;
 
-use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
@@ -8,6 +7,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::actions::atomically;
 use crate::actions::audit::{self, Auditable};
 use crate::actions::departures::lock;
 use crate::models::{AuditAction, AuditArea, Departure, User, Vehicle, VehicleKind};
@@ -65,7 +65,7 @@ impl Auditable for Fleet {
 /// Choose what carries the guests. Too few seats, or two trips at once for one boat, are allowed, because the page warns
 /// about them.
 pub async fn assign(actor: &User, departure_id: u64, vehicle_ids: &[u64]) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let departure = lock(departure_id).await?;
 
         if departure.status.is_final() {
@@ -110,7 +110,7 @@ async fn fleet(departure: &Departure) -> laravel::Result<Fleet> {
 
 /// Take a vehicle out of use, or bring it back. Departures that have it keep it until someone changes them.
 pub async fn retire(actor: &User, id: u64, retired_at: Option<Timestamp>) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = Vehicle::query()
             .filter(Vehicle::id.eq(id))
             .lock_for_update()

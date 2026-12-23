@@ -1,11 +1,10 @@
-use laravel::db;
 use laravel::http::UploadedFile;
 use laravel::inertia;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::actions::{self, audit};
+use crate::actions::{self, atomically, audit};
 use crate::http::handlers::site_pages;
 use crate::models::{AuditAction, Cover, PortalPolicy, User};
 use crate::{pictures, tenancy};
@@ -46,7 +45,7 @@ pub async fn destroy(Authenticated(actor): Authenticated<User>) -> laravel::Resu
 }
 
 async fn replace(actor: &User, photo: Option<Cover>) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = actions::companies::lock(tenancy::company().await?.id).await?;
         let mut company = before.clone();
         update!(company {

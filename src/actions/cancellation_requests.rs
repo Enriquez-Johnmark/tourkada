@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
@@ -6,7 +5,7 @@ use serde_json::json;
 
 use crate::actions::bookings::guest_label;
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{audit, bookings, move_requests, office_alerts};
+use crate::actions::{atomically, audit, bookings, move_requests, office_alerts};
 use crate::mail::pesos;
 use crate::models::{
     AuditAction, Booking, CancellationRequest, CancellationRequestStatus, GuestEmailKind, SeatState, User,
@@ -16,7 +15,7 @@ use crate::philippine_time;
 /// Ask the company to cancel these guests, or everyone. Seats and prices stay the same until it decides. The customer
 /// asks without an account.
 pub async fn ask(actor: Option<&User>, booking_id: u64, guest_ids: &[u64], reason: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (departure, booking) = bookings::lock(booking_id).await?;
 
         if !departure.is_upcoming()? {
@@ -81,7 +80,7 @@ pub async fn ask(actor: Option<&User>, booking_id: u64, guest_ids: &[u64], reaso
 
 /// Take back a request that nobody answered yet.
 pub async fn withdraw(actor: Option<&User>, booking_id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (_, booking) = bookings::lock(booking_id).await?;
         let Some(request) = pending(booking.id).await? else {
             invalid!(status => "The company already answered this request.");
@@ -95,22 +94,21 @@ pub async fn withdraw(actor: Option<&User>, booking_id: u64) -> laravel::Result<
 
 /// Cancel the guests as asked. The fee counts from the day of the request.
 pub async fn accept(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (booking, request) = lock_pending(id).await?;
         let leaving: Vec<u64> = request.leaving(&booking.guests).iter().map(|guest| guest.id).collect();
 
-        // Boxed, because one large transaction inside another can overflow the stack...
-        Box::pin(bookings::cancel(
+        bookings::cancel(
             Some(actor),
             booking.id,
             Some(&leaving),
             request.asked_on,
             &request.reason,
-        ))
+        )
         .await?;
 
         if request.requested_by.is_none() {
-            Box::pin(tell_customer_it_is_done(actor, booking.id, &leaving)).await?;
+            tell_customer_it_is_done(actor, booking.id, &leaving).await?;
         }
 
         Ok(())
@@ -120,7 +118,7 @@ pub async fn accept(actor: &User, id: u64) -> laravel::Result<()> {
 
 /// Only for a duplicate or a mistake, because guests may always cancel.
 pub async fn dismiss(actor: &User, id: u64, reason: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (booking, request) = lock_pending(id).await?;
         let is_from_customer = request.requested_by.is_none();
         decide(Some(actor), request, CancellationRequestStatus::Dismissed, Some(reason)).await?;

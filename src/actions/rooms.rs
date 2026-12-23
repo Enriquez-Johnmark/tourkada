@@ -1,13 +1,13 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::actions::atomically;
 use crate::actions::audit::{self, Auditable};
 use crate::actions::departures::lock;
 use crate::http::handlers::guest_lists::{bookings_on, coming};
@@ -55,7 +55,7 @@ pub async fn of(departure: &Departure) -> laravel::Result<Vec<Room>> {
 
 /// Add rooms that are all alike. More than one get a number behind their name, after the ones that are there.
 pub async fn add(actor: &User, departure_id: u64, name: &str, sleeps: i32, count: usize) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let departure = open(departure_id).await?;
         let rooms = of(&departure).await?;
         let taken = |name: &str| rooms.iter().any(|room| room.name == name);
@@ -95,7 +95,7 @@ pub async fn add(actor: &User, departure_id: u64, name: &str, sleeps: i32, count
 
 /// Remove a room. Whoever slept there is without one again.
 pub async fn remove(actor: &User, departure_id: u64, room_id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let departure = open(departure_id).await?;
         let before = rooming(&departure).await?;
         let room = Room::query()
@@ -112,7 +112,7 @@ pub async fn remove(actor: &User, departure_id: u64, room_id: u64) -> laravel::R
 
 /// Who sleeps where. Too many in one room is allowed, because a child can share a bed and the page warns about it.
 pub async fn assign(actor: &User, departure_id: u64, places: &[(u64, Option<u64>)]) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let departure = open(departure_id).await?;
         let rooms = of(&departure).await?;
         let before = rooming(&departure).await?;

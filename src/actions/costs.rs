@@ -1,13 +1,12 @@
 use std::collections::HashMap;
 use std::ops::Add;
 
-use laravel::db;
 use laravel::model::update;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::actions::audit;
 use crate::actions::departures::lock;
+use crate::actions::{atomically, audit};
 use crate::mail::pesos;
 use crate::models::{AuditAction, Booking, Cost, CostPer, Departure, User};
 
@@ -87,7 +86,7 @@ pub async fn latest_with_costs(departure: &Departure) -> laravel::Result<Option<
 
 /// Replace the list. It can change even after the trip, because bills often come later.
 pub async fn save(actor: &User, departure_id: u64, costs: Vec<Cost>) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut departure = lock(departure_id).await?;
         let (before, after) = (words(&departure.costs), words(&costs));
 

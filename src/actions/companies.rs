@@ -1,18 +1,17 @@
-use laravel::db;
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::actions::audit;
 use crate::actions::staff::{self, Profile};
+use crate::actions::{atomically, audit};
 use crate::mail::StaffAlert;
 use crate::models::{AuditAction, Company, CompanyStatus, Role, User};
 use crate::tenancy::{self, Tenant};
 
 /// Add a company and invite its first Admin, or do neither.
 pub async fn open(actor: &User, name: &str, slug: &str, admin: Profile<'_>) -> laravel::Result<Company> {
-    db::transaction(async |_| {
+    atomically(async || {
         let company = create!(Company { name: name, slug: slug }).await?;
         audit::created(Some(actor), AuditAction::CompanyCreated, &company).await?;
 
@@ -121,7 +120,7 @@ async fn transition(
     status: CompanyStatus,
     allowed: impl Fn(CompanyStatus) -> bool,
 ) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = lock(id).await?;
 
         if !allowed(before.status) {

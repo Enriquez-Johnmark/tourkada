@@ -1,6 +1,5 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
@@ -9,7 +8,7 @@ use serde_json::json;
 
 use crate::actions::bookings::{self, NewBooking, Seats};
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{departures, discounts, office_alerts, pickups};
+use crate::actions::{atomically, departures, discounts, office_alerts, pickups};
 use crate::mail::long_moment;
 use crate::models::{BirthDate, Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, SeatState};
 use crate::tenancy;
@@ -94,7 +93,7 @@ pub fn offer(company: &Company, departure: &Departure) -> String {
 
 /// Hold seats for a customer until the company confirms them. `from` is the connection they book from.
 pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> laravel::Result<Booking> {
-    db::transaction(async |_| {
+    atomically(async || {
         let company = tenancy::company().await?;
         let departure = departures::lock(departure_id).await?;
         let (Some(lead), Some(email)) = (
@@ -138,8 +137,7 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
             Some(code) => discounts::active_code(code).await?.map(|code| code.code),
             None => None,
         };
-        // Boxed, because one large transaction inside another can overflow the stack...
-        let mut booking = Box::pin(bookings::create(
+        let mut booking = bookings::create(
             None,
             departure.id,
             NewBooking {
@@ -157,7 +155,7 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
                 seats: Seats::Hold(None),
                 over_capacity_reason: None,
             },
-        ))
+        )
         .await?;
         let guests = booking.guests().order_by(Guest::id.asc()).get().await?;
 

@@ -1,6 +1,5 @@
 //! News by email. Only someone who said yes from their own inbox gets it, and one press stops it.
 
-use laravel::db;
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -8,7 +7,7 @@ use laravel::time::ToSpan;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::actions::audit;
+use crate::actions::{atomically, audit};
 use crate::jobs::SendNews;
 use crate::mail::{ConfirmNews, News};
 use crate::models::{AuditAction, Newsletter, PackageStatus, Subscriber, TourPackage, User};
@@ -19,7 +18,7 @@ const DAYS_TO_CONFIRM: i64 = 7;
 
 /// Someone typed this address, who may not be its owner. So all it gets is one question.
 pub async fn ask(email: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let email = email.to_lowercase();
         let found = Subscriber::query()
             .filter(Subscriber::email.eq(&email))
@@ -56,7 +55,7 @@ pub async fn ask(email: &str) -> laravel::Result<()> {
 
 /// They said yes on the page that only their inbox leads to.
 pub async fn confirm(id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let Some(mut subscriber) = lock_subscriber(id).await? else {
             invalid!(status => "This link is too old. Ask for the news again on our site.");
         };
@@ -84,7 +83,7 @@ pub async fn confirm(id: u64) -> laravel::Result<()> {
 
 /// Stop at once, and forget the address. Asking twice is fine.
 pub async fn stop(actor: Option<&User>, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let Some(subscriber) = lock_subscriber(id).await? else {
             return Ok(());
         };
@@ -122,7 +121,7 @@ pub async fn forget_unanswered() -> laravel::Result<()> {
 
 /// Send it to everyone who said yes. It goes out once.
 pub async fn send(actor: &User, id: u64) -> laravel::Result<i32> {
-    db::transaction(async |_| {
+    atomically(async || {
         let company = tenancy::company().await?;
         let mut newsletter = lock(id).await?;
         let subscribers = Subscriber::query()

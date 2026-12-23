@@ -1,10 +1,9 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::actions::{audit, news};
+use crate::actions::{atomically, audit, news};
 use crate::models::{AuditAction, Newsletter, PackageStatus, PortalPolicy, Subscriber, TourPackage, User};
 use crate::tenancy;
 
@@ -43,7 +42,7 @@ pub async fn store(
     Authenticated(actor): Authenticated<User>,
     Valid(form): Valid<NewsletterForm>,
 ) -> laravel::Result<Redirect> {
-    let newsletter = db::transaction(async |_| {
+    let newsletter = atomically(async || {
         let newsletter = create!(Newsletter { ..&form }).await?;
         audit::created(Some(&actor), AuditAction::NewsCreated, &newsletter).await?;
 
@@ -73,7 +72,7 @@ pub async fn update(
     newsletter: Newsletter,
     Valid(form): Valid<NewsletterForm>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = news::lock(newsletter.id).await?;
         let mut changed = before.clone();
         update!(changed { ..&form }).await?;
@@ -87,7 +86,7 @@ pub async fn update(
 }
 
 pub async fn destroy(Authenticated(actor): Authenticated<User>, newsletter: Newsletter) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    atomically(async || {
         let newsletter = news::lock(newsletter.id).await?;
         newsletter.clone().delete().await?;
 

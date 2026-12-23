@@ -1,6 +1,5 @@
 use std::borrow::Cow;
 
-use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::civil::Date;
@@ -9,9 +8,9 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
-use crate::actions::date_changes;
 use crate::actions::packages;
 use crate::actions::points;
+use crate::actions::{atomically, date_changes};
 use crate::models::{AuditAction, AuditArea, BlackoutDate, Departure, DepartureStatus, PackageStatus, Role, User};
 
 pub async fn schedule(actor: &User, id: u64) -> laravel::Result<Departure> {
@@ -60,7 +59,7 @@ pub async fn cancel(actor: &User, id: u64, reason: &str) -> laravel::Result<Depa
 
 /// Remove a draft, which nobody outside the company has seen. Every other departure is kept.
 pub async fn delete_draft(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let departure = lock(id).await?;
 
         if departure.status != DepartureStatus::Draft {
@@ -100,7 +99,7 @@ impl Auditable for Crew {
 
 /// Choose who runs a departure. Two trips at once for one person are allowed, because the page warns about them.
 pub async fn assign(actor: &User, id: u64, user_ids: &[u64]) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let departure = lock(id).await?;
 
         if departure.status.is_final() {
@@ -170,7 +169,7 @@ async fn transition(
     next: DepartureStatus,
     reason: Option<&str>,
 ) -> laravel::Result<Departure> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = lock(id).await?;
 
         if !before.status.can_become(next) {

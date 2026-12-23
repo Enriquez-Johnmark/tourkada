@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -6,7 +5,7 @@ use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde_json::{Value, json};
 
-use crate::actions::audit;
+use crate::actions::{atomically, audit};
 use crate::mail::{StaffAlert, long_day};
 use crate::models::{AuditAction, Departure, ReportPhoto, Role, TripReport, TripReportKind, User};
 use crate::pictures;
@@ -28,7 +27,7 @@ pub async fn add(
     body: String,
     photo: Option<ReportPhoto>,
 ) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let departure = Departure::query()
             .with(Departure::tour_package)
             .find_or_fail(departure_id)
@@ -86,7 +85,7 @@ pub async fn open_incidents() -> laravel::Result<Vec<Value>> {
 
 /// A Manager is done with it.
 pub async fn resolve(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut report = lock(id).await?;
 
         if report.resolved_at.is_some() {
@@ -112,7 +111,7 @@ pub async fn resolve(actor: &User, id: u64) -> laravel::Result<()> {
 }
 
 pub async fn delete(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let report = lock(id).await?;
         audit::changed(
             Some(actor),

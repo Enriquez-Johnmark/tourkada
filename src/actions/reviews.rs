@@ -10,7 +10,7 @@ use serde::Serialize;
 use serde_json::json;
 
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{audit, bookings};
+use crate::actions::{atomically, audit, bookings};
 use crate::mail::StaffAlert;
 use crate::models::{
     AuditAction, Booking, Departure, DepartureStatus, GuestEmail, GuestEmailKind, HiddenBecause, Review, TourPackage,
@@ -118,7 +118,7 @@ pub async fn of_booking(booking_id: u64) -> laravel::Result<Option<Review>> {
 /// Save what a guest wrote, or change what they wrote before. The history never repeats the words, because it can't be
 /// deleted.
 pub async fn save(booking_id: u64, written: Written) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut booking = locked(booking_id).await?;
 
         if let Some(mut review) = of_booking(booking_id).await? {
@@ -166,7 +166,7 @@ pub async fn save(booking_id: u64, written: Written) -> laravel::Result<()> {
 
 /// Delete a review because the guest wants it gone. Answers whether there was one.
 pub async fn withdraw(actor: Option<&User>, booking_id: u64) -> laravel::Result<bool> {
-    db::transaction(async |_| {
+    atomically(async || {
         let (_, booking) = bookings::lock(booking_id).await?;
         let Some(review) = of_booking(booking_id).await? else {
             return Ok(false);
@@ -181,7 +181,7 @@ pub async fn withdraw(actor: Option<&User>, booking_id: u64) -> laravel::Result<
 
 /// Write the company's public reply, or remove it.
 pub async fn reply(actor: &User, id: u64, text: Option<String>) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut review = lock(id).await?;
         let replied_at: Option<Timestamp> = text.is_some().then(|| laravel::now().timestamp());
         let action = if text.is_some() {
@@ -201,7 +201,7 @@ pub async fn reply(actor: &User, id: u64, text: Option<String>) -> laravel::Resu
 }
 
 pub async fn hide(actor: &User, id: u64, because: HiddenBecause) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut review = lock(id).await?;
 
         if review.hidden_because.is_some() {
@@ -226,7 +226,7 @@ pub async fn hide(actor: &User, id: u64, because: HiddenBecause) -> laravel::Res
 }
 
 pub async fn show(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut review = lock(id).await?;
 
         if review.hidden_because.is_none() {

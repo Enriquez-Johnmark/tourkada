@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
@@ -7,7 +6,7 @@ use serde_json::json;
 
 use crate::actions::audit::{self, Auditable};
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{bookings, departures, move_requests, seats};
+use crate::actions::{atomically, bookings, departures, move_requests, seats};
 use crate::mail::{long_day, long_moment};
 use crate::models::{
     Answer, AuditAction, Booking, DateChange, DateChangeAnswer, DateChangeStatus, Departure, DepartureStatus, Guest,
@@ -37,7 +36,7 @@ pub async fn propose(
     reason: &str,
     answer_by: Option<Timestamp>,
 ) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         if departure_id == new_departure_id {
             invalid!(new_departure_id => "Choose another departure.");
         }
@@ -240,7 +239,7 @@ async fn ask(
 
 /// Do what a guest chose. `actor` is the Manager who took the answer by phone, or nobody when the guest used the link.
 pub async fn answer(actor: Option<&User>, answer_id: u64, choice: Choice) -> laravel::Result<Booking> {
-    db::transaction(async |_| {
+    atomically(async || {
         let waiting = find_waiting(answer_id).await?;
         let change = &waiting.date_change;
         let target = match choice {
@@ -303,7 +302,7 @@ pub async fn answer(actor: Option<&User>, answer_id: u64, choice: Choice) -> lar
 
 /// Take the question back while nobody has moved.
 pub async fn withdraw(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let change = DateChange::find(id).await?.or_abort(404)?;
         let mut from = departures::lock(change.departure_id).await?;
         let change = DateChange::query()
@@ -372,7 +371,7 @@ pub async fn settle(actor: Option<&User>, booking_id: u64) -> laravel::Result<()
 
 /// The original date has come, so everyone who never answered is cancelled with a full refund.
 pub async fn give_up(id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let change = DateChange::query()
             .with(DateChange::answers)
             .filter(DateChange::id.eq(id) & DateChange::status.eq(DateChangeStatus::Open))

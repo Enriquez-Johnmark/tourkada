@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::mail;
 use laravel::prelude::*;
@@ -9,7 +8,7 @@ use serde_json::json;
 
 use crate::actions::bookings::{NewGuest, Seats, find_rate};
 use crate::actions::online_bookings::{GuestDetails, max_guests};
-use crate::actions::{self, booking_codes, office_alerts};
+use crate::actions::{self, atomically, booking_codes, office_alerts};
 use crate::http::handlers::booking_guests::{GuestForm, save};
 use crate::http::handlers::public::bookings::refuse_unreachable;
 use crate::http::handlers::public::my_bookings::{self, refuse_past, staying, verified};
@@ -46,9 +45,8 @@ pub async fn store(session: Session, Valid(form): Valid<MyGuestForm>) -> laravel
     }
 
     let details = form.guest;
-    db::transaction(async |_| {
-        // Boxed, because one large transaction inside another can overflow the stack...
-        let guest = Box::pin(actions::bookings::add_guest(
+    atomically(async || {
+        let guest = actions::bookings::add_guest(
             None,
             booking.id,
             NewGuest {
@@ -59,11 +57,11 @@ pub async fn store(session: Session, Valid(form): Valid<MyGuestForm>) -> laravel
                 seats: Seats::Hold(None),
                 over_capacity_reason: None,
             },
-        ))
+        )
         .await?;
         let mut form = guest_form(details);
         form.rate_name = guest.rate_name.clone();
-        Box::pin(save(None, booking.id, guest.id, &form)).await?;
+        save(None, booking.id, guest.id, &form).await?;
 
         let booking = verified(&session).await?.or_abort(403)?;
         office_alerts::send(

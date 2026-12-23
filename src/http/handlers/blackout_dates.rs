@@ -1,11 +1,10 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
-use crate::actions::{self, audit};
+use crate::actions::{self, atomically, audit};
 use crate::models::{AuditAction, BlackoutDate, Departure, DepartureSchedule, DepartureStatus, PortalPolicy, User};
 use crate::philippine_time;
 
@@ -62,7 +61,7 @@ pub async fn store(
     Authenticated(actor): Authenticated<User>,
     Valid(form): Valid<BlackoutForm>,
 ) -> laravel::Result<Redirect> {
-    let affected = db::transaction(async |_| {
+    let affected = atomically(async || {
         let blackout = create!(BlackoutDate { ..&form }).await?;
         audit::created(Some(&actor), AuditAction::BlackoutAdded, &blackout).await?;
 
@@ -85,7 +84,7 @@ pub async fn destroy(
     Authenticated(actor): Authenticated<User>,
     blackout_date: BlackoutDate,
 ) -> laravel::Result<Redirect> {
-    let added = db::transaction(async |_| {
+    let added = atomically(async || {
         audit::deleted(&actor, AuditAction::BlackoutRemoved, &blackout_date).await?;
         blackout_date.clone().delete().await?;
 

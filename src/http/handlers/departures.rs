@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -8,7 +7,7 @@ use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::actions::{self, audit, check_ins, seats};
+use crate::actions::{self, atomically, audit, check_ins, seats};
 use crate::models::{
     AuditAction, Conversation, DateChange, Departure, DepartureStatus, PackageStatus, PortalPolicy, Role, TourPackage,
     TripReport, User, Vehicle,
@@ -172,7 +171,7 @@ pub async fn store(
     Authenticated(actor): Authenticated<User>,
     Valid(form): Valid<DepartureForm>,
 ) -> laravel::Result<Redirect> {
-    let departure = db::transaction(async |_| {
+    let departure = atomically(async || {
         form.check_package_and_date().await?;
 
         let mut departure = create!(Departure {
@@ -229,7 +228,7 @@ pub async fn update(
     departure: Departure,
     Valid(form): Valid<DepartureForm>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = actions::departures::lock(departure.id).await?;
 
         if before.status.is_final() {

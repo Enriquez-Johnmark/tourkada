@@ -1,10 +1,9 @@
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::actions::{audit, packages};
+use crate::actions::{atomically, audit, packages};
 use crate::models::{AuditAction, PackagePhoto, User};
 use crate::pictures::{self, Photo};
 
@@ -20,7 +19,7 @@ pub async fn all(package_id: u64) -> laravel::Result<Vec<PackagePhoto>> {
 }
 
 pub async fn add(actor: &User, package_id: u64, photo: Photo, description: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let package = packages::lock(package_id).await?;
         let count = all(package.id).await?.len();
 
@@ -67,7 +66,7 @@ pub async fn copy(from: u64, to: u64) -> laravel::Result<()> {
 }
 
 pub async fn describe(actor: &User, photo: &PackagePhoto, description: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let package = packages::lock(photo.tour_package_id).await?;
         let mut photo = PackagePhoto::find_or_fail(photo.id).await?;
         let before = photo.description.clone();
@@ -94,7 +93,7 @@ pub async fn describe(actor: &User, photo: &PackagePhoto, description: &str) -> 
 
 /// Put a photo in another place, and close the gap it leaves.
 pub async fn move_to(actor: &User, photo: &PackagePhoto, position: usize) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let package = packages::lock(photo.tour_package_id).await?;
         let mut photos = all(package.id).await?;
         let from = photos.iter().position(|other| other.id == photo.id).or_abort(404)?;
@@ -120,7 +119,7 @@ pub async fn move_to(actor: &User, photo: &PackagePhoto, position: usize) -> lar
 }
 
 pub async fn remove(actor: &User, photo: &PackagePhoto) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let package = packages::lock(photo.tour_package_id).await?;
         let mut photos = all(package.id).await?;
         let place = photos.iter().position(|other| other.id == photo.id).or_abort(404)?;

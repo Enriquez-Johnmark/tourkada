@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::mail::Address;
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -6,7 +5,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::actions::{audit, date_changes, reviews};
+use crate::actions::{atomically, audit, date_changes, reviews};
 use crate::jobs::SendGuestEmail;
 use crate::mail::{GuestMail, long_day};
 use crate::models::{
@@ -99,7 +98,7 @@ pub async fn bookings_on(departure_id: u64) -> laravel::Result<Vec<Booking>> {
 /// Send the confirmation of these bookings to those who can get it. Answers how many that were. `again` allows a
 /// second one to someone who already has theirs.
 pub async fn confirm(actor: &User, bookings: &[Booking], again: bool) -> laravel::Result<usize> {
-    db::transaction(async |_| {
+    atomically(async || {
         let ids = bookings.iter().map(|booking| booking.id);
         let already: Vec<u64> = GuestEmail::query()
             .filter(
@@ -138,7 +137,7 @@ pub async fn confirm(actor: &User, bookings: &[Booking], again: bool) -> laravel
 /// Send what a Manager wrote to each of these bookings, in an email of its own, so guests never see each other's
 /// addresses. Answers how many were reached.
 pub async fn message(actor: &User, bookings: &[Booking], subject: &str, text: &str) -> laravel::Result<usize> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut count = 0;
 
         for booking in bookings {
@@ -243,7 +242,7 @@ pub async fn remind() -> laravel::Result<()> {
 
 /// Try a failed email again, to the address the booking has now.
 pub async fn retry(id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut email = GuestEmail::query()
             .with(GuestEmail::booking.with((Booking::guests, Booking::agent)))
             .filter(GuestEmail::id.eq(id))

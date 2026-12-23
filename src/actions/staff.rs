@@ -1,5 +1,4 @@
 use laravel::auth::RememberToken;
-use laravel::db;
 use laravel::hash::Password;
 use laravel::mail;
 use laravel::model::{create, update};
@@ -7,7 +6,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
-use crate::actions::{audit, support, two_step};
+use crate::actions::{atomically, audit, support, two_step};
 use crate::mail::StaffInvitation;
 use crate::models::{AffiliateCode, AuditAction, Booking, Role, User};
 
@@ -18,7 +17,7 @@ pub struct Profile<'a> {
 }
 
 pub async fn invite(actor: &User, profile: Profile<'_>) -> laravel::Result<User> {
-    db::transaction(async |_| {
+    atomically(async || {
         let user = create!(User {
             name: profile.name,
             email: profile.email,
@@ -37,7 +36,7 @@ pub async fn invite(actor: &User, profile: Profile<'_>) -> laravel::Result<User>
 }
 
 pub async fn resend_invitation(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut user = lock(id).await?;
 
         if user.has_accepted_invitation() {
@@ -58,7 +57,7 @@ pub async fn resend_invitation(actor: &User, id: u64) -> laravel::Result<()> {
 
 /// Set the person's first password. Fails when the invitation was used, replaced or cancelled.
 pub async fn accept_invitation(id: u64, version: i32, password: &Password) -> laravel::Result<User> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut user = lock(id).await?;
         laravel::abort_unless(is_invitation_open(&user, version), 403)?;
 
@@ -81,7 +80,7 @@ pub fn is_invitation_open(user: &User, version: i32) -> bool {
 }
 
 pub async fn change(actor: &User, id: u64, profile: Profile<'_>) -> laravel::Result<User> {
-    db::transaction(async |_| {
+    atomically(async || {
         let admins = lock_active_admins().await?;
         let before = lock(id).await?;
 
@@ -111,7 +110,7 @@ pub async fn change(actor: &User, id: u64, profile: Profile<'_>) -> laravel::Res
 
 /// Change your own name. An Admin changes the rest, because it decides what you can reach.
 pub async fn rename(user: &User, name: &str) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = lock(user.id).await?;
         let mut user = before.clone();
         update!(user { name: name }).await?;
@@ -122,7 +121,7 @@ pub async fn rename(user: &User, name: &str) -> laravel::Result<()> {
 }
 
 pub async fn suspend(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let admins = lock_active_admins().await?;
         let before = lock(id).await?;
         guard_admin_loss(actor, &before, &admins, "staff", "suspend your own account")?;
@@ -144,7 +143,7 @@ pub async fn suspend(actor: &User, id: u64) -> laravel::Result<()> {
 }
 
 pub async fn reinstate(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let before = lock(id).await?;
         let mut user = before.clone();
         update!(user {
@@ -158,7 +157,7 @@ pub async fn reinstate(actor: &User, id: u64) -> laravel::Result<()> {
 }
 
 pub async fn sign_out_everywhere(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut user = lock(id).await?;
         end_sessions(&mut user).await?;
 
@@ -169,7 +168,7 @@ pub async fn sign_out_everywhere(actor: &User, id: u64) -> laravel::Result<()> {
 
 /// Let someone who lost their phone sign in with only a password. An Admin has to set it up again straight away.
 pub async fn reset_two_step(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         if actor.id == id {
             invalid!(staff => format!("You can't reset your own two-step sign-in. Ask {}.", someone_else(actor)));
         }
@@ -189,7 +188,7 @@ pub async fn reset_two_step(actor: &User, id: u64) -> laravel::Result<()> {
 }
 
 pub async fn delete(actor: &User, id: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    atomically(async || {
         let admins = lock_active_admins().await?;
         let user = lock(id).await?;
         guard_admin_loss(actor, &user, &admins, "staff", "delete your own account")?;

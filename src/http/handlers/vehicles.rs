@@ -1,10 +1,9 @@
-use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Rule, Rules};
 
-use crate::actions::audit;
+use crate::actions::{atomically, audit};
 use crate::models::{AuditAction, PortalPolicy, User, Vehicle, VehicleKind};
 
 #[laravel::input(fills = Vehicle)]
@@ -45,7 +44,7 @@ pub async fn store(
     Authenticated(actor): Authenticated<User>,
     Valid(form): Valid<VehicleForm>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    atomically(async || {
         let vehicle = create!(Vehicle { ..&form }).await?;
         audit::created(Some(&actor), AuditAction::VehicleAdded, &vehicle).await
     })
@@ -64,7 +63,7 @@ pub async fn update(
     before: Vehicle,
     Valid(form): Valid<VehicleForm>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
+    atomically(async || {
         let mut after = before.clone();
         update!(after { ..&form }).await?;
         audit::updated(&actor, AuditAction::VehicleUpdated, &before, &after).await
