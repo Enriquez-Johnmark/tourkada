@@ -29,6 +29,7 @@ pub mod seats;
 pub mod staff;
 pub mod support;
 pub mod tickets;
+pub mod trip_reports;
 pub mod two_step;
 pub mod vehicles;
 pub mod waiting_list;

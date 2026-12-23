@@ -455,6 +455,38 @@ test('a guest shows a ticket and signs the waiver', async ({ page, browser }) =>
     await tour.close();
 });
 
+test('a guide reports an incident, and a Manager deals with it', async ({ browser }) => {
+    const guide = await browser.newContext({ storageState: session('field') });
+    const phone = await guide.newPage();
+    const words = `The railing of the boat broke (${suffix()}).`;
+    await phone.goto(`${COMPANY}/portal`);
+    await press(phone.getByRole('link', { name: 'Panglao Island Hopping' }).first());
+    await press(phone.getByRole('link', { name: 'Report something' }));
+    await tabTo(phone.getByRole('radio', { name: 'An incident' }));
+    await phone.keyboard.press('Space');
+    await type(phone.getByLabel('What happened'), words);
+    await phone
+        .getByLabel('Photo (optional)')
+        .setInputFiles({ name: 'railing.png', mimeType: 'image/png', buffer: await phone.screenshot() });
+    await check(phone);
+    await press(phone.getByRole('button', { name: 'Send' }));
+    await expect(phone.getByText('Sent. The office gets an email about it now.')).toBeVisible();
+    await expect(phone.getByLabel('What happened')).toHaveValue('');
+    await expect(phone.getByRole('img', { name: /^Photo with the report/ }).first()).toBeVisible();
+    await check(phone);
+    await guide.close();
+
+    const office = await browser.newContext({ storageState: session('manager') });
+    const page = await office.newPage();
+    await page.goto(`${COMPANY}/portal`);
+    await press(page.getByRole('link', { name: 'Read about an incident on Panglao Island Hopping' }));
+    const report = page.getByRole('listitem').filter({ hasText: words });
+    await press(report.getByRole('button', { name: 'Mark as dealt with' }));
+    await expect(report.getByText(/^Dealt with by /)).toBeVisible();
+    await check(page);
+    await office.close();
+});
+
 test('a guide checks guests in without a signal', async ({ browser }) => {
     const context = await browser.newContext();
     const phone = await context.newPage();

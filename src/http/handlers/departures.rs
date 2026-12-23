@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::actions::{self, audit, check_ins, seats};
 use crate::models::{
     AuditAction, Conversation, DateChange, Departure, DepartureStatus, PackageStatus, PortalPolicy, Role, TourPackage,
-    User, Vehicle,
+    TripReport, User, Vehicle,
 };
 use crate::{philippine_time, readable_code, tenancy};
 
@@ -209,6 +209,7 @@ pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
             "has_date_change" => has_date_change(departure.id).await?,
             "seats" => seats,
             "takes_bookings" => departure.takes_bookings()?,
+            "reports" => TripReport::query().filter(TripReport::departure_id.eq(departure.id)).count().await?,
             "unmarked" => check_ins::unmarked(&departure).await?,
             "private_link" => match &departure.private_code {
                 Some(code) => Some(format!(

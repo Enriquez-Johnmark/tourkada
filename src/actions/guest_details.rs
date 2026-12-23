@@ -6,7 +6,7 @@ use laravel::time::civil::Date;
 use serde_json::json;
 
 use crate::actions::bookings::{guest_label, lock};
-use crate::actions::{audit, conversations, reviews, waiting_list};
+use crate::actions::{audit, conversations, reviews, trip_reports, waiting_list};
 use crate::http::handlers::public::my_bookings::tidy;
 use crate::models::{
     AuditAction, BirthDate, Booking, CancellationRequest, Conversation, ConversationMessage, Departure,
@@ -152,7 +152,8 @@ pub async fn delete(actor: &User, search: &str) -> laravel::Result<Deleted> {
     Ok(deleted)
 }
 
-/// Remove the details of guests whose trip was before this day, and conversations that ended before it.
+/// Remove the details of guests whose trip was before this day, what its guides reported, and conversations that ended
+/// before it.
 pub async fn delete_before(day: Date) -> laravel::Result<()> {
     let bookings = Booking::query()
         .with((Booking::guests, Booking::departure.with(Departure::tour_package)))
@@ -170,6 +171,8 @@ pub async fn delete_before(day: Date) -> laravel::Result<()> {
             forget(None, booking.id, &guests).await?;
         }
     }
+
+    trip_reports::delete_before(day).await?;
 
     let start = philippine_time::moment(day, "00:00")?;
     let conversations = Conversation::query()

@@ -19,6 +19,7 @@ mod post;
 mod review;
 mod room;
 mod tour_package;
+mod trip_report;
 mod user;
 mod vehicle;
 mod waiting_list_entry;
@@ -53,6 +54,7 @@ pub use tour_package::{
     DownpaymentType, Extra, ExtraPer, ExtraRate, ItineraryDay, PackageStatus, PickupPlace, TourPackage,
     TourPackageFactory,
 };
+pub use trip_report::{ReportPhoto, TripReport, TripReportFactory, TripReportKind};
 pub use user::{PortalPolicy, Role, User, UserFactory};
 pub use vehicle::{Vehicle, VehicleFactory, VehicleKind};
 pub use waiting_list_entry::{WaitingListEntry, WaitingListEntryFactory};

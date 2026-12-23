@@ -31,6 +31,8 @@ interface Props {
     unmarked: number;
     /** Opens the booking page of a private trip. */
     private_link: string | null;
+    /** How many things its guides reported. */
+    reports: number;
 }
 
 export default function Edit(props: Props) {
@@ -47,6 +49,7 @@ export default function Edit(props: Props) {
         has_date_change,
         unmarked,
         private_link,
+        reports,
     } = props;
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const { status, tour_package: tour } = departure;
@@ -148,6 +151,11 @@ export default function Edit(props: Props) {
                         {tour.itinerary.length > 1 && (
                             <Button variant="outline" asChild>
                                 <Link href={`${path}/rooms`}>Rooms</Link>
+                            </Button>
+                        )}
+                        {reports > 0 && (
+                            <Button variant="outline" asChild>
+                                <Link href={`${path}/reports`}>Trip report ({reports})</Link>
                             </Button>
                         )}
                         <Button variant="outline" asChild>

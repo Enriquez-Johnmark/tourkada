@@ -17,8 +17,9 @@ use crate::http::handlers::{
     package_copies, package_photo_positions, package_photos, package_publications, packages, passwords, pictures,
     post_covers, post_publications, posts, public, recovery_codes, reports, review_hidings, reviews, room_guests,
     rooms, schedules, sessions, settings, setup, site_pages, staff, staff_invitations, staff_password_resets,
-    staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits, ticket_checks, two_step,
-    two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries,
+    staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits, ticket_checks,
+    trip_report_photos, trip_report_resolutions, trip_reports, two_step, two_step_challenges, vehicle_retirements,
+    vehicles, waiting_list_entries,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -215,6 +216,11 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .with_head(Head::new().title("Check in guests"));
             route.put("/guests/{guest}/check-in", check_ins::update);
             route
+                .get("/departures/{departure}/reports", trip_reports::index)
+                .with_head(Head::new().title("Trip report"));
+            route.post("/departures/{departure}/reports", trip_reports::store);
+            route.get("/trip-reports/{trip_report}/photo", trip_report_photos::show);
+            route
                 .get("/ticket-checks", ticket_checks::show)
                 .with_head(Head::new().title("Ticket"));
         });
@@ -308,6 +314,8 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.get("/departures/{departure}/rooms/export", rooms::export);
             route.delete("/departures/{departure}/rooms/{room}", rooms::destroy);
             route.put("/departures/{departure}/room-guests", room_guests::update);
+            route.post("/trip-reports/{trip_report}/resolution", trip_report_resolutions::store);
+            route.delete("/trip-reports/{trip_report}", trip_reports::destroy);
             route
                 .get("/reports", reports::show)
                 .with_head(Head::new().title("Reports"));

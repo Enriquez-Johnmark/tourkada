@@ -38,11 +38,21 @@ interface Props {
     /** Trips that ended and nobody completed. */
     unfinished: Trip[];
     more_unfinished: number;
-    waiting: { messages: number; requests: number; held: number; failed_emails: number };
+    waiting: {
+        incidents: { id: number; title: string; departs_on: string }[];
+        messages: number;
+        requests: number;
+        held: number;
+        failed_emails: number;
+    };
 }
 
 export default function Today({ today, now, coming, undecided, crowded, unfinished, more_unfinished, waiting }: Props) {
     const everything: (Task | false)[] = [
+        ...waiting.incidents.map((trip) => ({
+            href: `/departures/${trip.id}/reports`,
+            text: `Read about an incident on ${trip.title} of ${formatDay(trip.departs_on)}`,
+        })),
         ...undecided.map((trip) => ({
             href: `/departures/${trip.id}/edit`,
             text: `Decide whether ${trip.title} on ${formatDay(trip.departs_on)} runs`,

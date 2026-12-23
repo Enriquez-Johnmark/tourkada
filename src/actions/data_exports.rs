@@ -5,13 +5,13 @@ use serde_json::{Map, Value};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
-use crate::models::PackagePhoto;
+use crate::models::{PackagePhoto, TripReport};
 use crate::{csv, pictures, tenancy};
 
 /// What the company's file holds. The row policies choose the rows, so every query must run inside the company.
 ///
 /// Sign-in secrets are left out by naming the columns of `users`. Every other table is copied whole.
-const FILES: [(&str, &str); 27] = [
+const FILES: [(&str, &str); 28] = [
     (
         "company.csv",
         "SELECT row_to_json(t)::text AS row FROM companies t WHERE id = current_company_id()",
@@ -50,6 +50,10 @@ const FILES: [(&str, &str); 27] = [
     (
         "rooms.csv",
         "SELECT row_to_json(t)::text AS row FROM rooms t ORDER BY id",
+    ),
+    (
+        "trip-reports.csv",
+        "SELECT row_to_json(t)::text AS row FROM trip_reports t ORDER BY id",
     ),
     (
         "waivers.csv",
@@ -126,7 +130,8 @@ const FILES: [(&str, &str); 27] = [
 ];
 
 /// Columns that the database keeps encrypted. The company gets its own records in plain text.
-const ENCRYPTED: [(&str, &str); 6] = [
+const ENCRYPTED: [(&str, &str); 7] = [
+    ("trip-reports.csv", "body"),
     ("bookings.csv", "emergency_contact_name"),
     ("bookings.csv", "emergency_contact_number"),
     ("bookings.csv", "guest_request"),
@@ -174,14 +179,23 @@ pub async fn zip() -> laravel::Result<Vec<u8>> {
     Ok(archive.finish()?.into_inner())
 }
 
-/// The logo, and the largest copy of the company's photo and of each package photo.
+/// The logo, and the largest copy of the company's photo, of each package photo and of the photos in trip reports.
 async fn pictures() -> laravel::Result<Vec<String>> {
     let company = tenancy::company().await?;
     let about = company.about_photo.as_ref().and_then(|photo| photo.files().pop());
     let photos = PackagePhoto::query().order_by(PackagePhoto::id.asc()).get().await?;
     let photos = photos.iter().filter_map(|photo| photo.files().pop());
 
-    Ok(company.logo.into_iter().chain(about).chain(photos).collect())
+    let reports = TripReport::query().order_by(TripReport::id.asc()).get().await?;
+    let reports = reports.iter().filter_map(|report| report.photo.as_ref()?.files().pop());
+
+    Ok(company
+        .logo
+        .into_iter()
+        .chain(about)
+        .chain(photos)
+        .chain(reports)
+        .collect())
 }
 
 fn sheet(rows: &[Map<String, Value>]) -> String {

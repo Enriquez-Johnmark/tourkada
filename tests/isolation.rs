@@ -7,15 +7,16 @@ use app::actions::audit;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
     ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest,
-    Guest, GuestEmail, HiddenBecause, MoveRequest, PackagePhoto, Post, Review, Role, Room, TourPackage, User, Vehicle,
-    WaitingListEntry,
+    Guest, GuestEmail, HiddenBecause, MoveRequest, PackagePhoto, Post, ReportPhoto, Review, Role, Room, TourPackage,
+    TripReport, User, Vehicle, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
+use laravel::db::Json;
 use laravel::model::create;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
-use laravel::{db, mail};
+use laravel::{db, mail, storage};
 
 const PLATFORM: &str = "http://admin.tourkada.test";
 
@@ -390,9 +391,13 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/bookings/{booking}/guests/{guest}/cancellation", Manager),
     ("PUT", "/bookings/{booking}/guests/{guest}/lead", Manager),
     ("PUT", "/bookings/{booking}/guests/{guest}/extras", Manager),
-    // Field staff open these too, but only for trips they run: field_staff_see_only_the_trips_they_run...
+    // Field staff open these too, but only for trips they run: field_staff_see_only_the_trips_they_run and
+    // only_the_guides_of_a_trip_and_the_office_read_its_reports...
     ("GET", "/departures/{departure}/check-in", Manager),
     ("PUT", "/guests/{guest}/check-in", Manager),
+    ("GET", "/departures/{departure}/reports", Manager),
+    ("POST", "/departures/{departure}/reports", Manager),
+    ("GET", "/trip-reports/{trip_report}/photo", Manager),
     ("GET", "/ticket-checks", CompanyStaff),
     ("POST", "/guests/{guest}/no-show-override", Manager),
     (
@@ -438,6 +443,8 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/departures/{departure}/rooms/export", Manager),
     ("DELETE", "/departures/{departure}/rooms/{room}", Manager),
     ("PUT", "/departures/{departure}/room-guests", Manager),
+    ("POST", "/trip-reports/{trip_report}/resolution", Manager),
+    ("DELETE", "/trip-reports/{trip_report}", Manager),
     ("GET", "/packages", Manager),
     ("GET", "/packages/create", Manager),
     ("POST", "/packages", Manager),
@@ -581,6 +588,7 @@ struct Records<'a> {
     schedule: &'a DepartureSchedule,
     blackout: &'a BlackoutDate,
     vehicle: &'a Vehicle,
+    report: &'a TripReport,
     room: &'a Room,
     booking: &'a Booking,
     guest: &'a Guest,
@@ -609,6 +617,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{departure}", &records.departure.id.to_string())
         .replace("{departure_schedule}", &records.schedule.id.to_string())
         .replace("{blackout_date}", &records.blackout.id.to_string())
+        .replace("{trip_report}", &records.report.id.to_string())
         .replace("{vehicle}", &records.vehicle.id.to_string())
         .replace("{room}", &records.room.id.to_string())
         .replace("{booking}", &records.booking.id.to_string())
@@ -669,6 +678,11 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
             post: &Post::factory().create().await?,
             blackout: &BlackoutDate::factory().create().await?,
             vehicle: &Vehicle::factory().create().await?,
+            report: &create!(TripReport::factory() {
+            departure: &blank,
+            photo: Json(ReportPhoto { name: "railing".to_owned(), width: 480 }),
+            })
+            .await?,
             room: &create!(Room::factory() { departure: &blank }).await?,
             guest: &Guest::factory().lead().for_(Guest::booking, &booking).create().await?,
             code: &AffiliateCode::factory().create().await?,
@@ -813,12 +827,14 @@ fn every_route_is_listed(app: Application) {
 #[laravel::test]
 async fn another_companys_ids_answer_404_and_change_nothing(app: Application) -> laravel::Result<()> {
     let _mail = mail::fake();
-    red_carabao().await?;
+    let _disk = storage::fake("local")?;
+    let company = red_carabao().await?;
+    storage::put(&format!("companies/{}/railing-480.jpg", company.id), "A photo").await?;
     let ana = User::factory().admin().create().await?;
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 28);
+    assert_eq!(before.len(), 29);
 
     for (method, uri, access) in private_routes() {
         if access == Platform || !uri.contains('{') {
@@ -837,6 +853,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 schedule: &other.schedule,
                 blackout: &other.blackout,
                 vehicle: &other.vehicle,
+                report: &other.report,
                 room: &other.room,
                 booking: &other.booking,
                 guest: &other.guest,

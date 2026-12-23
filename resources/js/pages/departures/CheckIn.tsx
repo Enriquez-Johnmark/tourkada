@@ -72,9 +72,14 @@ export default function CheckIn({ trip, bookings, pickups, is_open, is_manager, 
                 </div>
             )}
             {is_open && (
-                <Button asChild variant="outline" className="h-12 w-fit px-5 text-base">
-                    <Link href="/ticket-checks">Check a ticket</Link>
-                </Button>
+                <div className="flex flex-wrap gap-3">
+                    <Button asChild variant="outline" className="h-12 px-5 text-base">
+                        <Link href="/ticket-checks">Check a ticket</Link>
+                    </Button>
+                    <Button asChild variant="outline" className="h-12 px-5 text-base">
+                        <Link href={`/departures/${trip.id}/reports`}>Report something</Link>
+                    </Button>
+                </div>
             )}
             {pickups && <PickupList pickups={pickups} departsOn={trip.departs_on} />}
             {!is_open && isUpcoming && (

@@ -5,7 +5,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Booking, Guest, PortalPolicy, Rate, TourPackage, User, Vehicle, rates_of};
+use crate::models::{Booking, Guest, PortalPolicy, Rate, TourPackage, TripReport, User, Vehicle, rates_of};
 use crate::philippine_time;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -90,6 +90,8 @@ pub struct Departure {
     pub tour_package: BelongsTo<TourPackage>,
     #[has_many]
     pub bookings: HasMany<Booking>,
+    #[has_many]
+    pub trip_reports: HasMany<TripReport>,
     /// The people who run it.
     #[belongs_to_many]
     pub staff: BelongsToMany<User>,
@@ -152,6 +154,16 @@ impl Departure {
         let will_run = matches!(self.status, DepartureStatus::Scheduled | DepartureStatus::Confirmed);
 
         Ok(will_run && philippine_time::today()? >= self.departs_on)
+    }
+
+    /// Whether the day of the trip has come, and it wasn't called off.
+    pub fn has_started(&self) -> laravel::Result<bool> {
+        let has_run = matches!(
+            self.status,
+            DepartureStatus::Scheduled | DepartureStatus::Confirmed | DepartureStatus::Completed
+        );
+
+        Ok(has_run && philippine_time::today()? >= self.departs_on)
     }
 
     /// Until when a phone may keep the list of guests, for places without a signal. It starts the day before the trip.
