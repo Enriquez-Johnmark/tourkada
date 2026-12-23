@@ -30,6 +30,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/testing.rs`: the test application and the company most tests use.
 - `database/migrations/` and `database/seeders/`: tables, and sample data for local use.
 - `resources/js/`: pages, layouts, components (shadcn/ui in `components/ui/`) and `lib/`.
+- `resources/maps/`: the coast and the places of the Philippines, for the map of a trip. `scripts/map-data.py` makes them.
 - `public/offline.js`: shows a kept check-in page where there is no signal. `resources/js/lib/kept-pages.ts` decides what a phone keeps, and `lib/marks.ts` sends what a guide marked there.
 - `tests/`: feature and database tests (`#[laravel::test]`).
 - `scripts/`: the checks that GitHub runs.

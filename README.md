@@ -112,4 +112,5 @@ Tourkada's own code and documents are © 2026 Johnmark Enriquez. All rights rese
 Some parts belong to others and keep their own licenses:
 
 - The starter files come from Laravel for Rust, under the MIT license in [docs/licenses/laravel-starter.md](docs/licenses/laravel-starter.md).
+- The map of the Philippines comes from GSHHG and GeoNames. [docs/licenses/maps.md](docs/licenses/maps.md) says how.
 - The agent skills are listed with their licenses in [.agents/skills/README.md](.agents/skills/README.md).

@@ -14,7 +14,7 @@ Nothing in this folder is built or served.
 | [adr/](adr/README.md) | Why the decisions that are hard to reverse were made |
 | [laravel-cloud.md](laravel-cloud.md) | How to put the app on Laravel Cloud, step by step |
 | [data-breach-plan.md](data-breach-plan.md) | What to do when guest details leak |
-| [licenses/](licenses/laravel-starter.md) | The license of the starter files we built on |
+| [licenses/](licenses/maps.md) | The licenses of what others made: the starter files and the map data |
 | [agents/](agents/domain.md) | Settings for the engineering skills |
 
 At the root of the repository:
