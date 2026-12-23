@@ -105,6 +105,7 @@ async fn impossible_departures_are_refused(app: Application) -> laravel::Result<
         ),
         (json!({ "departure_time": "25:00" }), "departure_time"),
         (json!({ "min_pax": 0 }), "min_pax"),
+        (json!({ "own_price_centavos": 50 }), "own_price_centavos"),
         (json!({ "capacity": 3 }), "capacity"),
         (json!({ "decision_on": "2027-06-16" }), "decision_on"),
     ];

@@ -66,7 +66,7 @@ pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<
             "title": departure.tour_package.title,
             "departs_on": departure.departs_on,
             "departure_time": departure.departure_time,
-            "price_centavos": departure.tour_package.base_price_centavos,
+            "price_centavos": departure.price_centavos(),
             "seats_left": i64::from(departure.capacity) - taken.total(),
         })
     });

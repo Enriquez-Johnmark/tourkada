@@ -418,6 +418,44 @@ async fn nobody_accepts_terms_or_prices_that_changed_meanwhile(app: Application)
 }
 
 #[laravel::test]
+async fn a_date_can_have_a_price_of_its_own(app: Application) -> laravel::Result<()> {
+    let mut site = site(&app).await?;
+    trip(&site.package, date(2027, 1, 20), 4).await?;
+    let before = offer(&app, &site.trip).await;
+    // 20% more than the package...
+    update!(site.trip { own_price_centavos: 420_000 }).await?;
+
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals("tours.0.price_centavos", 350_000)
+        .equals("tours.0.has_other_prices", true);
+    app.get("/tours/bohol-day-tour")
+        .await
+        .assert_inertia()
+        .equals("dates.0.price_centavos", 420_000)
+        .equals("dates.1.price_centavos", 350_000)
+        .equals("tour.rates.0.price_centavos", 350_000);
+
+    // Whoever read the old price has to see the new one first...
+    book(&app, &site.trip, json!({ "offer": before }))
+        .await
+        .assert_invalid(&["status"]);
+    book(&app, &site.trip, json!({ "total_centavos": 660_000 }))
+        .await
+        .assert_redirect();
+
+    // ...and keeps what they booked for, whatever the date costs later.
+    update!(site.trip { own_price_centavos: 500_000 }).await?;
+    let [booking] = bookings().await?.try_into().unwrap();
+    assert_eq!(booking.total(), 660_000);
+    let prices: Vec<i64> = booking.rates.iter().map(|rate| rate.price_centavos).collect();
+    assert_eq!(prices, [420_000, 240_000]);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn customers_book_only_when_the_company_is_ready(app: Application) -> laravel::Result<()> {
     let mut site = site(&app).await?;
     let admin = User::factory().admin().create().await?;

@@ -5,7 +5,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Booking, Guest, PortalPolicy, TourPackage, User};
+use crate::models::{Booking, Guest, PortalPolicy, Rate, TourPackage, User, rates_of};
 use crate::philippine_time;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -66,6 +66,8 @@ pub struct Departure {
     pub departure_time: String,
     pub min_pax: i32,
     pub capacity: i32,
+    /// The standard price on this date, when it isn't the package's.
+    pub own_price_centavos: Option<i64>,
     /// The last day to decide whether a departure below its minimum runs.
     pub decision_on: Date,
     pub cancellation_reason: Option<String>,
@@ -93,6 +95,30 @@ impl Departure {
         let will_run = matches!(self.status, DepartureStatus::Scheduled | DepartureStatus::Confirmed);
 
         Ok(will_run && !self.has_left()?)
+    }
+
+    /// What one guest pays here, with the standard price first. A price of the date's own changes the package's other
+    /// prices by as much, in whole pesos (BR-11a). Needs the package.
+    pub fn rates(&self) -> Vec<Rate> {
+        let mut rates = rates_of(&self.tour_package);
+        let standard = self.tour_package.base_price_centavos;
+
+        if let Some(own) = self.own_price_centavos {
+            for rate in &mut rates {
+                rate.price_centavos = match rate.name {
+                    Some(_) if standard > 0 => (rate.price_centavos * own + standard * 50) / (standard * 100) * 100,
+                    Some(_) => rate.price_centavos,
+                    None => own,
+                };
+            }
+        }
+
+        rates
+    }
+
+    /// Needs the package.
+    pub fn price_centavos(&self) -> i64 {
+        self.own_price_centavos.unwrap_or(self.tour_package.base_price_centavos)
     }
 
     pub fn takes_bookings(&self) -> laravel::Result<bool> {

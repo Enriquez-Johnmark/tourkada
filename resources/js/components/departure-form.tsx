@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Field } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { type PackageChoice, PackageSelect } from '@/components/package-select';
+import { MoneyInput } from '@/components/money-input';
 import { Input } from '@/components/ui/input';
-import { daysBefore } from '@/lib/format';
+import { daysBefore, formatPesos } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type { Departure } from '@/types';
 
@@ -15,6 +16,7 @@ interface FormData {
     min_pax: string;
     capacity: string;
     decision_on: string;
+    own_price_centavos: number | null;
 }
 
 interface Props {
@@ -31,13 +33,14 @@ export function DepartureForm({ packages, today, departure }: Props) {
         min_pax: String(departure?.min_pax ?? ''),
         capacity: String(departure?.capacity ?? ''),
         decision_on: departure?.decision_on ?? '',
+        own_price_centavos: departure?.own_price_centavos ?? null,
     });
     const [decisionEdited, setDecisionEdited] = useState(departure !== undefined);
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
     const isFixed = departure !== undefined && departure.status !== 'draft';
 
-    const text = (name: keyof FormData) => ({
+    const text = (name: Exclude<keyof FormData, 'own_price_centavos'>) => ({
         id: name,
         value: data[name],
         'aria-invalid': errors[name] ? true : undefined,
@@ -153,6 +156,26 @@ export function DepartureForm({ packages, today, departure }: Props) {
                         />
                     </Field>
                 </Pair>
+            </Section>
+
+            <Section title="Price">
+                <div className="max-w-sm">
+                    <Field
+                        id="own_price_centavos"
+                        label="Price per guest on this date (optional)"
+                        hint={`Leave it empty to use the package's price${
+                            chosen ? `, ${formatPesos(chosen.base_price_centavos)} now` : ''
+                        }. Its other prices, such as for children, go up or down by as much. Bookings you have already keep theirs.`}
+                        error={errors.own_price_centavos}
+                    >
+                        <MoneyInput
+                            id="own_price_centavos"
+                            aria-invalid={errors.own_price_centavos ? true : undefined}
+                            centavos={data.own_price_centavos}
+                            onCentavosChange={(amount) => setData('own_price_centavos', amount)}
+                        />
+                    </Field>
+                </div>
             </Section>
 
             <SaveBar

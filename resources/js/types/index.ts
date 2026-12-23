@@ -192,6 +192,8 @@ export interface Departure {
     min_pax: number;
     capacity: number;
     decision_on: string;
+    /** Set when this date doesn't use the package's price. */
+    own_price_centavos: number | null;
     cancellation_reason: string | null;
     /** Its guests are being asked to move, so it takes no bookings. */
     is_moving: boolean;
@@ -211,6 +213,7 @@ export type Availability = 'open' | 'full' | 'closed' | 'paused' | 'cancelled';
 export interface SaleDate extends TripDate {
     last_day: string;
     seats_left: number;
+    price_centavos: number;
     availability: Availability;
 }
 

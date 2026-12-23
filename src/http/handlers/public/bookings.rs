@@ -9,7 +9,7 @@ use crate::actions::online_bookings::{self, GuestDetails, MAX_GUESTS, OnlineBook
 use crate::actions::{discounts, seats};
 use crate::connection;
 use crate::http::handlers::public::{my_bookings, tours};
-use crate::models::{Booking, Departure, DepartureStatus, PackageStatus, rates_of};
+use crate::models::{Booking, Departure, DepartureStatus, PackageStatus};
 use crate::rules::{COUNTRIES, PhoneNumber};
 use crate::{philippine_time, tenancy};
 
@@ -79,9 +79,9 @@ pub async fn create(mut departure: Departure, Query(query): Query<CodeQuery>) ->
             "can_book" => company.takes_online_bookings,
             "held_until" => (laravel::now().timestamp() + 24.hours()).min(departure.booking_cutoff()?),
             "max_guests" => MAX_GUESTS,
-            "rates" => rates_of(package),
+            "rates" => departure.rates(),
             "code" => code,
-            "offer" => online_bookings::offer(&company, package),
+            "offer" => online_bookings::offer(&company, &departure),
             "terms" => json!({
                 "booking_terms": company.booking_terms,
                 "cancellation_policy": company.cancellation_policy,

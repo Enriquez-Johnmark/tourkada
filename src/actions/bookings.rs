@@ -11,7 +11,7 @@ use crate::actions::{
     cancellation_requests, date_changes, departures, discounts, move_requests, office_alerts, seats, waiting_list,
 };
 use crate::models::{
-    AuditAction, Booking, BookingSource, Departure, DepartureStatus, Guest, Rate, Role, SeatState, User, rates_of,
+    AuditAction, Booking, BookingSource, Departure, DepartureStatus, Guest, Rate, Role, SeatState, User,
 };
 use crate::philippine_time;
 use crate::tenancy;
@@ -58,7 +58,7 @@ pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) ->
         refuse_closed(&departure)?;
 
         let package = &departure.tour_package;
-        let rates = rates_of(package);
+        let rates = departure.rates();
         let mut chosen = Vec::new();
 
         for name in &new.rate_names {

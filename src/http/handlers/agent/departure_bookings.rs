@@ -6,7 +6,7 @@ use crate::actions::bookings::{NewBooking, Seats};
 use crate::actions::{self, seats};
 use crate::http::handlers::agent::bookings::{self, trip};
 use crate::http::handlers::departure_bookings::{SeatCount, rate_names};
-use crate::models::{AffiliateCode, BookingSource, Departure, PortalPolicy, User, rates_of};
+use crate::models::{AffiliateCode, BookingSource, Departure, PortalPolicy, User};
 use crate::philippine_time;
 use crate::rules::PhoneNumber;
 
@@ -51,7 +51,7 @@ pub async fn create(Authenticated(agent): Authenticated<User>, mut departure: De
         "agent/NewBooking",
         props! {
             "codes" => codes,
-            "rates" => rates_of(&departure.tour_package),
+            "rates" => departure.rates(),
             "seats_left" => i64::from(departure.capacity) - seats::taken_on(&departure).await?.total(),
             "is_open" => departure.booking_cutoff()? > laravel::now().timestamp(),
             "departure" => trip(&departure),

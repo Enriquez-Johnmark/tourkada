@@ -75,6 +75,7 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
             "departs_on": departure.departs_on,
             "departure_time": departure.departure_time,
             "seats_left": left,
+            "price_centavos": departure.price_centavos(),
         });
 
         match tours.iter_mut().find(|(id, _)| *id == departure.tour_package_id) {
@@ -103,6 +104,11 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
         .into_iter()
         .map(|(id, dates)| {
             let package = packages[&id];
+            let prices: Vec<i64> = dates
+                .iter()
+                .filter_map(|date| date["price_centavos"].as_i64())
+                .collect();
+            let lowest = prices.iter().min().copied().unwrap_or(package.base_price_centavos);
 
             Ok(json!({
                 "slug": package.slug,
@@ -110,7 +116,8 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
                 "summary": package.summary,
                 "score": ratings.get(&id).map(reviews::score).transpose()?.flatten(),
                 "days": package.itinerary.len(),
-                "price_centavos": package.base_price_centavos,
+                "price_centavos": lowest,
+                "has_other_prices": prices.iter().any(|price| *price != lowest),
                 "photo": photos.get(&id).and_then(|photos| photos.first()),
                 "more_dates": dates.len().saturating_sub(DATES_IN_LIST),
                 "dates": dates.into_iter().take(DATES_IN_LIST).collect::<Vec<_>>(),
@@ -158,16 +165,20 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
         .collect::<laravel::Result<Vec<Value>>>()?;
 
     let photos = photos_of([package.id]).await?.remove(&package.id).unwrap_or_default();
-    let can_go = departures
-        .iter()
-        .map(|departure| availability(departure, left[&departure.id]))
-        .collect::<laravel::Result<Vec<_>>>()?
-        .contains(&Availability::Open);
+    let mut open_prices = Vec::new();
+
+    for departure in &departures {
+        if availability(departure, left[&departure.id])? == Availability::Open {
+            open_prices.push(departure.price_centavos());
+        }
+    }
+
+    let lowest = open_prices.iter().min().copied();
     let score = match reviews::ratings().await?.get(&package.id) {
         Some(ratings) => reviews::score(ratings)?,
         None => None,
     };
-    head::merge(about_tour(&company, &package, photos.first(), can_go, score));
+    head::merge(about_tour(&company, &package, photos.first(), lowest, score));
 
     if let Some(photo) = photos.first() {
         let sizes = match photos.len() {
@@ -247,11 +258,12 @@ fn about_company(company: &Company) -> Head {
         .schema(agency)
 }
 
+/// `lowest` is the lowest price of a date that takes bookings, if there is one.
 fn about_tour(
     company: &Company,
     package: &TourPackage,
     photo: Option<&PackagePhoto>,
-    can_go: bool,
+    lowest: Option<i64>,
     score: Option<Score>,
 ) -> Head {
     let site = tenancy::company_url(&company.slug);
@@ -265,16 +277,13 @@ fn about_tour(
         return head.hidden_from_robots();
     }
 
+    let price = lowest.unwrap_or(package.base_price_centavos);
     let mut product = Product::new().name(&package.title).offers(
         Offer::new()
-            .price(format!(
-                "{}.{:02}",
-                package.base_price_centavos / 100,
-                package.base_price_centavos % 100
-            ))
+            .price(format!("{}.{:02}", price / 100, price % 100))
             .currency("PHP")
             .url(&page)
-            .availability(if can_go {
+            .availability(if lowest.is_some() {
                 schema::Availability::InStock
             } else {
                 schema::Availability::SoldOut
@@ -317,6 +326,7 @@ pub fn date(departure: &Departure, left: i64) -> laravel::Result<Value> {
         "departs_on": departure.departs_on,
         "last_day": departure.last_day(),
         "departure_time": departure.departure_time,
+        "price_centavos": departure.price_centavos(),
         "seats_left": left.max(0),
         "availability": availability(departure, left)?,
     }))

@@ -50,6 +50,8 @@ pub struct DepartureForm {
         max_value(1000)
     )]
     capacity: i32,
+    #[validate(min_value(100).message("Leave it empty, or enter at least ₱1."), max_value(100_000_000), label = "price")]
+    own_price_centavos: Option<i64>,
     #[validate(required, before_or_equal(departs_on), label = "decision date")]
     decision_on: Date,
 }
@@ -276,6 +278,7 @@ pub async fn package_choices(current: Option<u64>) -> laravel::Result<Vec<Value>
                 "min_pax": package.min_pax,
                 "max_pax": package.max_pax,
                 "decision_days": package.decision_days,
+                "base_price_centavos": package.base_price_centavos,
             })
         })
         .collect())

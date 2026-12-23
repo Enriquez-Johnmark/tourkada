@@ -11,9 +11,7 @@ use crate::actions::bookings::{self, NewBooking, Seats};
 use crate::actions::guest_emails::{self, NewEmail};
 use crate::actions::{departures, discounts, office_alerts};
 use crate::mail::long_moment;
-use crate::models::{
-    BirthDate, Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, SeatState, TourPackage, rates_of,
-};
+use crate::models::{BirthDate, Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, SeatState};
 use crate::tenancy;
 
 /// Larger groups talk to the company first (D-057).
@@ -60,11 +58,13 @@ pub struct OnlineBooking {
     pub total_centavos: i64,
 }
 
-/// Stands for the prices, terms and fees of a package, so a customer never accepts something that changed meanwhile.
-pub fn offer(company: &Company, package: &TourPackage) -> String {
+/// Stands for the prices, terms and fees of a date, so a customer never accepts something that changed meanwhile.
+/// Needs the departure's package.
+pub fn offer(company: &Company, departure: &Departure) -> String {
+    let package = &departure.tour_package;
     let mut hasher = DefaultHasher::new();
     json!([
-        rates_of(package),
+        departure.rates(),
         company.booking_terms,
         company.cancellation_policy,
         package.cancellation_fees.as_ref().unwrap_or(&company.cancellation_fees),
@@ -96,7 +96,7 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
             invalid!(status => "Booking for this date has closed. Choose another date, or contact us.");
         }
 
-        if new.offer != offer(&company, &departure.tour_package) {
+        if new.offer != offer(&company, &departure) {
             invalid!(status => "The price or terms just changed. Read them again, then send your booking.");
         }
 

@@ -10,6 +10,7 @@ export interface PackageChoice {
     min_pax: number;
     max_pax: number;
     decision_days: number;
+    base_price_centavos: number;
 }
 
 interface Props {

@@ -9,7 +9,7 @@ use crate::actions::guest_emails::{self, NewEmail};
 use crate::actions::{bookings, cancellation_requests, date_changes, office_alerts, seats};
 use crate::mail::long_day;
 use crate::models::{
-    AuditAction, Booking, Departure, Guest, GuestEmailKind, MoveRequest, MoveRequestStatus, Rate, User, rates_of,
+    AuditAction, Booking, Departure, Guest, GuestEmailKind, MoveRequest, MoveRequestStatus, Rate, User,
 };
 use crate::philippine_time;
 
@@ -21,7 +21,7 @@ pub async fn choices(booking: &Booking, from: &Departure) -> laravel::Result<Vec
 
     for (departure, left) in date_changes::other_dates(from, None, needed).await? {
         if departure.booking_cutoff()? > now {
-            let total = total_with(booking, &rates_of(&departure.tour_package));
+            let total = total_with(booking, &departure.rates());
             choices.push((departure, left, total));
         }
     }
@@ -71,7 +71,7 @@ pub async fn ask(booking_id: u64, departure_id: u64, note: Option<&str>) -> lara
         create!(MoveRequest {
             booking_id: booking.id,
             departure_id: to.id,
-            rates: rates_of(&to.tour_package),
+            rates: to.rates(),
             asked_on: philippine_time::today()?,
             note: note,
         })

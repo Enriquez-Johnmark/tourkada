@@ -41,6 +41,8 @@ interface Props {
 export default function Tour(props: Props) {
     const { tour, is_offered, dates, photos, score, reviews, can_book, max_guests, terms } = props;
     const days = Math.max(tour.itinerary.length, 1);
+    const standard = tour.rates[0]?.price_centavos ?? 0;
+    const open = dates.filter(({ availability }) => availability === 'open');
 
     return (
         <SiteLayout>
@@ -116,7 +118,7 @@ export default function Tour(props: Props) {
                             className="grid content-start gap-6 rounded-3xl border bg-white p-5 shadow-float max-lg:row-start-1 sm:p-6 lg:sticky lg:top-24 lg:self-start"
                         >
                             <Prices rates={tour.rates} />
-                            <Dates dates={dates} canBook={can_book} />
+                            <Dates dates={dates} canBook={can_book} price={standard} />
                             <p className="text-sm text-muted-foreground">
                                 {can_book && 'You pay nothing on this site. '}More than {max_guests} of you?{' '}
                                 <a href="#contact" className="underline underline-offset-4">
@@ -128,9 +130,7 @@ export default function Tour(props: Props) {
                     )}
                 </div>
             </div>
-            {is_offered && dates.some(({ availability }) => availability === 'open') && (
-                <DatesBar price={tour.rates[0]?.price_centavos ?? 0} />
-            )}
+            {is_offered && open.length > 0 && <DatesBar prices={open.map((date) => date.price_centavos)} />}
         </SiteLayout>
     );
 }
@@ -147,7 +147,8 @@ function Fact({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode 
 }
 
 /** On a phone, the price and the way to the dates stay at hand until the dates are on the screen. */
-function DatesBar({ price }: { price: number }) {
+function DatesBar({ prices }: { prices: number[] }) {
+    const lowest = Math.min(...prices);
     const [isNeeded, setIsNeeded] = useState(false);
 
     useEffect(() => {
@@ -169,7 +170,8 @@ function DatesBar({ price }: { price: number }) {
             className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between gap-4 rounded-full bg-white py-2 pr-2 pl-6 shadow-float ring-1 ring-foreground/10 lg:hidden"
         >
             <p>
-                <span className="text-lg font-bold">{formatPrice(price)}</span> per guest
+                {prices.some((price) => price !== lowest) && 'From '}
+                <span className="text-lg font-bold">{formatPrice(lowest)}</span> per guest
             </p>
             <Button asChild className="h-12 px-6 text-base font-semibold">
                 <a href="#dates">Choose a date</a>
@@ -294,7 +296,7 @@ function Prices({ rates }: { rates: Rate[] }) {
     );
 }
 
-function Dates({ dates, canBook }: { dates: SaleDate[]; canBook: boolean }) {
+function Dates({ dates, canBook, price }: { dates: SaleDate[]; canBook: boolean; price: number }) {
     const [isAll, setIsAll] = useState(false);
     const shown = isAll ? dates : dates.slice(0, FIRST_DATES);
 
@@ -323,7 +325,7 @@ function Dates({ dates, canBook }: { dates: SaleDate[]; canBook: boolean }) {
                                     {formatMonth(date.departs_on)}
                                 </p>
                             )}
-                            <DateRow date={date} canBook={canBook} />
+                            <DateRow date={date} canBook={canBook} price={price} />
                         </li>
                     );
                 })}
@@ -345,7 +347,8 @@ function Dates({ dates, canBook }: { dates: SaleDate[]; canBook: boolean }) {
     );
 }
 
-function DateRow({ date, canBook }: { date: SaleDate; canBook: boolean }) {
+/** `price` is the usual one, so a date only names a price that differs. */
+function DateRow({ date, canBook, price }: { date: SaleDate; canBook: boolean; price: number }) {
     const isOpen = date.availability === 'open';
     const text = (
         <>
@@ -357,6 +360,9 @@ function DateRow({ date, canBook }: { date: SaleDate; canBook: boolean }) {
                 <span className={isOpen ? 'font-medium tabular-nums' : ''}>
                     {seatsText(date.availability, date.seats_left)}
                 </span>
+                {isOpen && date.price_centavos !== price && (
+                    <span className="font-bold tabular-nums">{formatPrice(date.price_centavos)} per guest</span>
+                )}
             </span>
         </>
     );

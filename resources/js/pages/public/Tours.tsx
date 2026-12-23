@@ -19,7 +19,9 @@ interface Tour {
     summary: string | null;
     score: Score | null;
     days: number;
+    /** The lowest one of the dates that take bookings. */
     price_centavos: number;
+    has_other_prices: boolean;
     photo: PackagePhoto | null;
     dates: (TripDate & { seats_left: number })[];
     more_dates: number;
@@ -336,6 +338,7 @@ function TourCard({ tour, canBook, isAlone }: { tour: Tour; canBook: boolean; is
                     </h3>
                     {tour.summary && <p className="line-clamp-2 text-muted-foreground">{tour.summary}</p>}
                     <p className="pt-1">
+                        {tour.has_other_prices && 'From '}
                         <span className="text-lg font-bold">{formatPrice(tour.price_centavos)}</span> per guest
                     </p>
                     {tour.score && (

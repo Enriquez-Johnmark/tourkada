@@ -4,7 +4,7 @@ use laravel::validation::invalid;
 
 use crate::actions::{self, bookings::NewBooking, seats};
 use crate::http::handlers::bookings::{self, SeatStatus};
-use crate::models::{BookingSource, Departure, PortalPolicy, User, rates_of};
+use crate::models::{BookingSource, Departure, PortalPolicy, User};
 use crate::rules::PhoneNumber;
 
 #[laravel::input]
@@ -69,7 +69,7 @@ pub async fn create(mut departure: Departure) -> laravel::Result<Page> {
     Ok(inertia::render(
         "bookings/New",
         props! {
-            "rates" => rates_of(&departure.tour_package),
+            "rates" => departure.rates(),
             "seats" => seats::taken_on(&departure).await?,
             "is_open" => departure.takes_bookings()?,
             "can_hold" => departure.booking_cutoff()? > laravel::now().timestamp(),
