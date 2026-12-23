@@ -1453,7 +1453,7 @@ Everything here is on hold (D-005). The rules are agreed, but acceptance criteri
 **Scope:** A host, the domain, a wildcard certificate, and a safe way to release.
 
 - [ ] A release can be undone.
-- [ ] The app's database user is not a superuser.
+- [ ] The app's database user is not a superuser, and can't skip row policies ([why](HOSTING.md#the-database-login)).
 - [ ] Secrets are kept outside the repository.
 
 #### W14.2 Backups
