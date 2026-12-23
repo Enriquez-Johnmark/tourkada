@@ -516,6 +516,8 @@ test('a guide checks guests in without a signal', async ({ browser }) => {
     await context.setOffline(false);
     await expect(phone.getByText('No signal.')).toHaveCount(0);
     await expect(phone.getByText('This list also works without a signal.')).toBeVisible();
+    // Once it is sent, only the server knows it...
+    await expect.poll(() => phone.evaluate(() => localStorage.getItem('tourkada.marks'))).toBe('[]');
     await phone.evaluate(() => localStorage.clear());
     await phone.reload();
     await expect(arrived).toHaveAttribute('aria-pressed', 'true');
