@@ -348,6 +348,7 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
             }),
             "tour" => json!({
                 "slug": package.slug,
+                "url": format!("{}{}", tenancy::company_url(&company.slug), path(&package)),
                 "title": package.title,
                 "summary": package.summary,
                 "place": package.place,

@@ -65,7 +65,7 @@ On the same day we looked for other modern websites of companies that run small 
 | "Is this trip right for you?": the youngest age, how much walking, long drives, food | Intrepid | Built (W3.10) |
 | Kinds of trips with a photo each on the first page | Wilderness Travel | Built (W6.21) |
 | Links to the parts of a long trip page that stay beside it | Wilderness Travel | Built (W6.20), as a row at the top |
-| The trip as a file to keep or print | Intrepid, Wilderness Travel | Not built |
+| The trip as a file to keep or print | Intrepid, Wilderness Travel | Built (W6.22) |
 
 ## What we leave out
 

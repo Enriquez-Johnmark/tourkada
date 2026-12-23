@@ -25,6 +25,10 @@ Write who you are and answer the questions people ask you most. Each page appear
 
 Each place on your packages has its own page. Open **Places** and write a few sentences about it. They show above your trips there. A text stays with us when the last trip there ends, and shows again with the next one.
 
+## A trip on paper
+
+Guests press **Print this trip** on a trip's page to print it or save it as a PDF. It has every day, the map, the next dates with prices, your terms and how to reach you. You can use it too, for a travel fair or a hotel desk.
+
 ## You have a website already?
 
 Get a **booking button** and paste it into your website. It opens your trips here.

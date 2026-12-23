@@ -46,7 +46,7 @@ export function Gallery({ photos, title, trip }: Props) {
             <ul
                 aria-label="Photos"
                 className={cn(
-                    '-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:grid md:h-[clamp(24rem,42vw,36rem)] md:overflow-visible md:px-0',
+                    '-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:grid md:h-[clamp(24rem,42vw,36rem)] md:overflow-visible md:px-0 print:mx-0 print:block print:h-72 print:px-0',
                     photos.length > 1 && 'md:grid-cols-4 md:grid-rows-2',
                 )}
             >
@@ -59,6 +59,8 @@ export function Gallery({ photos, title, trip }: Props) {
                             (index === 0 || photos.length === 2) && 'md:row-span-2',
                             place[index],
                             index >= ON_PAGE && 'md:hidden',
+                            // One is enough on paper...
+                            index === 0 ? 'print:h-full print:w-full' : 'print:hidden',
                         )}
                     >
                         <button
@@ -75,7 +77,7 @@ export function Gallery({ photos, title, trip }: Props) {
                                 trip={index === 0 ? trip : undefined}
                                 sizes={index === 0 ? mainSizes(photos.length) : '(min-width: 768px) 32vw, 80vw'}
                                 eager={index === 0}
-                                className="aspect-[4/3] md:aspect-auto md:h-full"
+                                className="aspect-[4/3] md:aspect-auto md:h-full print:aspect-auto print:h-full"
                             />
                         </button>
                     </li>
@@ -85,7 +87,7 @@ export function Gallery({ photos, title, trip }: Props) {
                 <Button
                     type="button"
                     variant="outline"
-                    className="absolute right-4 bottom-4 h-11 border-0 text-base has-[>svg]:px-5 shadow-float max-md:hidden"
+                    className="absolute right-4 bottom-4 h-11 border-0 text-base has-[>svg]:px-5 shadow-float max-md:hidden print:hidden"
                     onClick={() => {
                         setOpen(0);
                         viewer.current?.showModal();

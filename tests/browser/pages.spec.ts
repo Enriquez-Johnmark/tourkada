@@ -332,6 +332,50 @@ test('a kind of trip on the first page narrows the list', async ({ page }) => {
     await check(page);
 });
 
+test('a trip on paper has all its days, dates and the way to book', async ({ page }) => {
+    const days = [1, 2, 3, 4, 5].map((day) => ({
+        ...plainDay,
+        title: `Stop ${day}`,
+        description: `What we do at stop ${day}.`,
+    }));
+    await rewrite(page, itinerary, `"itinerary":${JSON.stringify(days)},"inclusions"`);
+    await page.goto(`${COMPANY}/tours/panglao-island-hopping`);
+    await expect(page.getByText('What we do at stop 5.')).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Dates and prices for each guest' })).toBeHidden();
+
+    // The browser says that it prints when its window opens. By then the map has its land...
+    await page.evaluate(() => {
+        window.print = () => window.dispatchEvent(new Event('beforeprint'));
+    });
+    await page.getByRole('button', { name: 'Print this trip' }).click();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.getByText('What we do at stop 5.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Dates and prices for each guest' })).toBeVisible();
+    await expect(page.getByRole('row').first()).toContainText('₱1,800');
+    await expect(page.getByText(`${COMPANY}/tours/panglao-island-hopping`)).toBeVisible();
+
+    // What only works on a screen stays off the paper.
+    for (const name of ['Main', 'On this page']) {
+        await expect(page.getByRole('navigation', { name, exact: true })).toHaveCount(0);
+    }
+    await expect(page.getByRole('complementary', { name: 'Book this trip' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Choose a date' })).toHaveCount(0);
+
+    // A map is drawn for the size of the paper, with its land.
+    await page.unrouteAll();
+    await page.emulateMedia({ media: 'screen' });
+    await page.goto(`${COMPANY}/tours/siquijor-long-weekend`);
+    await page.evaluate(() => {
+        window.print = () => window.dispatchEvent(new Event('beforeprint'));
+    });
+    await page.getByRole('button', { name: 'Print this trip' }).click();
+    await page.emulateMedia({ media: 'print' });
+    const map = page.getByRole('img', { name: /^Map of the route/ });
+    await expect(map).toBeVisible();
+    await expect(map.locator('path[d^="M"]').first()).toBeAttached();
+    await expect(map.locator('> svg').first()).toHaveAttribute('viewBox', '0 0 624 416');
+});
+
 test('a place and its trips', async ({ page }) => {
     await page.goto(COMPANY);
     const places = page.getByRole('region', { name: 'Where we go' });

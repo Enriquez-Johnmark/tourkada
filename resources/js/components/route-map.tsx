@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { cn } from 'cn';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Stop } from '@/types';
 
 interface Island {
@@ -11,9 +13,14 @@ interface Island {
 }
 
 let islands: Promise<Island[]> | undefined;
+/** The same, for paper, which can't wait. */
+let loaded: Island[] | undefined;
 
-function loadIslands(): Promise<Island[]> {
-    islands ??= import('../../maps/philippines.json').then(({ default: { steps, rings } }) => rings.map(island(steps)));
+/** Call this before printing a page with a map. */
+export function loadIslands(): Promise<Island[]> {
+    islands ??= import('../../maps/philippines.json').then(
+        ({ default: { steps, rings } }) => (loaded = rings.map(island(steps))),
+    );
     islands.catch(() => (islands = undefined));
 
     return islands;
@@ -118,6 +125,8 @@ interface Dot {
 }
 
 const DOT = 28;
+/** The width of the map on paper, in pixels. It fits A4 and Letter. */
+const ON_PAPER = 624;
 
 /** Stops that lie too close to tell apart share a dot. */
 function dotsOf(stops: Stop[], view: View): { dots: Dot[]; line: string; along: Box[] } {
@@ -289,25 +298,41 @@ export function RouteMap({ stops, isLow }: Props) {
             },
             { rootMargin: '600px' },
         );
+        // Paper is narrower than most screens, so the map is drawn again for it...
+        const print = () =>
+            flushSync(() => {
+                setSize([ON_PAPER, ON_PAPER / (isLow ? 2 : 1.5)]);
+                setLand(loaded ?? []);
+            });
+        const printed = () => setSize([element.clientWidth, element.clientHeight]);
         resized.observe(element);
         near.observe(element);
+        window.addEventListener('beforeprint', print);
+        window.addEventListener('afterprint', printed);
 
         return () => {
             resized.disconnect();
             near.disconnect();
+            window.removeEventListener('beforeprint', print);
+            window.removeEventListener('afterprint', printed);
         };
-    }, []);
+    }, [isLow]);
 
     const names = stops.map(({ name }) => name);
 
     return (
-        <figure className="grid gap-2">
+        <figure className={cn('grid gap-2', land.length === 0 && 'print:hidden')}>
             <div
                 ref={frame}
                 role="img"
                 aria-label={`Map of the route: ${names.join(', then ')}`}
-                className={`relative overflow-hidden rounded-3xl ${isLow ? 'aspect-[4/3] sm:aspect-[2/1]' : 'aspect-square sm:aspect-[3/2]'}`}
-                style={{ backgroundColor: mix(80) }}
+                className={cn(
+                    'relative overflow-hidden rounded-3xl [print-color-adjust:exact] print:w-(--on-paper)',
+                    isLow
+                        ? 'aspect-[4/3] sm:aspect-[2/1] print:aspect-[2/1]'
+                        : 'aspect-square sm:aspect-[3/2] print:aspect-[3/2]',
+                )}
+                style={{ backgroundColor: mix(80), '--on-paper': `${ON_PAPER}px` } as CSSProperties}
             >
                 {size && <Drawing stops={stops} land={land} width={size[0]} height={size[1]} />}
             </div>

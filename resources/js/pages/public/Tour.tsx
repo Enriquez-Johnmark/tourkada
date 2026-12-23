@@ -1,14 +1,17 @@
 import { Link, usePage } from '@inertiajs/react';
 import { BedDouble, CalendarDays, Check, Clock, MapPin, Plus, Route, Users, Utensils, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ActivityMeter, ShortActivity } from '@/components/activity-meter';
 import { BookingCard, type TourDate } from '@/components/booking-card';
 import { DateCalendar } from '@/components/date-calendar';
 import { Fact } from '@/components/fact';
 import { Gallery } from '@/components/gallery';
+import { PrintButton } from '@/components/print-button';
+import { PrintedContact, PrintedDates } from '@/components/printed-trip';
 import { QuestionList } from '@/components/question-list';
 import { ReviewList, ScoreSummary, ShortScore } from '@/components/review-list';
-import { hasRoute, RouteMap } from '@/components/route-map';
+import { hasRoute, loadIslands, RouteMap } from '@/components/route-map';
 import { type SectionLink, SectionLinks } from '@/components/section-links';
 import { ShareButton } from '@/components/share-button';
 import { BackLink } from '@/components/site-page';
@@ -37,6 +40,8 @@ const DAYS_IN_FULL = 3;
 interface Props {
     tour: {
         slug: string;
+        /** The whole address of this page. */
+        url: string;
         title: string;
         summary: string | null;
         place: string | null;
@@ -84,9 +89,14 @@ export default function Tour(props: Props) {
         <SiteLayout>
             <div className="mx-auto grid max-w-7xl gap-6 px-5 pt-3 sm:px-8 sm:pt-6 lg:gap-8">
                 <div className="grid gap-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
                         <BackLink href="/" label="All trips" />
-                        {is_offered && <ShareButton title={tour.title} />}
+                        {is_offered && (
+                            <div className="flex gap-2">
+                                <PrintButton label="Print this trip" prepare={loadIslands} />
+                                <ShareButton title={tour.title} />
+                            </div>
+                        )}
                     </div>
                     <h1 className="max-w-[20ch] text-[clamp(2.25rem,5.5vw,4.25rem)] font-bold leading-[1] tracking-[-0.04em]">
                         {tour.title}
@@ -140,9 +150,9 @@ export default function Tour(props: Props) {
                 </div>
                 <Gallery photos={photos} title={tour.title} trip={tour.slug} />
                 <SectionLinks links={sections(props)} />
-                <div className="grid gap-x-20 gap-y-14 pt-4 lg:grid-cols-[1fr_24rem] lg:gap-y-16 lg:pt-8">
+                <div className="grid gap-x-20 gap-y-14 pt-4 print:block lg:grid-cols-[1fr_24rem] lg:gap-y-16 lg:pt-8">
                     {is_offered && (
-                        <section aria-labelledby="dates" className="grid min-w-0 content-start gap-5">
+                        <section aria-labelledby="dates" className="grid print:hidden min-w-0 content-start gap-5">
                             <h2 id="dates" className={sectionTitle}>
                                 Choose a date
                             </h2>
@@ -160,7 +170,10 @@ export default function Tour(props: Props) {
                         </section>
                     )}
                     {is_offered && (
-                        <aside aria-label="Book this trip" className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                        <aside
+                            aria-label="Book this trip"
+                            className="print:hidden lg:col-start-2 lg:row-span-2 lg:row-start-1"
+                        >
                             <div className="grid gap-5 rounded-3xl border bg-white p-5 shadow-float sm:p-6 lg:sticky lg:top-24 lg:tall:top-40">
                                 <BookingCard
                                     key={chosen}
@@ -195,7 +208,7 @@ export default function Tour(props: Props) {
                             </div>
                         </aside>
                     )}
-                    <div className="grid min-w-0 content-start gap-14 lg:gap-16">
+                    <div className="grid min-w-0 content-start gap-14 print:gap-8 lg:gap-16">
                         {tour.summary && (
                             <p className="max-w-[38ch] text-2xl leading-snug font-medium tracking-[-0.015em] text-pretty sm:text-3xl">
                                 {tour.summary}
@@ -222,8 +235,9 @@ export default function Tour(props: Props) {
                             <Things title="Not included" items={tour.exclusions} />
                         </div>
                         <Meeting tour={tour} />
+                        {is_offered && <PrintedDates dates={dates} extras={tour.extras} />}
                         {score && (
-                            <section aria-labelledby="reviews" className="grid gap-8">
+                            <section aria-labelledby="reviews" className="grid print:hidden gap-8">
                                 <h2 id="reviews" className={sectionTitle}>
                                     What guests say
                                 </h2>
@@ -243,7 +257,7 @@ export default function Tour(props: Props) {
                             <Terms terms={terms} />
                         </section>
                         {is_offered && questions.length > 0 && (
-                            <section aria-labelledby="questions" className="grid gap-5">
+                            <section aria-labelledby="questions" className="grid print:hidden gap-5">
                                 <h2 id="questions" className={sectionTitle}>
                                     Common questions
                                 </h2>
@@ -256,10 +270,11 @@ export default function Tour(props: Props) {
                                 </Link>
                             </section>
                         )}
+                        <PrintedContact url={tour.url} />
                     </div>
                 </div>
                 {others.length > 0 && (
-                    <section aria-labelledby="others" className="grid gap-8 pt-14 lg:pt-20">
+                    <section aria-labelledby="others" className="grid print:hidden gap-8 pt-14 lg:pt-20">
                         <h2 id="others" className={sectionTitle}>
                             {is_offered ? 'Other trips you might like' : 'Trips you can book'}
                         </h2>
@@ -320,7 +335,7 @@ function DatesBar({ prices }: { prices: number[] }) {
     return (
         <div
             hidden={!isNeeded}
-            className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between gap-4 rounded-pill bg-white py-2 pr-2 pl-6 shadow-float ring-1 ring-foreground/10 lg:hidden"
+            className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between gap-4 rounded-pill bg-white py-2 pr-2 pl-6 shadow-float ring-1 ring-foreground/10 print:hidden lg:hidden"
         >
             <p>
                 {prices.some((price) => price !== lowest) && 'From '}
@@ -340,6 +355,14 @@ function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
     const stops = useMemo(() => days.flatMap((day) => day.stops), [days]);
     const numbers = firstNumbers(days);
 
+    // On paper nobody can open a day...
+    useEffect(() => {
+        const openAll = () => flushSync(() => setOpen(days.map((_, index) => index)));
+        window.addEventListener('beforeprint', openAll);
+
+        return () => window.removeEventListener('beforeprint', openAll);
+    }, [days]);
+
     return (
         <section aria-labelledby="itinerary" className="grid gap-7">
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
@@ -349,7 +372,7 @@ function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
                 {isLong && (
                     <button
                         type="button"
-                        className="min-h-11 rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                        className="min-h-11 rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring print:hidden"
                         onClick={() => setOpen(isAllOpen ? [] : days.map((_, index) => index))}
                     >
                         {isAllOpen ? 'Close all days' : 'Open all days'}
@@ -390,7 +413,7 @@ function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
                                     <h3 className="text-xl font-bold tracking-tight">{day.title}</h3>
                                     <Plus
                                         aria-hidden="true"
-                                        className="size-6 shrink-0 transition-transform group-open/day:rotate-45"
+                                        className="size-6 shrink-0 transition-transform group-open/day:rotate-45 print:hidden"
                                     />
                                 </summary>
                                 <DayDetails day={day} firstNumber={numbers[index]} />
@@ -422,7 +445,7 @@ function DayDetails({ day, firstNumber = 1 }: { day: ItineraryDay; firstNumber?:
                 <ul className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Stops">
                     {day.stops.map(({ name }, index) => (
                         <li key={index} className="flex items-center gap-2 font-medium">
-                            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-sm leading-none font-bold text-white tabular-nums">
+                            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-sm leading-none font-bold text-white tabular-nums [print-color-adjust:exact]">
                                 {firstNumber + index}
                             </span>
                             {name}
@@ -464,7 +487,7 @@ function Suitability({ tour }: { tour: Props['tour'] }) {
                 <Things title="Not for" items={tour.not_for} heading="h3" />
             </div>
             {activity}
-            <p className="text-lg">
+            <p className="text-lg print:hidden">
                 Not sure?{' '}
                 <Link href="/contact" className="underline underline-offset-4">
                     Ask us before you book
@@ -544,7 +567,7 @@ function Meeting({ tour }: { tour: Props['tour'] }) {
                         <MapPin aria-hidden="true" className="size-6 shrink-0 text-primary" />
                         {tour.meeting_point}
                     </p>
-                    <Button asChild variant="outline" className="h-11 px-5 text-base">
+                    <Button asChild variant="outline" className="h-11 px-5 text-base print:hidden">
                         <a
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(tour.meeting_point)}`}
                             rel="noreferrer"

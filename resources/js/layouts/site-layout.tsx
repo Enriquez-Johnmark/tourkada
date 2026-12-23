@@ -19,7 +19,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             <Brand />
             <a
                 href="#main"
-                className="absolute left-4 top-0 z-50 -translate-y-full rounded-b-xl bg-foreground px-4 py-3 font-medium text-white focus:translate-y-0"
+                className="absolute left-4 top-0 z-50 -translate-y-full print:hidden rounded-b-xl bg-foreground px-4 py-3 font-medium text-white focus:translate-y-0"
             >
                 Skip to the page
             </a>
@@ -52,7 +52,7 @@ function Header() {
 
     return (
         <header
-            className="sticky top-0 z-40 bg-white"
+            className="sticky top-0 z-40 bg-white print:static"
             onKeyDown={(event) => event.key === 'Escape' && setIsOpen(false)}
         >
             <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
@@ -67,7 +67,7 @@ function Header() {
                         <span className="truncate font-display text-xl font-bold tracking-tight">{site.name}</span>
                     )}
                 </Link>
-                <nav aria-label="Main" className="flex shrink-0 items-center gap-1">
+                <nav aria-label="Main" className="flex print:hidden shrink-0 items-center gap-1">
                     {links.map(({ href, label }) => (
                         <Link
                             key={href}

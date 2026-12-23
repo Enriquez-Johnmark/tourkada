@@ -511,6 +511,14 @@
     body {
         background: #fff;
     }
+
+    .site :is(h1, h2, h3) {
+        break-after: avoid;
+    }
+
+    .site :is(li, p, tr, figure, svg) {
+        break-inside: avoid;
+    }
 }
 
 /** Text that people wrote in Markdown, such as a blog post. */
