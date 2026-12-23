@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 88 done, 4 partly done, 20 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W12.8, W12.9, then the rest.
+**Now:** 126 work items: 89 done, 4 partly done, 19 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W12.9, W12.10, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -66,7 +66,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 9 | Field staff | The day itself runs from a phone | 4 of 5 done, 1 on hold |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 4 of 8 done, 3 partly done |
-| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 6 of 10 done, 1 on hold |
+| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 7 of 10 done, 1 on hold |
 | 13 | Payments | Guests pay in the app | On hold |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
 | 15 | Growth | Companies sell in more places and languages | Pending |
@@ -287,7 +287,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W12.5](#w125-reviews) | Reviews | W7.2, W11.1 | Done |
 | [W12.6](#w126-about-page-and-common-questions) | About page and common questions | W6.1 | Done |
 | [W12.7](#w127-today-page) | Today page | W5.8, W4.4 | Done |
-| [W12.8](#w128-costs-and-profit) | Costs and profit | W12.3 | Pending |
+| [W12.8](#w128-costs-and-profit) | Costs and profit | W12.3 | Done |
 | [W12.9](#w129-visits) | Visits | W6.1 | Pending |
 | [W12.10](#w1210-news-by-email) | News by email | W11.1 | Pending |
 
@@ -1358,11 +1358,13 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W12.8 Costs and profit
 
-**Status:** Pending · **Depends on:** W12.3 · **Rules:** D-080
+**Status:** Done · **Depends on:** W12.3 · **Rules:** D-080
 
 **Scope:** What a departure costs, such as boats, food and guides, next to what its guests owe. Not payments.
 
-- [ ] The profit of a departure matches its list of costs and bookings.
+- [x] The profit of a departure matches its list of costs and bookings.
+- [x] Only Managers and Admins see it.
+- [x] A trip can start with the costs of the last one.
 
 #### W12.9 Visits
 

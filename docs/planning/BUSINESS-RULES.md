@@ -134,6 +134,7 @@ Customers can book, but no money moves through Tourkada. A Manager confirms each
 - **BR-11b.** An extra keeps the price of the day it was added. It counts in the total, the cancellation fee and the points. When a booking moves to another date, its extras go with it at the same price. Only the office changes the extras of a guest who is on the booking already (D-088).
 - **BR-11a.** A departure can have a standard price of its own. The package's extra rates then go up or down in the same proportion, rounded to whole pesos. Bookings that exist keep their prices (D-084).
 - **BR-12.** Prices are in Philippine pesos (D-007). The site may show US dollars as a guide only.
+- **BR-12a.** The profit of a departure is what its guests owe minus its costs. A confirmed guest owes the price, and someone who cancelled or never came owes the fee. A no-show that a Manager excused owes nothing (D-096).
 - **BR-5a.** The downpayment is set per package, with a default of 30% of the price. The balance is due by check-in (**setting**, D-020, on hold).
 - **BR-5.** A payment confirmed by the payment provider confirms the booking. Transfers and cash need a Manager to check them (on hold).
 - **BR-5c.** Payment status is worked out from the total and the payments, never typed in (on hold).
