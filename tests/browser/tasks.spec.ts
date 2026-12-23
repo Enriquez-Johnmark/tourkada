@@ -544,6 +544,48 @@ test('signs in with a code', async ({ page }) => {
     }).toPass({ intervals: [5_000], timeout: 50_000 });
 });
 
+test('a tour company asks for a demonstration', async ({ page, browser }) => {
+    const company = `Siargao Surf Trips ${suffix()}`;
+    await page.goto(COMPANY.replace('red-carabao.', ''));
+    await check(page);
+
+    // Three places sell one boat of 12 seats...
+    await press(page.getByRole('button', { name: 'An agent: Book 3 seats' }));
+    await expect(page.getByText('6 seats left, everywhere.')).toBeVisible();
+    await press(page.getByRole('button', { name: 'An agent: Book 3 seats' }));
+    await press(page.getByRole('button', { name: 'Your website: Book 2 seats' }));
+    await expect(page.getByRole('button', { name: /Only 1 left$/ })).toHaveCount(2);
+    await press(page.getByRole('button', { name: 'Your office: Book 1 seat' }));
+    await expect(page.getByText('Full, everywhere at once.')).toBeVisible();
+    await check(page);
+    await page.getByText('Pink', { exact: true }).click();
+    await check(page);
+
+    await type(page.getByLabel('Your name'), 'Kai Reyes');
+    await type(page.getByLabel('Your company'), company);
+    await type(page.getByLabel('Email address'), `kai-${suffix()}@example.com`);
+    await type(page.getByLabel('Phone number (optional)'), '12');
+    const send = page.locator('form').getByRole('button', { name: 'Ask for a demonstration' });
+    await press(send);
+    await expect(page.getByText(/^Enter a phone number with its country code/)).toBeVisible();
+    await check(page);
+    await type(page.getByLabel('Phone number (optional)'), '+63 917 555 0177');
+    await press(send);
+    await expect(page.getByText('Thank you. We have your request, and we write to you by email.')).toBeVisible();
+    await check(page);
+
+    const team = await browser.newContext({ storageState: session('owner') });
+    const inbox = await team.newPage();
+    await inbox.goto(`${TEAM}/demonstrations`);
+    const request = inbox.getByRole('listitem').filter({ hasText: company });
+    await expect(request.getByRole('link', { name: '+63 917 555 0177' })).toBeVisible();
+    await check(inbox);
+    await press(request.getByRole('button', { name: 'Delete' }));
+    await press(inbox.getByRole('alertdialog').getByRole('button', { name: 'Delete' }));
+    await expect(request).toHaveCount(0);
+    await team.close();
+});
+
 test('the Tourkada team tells every company something', async ({ browser }) => {
     const team = await browser.newContext({ storageState: session('owner') });
     const page = await team.newPage();

@@ -284,9 +284,9 @@ async fn an_admin_changes_the_companys_details(app: Application) -> laravel::Res
 #[laravel::test]
 async fn the_front_door_sends_people_to_their_company(app: Application) -> laravel::Result<()> {
     app::testing::red_carabao().await?;
-    let find = |company: &str| app.post("http://tourkada.test/").form([("company", company)]);
+    let find = |company: &str| app.post("http://tourkada.test/sign-in").form([("company", company)]);
 
-    app.get("http://tourkada.test/")
+    app.get("http://tourkada.test/sign-in")
         .await
         .assert_inertia()
         .component("FrontDoor");
@@ -297,7 +297,7 @@ async fn the_front_door_sends_people_to_their_company(app: Application) -> larav
 
     app.get("http://nobody-here.tourkada.test/")
         .await
-        .assert_redirect_to("http://tourkada.test");
+        .assert_redirect_to("http://tourkada.test/sign-in");
 
     for typed in ["Red-Carabao", "https://red-carabao.tourkada.test/login"] {
         find(typed)

@@ -89,6 +89,7 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
             '/companies',
             '/companies/create',
             ['/companies', 'main table a'],
+            '/demonstrations',
             '/notices',
             '/help',
             '/staff',
@@ -223,7 +224,7 @@ test('signed-out pages', async ({ page }) => {
         await check(page);
     }
 
-    await page.goto(COMPANY.replace('red-carabao.', ''));
+    await page.goto(`${COMPANY.replace('red-carabao.', '')}/sign-in`);
     await check(page);
     await page.goto(`${COMPANY}/no-such-page`);
     await check(page, { isError: true });

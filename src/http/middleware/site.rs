@@ -53,7 +53,9 @@ pub async fn require_open_site(request: Request, next: Next) -> laravel::Result<
             Ok((StatusCode::FORBIDDEN, page).into_response())
         }
         Some(Site::Company(_) | Site::Platform) => Ok(next.run(request).await),
-        Some(Site::Unknown) if request.path() == "/" => Ok(Redirect::to(tenancy::front_door_url()).into_response()),
+        Some(Site::Unknown) if request.path() == "/" => {
+            Ok(Redirect::to(format!("{}/sign-in", tenancy::front_door_url())).into_response())
+        }
         Some(Site::FrontDoor | Site::Unknown) | None => Err(laravel::abort(404)),
     }
 }

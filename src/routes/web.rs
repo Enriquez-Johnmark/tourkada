@@ -9,18 +9,18 @@ use crate::http::handlers::{
     booking_guests, booking_holds, bookings, cancellation_acceptances, cancellation_dismissals, check_ins, companies,
     company_admins, company_closures, company_logos, company_suspensions, conversation_answers,
     conversation_assignments, conversation_notes, conversation_resolutions, conversations, customers, data_exports,
-    date_change_answers, date_changes, departure_bookings, departure_calendars, departure_cancellations,
-    departure_completions, departure_confirmation_emails, departure_confirmations, departure_costs,
-    departure_date_changes, departure_emails, departure_messages, departure_publications, departure_staff,
-    departure_vehicles, departures, discount_approvals, discount_refusals, front_door, guest_cancellations,
-    guest_details, guest_email_retries, guest_emails, guest_extras, guest_lists, help, home, imports, invitations,
-    lead_guests, move_approvals, move_refusals, newsletter_sendings, newsletter_tests, newsletters, no_show_overrides,
-    notices, package_archives, package_copies, package_photo_positions, package_photos, package_publications, packages,
-    passwords, pictures, post_covers, post_publications, posts, public, recovery_codes, reports, review_hidings,
-    reviews, room_guests, rooms, schedules, sessions, settings, setup, site_pages, staff, staff_invitations,
-    staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits,
-    ticket_checks, trip_report_photos, trip_report_resolutions, trip_reports, two_step, two_step_challenges,
-    vehicle_retirements, vehicles, waiting_list_entries,
+    date_change_answers, date_changes, demonstrations, departure_bookings, departure_calendars,
+    departure_cancellations, departure_completions, departure_confirmation_emails, departure_confirmations,
+    departure_costs, departure_date_changes, departure_emails, departure_messages, departure_publications,
+    departure_staff, departure_vehicles, departures, discount_approvals, discount_refusals, front_door,
+    guest_cancellations, guest_details, guest_email_retries, guest_emails, guest_extras, guest_lists, help, home,
+    imports, invitations, lead_guests, move_approvals, move_refusals, newsletter_sendings, newsletter_tests,
+    newsletters, no_show_overrides, notices, package_archives, package_copies, package_photo_positions, package_photos,
+    package_publications, packages, passwords, pictures, post_covers, post_publications, posts, public, recovery_codes,
+    reports, review_hidings, reviews, room_guests, rooms, schedules, sessions, settings, setup, site_pages, staff,
+    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
+    support_visits, ticket_checks, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
+    two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -33,11 +33,14 @@ pub fn routes(route: &mut Router, domain: &str) {
     let office_font = Head::new().preload("/fonts/instrument-sans-5.3.1-latin.woff2", Preload::Font);
     let site_font = Head::new().preload("/fonts/mona-sans-5.3.1-latin.woff2", Preload::Font);
 
-    route.with_head(office_font.clone()).domain(domain).group(|route| {
+    // Tourkada's own website, before any company...
+    route.domain(domain).group(|route| {
+        route.get("/", welcome::show).with_head(site_font.clone());
+        route.post("/demonstration", welcome::store);
         route
-            .get("/", front_door::show)
-            .with_head(Head::new().title("Find your company"));
-        route.post("/", front_door::store);
+            .get("/sign-in", front_door::show)
+            .with_head(office_font.clone().title("Find your company").robots(Robots::None));
+        route.post("/sign-in", front_door::store);
     });
 
     route.get("/robots.txt", public::search_engines::robots);
@@ -637,6 +640,10 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.delete("/companies/{company}/suspension", company_suspensions::destroy);
             route.post("/companies/{company}/closure", company_closures::store);
             route.delete("/companies/{company}/closure", company_closures::destroy);
+            route
+                .get("/demonstrations", demonstrations::index)
+                .with_head(Head::new().title("Requests for a demonstration"));
+            route.delete("/demonstrations/{demonstration_request}", demonstrations::destroy);
             route
                 .get("/notices", notices::index)
                 .with_head(Head::new().title("Notices"));

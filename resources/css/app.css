@@ -201,6 +201,22 @@
     }
 }
 
+/* Someone takes a seat on Tourkada's own website. */
+@media (prefers-reduced-motion: no-preference) {
+    .board {
+        animation: board 420ms cubic-bezier(0.16, 1, 0.3, 1);
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    @keyframes board {
+        from {
+            opacity: 0;
+            transform: scale(0.4);
+        }
+    }
+}
+
 /* From one page to the next, a trip's photo moves to its new place while the rest fades. */
 ::view-transition-group(*) {
     animation-duration: 420ms;

@@ -32,18 +32,22 @@ pub struct Sender {
 impl Sender {
     pub async fn to(user: &User) -> laravel::Result<Self> {
         if user.is_platform_admin() {
-            let config = laravel::config();
-
-            return Ok(Self {
-                name: config.app.name.clone(),
-                label: tenancy::PLATFORM_LABEL.to_owned(),
-                from: config.mail.from.clone(),
-                reply_to: None,
-                logo: None,
-            });
+            return Ok(Self::team());
         }
 
         Self::company().await
+    }
+
+    fn team() -> Self {
+        let config = laravel::config();
+
+        Self {
+            name: config.app.name.clone(),
+            label: tenancy::PLATFORM_LABEL.to_owned(),
+            from: config.mail.from.clone(),
+            reply_to: None,
+            logo: None,
+        }
     }
 
     pub async fn company() -> laravel::Result<Self> {
@@ -578,10 +582,18 @@ pub struct StaffAlert {
 impl StaffAlert {
     /// Each item has the path of its page.
     pub async fn about(subject: &str, text: &str, items: &[(String, String)]) -> laravel::Result<Self> {
-        let sender = Sender::company().await?;
+        Ok(Self::from(Sender::company().await?, subject, text, items))
+    }
+
+    /// The same for the Tourkada team, about its own site.
+    pub fn for_team(subject: &str, text: &str, items: &[(String, String)]) -> Self {
+        Self::from(Sender::team(), subject, text, items)
+    }
+
+    fn from(sender: Sender, subject: &str, text: &str, items: &[(String, String)]) -> Self {
         let site = tenancy::company_url(&sender.label);
 
-        Ok(Self {
+        Self {
             subject: subject.to_owned(),
             paragraphs: paragraphs(text),
             items: items
@@ -589,7 +601,7 @@ impl StaffAlert {
                 .map(|(text, path)| (text.clone(), format!("{site}{path}")))
                 .collect(),
             sender,
-        })
+        }
     }
 }
 

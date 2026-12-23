@@ -46,7 +46,7 @@ pub enum Tenant {
 /// What the request's web address leads to.
 #[derive(Clone, Debug)]
 pub enum Site {
-    /// The bare domain, which only helps people find their company.
+    /// The bare domain, with Tourkada's own website and a way to find a company.
     FrontDoor,
     Platform,
     Company(Box<Company>),

@@ -13,7 +13,7 @@ export default function FrontDoor({ domain }: { domain: string }) {
                 className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    post('/');
+                    post('/sign-in');
                 }}
             >
                 <Field id="company" label="Company address" error={errors.company}>

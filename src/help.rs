@@ -47,7 +47,7 @@ pub const TOPICS: &[Topic] = &[
         "companies",
         "Companies on Tourkada",
         &[Role::PlatformAdmin],
-        ["/companies", "/notices", "/portal"]
+        ["/companies", "/demonstrations", "/notices", "/portal"]
     ),
     topic!(
         "trip",

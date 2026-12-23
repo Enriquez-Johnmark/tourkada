@@ -48,8 +48,26 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "{company}.tourkada.test/support-visits/{id}/{version}",
         Public("signed for one company, and used once: a_visit_link_works_once_and_only_at_its_company"),
     ),
-    ("GET", "tourkada.test/", Public("the front door, before any company")),
-    ("POST", "tourkada.test/", Public("sends people to a company's address")),
+    (
+        "GET",
+        "tourkada.test/",
+        Public("Tourkada's own website, before any company"),
+    ),
+    (
+        "POST",
+        "tourkada.test/demonstration",
+        Public("only adds a request that the Tourkada team can read: tests/demonstrations.rs"),
+    ),
+    (
+        "GET",
+        "tourkada.test/sign-in",
+        Public("the front door, before any company"),
+    ),
+    (
+        "POST",
+        "tourkada.test/sign-in",
+        Public("sends people to a company's address"),
+    ),
     (
         "GET",
         "{company}.tourkada.test/invitations/{id}/{version}",
@@ -559,6 +577,8 @@ const ROUTES: &[(&str, &str, Access)] = &[
         Public("Needs an Admin and a signed link: the_link_is_only_for_an_admin_of_that_company_and_expires"),
     ),
     ("GET", "/audit-log", Auditor),
+    ("GET", "/demonstrations", Platform),
+    ("DELETE", "/demonstrations/{demonstration_request}", Platform),
     ("GET", "/notices", Platform),
     ("POST", "/notices", Platform),
     ("DELETE", "/notices/{notice}", Platform),
@@ -655,6 +675,7 @@ struct Records<'a> {
 fn fill(uri: &str, records: Records) -> String {
     let filled = uri
         .replace("{topic}", "account")
+        .replace("{demonstration_request}", "0")
         .replace("{notice}", &records.notice.to_string())
         .replace("{company}", &records.company.id.to_string())
         .replace("{user}", &records.user.id.to_string())
