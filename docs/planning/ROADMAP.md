@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 77 done, 4 partly done, 31 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W6.8, W3.6, W6.10, then the rest.
+**Now:** 126 work items: 78 done, 4 partly done, 30 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W3.6, W6.10, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -60,7 +60,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 3 | Packages | A company describes what it sells | 6 of 8 done |
 | 4 | Departures | Tours get dates and seats | 6 of 7 done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | 9 of 12 done |
-| 6 | Public booking site | Guests find a tour and book it | 8 of 12 done |
+| 6 | Public booking site | Guests find a tour and book it | 9 of 12 done |
 | 7 | Manage My Booking | Guests help themselves without an account | 6 of 7 done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 5 done, 1 on hold |
@@ -213,7 +213,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.5](#w65-checkout-without-an-account) | Checkout without an account | W6.3, W6.4 | Done |
 | [W6.6](#w66-affiliate-code-field) | Affiliate code field | W6.5, W10.3 | Done |
 | [W6.7](#w67-reference-and-booking-email) | Reference and booking email | W6.5, W11.1 | Done |
-| [W6.8](#w68-ask-for-a-private-trip) | Ask for a private trip | W6.3, W11.6 | Pending |
+| [W6.8](#w68-ask-for-a-private-trip) | Ask for a private trip | W6.3, W11.6 | Done |
 | [W6.9](#w69-waiting-list) | Waiting list | W6.4, W5.2 | Done |
 | [W6.10](#w610-promo-codes) | Promo codes | W10.3 | Pending |
 | [W6.11](#w611-booking-button-for-another-website) | Booking button for another website | W6.5 | Pending |
@@ -923,12 +923,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W6.8 Ask for a private trip
 
-**Status:** Pending · **Depends on:** W6.3, W11.6 · **Rules:** D-080
+**Status:** Done · **Depends on:** W6.3, W11.6 · **Rules:** D-080
 
 **Scope:** A family, school or office asks for a trip of their own. The office answers with an offer that can become a booking.
 
-- [ ] A request says who, when and how many, and reaches the office at once.
-- [ ] An accepted offer becomes a departure that only they can book.
+- [x] A request says
+- [x] An accepted offer
 
 #### W6.9 Waiting list
 

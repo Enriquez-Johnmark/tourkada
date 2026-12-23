@@ -34,6 +34,7 @@ The rule numbers come from the first specification, so they have gaps.
 - **BR-14g.** After the booking cutoff, a Manager can still add bookings and guests until the trip leaves, but only confirmed ones (D-033).
 - **BR-14h.** Anyone can ask to hear when a full date has enough seats for them. Waiting holds no seat. People are told in the order they asked, and a group that needs more than what is free keeps its place while the next one is told (D-083).
 - **BR-14i.** Someone who was told has 24 hours before others hear about the same seats. They are told once, and wait again only if they ask again (D-083).
+- **BR-14j.** A private departure is for one group. Only someone with its link can see and book it on the site, and only the office sees it otherwise. A group can take every seat in one booking. Whether a departure is private can't change once it is scheduled (D-085).
 - **BR-3.** Guests can be added until the booking cutoff if seats are free. An added guest holds a seat until confirmed. The other guests are not affected. A customer can do this too, up to 10 guests on the booking (D-059).
 
 ### While payments are on hold

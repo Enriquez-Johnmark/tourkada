@@ -47,6 +47,9 @@ _Avoid_: tour (on its own), product
 **Departure**: One package on one date, with its own seats, status and staff.
 _Avoid_: trip date, slot, batch
 
+**Private departure**: A departure for one group, who book it with its link. "Private trip" on screens.
+_Avoid_: charter, exclusive tour
+
 **Schedule**: A repeating pattern, such as every Monday, Wednesday and Friday, that creates departures.
 
 **Blackout date**: A day when nothing runs at a company, such as in Holy Week.

@@ -58,6 +58,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
 - The booking site is open to everyone, so never send it what the office keeps to itself, such as why a trip was cancelled. Book there only through `actions::online_bookings`.
 - Email a guest only through `actions::guest_emails::queue`, which keeps a copy with the booking and tries again when it fails. Say in `still_true` when a new kind is out of date. Only a one-time code, the notice about a changed address and the email to someone on a waiting list go out without a copy.
+- A private departure is a secret of the office and whoever has its link. Leave it out of everything that guests or agents see, as `tests/private_trips.rs` checks.
 - Every public form that sends an email or takes a seat needs a limit, per connection and per booking or address.
 - A private note never reaches a customer. The customer's pages read only the kinds of message they may see, and only an answer is ever emailed.
 - A new public page needs a title, a description and a place in `public/search_engines.rs`. Any other page stays inside a route group with `Robots::None`.
