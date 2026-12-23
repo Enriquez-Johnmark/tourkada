@@ -5,7 +5,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     about_photos, account_passwords, accounts, affiliate_codes, agent, answer_email_retries, audit_logs,
-    blackout_dates, booking_cancellations, booking_confirmation_emails, booking_confirmations, booking_guests,
+    blackout_dates, booking_buttons, booking_cancellations, booking_confirmation_emails, booking_confirmations, booking_guests,
     booking_holds, bookings, cancellation_acceptances, cancellation_dismissals, check_ins, companies, company_admins,
     company_closures, company_logos, company_suspensions, conversation_answers, conversation_assignments,
     conversation_notes, conversation_resolutions, conversations, customers, data_exports, date_change_answers,
@@ -580,6 +580,9 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.put("/settings/site", site_pages::update);
             route.post("/settings/site/photo", about_photos::store);
             route.delete("/settings/site/photo", about_photos::destroy);
+            route
+                .get("/settings/button", booking_buttons::show)
+                .with_head(Head::new().title("Booking button"));
             route
                 .get("/settings/support", support_access::show)
                 .with_head(Head::new().title("Support access"));

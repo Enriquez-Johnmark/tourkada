@@ -544,6 +544,23 @@ test('signs in with a code', async ({ page }) => {
     }).toPass({ intervals: [5_000], timeout: 50_000 });
 });
 
+test('a button on another website opens the booking site', async ({ browser }) => {
+    const context = await browser.newContext({ storageState: session('admin') });
+    const page = await context.newPage();
+    await page.goto(`${COMPANY}/settings/site`);
+    await press(page.getByRole('link', { name: 'Booking button' }));
+    await type(page.getByLabel('Words on it'), 'Reserve <now>');
+    const code = await page.getByLabel('Paste this into your website').inputValue();
+    await check(page);
+
+    await page.goto('about:blank');
+    await page.setContent(`<!DOCTYPE html><html lang="en"><title>Our website</title><p>Welcome</p>${code}</html>`);
+    await page.getByRole('link', { name: 'Reserve <now>' }).click();
+    await expect(page).toHaveURL(`${COMPANY}/`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await context.close();
+});
+
 test('an Admin brings a spreadsheet along', async ({ browser }) => {
     const context = await browser.newContext({ storageState: session('admin') });
     const page = await context.newPage();

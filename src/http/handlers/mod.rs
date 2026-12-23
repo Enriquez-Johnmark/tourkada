@@ -6,6 +6,7 @@ pub mod agent;
 pub mod answer_email_retries;
 pub mod audit_logs;
 pub mod blackout_dates;
+pub mod booking_buttons;
 pub mod booking_cancellations;
 pub mod booking_confirmation_emails;
 pub mod booking_confirmations;

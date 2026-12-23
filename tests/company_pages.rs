@@ -1,8 +1,9 @@
 use app::actions::data_exports;
-use app::models::{AuditAction, AuditLog, User};
+use app::models::{AuditAction, AuditLog, TourPackage, User};
 use app::tenancy;
 use app::testing::{isla_verde, red_carabao};
 use laravel::http::client::Attachment;
+use laravel::model::create;
 use laravel::storage;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -148,6 +149,29 @@ async fn the_pages_of_another_company_stay_there(app: Application) -> laravel::R
     app.get("http://isla-verde.tourkada.test/questions")
         .await
         .assert_see("Where is Isla Verde?");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_booking_button_opens_only_this_company(app: Application) -> laravel::Result<()> {
+    red_carabao().await?;
+    isla_verde("isla-verde@example.com").await?;
+    let admin = User::factory().admin().create().await?;
+    let shown = create!(TourPackage::factory().published() { title: "Bohol Day Tour", slug: "bohol-day-tour" }).await?;
+    TourPackage::factory().create().await?;
+
+    app.get("/settings/button")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("url", "http://red-carabao.tourkada.test/")
+        .has_count("packages", 1)
+        .equals("packages.0.title", &shown.title)
+        .equals(
+            "packages.0.url",
+            "http://red-carabao.tourkada.test/tours/bohol-day-tour",
+        );
 
     Ok(())
 }

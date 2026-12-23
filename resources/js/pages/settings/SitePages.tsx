@@ -37,6 +37,9 @@ export default function SitePages({ about, photo, questions }: Props) {
                         </Button>
                     )}
                     <Button asChild variant="outline">
+                        <Link href="/settings/button">Booking button</Link>
+                    </Button>
+                    <Button variant="outline" asChild>
                         <Link href="/settings">Back to settings</Link>
                     </Button>
                 </>

@@ -545,6 +545,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/settings/guest-details", Admin),
     ("DELETE", "/settings/guest-details", Admin),
     ("GET", "/settings/guest-details/download", Admin),
+    ("GET", "/settings/button", Admin),
     ("GET", "/settings/import", Admin),
     ("POST", "/settings/import", Admin),
     ("GET", "/settings/export", Admin),
