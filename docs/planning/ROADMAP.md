@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 92 done, 4 partly done, 16 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W1.18, W1.16, W6.11, then the rest.
+**Now:** 126 work items: 94 done, 4 partly done, 14 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W1.16, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -55,12 +55,12 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | Stage | Theme | Ends with | Status |
 | --- | --- | --- | --- |
 | 0 | Foundation | The project runs, is checked and is written down | Done |
-| 1 | Companies | Many companies use one app without seeing each other | 12 of 18 done, 1 on hold |
+| 1 | Companies | Many companies use one app without seeing each other | 13 of 18 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
 | 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | Done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
-| 6 | Public booking site | Guests find a tour and book it | 10 of 12 done |
+| 6 | Public booking site | Guests find a tour and book it | 11 of 12 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 4 of 5 done, 1 on hold |
@@ -147,7 +147,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W1.15](#w115-subscription-billing) | Subscription billing | W1.13 | On hold |
 | [W1.16](#w116-tourkadas-own-website) | Tourkada's own website | W14.1 | Pending |
 | [W1.17](#w117-bring-packages-and-bookings-along) | Bring packages and bookings along | W5.8 | Done |
-| [W1.18](#w118-help-and-news-for-companies) | Help and news for companies | W1.9 | Pending |
+| [W1.18](#w118-help-and-news-for-companies) | Help and news for companies | W1.9 | Done |
 
 **Stage 2: Staff and security**
 
@@ -216,7 +216,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.8](#w68-ask-for-a-private-trip) | Ask for a private trip | W6.3, W11.6 | Done |
 | [W6.9](#w69-waiting-list) | Waiting list | W6.4, W5.2 | Done |
 | [W6.10](#w610-promo-codes) | Promo codes | W10.3 | Done |
-| [W6.11](#w611-booking-button-for-another-website) | Booking button for another website | W6.5 | Pending |
+| [W6.11](#w611-booking-button-for-another-website) | Booking button for another website | W6.5 | Done |
 | [W6.12](#w612-prices-in-other-currencies) | Prices in other currencies | W6.3 | Pending |
 
 **Stage 7: Manage My Booking**
@@ -513,11 +513,11 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W1.18 Help and news for companies
 
-**Status:** Pending · **Depends on:** W1.9 · **Rules:** D-080
+**Status:** Done · **Depends on:** W1.9 · **Rules:** D-080, D-101
 
 **Scope:** Short help pages for staff, and notices from the Tourkada team, such as planned maintenance.
 
-- [ ] Every staff page links to help about it.
+- [x] Every staff page links to help about it.
 
 ### Stage 2: Staff and security
 
@@ -952,11 +952,11 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W6.11 Booking button for another website
 
-**Status:** Pending · **Depends on:** W6.5 · **Rules:** D-080
+**Status:** Done · **Depends on:** W6.5 · **Rules:** D-080, D-100
 
 **Scope:** A company that has a website already adds a button that opens its trips here.
 
-- [ ] The button works on a plain web page and shows only that company.
+- [x] The button works on a plain web page and shows only that company.
 
 #### W6.12 Prices in other currencies
 

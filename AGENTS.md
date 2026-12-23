@@ -24,6 +24,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/csv.rs`: spreadsheet files, safe from formulas typed by guests.
 - `src/pictures.rs`: uploaded pictures, redrawn and kept in a folder per company. Upload through it, never straight to storage.
 - `src/readable_code.rs`: random codes that people copy by hand, such as booking references.
+- `src/help.rs`: which help topic belongs to which page and role. The texts are in `resources/help/`.
 - `src/rules.rs`: validation rules used by several forms, such as phone numbers and countries.
 - `src/testing.rs`: the test application and the company most tests use.
 - `database/migrations/` and `database/seeders/`: tables, and sample data for local use.
@@ -54,8 +55,10 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Change records inside `actions::atomically`, not `db::transaction`, which overflows the stack when one runs inside another.
 - Write an audit entry with `actions::audit` in the same transaction as every change to staff or business data.
 - A password alone never signs in someone with two-step sign-in. Every way to start a session must go through `sessions::store` or ask for a code as `two_step_challenges.rs` does. Portal routes stay inside the `require_two_step` group.
+- Bookings that a company brings along come in only through `actions::imports`.
 - An office note on a booking is only for Managers and Admins, never for guests, agents or field staff.
 - Agents are outsiders. Their pages are in `src/http/handlers/agent/`, and every route with a booking stays inside `require_own_booking`. Never send them what the office keeps to itself.
+- A new staff page needs help about it: a text in `resources/help/`, or its address at a topic in `src/help.rs`. When a page changes, change its help too.
 - New portal routes go inside the `require_agent`, `require_company_staff`, `require_manager`, `require_admin`, `require_staff_manager` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check. Add each new route to `ROUTES` in `tests/isolation.rs`.
 - Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
 - The booking site is open to everyone, so never send it what the office keeps to itself, such as why a trip was cancelled. Book there only through `actions::online_bookings`.
