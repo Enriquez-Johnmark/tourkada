@@ -15,6 +15,8 @@ Each theme comes with colors that suit it, or pick your own. It has to be dark e
 
 Choose the large photo, the headline and the line under it. You see how it looks before you save. What you leave empty keeps our words, and the photo of your next trip.
 
+Further down, guests choose by kind and by place. Those photos come from your trips. A kind shows there once two kinds of trips have open dates, up to eight of them.
+
 ## Pages about your company
 
 Write who you are and answer the questions people ask you most. Each page appears on your site once you write something in it.

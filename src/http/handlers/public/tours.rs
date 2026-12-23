@@ -1,4 +1,5 @@
-use std::collections::{BTreeMap, HashMap};
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use laravel::head::schema::{self, Breadcrumbs, Offer, Product, Thing};
 use laravel::head::{self, Head, OgImage, OgType};
@@ -20,6 +21,8 @@ use crate::{philippine_time, pictures, tenancy};
 
 /// How many of a tour's next dates a list shows.
 const DATES_IN_LIST: usize = 4;
+/// How many kinds of trips the first page shows with a photo.
+const KINDS_WITH_PHOTOS: usize = 8;
 /// How many other trips a trip's page shows.
 const OTHER_TRIPS: usize = 3;
 /// How many of the company's answers a trip's page shows.
@@ -117,6 +120,8 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
     kinds.sort();
     lengths.sort();
     lengths.dedup();
+    let photos = photos_of(tours.iter().map(|(id, _)| *id)).await?;
+    let pictured = kinds_with_photos(&kinds, &offered().collect::<Vec<_>>(), &photos);
     let choices = json!({ "places": places, "kinds": kinds, "lengths": lengths });
     tours.retain(|(id, _)| filters.matches(packages[id]));
 
@@ -124,8 +129,6 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
         .iter()
         .find(|departure| tours.first().is_some_and(|(_, dates)| dates[0]["id"] == departure.id))
         .map(|departure| departure.departs_on);
-    let photos = photos_of(tours.iter().map(|(id, _)| *id)).await?;
-
     let company = tenancy::company().await?;
     // The photo that fills the top of the page...
     let top = match &company.headline_photo {
@@ -171,6 +174,7 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
             "reviews" => public::reviews::newest(None).await?,
             "score" => reviews::score(&reviews::sum(ratings.values()))?,
             "choices" => choices,
+            "kinds" => pictured,
             "filters" => json!({
                 "date": filters.date.filter(|date| *date >= today),
                 "guests": guests,
@@ -182,6 +186,49 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
             "can_book" => company.takes_online_bookings,
         },
     ))
+}
+
+/// The kinds that most of these trips have, each with a photo. One kind alone is no choice, so then there are none.
+fn kinds_with_photos(
+    kinds: &[String],
+    packages: &[&TourPackage],
+    photos: &BTreeMap<u64, Vec<PackagePhoto>>,
+) -> Vec<Value> {
+    if kinds.len() < 2 {
+        return Vec::new();
+    }
+
+    let mut kinds: Vec<(&String, Vec<&TourPackage>)> = kinds
+        .iter()
+        .map(|kind| {
+            let of_kind = packages.iter().copied().filter(|package| package.kinds.contains(kind));
+
+            (kind, of_kind.collect())
+        })
+        .collect();
+    kinds.sort_by_key(|(_, packages)| Reverse(packages.len()));
+    kinds.truncate(KINDS_WITH_PHOTOS);
+    let mut shown = HashSet::new();
+
+    kinds
+        .into_iter()
+        .map(|(kind, packages)| {
+            let of_kind = || packages.iter().filter_map(|package| photos.get(&package.id));
+            // The main photos are on the cards above, and the second ones often stand for places...
+            let candidates = || {
+                of_kind()
+                    .flat_map(|photos| photos.iter().skip(2))
+                    .chain(of_kind().filter_map(|photos| photos.get(1)))
+                    .chain(of_kind().filter_map(|photos| photos.first()))
+            };
+            let photo = candidates()
+                .find(|photo| !shown.contains(&photo.id))
+                .or_else(|| candidates().next());
+            shown.extend(photo.map(|photo| photo.id));
+
+            json!({ "name": kind, "trips": packages.len(), "photo": photo })
+        })
+        .collect()
 }
 
 /// The trips that someone can book from today, as the first page shows them before anyone chooses anything.

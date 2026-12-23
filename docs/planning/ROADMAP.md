@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 136 work items: 105 done, 5 partly done, 12 pending and 14 on hold.
+**Now:** 137 work items: 106 done, 5 partly done, 12 pending and 14 on hold.
 **Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)). Then an email service (W11.1). Without anything from outside, only more languages can be built, once the owner chooses which (OQ-025).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -60,7 +60,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 3 | Packages | A company describes what it sells | Done |
 | 4 | Departures | Tours get dates and seats | Done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
-| 6 | Public booking site | Guests find a tour and book it | 19 of 20 done |
+| 6 | Public booking site | Guests find a tour and book it | 20 of 21 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 4 of 5 done, 1 on hold |
@@ -228,6 +228,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.18](#w618-a-companys-own-text-about-a-place) | A company's own text about a place | W6.16, W12.6 | Done |
 | [W6.19](#w619-themes-for-the-booking-site) | Themes for the booking site | W6.1, W1.5 | Done |
 | [W6.20](#w620-links-to-the-parts-of-a-trip) | Links to the parts of a trip | W6.2 | Done |
+| [W6.21](#w621-kinds-of-trips-with-photos) | Kinds of trips with photos | W3.6, W6.1 | Done |
 
 **Stage 7: Manage My Booking**
 
@@ -1083,6 +1084,16 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] Each link stops with its heading in view, on a computer and a phone (`links lead to the parts of a trip and say where you are`).
 - [x] Only the parts that the trip has get a link.
 - [x] On a screen that is not high, the row goes away with the page, so it never covers what someone reads.
+
+#### W6.21 Kinds of trips with photos
+
+**Status:** Done · **Depends on:** W3.6, W6.1 · **Rules:** D-113
+
+**Scope:** The first page shows the kinds of trips that someone can book, each with a photo. Pressing one narrows the list.
+
+- [x] The kinds with the most trips come first, up to eight, each with a photo of its own while there are enough (`the_first_page_shows_each_kind_of_trip_with_a_photo`).
+- [x] Pressing one keeps the chosen date and group, and leads to the list of trips (`a kind of trip on the first page narrows the list`).
+- [x] A company with one kind or none sees nothing new.
 
 ### Stage 7: Manage My Booking
 

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { type Kind, KindList } from '@/components/kind-list';
 import { type Place, PlaceList } from '@/components/place-list';
 import { PostList } from '@/components/post-list';
 import { ReviewList, ScoreSummary } from '@/components/review-list';
@@ -23,6 +24,8 @@ interface Props {
     score: Score | null;
     filters: TripFilter;
     choices: TripChoices;
+    /** Empty when there is only one. */
+    kinds: Kind[];
     today: string;
     can_book: boolean;
 }
@@ -37,6 +40,7 @@ export default function Tours({
     score,
     filters,
     choices,
+    kinds,
     today,
     can_book,
 }: Props) {
@@ -74,6 +78,17 @@ export default function Tours({
                         <TourList tours={tours} canBook={can_book} guests={filters.guests} />
                     )}
                 </section>
+                {kinds.length > 0 && (
+                    <section aria-labelledby="kinds" className="grid gap-8 lg:gap-10">
+                        <h2
+                            id="kinds"
+                            className="text-[clamp(1.875rem,4vw,3rem)] font-bold leading-tight tracking-[-0.03em]"
+                        >
+                            Choose what you like
+                        </h2>
+                        <KindList kinds={kinds} filters={filters} />
+                    </section>
+                )}
                 {places.length > 0 && (
                     <section aria-labelledby="places" className="grid gap-8 lg:gap-10">
                         <h2

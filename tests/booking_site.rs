@@ -652,6 +652,43 @@ async fn visitors_find_trips_by_place_kind_and_length(app: Application) -> larav
 }
 
 #[laravel::test]
+async fn the_first_page_shows_each_kind_of_trip_with_a_photo(app: Application) -> laravel::Result<()> {
+    let mut site = site(&app).await?;
+    let kinds = async || app.get("/").await.assert_ok().assert_inertia();
+    update!(site.package { kinds: vec!["Culture".to_owned()] }).await?;
+    // One kind is no choice...
+    kinds().await.has_count("kinds", 0);
+
+    let dive = create!(TourPackage::factory().published() {
+        title: "Apo Island Dive Safari",
+        slug: "apo-dive",
+        kinds: vec!["Culture".to_owned(), "Diving".into(), "Whales".into()],
+    })
+    .await?;
+    trip(&dive, date(2027, 1, 20), 4).await?;
+    // Nobody can book this one...
+    create!(TourPackage::factory().published() { kinds: vec!["Trekking".to_owned()] }).await?;
+
+    for (position, name) in [(0, "main"), (1, "second"), (2, "third")] {
+        create!(PackagePhoto::factory() { tour_package: &dive, position: position, name: name }).await?;
+    }
+
+    // The kind with the most trips comes first, and no photo shows twice while there are others.
+    kinds()
+        .await
+        .has_count("kinds", 3)
+        .equals("kinds.0.name", "Culture")
+        .equals("kinds.0.trips", 2)
+        .equals("kinds.0.photo.name", "third")
+        .equals("kinds.1.name", "Diving")
+        .equals("kinds.1.trips", 1)
+        .equals("kinds.1.photo.name", "second")
+        .equals("kinds.2.photo.name", "main");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn customers_book_only_when_the_company_is_ready(app: Application) -> laravel::Result<()> {
     let mut site = site(&app).await?;
     let admin = User::factory().admin().create().await?;

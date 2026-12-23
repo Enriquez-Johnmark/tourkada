@@ -320,6 +320,18 @@ test('a long trip shows its days one by one', async ({ page }) => {
     await expect(page.getByText('What we do at stop 1.')).toBeHidden();
 });
 
+test('a kind of trip on the first page narrows the list', async ({ page }) => {
+    await page.goto(`${COMPANY}/?guests=2`);
+    const kinds = page.getByRole('region', { name: 'Choose what you like' });
+    await kinds.getByRole('link', { name: 'For families' }).click();
+    await expect(page).toHaveURL(/guests=2.*kind=For(\+|%20)families.*#tours$/);
+    const trips = page.getByRole('region', { name: /trips? you can book/ });
+    await expect(trips.getByRole('heading', { level: 2 })).toBeInViewport();
+    await expect(trips.getByRole('link', { name: 'Bohol Countryside Day Tour' })).toBeVisible();
+    await expect(trips.getByRole('link', { name: 'Siquijor Long Weekend' })).toHaveCount(0);
+    await check(page);
+});
+
 test('a place and its trips', async ({ page }) => {
     await page.goto(COMPANY);
     const places = page.getByRole('region', { name: 'Where we go' });
