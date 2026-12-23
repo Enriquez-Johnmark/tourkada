@@ -110,6 +110,7 @@ pub enum AuditAction {
     ScheduleDeleted,
     BlackoutAdded,
     BlackoutRemoved,
+    RoomsChanged,
     VehicleAdded,
     VehicleUpdated,
     VehicleRetired,

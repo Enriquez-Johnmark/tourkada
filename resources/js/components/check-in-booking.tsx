@@ -11,6 +11,7 @@ interface ListedGuest {
     name: string | null;
     is_lead: boolean;
     extras: string[];
+    room: string | null;
     contact_number: string | null;
     whatsapp_number: string | null;
     mark: Mark | null;
@@ -84,6 +85,7 @@ function GuestRow({ guest, isOpen, canOverride }: { guest: ListedGuest; isOpen: 
             <div>
                 <p className="text-lg font-semibold">{name}</p>
                 {guest.extras.length > 0 && <p>With {guest.extras.join(', ')}</p>}
+                {guest.room && <p>Sleeps in {guest.room}</p>}
                 {guest.is_lead && <p className="text-sm">Lead guest</p>}
                 {guest.no_show_override_reason && (
                     <p className="text-sm">No-show overridden. Reason: {guest.no_show_override_reason}</p>

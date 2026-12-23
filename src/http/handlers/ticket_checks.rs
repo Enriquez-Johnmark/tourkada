@@ -2,6 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+use crate::actions::rooms;
 use crate::actions::tickets::{self, Refusal};
 use crate::http::handlers::check_ins;
 use crate::http::handlers::public::my_bookings;
@@ -26,13 +27,14 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(query): Query<
         Some(booking) => tickets::refusal(&user, booking).await?,
         None => (!reference.is_empty()).then_some(Refusal::Unknown),
     };
-    let good: Option<Value> = booking.filter(|_| refusal.is_none()).map(|booking| {
-        json!({
+    let good: Option<Value> = match booking.filter(|_| refusal.is_none()) {
+        Some(booking) => Some(json!({
             "departure_id": booking.departure_id,
             "title": booking.departure.tour_package.title,
-            "booking": check_ins::listed(&booking),
-        })
-    });
+            "booking": check_ins::listed(&booking, &rooms::of(&booking.departure).await?),
+        })),
+        None => None,
+    };
 
     Ok(inertia::render(
         "departures/TicketCheck",

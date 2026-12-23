@@ -117,6 +117,28 @@ pub async fn database() -> laravel::Result<()> {
         })
         .await?;
 
+        let weekend = create!(TourPackage::factory().published() {
+            title: "Siquijor Long Weekend",
+            slug: "siquijor-long-weekend",
+            place: "Siquijor",
+            kinds: vec!["For couples".to_owned(), "Beach".into()],
+            summary: "Three slow days of waterfalls, old trees and coral, with two nights by the beach.",
+            itinerary: [
+                ("Around the island", "The ferry leaves at 8. We go around the coast and swim at Cambugahay Falls."),
+                ("On the reef", "Snorkeling at Tulapos with a guide from the village, then a free afternoon."),
+                ("Home again", "Breakfast by the sea, the old convent of Lazi, and the ferry at 2."),
+            ]
+            .map(|(title, description)| ItineraryDay {
+                title: title.to_owned(),
+                description: Some(description.to_owned()),
+            })
+            .to_vec(),
+            inclusions: vec!["Ferry".to_owned(), "Two nights in a twin room".into(), "Breakfast".into()],
+            meeting_point: "Tagbilaran Pier",
+            base_price_centavos: 890_000,
+        })
+        .await?;
+
         let today = philippine_time::today()?;
         let agent = User::query().filter(User::role.eq(Role::Agent)).first_or_fail().await?;
         create!(AffiliateCode::factory() { agent: &agent, code: "PILAR" }).await?;
@@ -195,6 +217,29 @@ pub async fn database() -> laravel::Result<()> {
             })
             .await?;
         }
+
+        let away = create!(Departure::factory().status(DepartureStatus::Confirmed) {
+            tour_package: &weekend,
+            departs_on: today + 47.days(),
+            decision_on: today + 40.days(),
+        })
+        .await?;
+        let couple = create!(Booking::factory() { departure: &away, source: BookingSource::Email }).await?;
+        create!(Guest::factory().lead().confirmed() {
+            booking: &couple,
+            first_name: "Sofia",
+            last_name: "Marin",
+            nationality: "ES",
+            email: "sofia@example.com",
+        })
+        .await?;
+        create!(Guest::factory().confirmed() {
+            booking: &couple,
+            first_name: "Pablo",
+            last_name: "Marin",
+            nationality: "ES",
+        })
+        .await?;
 
         let full = create!(Departure::factory().status(DepartureStatus::Scheduled) {
             tour_package: &island,

@@ -73,6 +73,7 @@ export const actionNames: Record<string, string> = {
     date_change_withdrawn: 'withdrew the date change of',
     departure_staff_changed: 'changed the staff of',
     departure_vehicles_changed: 'changed the vans and boats of',
+    rooms_changed: 'changed the rooms of',
     departure_deleted: 'deleted the draft',
     schedule_created: 'created the schedule for',
     schedule_updated: 'edited the schedule for',
@@ -137,6 +138,7 @@ export const actionNames: Record<string, string> = {
 const fieldNames: Record<string, string> = {
     slug: 'Web address',
     vehicles: 'Vans and boats',
+    rooms: 'Guests in each room',
     retired_at: 'Out of use since',
     body: 'Text',
     about: 'About page',

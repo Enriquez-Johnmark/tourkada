@@ -4,7 +4,8 @@ use serde_json::{Value, json};
 
 use crate::actions::{self, pickups};
 use crate::http::handlers::guest_lists::{bookings_on, coming, names_of};
-use crate::models::{Booking, CheckInPolicy, Departure, Guest, Mark, PortalPolicy, User};
+use crate::http::handlers::rooms;
+use crate::models::{Booking, CheckInPolicy, Departure, Guest, Mark, PortalPolicy, Room, User};
 
 /// The page a guide uses at the meeting point. It leaves out birthdays, addresses, emails and prices, which stay in the
 /// office.
@@ -13,7 +14,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
     departure.load((Departure::tour_package, Departure::vehicles)).await?;
 
     let booked = bookings_on(&departure).await?;
-    let bookings: Vec<Value> = booked.iter().filter_map(listed).collect();
+    let rooms = actions::rooms::of(&departure).await?;
+    let bookings: Vec<Value> = booked.iter().filter_map(|booking| listed(booking, &rooms)).collect();
     let package = &departure.tour_package;
 
     Ok(inertia::render(
@@ -39,7 +41,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
 }
 
 /// What field staff may know about a booking, if anyone on it is coming. Needs the guests.
-pub fn listed(booking: &Booking) -> Option<Value> {
+pub fn listed(booking: &Booking, rooms: &[Room]) -> Option<Value> {
     let guests: Vec<Value> = coming(booking, false)
         .map(|guest| {
             json!({
@@ -47,6 +49,7 @@ pub fn listed(booking: &Booking) -> Option<Value> {
                 "name": guest.name(),
                 "is_lead": guest.is_lead,
                 "extras": names_of(guest),
+                "room": rooms::room_of(guest, rooms).map(|room| &room.name),
                 "contact_number": guest.contact_number,
                 "whatsapp_number": guest.whatsapp_number,
                 "mark": guest.mark(),

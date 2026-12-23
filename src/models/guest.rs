@@ -63,6 +63,8 @@ pub struct Guest {
     pub cancellation_reason: Option<String>,
     pub cancellation_asked_on: Option<Date>,
     pub cancellation_fee_centavos: Option<i64>,
+    /// Where they sleep on a trip with a night.
+    pub room_id: Option<u64>,
     pub arrived_at: Option<Timestamp>,
     pub no_show_at: Option<Timestamp>,
     /// Why the no-show costs the guest nothing.

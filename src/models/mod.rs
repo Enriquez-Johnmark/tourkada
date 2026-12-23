@@ -17,6 +17,7 @@ mod move_request;
 mod package_photo;
 mod post;
 mod review;
+mod room;
 mod tour_package;
 mod user;
 mod vehicle;
@@ -46,6 +47,7 @@ pub use move_request::{MoveRequest, MoveRequestFactory, MoveRequestStatus};
 pub use package_photo::{PackagePhoto, PackagePhotoFactory};
 pub use post::{Cover, Post, PostFactory};
 pub use review::{HiddenBecause, Review, ReviewFactory};
+pub use room::{Room, RoomFactory};
 pub use tour_package::{
     DownpaymentType, Extra, ExtraPer, ExtraRate, ItineraryDay, PackageStatus, PickupPlace, TourPackage,
     TourPackageFactory,

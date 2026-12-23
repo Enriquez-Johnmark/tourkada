@@ -73,6 +73,8 @@ pub mod recovery_codes;
 pub mod reports;
 pub mod review_hidings;
 pub mod reviews;
+pub mod room_guests;
+pub mod rooms;
 pub mod schedules;
 pub mod sessions;
 pub mod settings;

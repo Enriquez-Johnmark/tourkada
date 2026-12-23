@@ -595,6 +595,26 @@ test.describe('a Manager', () => {
         await check(page);
     });
 
+    test('gives everyone a room', async ({ page }) => {
+        const room = `Twin ${suffix()}`;
+        await page.goto(`${COMPANY}/departures`);
+        await press(page.getByRole('link', { name: 'Siquijor Long Weekend' }).first());
+        await press(page.getByRole('link', { name: 'Rooms' }));
+        await type(page.getByLabel('Name'), room);
+        await press(page.getByRole('button', { name: 'Add', exact: true }));
+        await expect(page.getByText('Room added.')).toBeVisible();
+
+        for (const guest of ['Sofia Marin', 'Pablo Marin']) {
+            await page.getByLabel(guest).selectOption(room);
+        }
+
+        await expect(page.getByText(`${room} 2 of 2`)).toBeVisible();
+        await press(page.getByRole('button', { name: 'Save rooms' }));
+        await expect(page.getByText('Rooms saved.')).toBeVisible();
+        await expect(page.getByText('Every guest has a room.')).toBeVisible();
+        await check(page);
+    });
+
     test('takes a booking', async ({ page }) => {
         await page.goto(`${COMPANY}/bookings`);
         await press(page.getByRole('link', { name: 'New booking' }));

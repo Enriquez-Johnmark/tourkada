@@ -15,10 +15,10 @@ use crate::http::handlers::{
     discount_refusals, front_door, guest_cancellations, guest_details, guest_email_retries, guest_emails, guest_extras,
     guest_lists, home, invitations, lead_guests, move_approvals, move_refusals, no_show_overrides, package_archives,
     package_copies, package_photo_positions, package_photos, package_publications, packages, passwords, pictures,
-    post_covers, post_publications, posts, public, recovery_codes, reports, review_hidings, reviews, schedules,
-    sessions, settings, setup, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions,
-    staff_suspensions, staff_two_step, support_access, support_visits, ticket_checks, two_step, two_step_challenges,
-    vehicle_retirements, vehicles, waiting_list_entries,
+    post_covers, post_publications, posts, public, recovery_codes, reports, review_hidings, reviews, room_guests,
+    rooms, schedules, sessions, settings, setup, site_pages, staff, staff_invitations, staff_password_resets,
+    staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits, ticket_checks, two_step,
+    two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -297,6 +297,13 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.post("/departures/{departure}/cancellation", departure_cancellations::store);
             route.put("/departures/{departure}/staff", departure_staff::update);
             route.put("/departures/{departure}/vehicles", departure_vehicles::update);
+            route
+                .get("/departures/{departure}/rooms", rooms::index)
+                .with_head(Head::new().title("Rooms"));
+            route.post("/departures/{departure}/rooms", rooms::store);
+            route.get("/departures/{departure}/rooms/export", rooms::export);
+            route.delete("/departures/{departure}/rooms/{room}", rooms::destroy);
+            route.put("/departures/{departure}/room-guests", room_guests::update);
             route
                 .get("/reports", reports::show)
                 .with_head(Head::new().title("Reports"));
