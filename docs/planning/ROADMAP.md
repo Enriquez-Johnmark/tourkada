@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 126 work items: 75 done, 4 partly done, 33 pending and 14 on hold.
-**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W6.9, W6.8, W3.6, W6.10, then the rest.
+**Now:** 126 work items: 76 done, 4 partly done, 32 pending and 14 on hold.
+**Next:** the missing features that need nothing from outside, in the order of [D-080](DECISION-LOG.md): W6.8, W3.6, W6.10, then the rest.
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -60,7 +60,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 3 | Packages | A company describes what it sells | 6 of 8 done |
 | 4 | Departures | Tours get dates and seats | 5 of 7 done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | 9 of 12 done |
-| 6 | Public booking site | Guests find a tour and book it | 7 of 12 done |
+| 6 | Public booking site | Guests find a tour and book it | 8 of 12 done |
 | 7 | Manage My Booking | Guests help themselves without an account | 6 of 7 done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 on hold |
 | 9 | Field staff | The day itself runs from a phone | 2 of 5 done, 1 on hold |
@@ -214,7 +214,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.6](#w66-affiliate-code-field) | Affiliate code field | W6.5, W10.3 | Done |
 | [W6.7](#w67-reference-and-booking-email) | Reference and booking email | W6.5, W11.1 | Done |
 | [W6.8](#w68-ask-for-a-private-trip) | Ask for a private trip | W6.3, W11.6 | Pending |
-| [W6.9](#w69-waiting-list) | Waiting list | W6.4, W5.2 | Pending |
+| [W6.9](#w69-waiting-list) | Waiting list | W6.4, W5.2 | Done |
 | [W6.10](#w610-promo-codes) | Promo codes | W10.3 | Pending |
 | [W6.11](#w611-booking-button-for-another-website) | Booking button for another website | W6.5 | Pending |
 | [W6.12](#w612-prices-in-other-currencies) | Prices in other currencies | W6.3 | Pending |
@@ -931,12 +931,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W6.9 Waiting list
 
-**Status:** Pending · **Depends on:** W6.4, W5.2 · **Rules:** D-080, BR-14
+**Status:** Done · **Depends on:** W6.4, W5.2 · **Rules:** D-080, BR-14
 
 **Scope:** A guest leaves an email address for a full date and is told when seats are free.
 
-- [ ] Freed seats are offered in the order people asked.
-- [ ] No seat is promised or held by waiting.
+- [x] Freed seats are offered in the order people asked.
+- [x] No seat is promised or held by waiting.
+- [x] Whoever booked, or whose trip has left, is off the list.
+- [x] The office sees who waits, and can take someone off.
 
 #### W6.10 Promo codes
 

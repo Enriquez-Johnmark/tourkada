@@ -32,6 +32,8 @@ The rule numbers come from the first specification, so they have gaps.
 - **BR-14e.** Every guest has a seat of their own: Held, Confirmed, Expired or Cancelled. The booking shows the first of Confirmed, Held, Expired and Cancelled that any of its guests has (D-031).
 - **BR-14f.** An expired booking can be confirmed or held again only while its seats are free. A cancelled one can't come back (D-031).
 - **BR-14g.** After the booking cutoff, a Manager can still add bookings and guests until the trip leaves, but only confirmed ones (D-033).
+- **BR-14h.** Anyone can ask to hear when a full date has enough seats for them. Waiting holds no seat. People are told in the order they asked, and a group that needs more than what is free keeps its place while the next one is told (D-083).
+- **BR-14i.** Someone who was told has 24 hours before others hear about the same seats. They are told once, and wait again only if they ask again (D-083).
 - **BR-3.** Guests can be added until the booking cutoff if seats are free. An added guest holds a seat until confirmed. The other guests are not affected. A customer can do this too, up to 10 guests on the booking (D-059).
 
 ### While payments are on hold

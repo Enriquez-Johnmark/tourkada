@@ -89,6 +89,9 @@ _Avoid_: OTP, PIN
 
 **Conversation**: A customer's question and everything written about it since, under one reference. Staff find it under Messages. It is open or resolved.
 
+**Waiting list**: People who asked to hear when a full departure has seats again. They hold no seat.
+_Avoid_: standby, reserve list
+
 **Ticket**: What a confirmed guest shows at the meeting point: the trip, the guests of the booking, its reference and a code to scan.
 _Avoid_: voucher, boarding pass
 
