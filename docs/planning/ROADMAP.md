@@ -1886,15 +1886,26 @@ The owner decides how these work before anything is built. Acceptance boxes are 
 
 #### W16.1 Boats
 
-**Status:** Pending · **Depends on:** W3.4, W6.1 · **Rules:** none
+**Status:** In progress · **Depends on:** W3.4, W6.1 · **Rules:** BR-18, BR-18b
 
 **Scope:** A page for each boat: photos, videos, cabins, length, and how many guests by day and overnight.
 
+- [ ] An Admin turns it on, and until then nobody sees anything about whole boats.
+- [ ] The office describes a boat, adds photos and videos, and chooses its trips and their prices.
+- [ ] Guests find the boats in the menu, on the page of each trip and in search engines.
+
 #### W16.2 Book a whole boat
 
-**Status:** Pending · **Depends on:** W16.1, W5.2, W13.6 · **Rules:** none
+**Status:** In progress · **Depends on:** W16.1, W5.2, W13.6 · **Rules:** BR-18a to BR-18f
 
 **Scope:** A price for the boat with a number of guests, and a price for each extra guest. A guest books it right away, and it is held while they pay the deposit (D-134).
+
+- [ ] A guest chooses a trip, a free day and how many are coming, and sees the whole price before they book.
+- [ ] Two groups that book the same boat at the same moment never both get it.
+- [ ] A shared trip and a whole boat never have the same boat on the same day.
+- [ ] A hold that runs out frees the days, and money that comes late counts only while the boat is still free.
+- [ ] The office closes days of a boat, books it for someone on the phone, and moves a trip to another day.
+- [ ] After a cancelled trip, the group chooses another free day or a refund.
 
 #### W16.3 Vans on their own
 

@@ -63,6 +63,11 @@ _Avoid_: trip date, slot, batch
 **Private departure**: A departure for one group, who book it with its link. "Private trip" on screens.
 _Avoid_: charter, exclusive tour
 
+**Whole boat**: A boat that one group has to itself on a package's days. "The whole boat" on screens. In code, a departure with a `boat_id`.
+_Avoid_: charter, rental, exclusive use
+
+**Boat trip**: A package that a boat sails for one group, with the price for it.
+
 **Schedule**: A repeating pattern, such as every Monday, Wednesday and Friday, that creates departures.
 
 **Blackout date**: A day when nothing runs at a company, such as in Holy Week.

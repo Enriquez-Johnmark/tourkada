@@ -37,6 +37,16 @@ The rule numbers come from the first specification, so they have gaps.
 - **BR-14j.** A private departure is for one group. Only someone with its link can see and book it on the site, and only the office sees it otherwise. A group can take every seat in one booking. Whether a departure is private can't change once it is scheduled (D-085).
 - **BR-3.** Guests can be added until the booking cutoff if seats are free. An added guest holds a seat until confirmed. The other guests are not affected. A customer can do this too, up to 10 guests on the booking (D-059).
 
+### Whole boats
+
+- **BR-18.** The office puts a boat on offer, which needs a photo and at least one trip with a price. Each trip is a published package (D-135, D-138).
+- **BR-18a.** The price is one amount for the first guests, and an amount for each guest after them. The booking keeps the prices it was sold with (D-135, D-139).
+- **BR-18b.** A boat takes as many guests as it has seats, or as many as can sleep on board when the trip has more than one day.
+- **BR-18c.** A day is free when the boat has no other trip on any day of the new one, is not closed, nothing stops the company that day, and the booking cutoff hasn't passed. A shared trip counts even while it is a draft (D-136).
+- **BR-18d.** Checking that a boat is free and holding it happen in one database transaction, with the boat locked, so it is never sold twice.
+- **BR-18e.** When a hold runs out, the days are free at once. The group can still pay while nobody else has the boat. A day later, its empty trip is cancelled by itself (D-137).
+- **BR-18f.** A trip with a whole boat has one booking only. Nobody else can join it.
+
 ### A booking from the site
 
 It is held for 24 hours (D-030). An accepted payment that covers the downpayment confirms it, or a Manager does by hand. Otherwise its seats are free again when the hold runs out. No money moves through Tourkada.
