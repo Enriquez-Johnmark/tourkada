@@ -5,18 +5,24 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::json;
 
+use crate::actions::bookings::guest_label;
 use crate::actions::payments::Money;
 use crate::actions::{atomically, audit, date_changes, reviews};
 use crate::jobs::SendGuestEmail;
-use crate::mail::{GuestMail, long_day};
+use crate::mail::{GuestMail, long_day, pesos};
 use crate::models::{
     AuditAction, Booking, Departure, DepartureStatus, Guest, GuestEmail, GuestEmailKind, GuestEmailStatus, SeatState,
-    User,
+    TourPackage, User,
 };
 use crate::{philippine_time, tenancy};
 
 /// Guests are reminded once, this many days before their trip.
 pub const REMINDER_DAYS: i64 = 3;
+
+/// When guests are back on the last day of a trip without a return time.
+const BACK_AT: &str = "16:00";
+/// The last hour in which the schedule writes to guests, so a trip that ends later is written to before it ends.
+const LATEST_BACK_AT: &str = "18:00";
 
 /// Why a booking gets no email.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -245,6 +251,118 @@ pub async fn remind() -> laravel::Result<()> {
     Ok(())
 }
 
+/// Tell a booking who was cancelled and what it costs. Call it once, after the seats are free.
+pub async fn cancelled(actor: Option<&User>, booking_id: u64, guest_ids: &[u64]) -> laravel::Result<()> {
+    let booking = Booking::query()
+        .with((
+            Booking::guests,
+            Booking::agent,
+            Booking::payments,
+            Booking::departure.with(Departure::tour_package),
+        ))
+        .filter(Booking::id.eq(booking_id))
+        .first_or_fail()
+        .await?;
+    let leaving: Vec<&Guest> = booking
+        .guests
+        .iter()
+        .filter(|guest| guest_ids.contains(&guest.id))
+        .collect();
+    let names: Vec<String> = leaving.iter().map(|guest| guest_label(guest)).collect();
+    let fee: i64 = leaving.iter().filter_map(|guest| guest.cancellation_fee_centavos).sum();
+    let is_everyone = booking.state() == SeatState::Cancelled;
+    let left = Money::of(&booking)?.left_centavos;
+    let mut message = format!("Cancelled: {}.", names.join(", "));
+    message += &match fee {
+        0 => "\n\nThere is no cancellation fee.".to_owned(),
+        fee => format!("\n\nCancellation fee: {}.", pesos(fee)),
+    };
+
+    if left < 0 {
+        message += &format!(
+            "\n\nYou paid {} more than you owe now. We'll contact you about it.",
+            pesos(-left)
+        );
+    } else if is_everyone && left > 0 {
+        message += &format!("\n\n{} is left to pay. We'll contact you about it.", pesos(left));
+    }
+
+    let email = NewEmail {
+        kind: GuestEmailKind::Cancelled,
+        subject: if is_everyone {
+            format!("Your booking {} is cancelled", booking.reference)
+        } else {
+            format!("Your booking {} has fewer guests now", booking.reference)
+        },
+        message,
+        once_key: None,
+    };
+    queue(actor, &booking, email).await?;
+
+    Ok(())
+}
+
+/// Write to the guests of the current company whose trip ends today, once they are back. Only packages with a message
+/// of their own do this.
+pub async fn after_trips() -> laravel::Result<()> {
+    let today = philippine_time::today()?;
+    let now = laravel::now().timestamp();
+    let bookings = Booking::query()
+        .with((
+            Booking::guests,
+            Booking::agent,
+            Booking::departure.with(Departure::tour_package),
+        ))
+        .filter(Booking::departure.exists_where(
+            Departure::departs_on.between(today - reviews::LONGEST_TRIP_DAYS.days(), today)
+                & Departure::status.is_in([
+                    DepartureStatus::Scheduled,
+                    DepartureStatus::Confirmed,
+                    DepartureStatus::Completed,
+                ])
+                & Departure::tour_package.exists_where(TourPackage::after_trip_message.is_not_null()),
+        ))
+        .order_by(Booking::id.asc())
+        .get()
+        .await?;
+
+    for booking in &bookings {
+        let departure = &booking.departure;
+        let package = &departure.tour_package;
+        let Some(message) = package.after_trip_message.clone() else {
+            continue;
+        };
+        let back_at = package.arrival_time.as_deref().unwrap_or(BACK_AT).min(LATEST_BACK_AT);
+        let once_key = format!("after-trip:{}", booking.id);
+
+        if departure.last_day() != today
+            || philippine_time::moment(today, back_at)? > now
+            || !was_there(booking)
+            || was_queued(&once_key).await?
+        {
+            continue;
+        }
+
+        let email = NewEmail {
+            kind: GuestEmailKind::AfterTrip,
+            subject: format!("Thank you for joining {}", package.title),
+            message,
+            once_key: Some(once_key),
+        };
+        queue(None, booking, email).await?;
+    }
+
+    Ok(())
+}
+
+/// Whether someone on the booking was on the trip, as far as anyone marked. Needs the guests.
+fn was_there(booking: &Booking) -> bool {
+    booking
+        .guests
+        .iter()
+        .any(|guest| guest.confirmed_at.is_some() && guest.cancelled_at.is_none() && guest.no_show_at.is_none())
+}
+
 /// Try a failed email again, to the address the booking has now.
 pub async fn retry(id: u64) -> laravel::Result<()> {
     atomically(async || {
@@ -350,7 +468,10 @@ async fn still_true(email: &GuestEmail, has_question: bool) -> laravel::Result<b
         GuestEmailKind::BalanceDue => {
             is_coming && booking.state() == SeatState::Confirmed && Money::of(booking)?.left_centavos > 0
         }
+        // An invitation for tonight is of no use tomorrow...
+        GuestEmailKind::AfterTrip => booking.departure.last_day() == philippine_time::today()? && was_there(booking),
         GuestEmailKind::Message
+        | GuestEmailKind::Cancelled
         | GuestEmailKind::Refund
         | GuestEmailKind::PaymentAccepted
         | GuestEmailKind::PaymentRefused => true,

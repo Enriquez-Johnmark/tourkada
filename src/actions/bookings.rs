@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
 use crate::actions::{
-    atomically, cancellation_requests, date_changes, departures, discounts, extras, move_requests, office_alerts,
-    pickups, seats, waiting_list,
+    atomically, cancellation_requests, date_changes, departures, discounts, extras, guest_emails, move_requests,
+    office_alerts, pickups, seats, waiting_list,
 };
 use crate::models::{
     AuditAction, Booking, BookingSource, Departure, DepartureStatus, DownpaymentType, Extra, ExtraPer, Guest, Rate,
@@ -489,7 +489,10 @@ pub async fn cancel(
         }
 
         release(actor, &booking, &owed, asked_on, reason).await?;
-        date_changes::settle(actor, booking.id).await
+        date_changes::settle(actor, booking.id).await?;
+        let cancelled: Vec<u64> = owed.iter().map(|(guest, _)| guest.id).collect();
+
+        guest_emails::cancelled(actor, booking.id, &cancelled).await
     })
     .await
 }

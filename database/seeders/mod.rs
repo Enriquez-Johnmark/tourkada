@@ -119,6 +119,8 @@ pub async fn database() -> laravel::Result<()> {
                 "People who like to see a lot in one day".into(),
             ],
             not_for: vec!["People who get sick on winding roads".to_owned()],
+            after_trip_message: "We meet at 7 tonight at the grill by the plaza, for whoever still has energy. Come as \
+                you are.",
         })
         .await?;
         let island = create!(TourPackage::factory().published() {

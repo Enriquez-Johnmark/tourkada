@@ -161,6 +161,8 @@ pub struct TourPackage {
     pub pickup_places: Json<Vec<PickupPlace>>,
     pub departure_time: Option<String>,
     pub arrival_time: Option<String>,
+    /// What guests read when they are back, such as where everyone meets tonight. No email without it.
+    pub after_trip_message: Option<String>,
     pub base_price_centavos: i64,
     pub extra_rates: Json<Vec<ExtraRate>>,
     #[default]

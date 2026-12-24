@@ -6,10 +6,7 @@ use serde_json::json;
 use crate::actions::bookings::guest_label;
 use crate::actions::guest_emails::{self, NewEmail};
 use crate::actions::{atomically, audit, bookings, move_requests, office_alerts};
-use crate::mail::pesos;
-use crate::models::{
-    AuditAction, Booking, CancellationRequest, CancellationRequestStatus, GuestEmailKind, SeatState, User,
-};
+use crate::models::{AuditAction, Booking, CancellationRequest, CancellationRequestStatus, GuestEmailKind, User};
 use crate::philippine_time;
 
 /// Ask the company to cancel these guests, or everyone. Seats and prices stay the same until it decides. The customer
@@ -105,13 +102,7 @@ pub async fn accept(actor: &User, id: u64) -> laravel::Result<()> {
             request.asked_on,
             &request.reason,
         )
-        .await?;
-
-        if request.requested_by.is_none() {
-            tell_customer_it_is_done(actor, booking.id, &leaving).await?;
-        }
-
-        Ok(())
+        .await
     })
     .await
 }
@@ -140,37 +131,6 @@ pub async fn dismiss(actor: &User, id: u64, reason: &str) -> laravel::Result<()>
         Ok(())
     })
     .await
-}
-
-async fn tell_customer_it_is_done(actor: &User, booking_id: u64, guest_ids: &[u64]) -> laravel::Result<()> {
-    let booking = Booking::query()
-        .with((Booking::guests, Booking::agent))
-        .filter(Booking::id.eq(booking_id))
-        .first_or_fail()
-        .await?;
-    let cancelled: Vec<_> = booking
-        .guests
-        .iter()
-        .filter(|guest| guest_ids.contains(&guest.id))
-        .collect();
-    let names: Vec<String> = cancelled.iter().map(|guest| guest_label(guest)).collect();
-    let fee: i64 = cancelled
-        .iter()
-        .filter_map(|guest| guest.cancellation_fee_centavos)
-        .sum();
-    let message = format!(
-        "As you asked, we cancelled: {}.\n\nCancellation fee: {}. If you paid more than you owe now, we'll contact you \
-         about it.",
-        names.join(", "),
-        pesos(fee)
-    );
-    let subject = if booking.state() == SeatState::Cancelled {
-        "Your booking is cancelled"
-    } else {
-        "Your booking has fewer guests now"
-    };
-
-    tell_customer(actor, &booking, subject, message).await
 }
 
 async fn tell_customer(actor: &User, booking: &Booking, subject: &str, message: String) -> laravel::Result<()> {

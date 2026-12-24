@@ -46,6 +46,7 @@ interface FormData {
     pickup_places: PickupItem[];
     departure_time: string;
     arrival_time: string;
+    after_trip_message: string;
     base_price_centavos: number | null;
     extra_rates: ListItem<{ name: string; price_centavos: number | null }>[];
     extras: ExtraItem[];
@@ -115,6 +116,7 @@ function initialData(tour?: TourPackage): FormData {
         ),
         departure_time: tour?.departure_time ?? '',
         arrival_time: tour?.arrival_time ?? '',
+        after_trip_message: tour?.after_trip_message ?? '',
         base_price_centavos: tour?.base_price_centavos ?? null,
         extra_rates: (tour?.extra_rates ?? []).map(withKey),
         extras: (tour?.extras ?? []).map(withKey),
@@ -575,6 +577,14 @@ export function PackageForm({ tour, labels, countries, companyFees, affectedBook
                 </Field>
                 <Field id="briefing_info" label="Briefing information" error={errors.briefing_info}>
                     <Textarea {...text('briefing_info')} rows={3} />
+                </Field>
+                <Field
+                    id="after_trip_message"
+                    label="Message for when they are back"
+                    hint="Such as the restaurant where everyone meets tonight. We email it on the last day, at the return time or at 4 PM, and never later than 6 PM. Leave it empty to send nothing."
+                    error={errors.after_trip_message}
+                >
+                    <Textarea {...text('after_trip_message')} rows={3} maxLength={2000} />
                 </Field>
             </Section>
 

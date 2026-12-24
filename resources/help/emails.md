@@ -23,3 +23,5 @@ Emails to your staff, such as a new password, always come from Tourkada.
 - A confirmation, once you confirm their booking.
 - A reminder 3 days before the trip, if the trip will run.
 - A notice when the itinerary, the meeting point or what is included changes.
+- A notice when someone on their booking is cancelled, with the fee and what is left to pay.
+- Your own message when they are back from the trip, if the package has one.

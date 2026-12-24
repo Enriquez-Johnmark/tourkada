@@ -1054,7 +1054,7 @@ async fn a_confirmed_booking_is_cancelled_after_the_office_reads_it(app: Applica
         .assert_valid(&[]);
     let child = Guest::find_or_fail(site.child.id).await?;
     assert_eq!(child.cancellation_fee_centavos, Some(100_000));
-    assert_eq!(site.told_guest()[1], "Your booking has fewer guests now");
+    assert_eq!(site.told_guest()[1], "Your booking ABCD2345 has fewer guests now");
     let told = &site.mail.sent::<GuestMail>()[1];
     assert!(told.has_to("maya@example.com") && told.html().unwrap().contains("₱1,000.00"));
 

@@ -186,7 +186,7 @@ impl GuestMail {
                     GuestEmailKind::DateChange | GuestEmailKind::DepartureCancelled | GuestEmailKind::Refund => {
                         "Original date"
                     }
-                    GuestEmailKind::ReviewRequest => "Left",
+                    GuestEmailKind::AfterTrip | GuestEmailKind::ReviewRequest => "Left",
                     _ => "Leaves",
                 },
                 leaves(departure)?,
@@ -200,7 +200,11 @@ impl GuestMail {
 
         if !matches!(
             email.kind,
-            GuestEmailKind::Message | GuestEmailKind::Refund | GuestEmailKind::ReviewRequest
+            GuestEmailKind::Message
+                | GuestEmailKind::Cancelled
+                | GuestEmailKind::Refund
+                | GuestEmailKind::AfterTrip
+                | GuestEmailKind::ReviewRequest
         ) {
             match pickups::of(booking, departure)? {
                 Some(pickup) => facts.push(("Pick-up", waits(&pickup)?)),

@@ -169,6 +169,7 @@ export interface TourPackage {
     pickup_places: PickupPlace[];
     departure_time: string | null;
     arrival_time: string | null;
+    after_trip_message: string | null;
     base_price_centavos: number;
     extra_rates: { name: string; price_centavos: number }[];
     extras: Extra[];

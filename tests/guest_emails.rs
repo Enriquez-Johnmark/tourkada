@@ -316,7 +316,12 @@ async fn an_email_that_is_no_longer_true_is_not_sent(app: Application) -> larave
     })
     .await
     .assert_succeeded();
-    office.mail.assert_nothing_sent();
+    let sent = office.mail.sent::<GuestMail>();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(
+        sent[0].subject(),
+        format!("Your booking {} is cancelled", booking.reference)
+    );
     assert_eq!(emails().await?[0].status, GuestEmailStatus::Skipped);
 
     Ok(())
@@ -447,4 +452,97 @@ async fn guests_hear_what_changed_about_a_trip_they_booked(app: Application) -> 
 
 async fn red_carabao_id() -> laravel::Result<u64> {
     Ok(app::tenancy::company().await?.id)
+}
+
+#[laravel::test]
+async fn a_cancelled_guest_hears_what_it_costs(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    let trip = office.trip(date(2027, 2, 2)).await?;
+    let booking = confirmed(&trip, "Ana", Some("ana@example.com")).await?;
+    let friend =
+        create!(Guest::factory().confirmed() { booking: &booking, first_name: "Ben", last_name: "Cruz" }).await?;
+
+    office
+        .post(
+            &app,
+            format!("/bookings/{}/guests/{}/cancellation", booking.id, friend.id),
+            json!({ "asked_on": "2027-01-01", "reason": "Broke a leg" }),
+        )
+        .await
+        .assert_valid(&[]);
+    office
+        .post(
+            &app,
+            format!("/bookings/{}/cancellation", booking.id),
+            json!({ "asked_on": "2027-01-01", "reason": "Broke a leg" }),
+        )
+        .await
+        .assert_valid(&[]);
+
+    let sent = office.mail.sent::<GuestMail>();
+    let subjects: Vec<&str> = sent.iter().map(|mail| mail.subject()).collect();
+    assert_eq!(
+        subjects,
+        [
+            format!("Your booking {} has fewer guests now", booking.reference),
+            format!("Your booking {} is cancelled", booking.reference),
+        ]
+    );
+    let [first, last] = [&sent[0], &sent[1]].map(|mail| mail.html().unwrap());
+    assert!(first.contains("Ben Cruz") && !first.contains("Ana Reyes,"), "{first}");
+    assert!(last.contains("Ana Reyes") && !last.contains("Ben Cruz"), "{last}");
+    assert!(
+        last.contains("Cancellation fee: ₱2,500.00") && last.contains("₱5,000.00 is left to pay"),
+        "{last}"
+    );
+    // The office's own words stay in the office...
+    assert!(!first.contains("Broke a leg") && !last.contains("Broke a leg"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn guests_are_invited_once_when_they_are_back(app: Application) -> laravel::Result<()> {
+    let mut office = office(&app).await?;
+    let trip = office.trip(date(2027, 1, 1)).await?;
+    confirmed(&trip, "Ana", Some("ana@example.com")).await?;
+    let absent = confirmed(&trip, "Ben", Some("ben@example.com")).await?;
+    let mut ben = Guest::query()
+        .filter(Guest::booking_id.eq(absent.id))
+        .first_or_fail()
+        .await?;
+    update!(ben {
+        no_show_at: laravel::now()
+    })
+    .await?;
+    confirmed(&office.trip(date(2027, 1, 2)).await?, "Cely", Some("cely@example.com")).await?;
+    update!(office.package { arrival_time: "17:30" }).await?;
+    let invitations = || {
+        office
+            .mail
+            .sent::<GuestMail>()
+            .iter()
+            .filter(|mail| mail.subject() == "Thank you for joining Bohol Day Tour")
+            .count()
+    };
+
+    // 17:35 in the Philippines, but the company wrote nothing yet...
+    app.travel_to("2027-01-01T09:35:00Z".parse::<Timestamp>()?);
+    app.job(SendReminders).await.assert_succeeded();
+    assert_eq!(invitations(), 0);
+
+    update!(office.package { after_trip_message: "We meet at 7 at the Buzzz Cafe." }).await?;
+    app.travel_to("2027-01-01T09:25:00Z".parse::<Timestamp>()?);
+    app.job(SendReminders).await.assert_succeeded();
+    assert_eq!(invitations(), 0, "they are still on the road");
+
+    app.travel_to("2027-01-01T09:35:00Z".parse::<Timestamp>()?);
+    app.job(SendReminders).await.assert_succeeded();
+    app.job(SendReminders).await.assert_succeeded();
+    assert_eq!(invitations(), 1);
+    office.mail.assert_sent_where::<GuestMail>(|mail| {
+        mail.has_to("ana@example.com") && mail.html().unwrap().contains("We meet at 7 at the Buzzz Cafe.")
+    });
+
+    Ok(())
 }

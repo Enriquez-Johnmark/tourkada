@@ -74,6 +74,8 @@ pub struct PackageForm {
     departure_time: Option<String>,
     #[validate(date_format("%H:%M"))]
     arrival_time: Option<String>,
+    #[validate(max_length(2000), label = "message")]
+    after_trip_message: Option<String>,
     #[validate(required, min_value(0), max_value(100_000_000), label = "price per person")]
     base_price_centavos: i64,
     #[serde(default)]

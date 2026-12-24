@@ -21,7 +21,7 @@ use crate::{philippine_time, tenancy};
 /// Guests are asked in this many days after their trip, so turning it on doesn't write to everyone from last year.
 const ASK_WITHIN_DAYS: i64 = 14;
 /// As many days as an itinerary can have, to find the trips that ended lately by the day they left.
-const LONGEST_TRIP_DAYS: i64 = 30;
+pub const LONGEST_TRIP_DAYS: i64 = 30;
 
 /// What guests think of a trip, or of the whole company.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
