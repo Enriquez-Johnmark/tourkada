@@ -23,6 +23,10 @@ export function focusFirstError() {
         const field = document.querySelector<HTMLElement>('form [aria-invalid="true"]');
 
         if (field) {
+            for (let fold = field.closest('details'); fold; fold = fold.parentElement?.closest('details') ?? null) {
+                fold.open = true;
+            }
+
             field.focus();
         } else if (++frames < 30) {
             requestAnimationFrame(look);

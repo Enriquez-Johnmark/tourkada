@@ -31,6 +31,7 @@ export function MarkdownField({ id, label, rows, maxLength, value, onChange, err
                     error={error}
                 >
                     <Textarea
+                        className="min-h-56"
                         id={id}
                         rows={rows}
                         maxLength={maxLength}

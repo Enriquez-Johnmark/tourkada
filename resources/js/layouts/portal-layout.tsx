@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { cn } from 'cn';
 import {
+    ArrowLeft,
     Building2,
     BusFront,
     CalendarDays,
@@ -29,6 +30,7 @@ import {
     X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
+import { BackTo } from '@/components/form-section';
 import { Brand, SiteName } from '@/components/brand';
 import { Button } from '@/components/ui/button';
 import { forgetKeptPages, refreshKeptPages } from '@/lib/kept-pages';
@@ -37,7 +39,13 @@ import type { SharedProps } from '@/types';
 
 interface Props {
     title: string;
+    /** The page above this one. A form's "Cancel" goes there too. */
+    back?: { href: string; label: string };
+    /** Words about the state, beside the title. */
+    badges?: ReactNode;
     actions?: ReactNode;
+    /** A page with one form, which reads best in a narrow column. */
+    isForm?: boolean;
     children: ReactNode;
 }
 
@@ -121,7 +129,7 @@ const menu = ({ auth, site }: SharedProps) => {
     ];
 };
 
-export function PortalLayout({ title, actions, children }: Props) {
+export function PortalLayout({ title, back, badges, actions, isForm = false, children }: Props) {
     const { props, url, flash } = usePage<SharedProps>();
     const { auth, site, support, help, notices } = props;
 
@@ -233,22 +241,41 @@ export function PortalLayout({ title, actions, children }: Props) {
                 )}
             </aside>
             <main className="min-w-0 px-4 py-6 md:px-8 md:py-8">
-                <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-6">
-                    <header className="flex flex-wrap items-center justify-between gap-3">
-                        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-                        {(actions || auth) && (
-                            <div className="flex flex-wrap items-center gap-2 print:hidden">
-                                {actions}
-                                {auth && !url.startsWith('/help') && (
-                                    <Button variant="ghost" asChild>
-                                        <Link href={help ? `/help/${help}` : '/help'}>
-                                            <CircleQuestionMark aria-hidden />
-                                            Help
-                                        </Link>
-                                    </Button>
-                                )}
-                            </div>
+                <div
+                    className={cn(
+                        'mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-6',
+                        isForm && 'lg:grid-cols-[minmax(0,48rem)]',
+                    )}
+                >
+                    <header className="grid gap-1">
+                        {back && (
+                            <Link
+                                href={back.href}
+                                className="-ml-1 flex min-h-11 w-fit items-center gap-1.5 rounded-md px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 md:min-h-8 print:hidden"
+                            >
+                                <ArrowLeft aria-hidden className="size-4" />
+                                Back to {back.label}
+                            </Link>
                         )}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                                <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words">{title}</h1>
+                                {badges}
+                            </div>
+                            {(actions || auth) && (
+                                <div className="flex flex-wrap items-center gap-2 print:hidden">
+                                    {actions}
+                                    {auth && !url.startsWith('/help') && (
+                                        <Button variant="ghost" asChild>
+                                            <Link href={help ? `/help/${help}` : '/help'}>
+                                                <CircleQuestionMark aria-hidden />
+                                                Help
+                                            </Link>
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
                     </header>
                     {!site.is_platform &&
                         notices.map(({ id, body }) => (
@@ -262,15 +289,29 @@ export function PortalLayout({ title, actions, children }: Props) {
                             </section>
                         ))}
                     {support && <SupportNotice {...support} />}
-                    {typeof flash.toast === 'string' && (
-                        <p role="status" className="flex items-start gap-2 rounded-md border bg-card px-3 py-2 text-sm">
-                            <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-                            {flash.toast}
-                        </p>
-                    )}
-                    {children}
+                    {typeof flash.toast === 'string' && <Toast key={flash.toast}>{flash.toast}</Toast>}
+                    <BackTo value={back?.href ?? null}>{children}</BackTo>
                 </div>
             </main>
+        </div>
+    );
+}
+
+/** What just happened. It stays in view, because the form may be far down the page. */
+function Toast({ children }: { children: string }) {
+    const [isOpen, setIsOpen] = useState(true);
+
+    return (
+        <div className={cn('sticky top-3 z-20', !isOpen && 'hidden')}>
+            <div className="flex items-start gap-2 rounded-md border border-primary/40 bg-card py-1 pr-1 pl-3 text-sm shadow-sm">
+                <CircleCheck aria-hidden className="mt-2.5 size-4 shrink-0 text-primary" />
+                <p role="status" className="min-w-0 flex-1 py-2 font-medium">
+                    {children}
+                </p>
+                <Button variant="ghost" size="icon-sm" aria-label="Close this message" onClick={() => setIsOpen(false)}>
+                    <X />
+                </Button>
+            </div>
         </div>
     );
 }
