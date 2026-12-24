@@ -4,6 +4,7 @@ import { FieldError } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from 'cn';
+import { plural } from '@/lib/format';
 import type { FeeStep } from '@/types';
 
 interface Props {
@@ -122,11 +123,11 @@ export function describeFees(steps: FeeStep[]): string[] {
         const fee = percent === 0 ? 'no fee' : `${percent}% of the price`;
 
         if (days_before === 0) {
-            return `${above === undefined ? 'Any time' : `Fewer than ${above} days before`}, or a no-show: ${fee}`;
+            return `${above === undefined ? 'Any time' : `Less than ${plural(above, 'day')} before`}, or a no-show: ${fee}`;
         }
 
         if (above === undefined) {
-            return `${days_before} or more days before: ${fee}`;
+            return `${plural(days_before, 'day')} or more before: ${fee}`;
         }
 
         return `${days_before === above - 1 ? days_before : `${days_before} to ${above - 1}`} days before: ${fee}`;
