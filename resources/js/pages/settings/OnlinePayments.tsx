@@ -1,11 +1,9 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { Field, FieldError } from '@/components/field';
 import { Section } from '@/components/form-section';
-import { RadioChoice } from '@/components/radio-choice';
+import { CheckChoice, ChoiceList, RadioChoice } from '@/components/choice';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { focusFirstError } from '@/lib/forms';
 import { providerNames } from '@/lib/providers';
@@ -39,23 +37,16 @@ export default function OnlinePayments({ methods, has_practice }: Props) {
     const hasKeys = data.provider !== 'practice';
 
     return (
-        <PortalLayout
-            title="Online payments"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings/payments">Back to how guests pay</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Online payments" back={{ href: '/settings/payments', label: 'how guests pay' }}>
             <form
-                className="grid gap-10"
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.post('/settings/payments/online', { onError: focusFirstError });
                 }}
             >
                 <Section title="Your provider">
-                    <div role="radiogroup" aria-label="Your provider" className="grid gap-x-6 sm:grid-cols-2">
+                    <div role="radiogroup" aria-label="Your provider" className="grid gap-2 sm:grid-cols-2">
                         {providers.map((provider) => (
                             <RadioChoice
                                 key={provider}
@@ -70,7 +61,7 @@ export default function OnlinePayments({ methods, has_practice }: Props) {
                 </Section>
                 {hasKeys && (
                     <Section title="Your keys">
-                        <div role="radiogroup" aria-label="Kind of keys">
+                        <div role="radiogroup" aria-label="Kind of keys" className="grid gap-2">
                             <RadioChoice
                                 name="kind"
                                 title="Test keys"
@@ -123,28 +114,27 @@ export default function OnlinePayments({ methods, has_practice }: Props) {
                 )}
                 {data.provider === 'paymongo' && (
                     <Section title="Guests pay with">
-                        <fieldset className="grid gap-1">
-                            <legend className="mb-1 max-w-prose text-sm text-muted-foreground">
-                                Choose only what is switched on in your PayMongo account.
-                            </legend>
+                        <ChoiceList
+                            title="Which ways?"
+                            hint="Choose only what is switched on in your PayMongo account."
+                            error={errors.methods}
+                        >
                             {methods.map((method) => (
-                                <Label key={method.id} className="flex min-h-11 items-center gap-3 font-normal">
-                                    <Checkbox
-                                        checked={data.methods.includes(method.id)}
-                                        onCheckedChange={(checked) =>
-                                            setData(
-                                                'methods',
-                                                checked === true
-                                                    ? [...data.methods, method.id]
-                                                    : data.methods.filter((id) => id !== method.id),
-                                            )
-                                        }
-                                    />
-                                    {method.name}
-                                </Label>
+                                <CheckChoice
+                                    key={method.id}
+                                    title={method.name}
+                                    checked={data.methods.includes(method.id)}
+                                    onChange={(checked) =>
+                                        setData(
+                                            'methods',
+                                            checked
+                                                ? [...data.methods, method.id]
+                                                : data.methods.filter((id) => id !== method.id),
+                                        )
+                                    }
+                                />
                             ))}
-                        </fieldset>
-                        <FieldError message={errors.methods} />
+                        </ChoiceList>
                     </Section>
                 )}
                 <div className="grid gap-3">

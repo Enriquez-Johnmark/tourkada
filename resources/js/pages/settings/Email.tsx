@@ -1,9 +1,9 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/confirm-button';
 import { Field, FieldError } from '@/components/field';
 import { Pair, Section } from '@/components/form-section';
-import { RadioChoice } from '@/components/radio-choice';
+import { RadioChoice } from '@/components/choice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,14 +26,7 @@ export default function Email({ account, sender, tester, ports }: Props) {
     const [isChanging, setChanging] = useState(false);
 
     return (
-        <PortalLayout
-            title="Your email service"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings">Back to settings</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Your email service" back={{ href: '/settings', label: 'settings' }}>
             {account && !isChanging ? (
                 <Status account={account} tester={tester} onChange={() => setChanging(true)} />
             ) : (
@@ -161,7 +154,7 @@ function Details({ account, tester, ports, onDone, onCancel }: DetailsProps) {
 
     return (
         <form
-            className="grid gap-10"
+            className="grid gap-5"
             onSubmit={(event) => {
                 event.preventDefault();
                 form.post('/settings/email', { onSuccess: onDone, onError: focusFirstError });

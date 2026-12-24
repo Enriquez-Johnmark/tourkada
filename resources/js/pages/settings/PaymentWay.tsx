@@ -1,7 +1,6 @@
-import { Link, useForm } from '@inertiajs/react';
-import { Section } from '@/components/form-section';
+import { useForm } from '@inertiajs/react';
+import { SaveBar, Section } from '@/components/form-section';
 import { PaymentWayFields, type WayData } from '@/components/payment-way-fields';
-import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { focusFirstError } from '@/lib/forms';
 import type { PaymentWay as Way } from '@/types';
@@ -17,15 +16,9 @@ export default function PaymentWay({ way }: { way: Way }) {
     });
 
     return (
-        <PortalLayout
-            title={way.name}
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings/payments">Back</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title={way.name} back={{ href: '/settings/payments', label: 'how guests pay' }}>
             <form
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.post(`/settings/payments/ways/${way.id}`, { onError: focusFirstError });
@@ -33,10 +26,13 @@ export default function PaymentWay({ way }: { way: Way }) {
             >
                 <Section title="What guests see">
                     <PaymentWayFields form={form} saved={way} />
-                    <Button type="submit" className="w-fit" disabled={form.processing}>
-                        Save
-                    </Button>
                 </Section>
+                <SaveBar
+                    label="Save"
+                    processing={form.processing}
+                    isDirty={form.isDirty}
+                    error={form.hasErrors ? 'Check the marked fields.' : null}
+                />
             </form>
         </PortalLayout>
     );

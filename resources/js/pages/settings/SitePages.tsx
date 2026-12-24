@@ -1,8 +1,9 @@
-import { Link, useForm } from '@inertiajs/react';
-import { Plus, X } from 'lucide-react';
+import { useForm } from '@inertiajs/react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { CoverPhoto } from '@/components/cover-photo';
 import { Field, FieldError } from '@/components/field';
+import { Fold, FoldList } from '@/components/fold';
 import { SaveBar, Section } from '@/components/form-section';
 import { MarkdownField } from '@/components/markdown-field';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,9 @@ const MAX_QUESTIONS = 30;
 export default function SitePages({ about, impact, photo, questions }: Props) {
     return (
         <PortalLayout
+            isForm
             title="About, impact and questions"
+            back={{ href: '/settings', label: 'settings' }}
             actions={
                 <>
                     {about && (
@@ -42,9 +45,6 @@ export default function SitePages({ about, impact, photo, questions }: Props) {
                             <a href="/questions">See Common questions</a>
                         </Button>
                     )}
-                    <Button variant="outline" asChild>
-                        <Link href="/settings">Back to settings</Link>
-                    </Button>
                 </>
             }
         >
@@ -84,7 +84,7 @@ function PagesForm({ about, impact, questions }: Pick<Props, 'about' | 'impact' 
 
     return (
         <form
-            className="grid gap-10"
+            className="grid gap-5"
             onSubmit={(event) => {
                 event.preventDefault();
                 form.put('/settings/site', {
@@ -124,57 +124,61 @@ function PagesForm({ about, impact, questions }: Pick<Props, 'about' | 'impact' 
                 />
             </Section>
             <Section title="Common questions">
-                {data.questions.map((item, index) => (
-                    <fieldset key={item.key} className="grid gap-3 rounded-lg border bg-card p-4">
-                        <legend className="sr-only">Question {index + 1}</legend>
-                        <div className="flex items-center justify-between">
-                            <span className="text-sm font-medium">Question {index + 1}</span>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={`Remove question ${index + 1}`}
-                                onClick={() =>
-                                    setData(
-                                        'questions',
-                                        data.questions.filter(({ key }) => key !== item.key),
-                                    )
-                                }
-                            >
-                                <X />
-                            </Button>
-                        </div>
-                        <Field
-                            id={`${item.key}-question`}
-                            label="What they ask"
-                            error={errors[`questions.${index}.question`]}
+                <FoldList>
+                    {data.questions.map((item, index) => (
+                        <Fold
+                            key={item.key}
+                            title={`Question ${index + 1}`}
+                            summary={item.question || 'Not filled in yet'}
+                            startsOpen={item.question === ''}
+                            hasError={Object.keys(errors).some((key) => key.startsWith(`questions.${index}.`))}
                         >
-                            <Input
+                            <Field
                                 id={`${item.key}-question`}
-                                required
-                                maxLength={200}
-                                aria-invalid={errors[`questions.${index}.question`] ? true : undefined}
-                                value={item.question}
-                                onChange={(event) => change(item.key, { question: event.target.value })}
-                            />
-                        </Field>
-                        <Field
-                            id={`${item.key}-answer`}
-                            label="Your answer"
-                            error={errors[`questions.${index}.answer`]}
-                        >
-                            <Textarea
+                                label="What they ask"
+                                error={errors[`questions.${index}.question`]}
+                            >
+                                <Input
+                                    id={`${item.key}-question`}
+                                    required
+                                    maxLength={200}
+                                    aria-invalid={errors[`questions.${index}.question`] ? true : undefined}
+                                    value={item.question}
+                                    onChange={(event) => change(item.key, { question: event.target.value })}
+                                />
+                            </Field>
+                            <Field
                                 id={`${item.key}-answer`}
-                                rows={3}
-                                required
-                                maxLength={3000}
-                                aria-invalid={errors[`questions.${index}.answer`] ? true : undefined}
-                                value={item.answer}
-                                onChange={(event) => change(item.key, { answer: event.target.value })}
-                            />
-                        </Field>
-                    </fieldset>
-                ))}
+                                label="Your answer"
+                                error={errors[`questions.${index}.answer`]}
+                            >
+                                <Textarea
+                                    id={`${item.key}-answer`}
+                                    rows={3}
+                                    required
+                                    maxLength={3000}
+                                    aria-invalid={errors[`questions.${index}.answer`] ? true : undefined}
+                                    value={item.answer}
+                                    onChange={(event) => change(item.key, { answer: event.target.value })}
+                                />
+                            </Field>
+                            <div>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        setData(
+                                            'questions',
+                                            data.questions.filter(({ key }) => key !== item.key),
+                                        )
+                                    }
+                                >
+                                    Remove question {index + 1}
+                                </Button>
+                            </div>
+                        </Fold>
+                    ))}
+                </FoldList>
                 <FieldError message={errors.questions} />
                 {data.questions.length < MAX_QUESTIONS && (
                     <div>
@@ -191,7 +195,12 @@ function PagesForm({ about, impact, questions }: Pick<Props, 'about' | 'impact' 
                     </div>
                 )}
             </Section>
-            <SaveBar label="Save pages" processing={form.processing} error={errors.status} />
+            <SaveBar
+                label="Save pages"
+                processing={form.processing}
+                isDirty={form.isDirty}
+                error={form.hasErrors ? (errors.status ?? 'Check the marked fields.') : null}
+            />
         </form>
     );
 }

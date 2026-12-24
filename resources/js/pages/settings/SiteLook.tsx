@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { Field, FieldError } from '@/components/field';
 import { SaveBar, Section } from '@/components/form-section';
 import { type Place, PlaceList } from '@/components/place-list';
@@ -34,15 +34,11 @@ export default function SiteLook({ theme, color, first_page, tours, places, toda
     return (
         <PortalLayout
             title="Look of your site"
+            back={{ href: '/settings', label: 'settings' }}
             actions={
-                <>
-                    <Button asChild variant="outline">
-                        <a href="/">See your site</a>
-                    </Button>
-                    <Button asChild variant="outline">
-                        <Link href="/settings">Back to settings</Link>
-                    </Button>
-                </>
+                <Button asChild variant="outline">
+                    <a href="/">See your site</a>
+                </Button>
             }
         >
             <p className="max-w-prose">
@@ -50,7 +46,7 @@ export default function SiteLook({ theme, color, first_page, tours, places, toda
                 any time.
             </p>
             <form
-                className="grid gap-10"
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.put('/settings/site/look', { preserveScroll: true, onError: focusFirstError });
@@ -158,7 +154,7 @@ export default function SiteLook({ theme, color, first_page, tours, places, toda
                         <div className="mx-auto grid max-w-7xl gap-24 px-5 pt-20 pb-12 sm:px-8">
                             {tours.length > 0 && <TourList tours={tours.slice(0, 3)} canBook />}
                             {places.length > 0 && (
-                                <div className="grid gap-10">
+                                <div className="grid gap-5">
                                     <h2 className="text-[clamp(1.875rem,4vw,3rem)] font-bold leading-tight tracking-[-0.03em]">
                                         Where we go
                                     </h2>
@@ -171,7 +167,7 @@ export default function SiteLook({ theme, color, first_page, tours, places, toda
                         How it looks on a screen like yours. Nobody else sees it until you save.
                     </p>
                 </section>
-                <SaveBar label="Save look" processing={form.processing} />
+                <SaveBar label="Save look" processing={form.processing} isDirty={form.isDirty} />
             </form>
         </PortalLayout>
     );

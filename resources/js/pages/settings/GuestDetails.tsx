@@ -51,14 +51,7 @@ export default function GuestDetails({ months, search, bookings, conversations, 
         bookings.some((booking) => booking.has_review || (booking.is_over && !booking.is_deleted));
 
     return (
-        <PortalLayout
-            title="Guests' details"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings">Back to settings</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Guests' details" back={{ href: '/settings', label: 'settings' }}>
             <PeriodForm months={months} />
             <h2 className="pt-4 font-semibold">Find what you keep about one person</h2>
             <div className="grid max-w-prose gap-3">

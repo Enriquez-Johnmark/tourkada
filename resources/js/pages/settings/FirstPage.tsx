@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { Field } from '@/components/field';
 import { SaveBar, Section } from '@/components/form-section';
@@ -56,15 +56,11 @@ export default function FirstPage({ first_page, tours, today }: Props) {
     return (
         <PortalLayout
             title="First page of your site"
+            back={{ href: '/settings', label: 'settings' }}
             actions={
-                <>
-                    <Button asChild variant="outline">
-                        <a href="/">See your site</a>
-                    </Button>
-                    <Button asChild variant="outline">
-                        <Link href="/settings">Back to settings</Link>
-                    </Button>
-                </>
+                <Button asChild variant="outline">
+                    <a href="/">See your site</a>
+                </Button>
             }
         >
             <p className="max-w-prose">
@@ -88,7 +84,7 @@ export default function FirstPage({ first_page, tours, today }: Props) {
                 </p>
             </Section>
             <form
-                className="grid gap-10"
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.post('/settings/site/first-page', {
@@ -178,7 +174,12 @@ export default function FirstPage({ first_page, tours, today }: Props) {
                         </>
                     )}
                 </Section>
-                <SaveBar label="Save first page" processing={form.processing} error={errors.removes_photo} />
+                <SaveBar
+                    label="Save first page"
+                    processing={form.processing}
+                    isDirty={form.isDirty}
+                    error={errors.removes_photo}
+                />
             </form>
         </PortalLayout>
     );

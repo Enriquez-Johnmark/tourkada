@@ -1,8 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/confirm-button';
 import { Field } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
@@ -11,7 +10,7 @@ import { pictureTypes } from '@/lib/pictures';
 import type { Company as CompanyDetails } from '@/types';
 
 export default function Company({ company, url }: { company: CompanyDetails; url: string }) {
-    const { data, setData, put, processing, errors, hasErrors } = useForm({
+    const { data, setData, put, processing, errors, hasErrors, isDirty } = useForm({
         name: company.name,
         contact_email: company.contact_email ?? '',
         contact_phone: company.contact_phone ?? '',
@@ -27,17 +26,10 @@ export default function Company({ company, url }: { company: CompanyDetails; url
     });
 
     return (
-        <PortalLayout
-            title="Company details"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings">Back to settings</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Company details" back={{ href: '/settings', label: 'settings' }}>
             <LogoForm logo={company.logo} />
             <form
-                className="grid gap-10"
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     put('/settings/company', { preserveScroll: true, onError: focusFirstError });
@@ -81,6 +73,7 @@ export default function Company({ company, url }: { company: CompanyDetails; url
                 <SaveBar
                     label="Save details"
                     processing={processing}
+                    isDirty={isDirty}
                     error={hasErrors ? 'Not saved. Please fix the fields marked in red.' : null}
                 />
             </form>

@@ -5,7 +5,7 @@ import { Field } from '@/components/field';
 import { Section } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
 import { newWay, PaymentWayFields } from '@/components/payment-way-fields';
-import { RadioChoice } from '@/components/radio-choice';
+import { RadioChoice } from '@/components/choice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,16 +23,9 @@ interface Props {
 
 export default function Payments({ account, ways, balance_due_days, refund_limit_centavos }: Props) {
     return (
-        <PortalLayout
-            title="How guests pay"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings">Back to settings</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="How guests pay" back={{ href: '/settings', label: 'settings' }}>
             <p className="max-w-prose">The money goes straight to your own account. Tourkada never holds it.</p>
-            <div className="grid gap-10">
+            <div className="grid gap-5">
                 <Section title="Online">
                     <Online account={account} />
                 </Section>

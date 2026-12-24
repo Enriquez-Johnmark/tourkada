@@ -1,4 +1,3 @@
-import { Link } from '@inertiajs/react';
 import { type CSSProperties, useState } from 'react';
 import { Field } from '@/components/field';
 import { Section } from '@/components/form-section';
@@ -39,18 +38,11 @@ export default function BookingButton({ url, packages, color }: Props) {
         .join('; ')}">${escape(text.trim())}</a>`;
 
     return (
-        <PortalLayout
-            title="Booking button"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings">Back to settings</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Booking button" back={{ href: '/settings', label: 'settings' }}>
             <p className="max-w-prose">
                 Do you have a website of your own? Put this button on it, and visitors book on your page here.
             </p>
-            <div className="grid gap-10">
+            <div className="grid gap-5">
                 <Section title="The button">
                     <Field id="target" label="What it opens">
                         <Select

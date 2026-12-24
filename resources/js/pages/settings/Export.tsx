@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,14 +8,7 @@ export default function Export({ minutes }: { minutes: number }) {
     const { download_url } = usePage().flash;
 
     return (
-        <PortalLayout
-            title="Download your data"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings">Back to settings</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Download your data" back={{ href: '/settings', label: 'settings' }}>
             <div className="grid max-w-prose gap-3">
                 <p>
                     One zip file with a spreadsheet for each kind of record: staff, packages, schedules, departures,

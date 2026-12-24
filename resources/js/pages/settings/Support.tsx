@@ -1,6 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/confirm-button';
-import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
 import type { SharedProps } from '@/types';
 
@@ -8,14 +7,7 @@ export default function Support() {
     const { support } = usePage<SharedProps>().props;
 
     return (
-        <PortalLayout
-            title="Support access"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings">Back to settings</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Support access" back={{ href: '/settings', label: 'settings' }}>
             <div className="grid max-w-prose gap-3">
                 <p>
                     The Tourkada team can't open your account unless you let them. Do this only when you asked them for

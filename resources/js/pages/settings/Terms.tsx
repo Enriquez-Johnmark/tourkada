@@ -1,15 +1,14 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { FeeTable, feeError } from '@/components/fee-table';
 import { Field } from '@/components/field';
-import { SaveBar } from '@/components/form-section';
-import { Button } from '@/components/ui/button';
+import { SaveBar, Section } from '@/components/form-section';
 import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { focusFirstError } from '@/lib/forms';
 import type { Company } from '@/types';
 
 export default function Terms({ company }: { company: Company }) {
-    const { data, setData, put, processing, errors, hasErrors } = useForm({
+    const { data, setData, put, processing, errors, hasErrors, isDirty } = useForm({
         booking_terms: company.booking_terms ?? '',
         cancellation_policy: company.cancellation_policy ?? '',
         waiver: company.waiver ?? '',
@@ -23,22 +22,15 @@ export default function Terms({ company }: { company: Company }) {
     });
 
     return (
-        <PortalLayout
-            title="Terms and cancellation fees"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings">Back to settings</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Terms and cancellation fees" back={{ href: '/settings', label: 'settings' }}>
             <form
-                className="grid gap-10"
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     put('/settings/terms', { preserveScroll: true, onError: focusFirstError });
                 }}
             >
-                <div className="grid max-w-3xl gap-5">
+                <Section title="Your words" hint="What guests accept, and what they sign.">
                     <Field
                         id="booking_terms"
                         label="Booking terms"
@@ -63,18 +55,21 @@ export default function Terms({ company }: { company: Company }) {
                     >
                         <Textarea {...bind('waiver')} rows={6} maxLength={20000} />
                     </Field>
+                </Section>
+                <Section
+                    title="Cancellation fees"
+                    hint="A share of the price, counted in days before the trip from the day the guest asks. Bookings you already took keep the fees they were sold with."
+                >
                     <FeeTable
                         steps={data.cancellation_fees}
                         onChange={(steps) => setData('cancellation_fees', steps)}
                         error={feeError(errors)}
                     />
-                    <p className="text-sm text-muted-foreground">
-                        Bookings you already took keep the fees they were sold with.
-                    </p>
-                </div>
+                </Section>
                 <SaveBar
                     label="Save terms"
                     processing={processing}
+                    isDirty={isDirty}
                     error={hasErrors ? 'Not saved. Please fix the fields marked in red.' : null}
                 />
             </form>

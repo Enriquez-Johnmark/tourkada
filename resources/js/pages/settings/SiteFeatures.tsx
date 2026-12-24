@@ -1,8 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
+import { CheckChoice } from '@/components/choice';
 import { FieldError } from '@/components/field';
-import { SaveBar } from '@/components/form-section';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { SaveBar, Section } from '@/components/form-section';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { focusFirstError } from '@/lib/forms';
 
@@ -62,17 +61,10 @@ const choices: { id: keyof Features; title: string; description: string }[] = [
 ];
 
 export default function SiteFeatures({ url, missing, features }: Props) {
-    const { data, setData, put, processing, errors } = useForm({ ...features });
+    const { data, setData, put, processing, errors, isDirty } = useForm({ ...features });
 
     return (
-        <PortalLayout
-            title="What your site offers"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings">Back to settings</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="What your site offers" back={{ href: '/settings', label: 'settings' }}>
             <p className="max-w-prose">
                 Your published packages and their dates are on{' '}
                 <a href={url} className="wrap-break-word underline underline-offset-4">
@@ -94,30 +86,29 @@ export default function SiteFeatures({ url, missing, features }: Props) {
                 </p>
             )}
             <form
-                className="grid gap-6"
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     put('/settings/site/features', { preserveScroll: true, onError: focusFirstError });
                 }}
             >
-                <div className="grid max-w-prose gap-4">
-                    {choices.map(({ id, title, description }) => (
-                        <label key={id} className="flex min-h-11 items-start gap-3 text-sm">
-                            <Checkbox
-                                className="mt-0.5"
-                                checked={data[id]}
-                                aria-invalid={errors[id] ? true : undefined}
-                                onCheckedChange={(checked) => setData(id, checked === true)}
-                            />
-                            <span className="grid gap-0.5">
-                                <span className="font-medium">{title}</span>
-                                <span className="text-muted-foreground">{description}</span>
+                <Section title="Turn on what you offer" hint="Your site and your menu show only what is on.">
+                    <div className="grid gap-2">
+                        {choices.map(({ id, title, description }) => (
+                            <div key={id} className="grid gap-1">
+                                <CheckChoice
+                                    title={title}
+                                    checked={data[id]}
+                                    onChange={(checked) => setData(id, checked)}
+                                >
+                                    {description}
+                                </CheckChoice>
                                 <FieldError message={errors[id]} />
-                            </span>
-                        </label>
-                    ))}
-                </div>
-                <SaveBar label="Save" processing={processing} />
+                            </div>
+                        ))}
+                    </div>
+                </Section>
+                <SaveBar label="Save" processing={processing} isDirty={isDirty} />
             </form>
         </PortalLayout>
     );

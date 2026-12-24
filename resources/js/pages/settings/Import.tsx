@@ -1,6 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useId, useRef } from 'react';
 import { Field } from '@/components/field';
+import { Section } from '@/components/form-section';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -47,20 +48,13 @@ const dateOrders: Record<DateOrder, string> = {
 /** Where a new company reads in what it has in spreadsheets. */
 export default function Import({ files, most_lines }: Props) {
     return (
-        <PortalLayout
-            title="Bring your data along"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/settings">Back to settings</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Bring your data along" back={{ href: '/settings', label: 'settings' }}>
             <p className="max-w-prose">
                 Read in what you have in Excel or another spreadsheet, in this order. Save each file as{' '}
                 <span className="whitespace-nowrap">CSV UTF-8</span>, with at most {most_lines} lines. If one line has a
                 mistake, nothing in the file is saved.
             </p>
-            <div className="grid gap-12">
+            <div className="grid gap-5">
                 {files.map((file) => (
                     <FileForm key={file.kind} {...file} />
                 ))}
@@ -84,13 +78,7 @@ function FileForm({ kind, columns, example }: Props['files'][number]) {
         .sort((one, other) => one.line - other.line);
 
     return (
-        <section aria-labelledby={`${id}-title`} className="grid gap-5 border-t pt-6">
-            <div className="grid gap-2">
-                <h2 id={`${id}-title`} className="text-lg font-semibold">
-                    {about[kind].title}
-                </h2>
-                <p className="max-w-prose text-muted-foreground">{about[kind].text}</p>
-            </div>
+        <Section title={about[kind].title} hint={about[kind].text}>
             <details className="group">
                 <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded-sm underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
                     The columns of this file
@@ -186,7 +174,7 @@ function FileForm({ kind, columns, example }: Props['files'][number]) {
                     </div>
                 )}
                 <div className="flex flex-wrap items-center gap-3">
-                    <Button type="submit" disabled={form.processing || !form.data.file}>
+                    <Button type="submit" variant="outline" disabled={form.processing}>
                         {form.processing ? 'Reading…' : `Read in ${kind}`}
                     </Button>
                     <Button variant="outline" asChild>
@@ -196,6 +184,6 @@ function FileForm({ kind, columns, example }: Props['files'][number]) {
                     </Button>
                 </div>
             </form>
-        </section>
+        </Section>
     );
 }
