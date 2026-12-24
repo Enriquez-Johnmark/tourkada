@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 155 work items: 122 done, 6 partly done, 25 pending and 2 on hold.
-**Next:** refunds (W8.6) and sales reports (W12.4). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
+**Now:** 155 work items: 123 done, 6 partly done, 24 pending and 2 on hold.
+**Next:** refunds (W8.6). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -66,7 +66,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 9 | Field staff | The day itself runs from a phone | Done |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 5 of 12 done, 3 partly done |
-| 12 | Content and reports | Guests find the company, and the company sees how it is doing | 9 of 10 done |
+| 12 | Content and reports | Guests find the company, and the company sees how it is doing | Done |
 | 13 | Payments | Guests pay in the app | 5 of 9 done |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
 | 15 | Growth | Companies sell in more places and languages | Pending |
@@ -310,7 +310,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W12.1](#w121-blog) | Blog | W6.1 | Done |
 | [W12.2](#w122-search-engines) | Search engines | W6.3 | Done |
 | [W12.3](#w123-reports) | Reports | W5.8 | Done |
-| [W12.4](#w124-sales-reports) | Sales reports | W12.3, W13.6 | Pending |
+| [W12.4](#w124-sales-reports) | Sales reports | W12.3, W13.6 | Done |
 | [W12.5](#w125-reviews) | Reviews | W7.2, W11.1 | Done |
 | [W12.6](#w126-about-page-and-common-questions) | About page and common questions | W6.1 | Done |
 | [W12.7](#w127-today-page) | Today page | W5.8, W4.4 | Done |
@@ -1622,9 +1622,14 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W12.4 Sales reports
 
-**Status:** Pending · **Depends on:** W12.3, W13.6
+**Status:** Done · **Depends on:** W12.3, W13.6 · **Rules:** D-126
 
 **Scope:** Sales and revenue.
+
+- [x] What came in and went out adds up by how it was paid and by package, next to the same number of days before (`the_money_of_a_period_adds_up`).
+- [x] It lists who still has to pay for a coming trip, with the next trip first (the same test).
+- [x] Every payment is in one download, without names (the same test).
+- [x] A company sees only its own money (`a_company_never_sees_another_companys_money`).
 
 #### W12.5 Reviews
 
