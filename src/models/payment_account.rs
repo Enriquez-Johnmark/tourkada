@@ -26,6 +26,12 @@ impl Provider {
         }
     }
 
+    /// Whether we can ask it to give money back. Maya's own documentation for this isn't open to read, so there the
+    /// company does it itself.
+    pub fn gives_back(self) -> bool {
+        self != Self::Maya
+    }
+
     /// How a payment through it is written down, so nobody takes it for a transfer to the company's own Maya wallet.
     pub fn way(self) -> String {
         format!("{} (online)", self.name())

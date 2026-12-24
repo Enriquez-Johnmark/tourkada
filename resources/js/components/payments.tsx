@@ -4,14 +4,15 @@ import { ConfirmButton } from '@/components/confirm-button';
 import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
+import { RadioChoice } from '@/components/radio-choice';
 import { ReasonButton } from '@/components/reason-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { formatDay, formatPesos } from '@/lib/format';
+import { formatDateTime, formatDay, formatPesos } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Money, Payment } from '@/types';
+import type { Money, OnlineRefund, Payment } from '@/types';
 
 export interface BookingMoney {
     money: Money;
@@ -22,6 +23,9 @@ export interface BookingMoney {
     /** Where the guest sees how to pay. */
     link: string | null;
     today: string;
+    /** What can go back through the provider that took it. */
+    online_refund: { most_centavos: number; provider: string } | null;
+    leaving: OnlineRefund[];
 }
 
 /** One payment, with the receipt to compare and the two answers while it waits. */
@@ -100,7 +104,7 @@ export function PaymentRow({ payment, children }: { payment: Payment; children?:
 
 /** What is paid, what is left and every payment of a booking. */
 export function BookingPayments({ bookingId, payments }: { bookingId: number; payments: BookingMoney }) {
-    const { money, lines, link } = payments;
+    const { money, lines, link, leaving } = payments;
     const [adding, setAdding] = useState<'payments' | 'refunds' | null>(null);
 
     return (
@@ -134,6 +138,13 @@ export function BookingPayments({ bookingId, payments }: { bookingId: number; pa
                     onClose={() => setAdding(null)}
                 />
             )}
+            {leaving.length > 0 && (
+                <ul className="grid gap-2">
+                    {leaving.map((refund) => (
+                        <Leaving key={refund.id} refund={refund} />
+                    ))}
+                </ul>
+            )}
             {lines.length > 0 && (
                 <ul className="divide-y rounded-lg border bg-card">
                     {lines.map((payment) => (
@@ -150,6 +161,25 @@ export function BookingPayments({ bookingId, payments }: { bookingId: number; pa
                 </p>
             )}
         </section>
+    );
+}
+
+/** A refund that the provider hasn't finished. */
+function Leaving({ refund }: { refund: OnlineRefund }) {
+    const amount = formatPesos(refund.amount_centavos);
+
+    return refund.status === 'failed' ? (
+        <li className="rounded-lg border border-destructive px-4 py-3 text-sm">
+            <p className="font-medium">
+                {amount} didn't go back on {formatDateTime(refund.created_at)}.
+            </p>
+            <p className="break-words">{refund.problem}</p>
+        </li>
+    ) : (
+        <li className="rounded-lg border bg-card px-4 py-3 text-sm">
+            <p className="font-medium">{amount} is on its way back.</p>
+            <p>The guest gets an email when it has left. {refund.asked_by} sent it.</p>
+        </li>
     );
 }
 
@@ -181,9 +211,10 @@ interface AddProps {
     onClose: () => void;
 }
 
-function AddMoney({ kind, bookingId, payments: { money, ways, today }, onClose }: AddProps) {
+function AddMoney({ kind, bookingId, payments: { money, ways, today, online_refund }, onClose }: AddProps) {
     const isRefund = kind === 'refunds';
     const expected = isRefund ? Math.max(-money.left_centavos, 0) : money.due_now_centavos || money.left_centavos;
+    const [isOnline, setIsOnline] = useState(isRefund && online_refund !== null);
     const form = useForm<{ way: string; amount_centavos: number | null; paid_on: string; reference: string }>({
         way: ways[0],
         amount_centavos: expected > 0 ? expected : null,
@@ -198,18 +229,40 @@ function AddMoney({ kind, bookingId, payments: { money, ways, today }, onClose }
             className="grid gap-5 rounded-lg border bg-card p-4"
             onSubmit={(event) => {
                 event.preventDefault();
-                form.post(`/bookings/${bookingId}/${kind}`, {
+                form.post(`/bookings/${bookingId}/${isOnline ? 'online-refunds' : kind}`, {
                     preserveScroll: true,
                     onError: focusFirstError,
                     onSuccess: onClose,
                 });
             }}
         >
-            <p className="max-w-prose text-sm">
-                {isRefund
-                    ? 'Send the money back yourself first. Then write it down here, and the guest gets an email.'
-                    : 'For money you already have. The guest gets an email about it.'}
-            </p>
+            {isRefund && online_refund && (
+                <div role="radiogroup" aria-label="How the money goes back">
+                    <RadioChoice
+                        name="route"
+                        title={`Send it back with ${online_refund.provider}`}
+                        checked={isOnline}
+                        onSelect={() => setIsOnline(true)}
+                    >
+                        It goes back the way they paid, up to {formatPesos(online_refund.most_centavos)} at once.
+                    </RadioChoice>
+                    <RadioChoice
+                        name="route"
+                        title="I sent it back myself"
+                        checked={!isOnline}
+                        onSelect={() => setIsOnline(false)}
+                    >
+                        By bank or e-wallet, or in cash. Send it first, then write it down here.
+                    </RadioChoice>
+                </div>
+            )}
+            {!(isRefund && online_refund) && (
+                <p className="max-w-prose text-sm">
+                    {isRefund
+                        ? 'Send the money back yourself first. Then write it down here, and the guest gets an email.'
+                        : 'For money you already have. The guest gets an email about it.'}
+                </p>
+            )}
             <Pair>
                 <Field id="amount_centavos" label="Amount" error={errors.amount_centavos}>
                     <MoneyInput
@@ -220,50 +273,56 @@ function AddMoney({ kind, bookingId, payments: { money, ways, today }, onClose }
                         onCentavosChange={(amount) => setData('amount_centavos', amount)}
                     />
                 </Field>
-                <Field id="way" label={isRefund ? 'Sent by' : 'Paid by'} error={errors.way}>
-                    <Select value={data.way} onValueChange={(way) => setData('way', way)}>
-                        <SelectTrigger id="way" className="w-full">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {ways.map((way) => (
-                                <SelectItem key={way} value={way}>
-                                    {way}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </Field>
-                <Field id="paid_on" label="Day" error={errors.paid_on}>
-                    <Input
-                        id="paid_on"
-                        type="date"
-                        required
-                        max={today}
-                        aria-invalid={errors.paid_on ? true : undefined}
-                        value={data.paid_on}
-                        onChange={(event) => setData('paid_on', event.target.value)}
-                    />
-                </Field>
-                <Field id="reference" label="Receipt number (optional)" error={errors.reference}>
-                    <Input
-                        id="reference"
-                        maxLength={60}
-                        aria-invalid={errors.reference ? true : undefined}
-                        value={data.reference}
-                        onChange={(event) => setData('reference', event.target.value)}
-                    />
-                </Field>
+                {!isOnline && (
+                    <>
+                        <Field id="way" label={isRefund ? 'Sent by' : 'Paid by'} error={errors.way}>
+                            <Select value={data.way} onValueChange={(way) => setData('way', way)}>
+                                <SelectTrigger id="way" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {ways.map((way) => (
+                                        <SelectItem key={way} value={way}>
+                                            {way}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <Field id="paid_on" label="Day" error={errors.paid_on}>
+                            <Input
+                                id="paid_on"
+                                type="date"
+                                required
+                                max={today}
+                                aria-invalid={errors.paid_on ? true : undefined}
+                                value={data.paid_on}
+                                onChange={(event) => setData('paid_on', event.target.value)}
+                            />
+                        </Field>
+                        <Field id="reference" label="Receipt number (optional)" error={errors.reference}>
+                            <Input
+                                id="reference"
+                                maxLength={60}
+                                aria-invalid={errors.reference ? true : undefined}
+                                value={data.reference}
+                                onChange={(event) => setData('reference', event.target.value)}
+                            />
+                        </Field>
+                    </>
+                )}
             </Pair>
             <FieldError message={errors.status} />
             <div className="flex flex-wrap items-center gap-2">
                 <Button type="submit" disabled={form.processing}>
-                    {isRefund ? 'Save refund' : 'Save payment'}
+                    {isOnline ? 'Send the money back' : isRefund ? 'Save refund' : 'Save payment'}
                 </Button>
                 <Button type="button" variant="outline" onClick={onClose}>
                     Cancel
                 </Button>
-                <p className="text-sm text-muted-foreground">Check it first. It can't be changed later.</p>
+                <p className="text-sm text-muted-foreground">
+                    {isOnline ? "Check it first. It can't be stopped." : "Check it first. It can't be changed later."}
+                </p>
             </div>
         </form>
     );

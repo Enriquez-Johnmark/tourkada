@@ -12,12 +12,12 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{atomically, audit, bookings, guest_details, office_alerts, online_payments};
+use crate::actions::{atomically, audit, bookings, guest_details, office_alerts, online_payments, online_refunds};
 use crate::http::handlers::public;
 use crate::mail::{long_day, pesos};
 use crate::models::{
     AuditAction, Booking, Departure, Guest, GuestEmailKind, Payment, PaymentAccount, PaymentKind, PaymentStatus,
-    PaymentWay, Provider, ReportPhoto, SeatState, User,
+    PaymentWay, ReportPhoto, SeatState, User,
 };
 use crate::{philippine_time, pictures, tenancy};
 
@@ -339,13 +339,21 @@ pub async fn except(actor: &User, booking_id: u64, reason: &str) -> laravel::Res
 
 /// The company's provider has the money. Answers whether nothing is left to sort out: the guests have their seats, and
 /// didn't pay more than they owe. Only `online_payments` calls this, after it asked the provider.
-pub async fn receive(booking_id: u64, provider: Provider, number: &str, amount_centavos: i64) -> laravel::Result<bool> {
+pub async fn receive(
+    booking_id: u64,
+    account: &PaymentAccount,
+    number: &str,
+    amount_centavos: i64,
+) -> laravel::Result<bool> {
+    let provider = account.provider;
+
     atomically(async || {
         let (departure, booking) = lock(booking_id).await?;
         let payment = create!(Payment {
             booking_id: booking.id,
             kind: PaymentKind::Payment,
             status: PaymentStatus::Accepted,
+            payment_account_id: account.id,
             way: provider.way(),
             amount_centavos: amount_centavos,
             paid_on: philippine_time::today()?,
@@ -423,8 +431,9 @@ pub async fn refuse(actor: &User, id: u64, reason: &str) -> laravel::Result<()> 
 pub async fn refund(actor: &User, booking_id: u64, new: NewPayment) -> laravel::Result<()> {
     atomically(async || {
         let (_, booking) = lock(booking_id).await?;
-        let paid = Money::of(&booking)?.paid_centavos;
+        let paid = Money::of(&booking)?.paid_centavos - online_refunds::leaving(booking.id).await?;
         refuse_unknown_way(&new.way).await?;
+        refuse_large(actor, &booking, new.amount_centavos).await?;
         refuse_other_days(new.paid_on, &booking)?;
         refuse_again(&booking, &new, PaymentKind::Refund)?;
 
@@ -460,6 +469,31 @@ pub async fn refund(actor: &User, booking_id: u64, new: NewPayment) -> laravel::
         Ok(())
     })
     .await
+}
+
+/// Above the company's own limit, an Admin gives money back. It counts everything of the booking, so many small refunds
+/// don't get around it. Needs the payments.
+pub async fn refuse_large(actor: &User, booking: &Booking, amount_centavos: i64) -> laravel::Result<()> {
+    let Some(limit) = tenancy::company().await?.refund_limit_centavos else {
+        return Ok(());
+    };
+
+    if actor.is_admin() {
+        return Ok(());
+    }
+
+    let before: i64 = booking
+        .payments
+        .iter()
+        .filter(|payment| payment.kind == PaymentKind::Refund)
+        .map(|payment| payment.amount_centavos)
+        .sum();
+
+    if before + online_refunds::leaving(booking.id).await? + amount_centavos > limit {
+        invalid!(amount_centavos => format!("Only an Admin can give back more than {} for a booking.", pesos(limit)));
+    }
+
+    Ok(())
 }
 
 /// Payments that somebody has to check, the oldest first.

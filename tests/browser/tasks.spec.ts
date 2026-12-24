@@ -354,7 +354,7 @@ test('a guest reviews a trip and the office answers', async ({ page, browser }) 
     await expect(page.getByRole('heading', { level: 1, name: /^How was/ })).toBeVisible();
 });
 
-test('a customer picks a day on the calendar and books for the group', async ({ page }) => {
+test('a customer picks a day on the calendar and books for the group', async ({ page, browser }) => {
     await page.goto(COMPANY);
     await press(page.getByRole('link', { name: /per guest, \d+ seats left/ }).first());
     await expect(page.locator('[aria-current="date"]')).toHaveCount(1);
@@ -411,6 +411,19 @@ test('a customer picks a day on the calendar and books for the group', async ({ 
     await expect(page.getByText('Thank you! We received your payment.')).toBeVisible();
     await expect(page.getByText('We have it').first()).toBeVisible();
     await check(page);
+
+    // The office gives some of it back the way it came...
+    const booking = /\/my-payment\/(\d+)/.exec(page.url())?.[1];
+    const office = await browser.newContext({ storageState: session('manager') });
+    const manager = await office.newPage();
+    await manager.goto(`${COMPANY}/bookings/${booking}`);
+    await press(manager.getByRole('button', { name: 'Add a refund' }));
+    await expect(manager.getByRole('radio', { name: /^Send it back with Practice/ })).toBeChecked();
+    await type(manager.getByLabel('Amount', { exact: true }), '100');
+    await check(manager);
+    await press(manager.getByRole('button', { name: 'Send the money back' }));
+    await expect(manager.getByText('Given back: ₱100.00')).toBeVisible();
+    await office.close();
 });
 
 test('a customer waits for seats on a full date', async ({ page }) => {

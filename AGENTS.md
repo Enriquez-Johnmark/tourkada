@@ -26,7 +26,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/csv.rs`: spreadsheet files, safe from formulas typed by guests.
 - `src/pictures.rs`: uploaded pictures, redrawn and kept in a folder per company. Upload through it, never straight to storage.
 - `src/readable_code.rs`: random codes that people copy by hand, such as booking references.
-- `src/gateways.rs`: the payment providers. `actions::online_payments` uses it, and nothing else does.
+- `src/gateways.rs`: the payment providers. `actions::online_payments` and `actions::online_refunds` use it, and nothing else does.
 - `src/smtp.rs`: sending through a company's own email service. `actions::email_accounts` uses it, and nothing else does.
 - `src/help.rs`: which help topic belongs to which page and role. The texts are in `resources/help/`.
 - `src/rules.rs`: validation rules used by several forms, such as phone numbers and countries.
@@ -68,6 +68,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - New portal routes go inside the `require_agent`, `require_company_staff`, `require_manager`, `require_admin`, `require_staff_manager` or `require_platform_admin` group in `src/routes/web.rs`, or need their own check. Add each new route to `ROUTES` in `tests/isolation.rs`.
 - Money changes only through `actions::payments`, which locks the departure and the booking first. What is owed is worked out by `Money::of`, never stored. Accepted payments never change; a refund is a row of its own.
 - An online payment counts only through `online_payments::check`, which asks the provider. Never believe a browser, a return address or a message. A provider's key never goes to a page, a log or an export.
+- Money goes back online only through `actions::online_refunds`. It tells the provider once, and after that only asks what became of it.
 - A receipt is private. Send it only through `payments::show`, and never tell a page its file name.
 - Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
 - The booking site is open to everyone, so never send it what the office keeps to itself, such as why a trip was cancelled. Book there only through `actions::online_bookings`.

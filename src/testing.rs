@@ -9,8 +9,8 @@ use crate::actions::two_step;
 use crate::models::{
     AffiliateCode, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage, DateChange,
     DateChangeAnswer, DateWish, Departure, DepartureSchedule, DepartureStatus, DiscountRequest, EmailAccount, Guest,
-    GuestEmail, MoveRequest, OnlinePayment, PackagePhoto, Payment, PaymentWay, PlaceText, Post, Question, Review, Room,
-    TourPackage, TripReport, User, Vehicle, WaitingListEntry, Waiver,
+    GuestEmail, MoveRequest, OnlinePayment, OnlineRefund, PackagePhoto, Payment, PaymentWay, PlaceText, Post, Question,
+    Review, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry, Waiver,
 };
 use crate::models::{Newsletter, Subscriber};
 use crate::tenancy::{self, Tenant};
@@ -167,6 +167,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         let payment_way = PaymentWay::factory().create().await?;
         create!(EmailAccount::factory() { address: "trips@isla-verde.test" }).await?;
         let online_payment = OnlinePayment::factory().create().await?;
+        create!(OnlineRefund::factory() { booking: &booking, payment: &payment }).await?;
         let waiting = create!(WaitingListEntry::factory() {
             departure: &departure,
             email: "waiting@isla-verde.test",

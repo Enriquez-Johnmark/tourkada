@@ -56,7 +56,16 @@ pub struct BalanceForm {
     balance_due_days: i32,
 }
 
+#[laravel::input(fills = Company)]
+#[validate(authorize(PortalPolicy::manage_company))]
+pub struct RefundLimitForm {
+    /// Nothing lets Managers give back any amount.
+    #[validate(between(0, 10_000_000_000), label = "amount")]
+    refund_limit_centavos: Option<i64>,
+}
+
 pub async fn index() -> laravel::Result<Page> {
+    let company = tenancy::company().await?;
     let ways = PaymentWay::query().order_by(PaymentWay::id.asc()).get().await?;
 
     Ok(inertia::render(
@@ -64,7 +73,8 @@ pub async fn index() -> laravel::Result<Page> {
         props! {
             "account" => online_payments::account().await?,
             "ways" => ways.iter().map(shown).collect::<Vec<Value>>(),
-            "balance_due_days" => tenancy::company().await?.balance_due_days,
+            "balance_due_days" => company.balance_due_days,
+            "refund_limit_centavos" => company.refund_limit_centavos,
         },
     ))
 }
@@ -111,6 +121,23 @@ pub async fn update_balance(
     })
     .await?;
     inertia::flash("toast", "Saved. New bookings follow it.")?;
+
+    Ok(redirect!(index))
+}
+
+pub async fn update_refund_limit(
+    Authenticated(actor): Authenticated<User>,
+    Valid(form): Valid<RefundLimitForm>,
+) -> laravel::Result<Redirect> {
+    atomically(async || {
+        let before = actions::companies::lock(tenancy::company().await?.id).await?;
+        let mut company = before.clone();
+        update!(company { ..&form }).await?;
+
+        audit::updated(&actor, AuditAction::CompanyUpdated, &before, &company).await
+    })
+    .await?;
+    inertia::flash("toast", "Saved.")?;
 
     Ok(redirect!(index))
 }

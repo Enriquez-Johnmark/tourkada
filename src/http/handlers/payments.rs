@@ -4,6 +4,7 @@ use laravel::storage;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
+use crate::actions::online_refunds;
 use crate::actions::payments::{self, CASH, Money, NewPayment};
 use crate::models::{Booking, Departure, Guest, Payment, PaymentStatus, PaymentWay, PortalPolicy, User};
 use crate::{philippine_time, pictures};
@@ -130,6 +131,11 @@ pub async fn of_booking(booking: &Booking) -> laravel::Result<Value> {
         "ways": names,
         "link": payments::link(booking).await?,
         "today": philippine_time::today()?,
+        "online_refund": online_refunds::most(booking).await?.map(|(most, name)| json!({
+            "most_centavos": most,
+            "provider": name,
+        })),
+        "leaving": online_refunds::to_show(booking).await?,
     }))
 }
 

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ConfirmButton } from '@/components/confirm-button';
 import { Field } from '@/components/field';
 import { Section } from '@/components/form-section';
+import { MoneyInput } from '@/components/money-input';
 import { newWay, PaymentWayFields } from '@/components/payment-way-fields';
 import { RadioChoice } from '@/components/radio-choice';
 import { Badge } from '@/components/ui/badge';
@@ -17,9 +18,10 @@ interface Props {
     account: PaymentAccount | null;
     ways: PaymentWay[];
     balance_due_days: number;
+    refund_limit_centavos: number | null;
 }
 
-export default function Payments({ account, ways, balance_due_days }: Props) {
+export default function Payments({ account, ways, balance_due_days, refund_limit_centavos }: Props) {
     return (
         <PortalLayout
             title="How guests pay"
@@ -49,6 +51,9 @@ export default function Payments({ account, ways, balance_due_days }: Props) {
                 </Section>
                 <Section title="When the rest is due">
                     <BalanceDue days={balance_due_days} />
+                </Section>
+                <Section title="Who gives money back">
+                    <RefundLimit limit={refund_limit_centavos} />
                 </Section>
             </div>
         </PortalLayout>
@@ -214,6 +219,62 @@ function AddWay({ isFirst }: { isFirst: boolean }) {
                     </Button>
                 )}
             </div>
+        </form>
+    );
+}
+
+function RefundLimit({ limit }: { limit: number | null }) {
+    const form = useForm({ refund_limit_centavos: limit });
+    const { data, setData, errors } = form;
+    const [isLimited, setIsLimited] = useState(limit !== null);
+
+    return (
+        <form
+            className="grid gap-4"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.put('/settings/payments/refund-limit', { preserveScroll: true, onError: focusFirstError });
+            }}
+        >
+            <div role="radiogroup" aria-label="Who gives money back">
+                <RadioChoice
+                    name="refunds"
+                    title="Every Manager"
+                    checked={!isLimited}
+                    onSelect={() => {
+                        setIsLimited(false);
+                        setData('refund_limit_centavos', null);
+                    }}
+                />
+                <RadioChoice
+                    name="refunds"
+                    title="An Admin, for large amounts"
+                    checked={isLimited}
+                    onSelect={() => setIsLimited(true)}
+                >
+                    Managers can still give back smaller ones.
+                </RadioChoice>
+            </div>
+            {isLimited && (
+                <Field
+                    id="refund_limit_centavos"
+                    label="Managers can give back up to"
+                    hint="For each booking, all refunds together."
+                    error={errors.refund_limit_centavos}
+                >
+                    <MoneyInput
+                        id="refund_limit_centavos"
+                        required
+                        className="max-w-48"
+                        aria-invalid={errors.refund_limit_centavos ? true : undefined}
+                        centavos={data.refund_limit_centavos}
+                        onCentavosChange={(amount) => setData('refund_limit_centavos', amount)}
+                    />
+                </Field>
+            )}
+            <Button type="submit" variant="outline" className="w-fit" disabled={form.processing}>
+                Save
+            </Button>
         </form>
     );
 }

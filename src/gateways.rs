@@ -25,6 +25,7 @@ pub const METHODS: [(&str, &str); 5] = [
 
 const PAYMONGO: &str = "https://api.paymongo.com/v1";
 const XENDIT: &str = "https://api.xendit.co";
+const XENDIT_VERSION: &str = "2024-11-11";
 
 /// What it takes to talk to a provider. It is never shown or logged.
 pub struct Keys {
@@ -239,7 +240,7 @@ pub async fn ask(keys: &Keys, reference: &str, provider_reference: &str) -> Outc
                     let payment = ask_for(
                         xendit(keys)
                             .get(format!("/v3/payments/{id}"))
-                            .header("api-version", "2024-11-11"),
+                            .header("api-version", XENDIT_VERSION),
                     )
                     .await?;
 
@@ -273,6 +274,139 @@ pub async fn close(keys: &Keys, provider_reference: &str) -> Outcome<bool> {
     };
 
     Ok(send(request).await?.successful())
+}
+
+pub struct NewRefund {
+    pub reference: String,
+    /// The provider's number of the payment.
+    pub payment: String,
+    pub amount_centavos: i64,
+}
+
+/// What a provider says about a refund. The text is its own number for it.
+#[derive(Debug, PartialEq, Eq)]
+pub enum GivenBack {
+    Done(String),
+    OnItsWay(String),
+    Failed,
+}
+
+/// Ask for money to go back to the guest. Call it once for a reference.
+pub async fn refund(keys: &Keys, new: &NewRefund) -> Outcome<GivenBack> {
+    let NewRefund {
+        reference,
+        payment,
+        amount_centavos,
+    } = new;
+
+    match keys.provider {
+        Provider::Paymongo => {
+            let answer = ask_for(
+                paymongo(keys)
+                    .post("/refunds")
+                    .header("Idempotency-Key", reference)
+                    .json(json!({ "data": { "attributes": {
+                        "amount": amount_centavos,
+                        "payment_id": payment,
+                        "reason": "requested_by_customer",
+                        "notes": reference,
+                    } } })),
+            )
+            .await?;
+
+            of_paymongo(&answer["data"])
+        }
+        Provider::Xendit => of_xendit(
+            &ask_for(
+                xendit(keys)
+                    .post("/v3/refunds")
+                    .header("api-version", XENDIT_VERSION)
+                    .json(json!({
+                        "reference_id": reference,
+                        "payment_id": payment,
+                        "amount": pesos(*amount_centavos),
+                        "reason": "REQUESTED_BY_CUSTOMER",
+                    })),
+            )
+            .await?,
+        ),
+        Provider::Practice => Ok(GivenBack::Done(reference.clone())),
+        Provider::Maya => Err(by_hand()),
+    }
+}
+
+/// What became of a refund that has a number.
+pub async fn ask_refund(keys: &Keys, number: &str) -> Outcome<GivenBack> {
+    match keys.provider {
+        Provider::Paymongo => of_paymongo(&ask_for(paymongo(keys).get(format!("/refunds/{number}"))).await?["data"]),
+        Provider::Xendit => of_xendit(
+            &ask_for(
+                xendit(keys)
+                    .get(format!("/v3/refunds/{number}"))
+                    .header("api-version", XENDIT_VERSION),
+            )
+            .await?,
+        ),
+        Provider::Practice => Ok(GivenBack::Done(number.to_owned())),
+        Provider::Maya => Err(by_hand()),
+    }
+}
+
+/// Look for a refund whose answer never reached us, among those of its payment.
+pub async fn find_refund(keys: &Keys, payment: &str, reference: &str) -> Outcome<Option<GivenBack>> {
+    match keys.provider {
+        Provider::Paymongo => {
+            let answer = ask_for(paymongo(keys).get(format!("/refunds?data.attributes.payment_id={payment}"))).await?;
+            let refunds = answer["data"].as_array().ok_or_else(unknown)?;
+
+            refunds
+                .iter()
+                .find(|refund| refund["attributes"]["notes"] == reference)
+                .map(of_paymongo)
+                .transpose()
+        }
+        Provider::Xendit => {
+            let answer = ask_for(
+                xendit(keys)
+                    .get(format!("/v3/refunds?payment_id={payment}"))
+                    .header("api-version", XENDIT_VERSION),
+            )
+            .await?;
+            let refunds = answer.as_array().ok_or_else(unknown)?;
+
+            refunds
+                .iter()
+                .find(|refund| refund["reference_id"] == reference)
+                .map(of_xendit)
+                .transpose()
+        }
+        Provider::Practice => Ok(Some(GivenBack::Done(reference.to_owned()))),
+        Provider::Maya => Err(by_hand()),
+    }
+}
+
+fn of_paymongo(refund: &Value) -> Outcome<GivenBack> {
+    let number = text(refund, "/id")?;
+
+    Ok(match text(refund, "/attributes/status")?.as_str() {
+        "succeeded" => GivenBack::Done(number),
+        "failed" => GivenBack::Failed,
+        _ => GivenBack::OnItsWay(number),
+    })
+}
+
+fn of_xendit(refund: &Value) -> Outcome<GivenBack> {
+    let number = text(refund, "/refund_id")?;
+
+    Ok(match text(refund, "/status")?.as_str() {
+        "SUCCEEDED" => GivenBack::Done(number),
+        "FAILED" => GivenBack::Failed,
+        _ => GivenBack::OnItsWay(number),
+    })
+}
+
+fn by_hand() -> Trouble {
+    Trouble::Refused("give the money back in your account there.".to_owned())
 }
 
 fn paymongo(keys: &Keys) -> PendingRequest {

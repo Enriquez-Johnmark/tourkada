@@ -9,6 +9,7 @@ mod offer_free_seats;
 mod send_answer;
 mod send_guest_email;
 mod send_news;
+mod send_online_refund;
 mod send_reminders;
 
 pub use alert_office::AlertOffice;
@@ -22,4 +23,5 @@ pub use offer_free_seats::OfferFreeSeats;
 pub use send_answer::SendAnswer;
 pub use send_guest_email::SendGuestEmail;
 pub use send_news::SendNews;
+pub use send_online_refund::SendOnlineRefund;
 pub use send_reminders::SendReminders;

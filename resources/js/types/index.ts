@@ -509,6 +509,16 @@ export interface Payment {
     refusal_reason: string | null;
 }
 
+/** Money on its way back through a payment provider, or that didn't get there. */
+export interface OnlineRefund {
+    id: number;
+    amount_centavos: number;
+    status: 'asked' | 'sent' | 'failed';
+    problem: string | null;
+    asked_by: string;
+    created_at: string;
+}
+
 /** Where a booking stands. The server works it out. */
 export interface Money {
     owed_centavos: number;

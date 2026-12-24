@@ -24,6 +24,7 @@ pub mod office_alerts;
 pub mod one_time_codes;
 pub mod online_bookings;
 pub mod online_payments;
+pub mod online_refunds;
 pub mod package_photos;
 pub mod packages;
 pub mod payment_ways;

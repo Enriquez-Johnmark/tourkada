@@ -486,7 +486,9 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/payments/{payment}/refusal", Manager),
     ("POST", "/bookings/{booking}/payments", Manager),
     ("POST", "/bookings/{booking}/refunds", Manager),
+    ("POST", "/bookings/{booking}/online-refunds", Manager),
     ("GET", "/settings/payments", Admin),
+    ("PUT", "/settings/payments/refund-limit", Admin),
     ("PUT", "/settings/payments", Admin),
     ("GET", "/settings/email", Admin),
     ("POST", "/settings/email", Admin),
@@ -976,6 +978,13 @@ async fn neighbour_with_history() -> laravel::Result<Neighbour> {
     let other = isla_verde("isla-verde@example.com").await?;
 
     tenancy::within(Tenant::Company(other.company.id), async || {
+        // The money report needs one on the day that the tests look at...
+        create!(Payment::factory().accepted() {
+            booking: &other.booking,
+            paid_on: other.departure.departs_on,
+        })
+        .await?;
+
         audit::created(Some(&other.admin), AuditAction::PackageCreated, &other.package).await
     })
     .await?;
@@ -1032,7 +1041,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 39);
+    assert_eq!(before.len(), 42);
 
     for (method, uri, access) in private_routes() {
         // Help is the same at every company...

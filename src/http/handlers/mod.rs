@@ -76,6 +76,7 @@ pub mod newsletter_tests;
 pub mod newsletters;
 pub mod no_show_overrides;
 pub mod notices;
+pub mod online_refunds;
 pub mod package_archives;
 pub mod package_copies;
 pub mod package_photo_positions;

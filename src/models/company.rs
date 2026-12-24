@@ -81,6 +81,8 @@ pub struct Company {
     /// Days before the trip when everything has to be paid. None means at check-in.
     #[default]
     pub balance_due_days: i32,
+    /// Above this much for a booking, only an Admin gives money back. None means that Managers always can.
+    pub refund_limit_centavos: Option<i64>,
     /// Whether customers can book on the company's site. Until then it only shows the trips.
     #[default]
     pub takes_online_bookings: bool,

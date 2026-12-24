@@ -1,9 +1,9 @@
 use laravel::queue::{Queueable, job};
 
-use crate::actions::online_payments;
+use crate::actions::{online_payments, online_refunds};
 use crate::tenancy::{self, Tenant};
 
-/// Ask the providers about every payment without an answer. Safe to run any number of times.
+/// Ask the providers about every payment and refund without an answer. Safe to run any number of times.
 #[derive(Queueable)]
 pub struct FollowOnlinePayments;
 
@@ -17,6 +17,12 @@ impl FollowOnlinePayments {
             for page in tenancy::within(company, online_payments::waiting).await? {
                 if let Err(error) = tenancy::within(company, async || online_payments::follow(page).await).await {
                     laravel::report(error.context(format!("online payment {page} of company {id}")));
+                }
+            }
+
+            for refund in tenancy::within(company, online_refunds::waiting).await? {
+                if let Err(error) = online_refunds::follow(id, refund).await {
+                    laravel::report(error.context(format!("online refund {refund} of company {id}")));
                 }
             }
 

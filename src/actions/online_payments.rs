@@ -15,8 +15,8 @@ use crate::actions::{atomically, audit, bookings, office_alerts};
 use crate::gateways::{self, Answer, Keys, NewPage, Trouble};
 use crate::http::handlers::public;
 use crate::models::{
-    AuditAction, Booking, Departure, DepartureStatus, OnlinePayment, OnlinePaymentStatus, PaymentAccount, Provider,
-    SeatState, User,
+    AuditAction, Booking, Departure, DepartureStatus, OnlinePayment, OnlinePaymentStatus, OnlineRefund,
+    OnlineRefundStatus, PaymentAccount, Provider, SeatState, User,
 };
 use crate::{readable_code, tenancy};
 
@@ -318,7 +318,14 @@ pub async fn forget_keys() -> laravel::Result<()> {
                 OnlinePayment::payment_account_id.eq(account.id) & OnlinePayment::status.eq(OnlinePaymentStatus::Open),
             )
             .exists()
-            .await?;
+            .await?
+            || OnlineRefund::query()
+                .filter(
+                    OnlineRefund::payment_account_id.eq(account.id)
+                        & OnlineRefund::status.is_in([OnlineRefundStatus::Asked, OnlineRefundStatus::Sent]),
+                )
+                .exists()
+                .await?;
 
         if !is_needed {
             update!(account {
@@ -412,7 +419,6 @@ async fn count(page: &OnlinePayment, number: &str, amount_centavos: i64) -> lara
     };
 
     context::add_hidden(audit::CUSTOMER, true);
-    let provider = page.payment_account.provider;
     let is_fine = atomically(async || {
         // The booking comes first, so of several who come back at once, one counts it and the others see that...
         bookings::lock(booking_id).await?;
@@ -423,7 +429,7 @@ async fn count(page: &OnlinePayment, number: &str, amount_centavos: i64) -> lara
 
         finish(page.id, OnlinePaymentStatus::Paid).await?;
 
-        payments::receive(booking_id, provider, number, amount_centavos).await
+        payments::receive(booking_id, &page.payment_account, number, amount_centavos).await
     })
     .await?;
 
