@@ -73,6 +73,8 @@ interface Everything {
     can_move: boolean;
     ticket_url: string | null;
     waiver_url: string | null;
+    /** Where the guests of this date talk to each other. */
+    group_chat_url: string | null;
     /** Where to see how to pay, while something is left. */
     pay_url: string | null;
     money: Money;
@@ -289,6 +291,18 @@ function Details({ reference, details, departsOn }: { reference: string; details
                     <p className="max-w-[40ch]">Before the trip, every guest signs our waiver.</p>
                     <Button asChild variant="outline" className="h-12 px-6 text-base">
                         <a href={details.waiver_url}>Read and sign</a>
+                    </Button>
+                </div>
+            )}
+            {details.group_chat_url && (
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-(--brand-panel) px-6 py-5 text-lg">
+                    <p className="max-w-[40ch]">
+                        Meet the others before you go. Everyone in the chat can see your name and number.
+                    </p>
+                    <Button asChild variant="outline" className="h-12 px-6 text-base">
+                        <a href={details.group_chat_url} target="_blank" rel="noreferrer">
+                            Join the group chat
+                        </a>
                     </Button>
                 </div>
             )}

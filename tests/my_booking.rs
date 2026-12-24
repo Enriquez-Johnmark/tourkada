@@ -1111,3 +1111,64 @@ async fn changes_and_requests_cannot_flood_an_inbox(app: Application) -> laravel
 
     Ok(())
 }
+
+#[laravel::test]
+async fn only_confirmed_guests_see_the_group_chat(app: Application) -> laravel::Result<()> {
+    let site = site(&app).await?;
+    let chat = "https://chat.whatsapp.test/bohol";
+    // A page writes the slashes of an address in another way, so look for a part without them...
+    let part = "chat.whatsapp.test";
+    let path = format!("/departures/{}/group-chat", site.trip.id);
+
+    for link in [
+        "chat.whatsapp.test/bohol",
+        "javascript:alert(1)",
+        "http://chat.whatsapp.test",
+    ] {
+        app.put(path.clone())
+            .acting_as(&site.manager)
+            .json(json!({ "group_chat_url": link }))
+            .await
+            .assert_invalid(&["group_chat_url"]);
+    }
+    app.put(path.clone())
+        .acting_as(&site.manager)
+        .json(json!({ "group_chat_url": chat }))
+        .await
+        .assert_valid(&[]);
+
+    let browser = site.open(&app).await;
+    app.get("/my-booking")
+        .with_cookies_from(&browser)
+        .await
+        .assert_dont_see(part);
+    app.get(format!("/tours/{}", site.package.slug))
+        .await
+        .assert_dont_see(part);
+
+    site.confirm().await?;
+    app.get("/my-booking")
+        .with_cookies_from(&browser)
+        .await
+        .assert_inertia()
+        .equals("details.group_chat_url", chat);
+    app.post(format!("/bookings/{}/confirmation-email", site.booking.id))
+        .acting_as(&site.manager)
+        .await
+        .assert_valid(&[]);
+    assert!(site.mail.sent::<GuestMail>()[0].html().unwrap().contains(chat));
+
+    // Someone who is no longer coming is not invited...
+    app.post(format!("/bookings/{}/cancellation", site.booking.id))
+        .acting_as(&site.manager)
+        .json(json!({ "asked_on": "2027-01-01", "reason": "Ill" }))
+        .await
+        .assert_valid(&[]);
+    assert!(!site.mail.sent::<GuestMail>()[1].html().unwrap().contains(part));
+    app.get("/my-booking")
+        .with_cookies_from(&browser)
+        .await
+        .assert_dont_see(part);
+
+    Ok(())
+}

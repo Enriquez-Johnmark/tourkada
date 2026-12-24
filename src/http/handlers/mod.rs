@@ -42,6 +42,7 @@ pub mod departure_confirmations;
 pub mod departure_costs;
 pub mod departure_date_changes;
 pub mod departure_emails;
+pub mod departure_group_chats;
 pub mod departure_messages;
 pub mod departure_publications;
 pub mod departure_staff;

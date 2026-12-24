@@ -101,6 +101,9 @@ pub struct Departure {
     /// What the link has. Pages that show the link add it themselves.
     #[serde(skip)]
     pub private_code: Option<String>,
+    /// Where its guests talk to each other, such as a WhatsApp group. Only confirmed guests get it.
+    #[serde(skip)]
+    pub group_chat_url: Option<String>,
     /// When the Managers were told that it is below its minimum.
     #[serde(skip)]
     pub decision_alerted_at: Option<Timestamp>,

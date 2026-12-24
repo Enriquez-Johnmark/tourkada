@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { ReasonButton } from '@/components/reason-button';
 import { ConfirmButton } from '@/components/confirm-button';
 import { DepartureForm } from '@/components/departure-form';
+import { DepartureGroupChat } from '@/components/departure-group-chat';
 import { DepartureStaff, type StaffChoice } from '@/components/departure-staff';
 import { DepartureStatusBadge } from '@/components/departure-status';
 import { DepartureVehicles, type VehicleChoice } from '@/components/departure-vehicles';
@@ -31,6 +32,7 @@ interface Props {
     unmarked: number;
     /** Opens the booking page of a private trip. */
     private_link: string | null;
+    group_chat_url: string | null;
     /** How many things its guides reported. */
     reports: number;
 }
@@ -49,6 +51,7 @@ export default function Edit(props: Props) {
         has_date_change,
         unmarked,
         private_link,
+        group_chat_url,
         reports,
     } = props;
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
@@ -210,6 +213,7 @@ export default function Edit(props: Props) {
                     />
                     <DepartureStaff id={departure.id} staff={staff} />
                     <DepartureVehicles id={departure.id} vehicles={vehicles} guests={taken} />
+                    <DepartureGroupChat id={departure.id} link={group_chat_url} />
                 </>
             ) : (
                 <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-[12rem_1fr]">

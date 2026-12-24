@@ -25,6 +25,12 @@ Offer the guests another date. Each booking answers by email, usually within 72 
 
 A private departure is for one group. Only people with its link can book it, and it never shows on your site.
 
+## Group chat
+
+Do the guests of one date have a group, such as in WhatsApp? Paste its link on the departure. Guests get it once their booking is confirmed: in their confirmation, in their reminder and with their booking on your site. Nobody else sees it.
+
+Add the link before you confirm bookings. Guests you confirmed earlier get it with their reminder.
+
 ## Costs and rooms
 
 Write down what a trip costs to see what it earned. For trips with a night, give each guest a room.

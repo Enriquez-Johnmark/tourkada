@@ -294,6 +294,7 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
     let state = booking.state();
     let can_change = departure.is_upcoming()? && state != SeatState::Cancelled;
     let is_open = departure.takes_bookings()? && can_change;
+    let is_going = tickets::is_valid(booking)?;
     let question = date_changes::waiting_for(booking.id).await?;
     let answer_url = match &question {
         Some(question) => Some(url::signed_route(
@@ -354,7 +355,8 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
         "can_add": is_open && departure.booking_cutoff()? > now,
         "can_move": is_open && !date_changes::active_guests(booking).is_empty(),
         "answer_url": answer_url,
-        "ticket_url": if tickets::is_valid(booking)? { Some(tickets::link(booking).await?) } else { None },
+        "ticket_url": if is_going { Some(tickets::link(booking).await?) } else { None },
+        "group_chat_url": departure.group_chat_url.as_ref().filter(|_| is_going),
         "waiver_url": waivers::link(booking).await?,
         "pay_url": payments::link(booking).await?,
         "money": Money::of(booking)?,

@@ -156,6 +156,8 @@ pub struct GuestMail {
     pub review_url: Option<String>,
     /// The ticket of a confirmed booking.
     pub ticket_url: Option<String>,
+    /// Where the guests of this date talk to each other.
+    pub group_chat_url: Option<String>,
     /// Where the guests sign the waiver, while one of them still has to.
     pub waiver_url: Option<String>,
     /// Where the guest pays, while something is left.
@@ -296,6 +298,7 @@ impl GuestMail {
         } else {
             None
         };
+        let group_chat_url = departure.group_chat_url.clone().filter(|_| ticket_url.is_some());
         let waiver_url = match ticket_url {
             Some(_) => waivers::link(booking).await?,
             None => None,
@@ -303,6 +306,7 @@ impl GuestMail {
 
         Ok(Self {
             ticket_url,
+            group_chat_url,
             waiver_url,
             pay_url,
             pays_first,
@@ -337,6 +341,7 @@ impl Mailable for GuestMail {
                 answer_url => self.answer_url,
                 review_url => self.review_url,
                 ticket_url => self.ticket_url,
+                group_chat_url => self.group_chat_url,
                 waiver_url => self.waiver_url,
                 pay_url => self.pay_url,
                 pays_first => self.pays_first,

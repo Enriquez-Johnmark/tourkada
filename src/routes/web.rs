@@ -11,19 +11,19 @@ use crate::http::handlers::{
     conversation_answers, conversation_assignments, conversation_notes, conversation_resolutions, conversations,
     customers, data_exports, date_change_answers, date_changes, demonstrations, departure_bookings,
     departure_calendars, departure_cancellations, departure_completions, departure_confirmation_emails,
-    departure_confirmations, departure_costs, departure_date_changes, departure_emails, departure_messages,
-    departure_publications, departure_staff, departure_vehicles, departures, discount_approvals, discount_refusals,
-    email_accounts, email_tests, first_pages, front_door, guest_cancellations, guest_details, guest_details_periods,
-    guest_email_retries, guest_emails, guest_extras, guest_lists, help, home, imports, invitations, lead_guests,
-    move_approvals, move_refusals, newsletter_sendings, newsletter_tests, newsletters, no_show_overrides, notices,
-    package_archives, package_copies, package_photo_positions, package_photos, package_publications, packages,
-    passwords, payment_acceptances, payment_accounts, payment_refusals, payment_tries, payment_way_retirements,
-    payment_ways, payments, pictures, place_texts, post_covers, post_publications, posts, public, recovery_codes,
-    refunds, reports, review_hidings, reviews, room_guests, rooms, schedules, sessions, settings, setup, site_features,
-    site_looks, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions,
-    staff_two_step, support_access, support_visits, ticket_checks, trip_reaches, trip_report_photos,
-    trip_report_resolutions, trip_reports, two_step, two_step_challenges, vehicle_retirements, vehicles,
-    waiting_list_entries, welcome,
+    departure_confirmations, departure_costs, departure_date_changes, departure_emails, departure_group_chats,
+    departure_messages, departure_publications, departure_staff, departure_vehicles, departures, discount_approvals,
+    discount_refusals, email_accounts, email_tests, first_pages, front_door, guest_cancellations, guest_details,
+    guest_details_periods, guest_email_retries, guest_emails, guest_extras, guest_lists, help, home, imports,
+    invitations, lead_guests, move_approvals, move_refusals, newsletter_sendings, newsletter_tests, newsletters,
+    no_show_overrides, notices, package_archives, package_copies, package_photo_positions, package_photos,
+    package_publications, packages, passwords, payment_acceptances, payment_accounts, payment_refusals, payment_tries,
+    payment_way_retirements, payment_ways, payments, pictures, place_texts, post_covers, post_publications, posts,
+    public, recovery_codes, refunds, reports, review_hidings, reviews, room_guests, rooms, schedules, sessions,
+    settings, setup, site_features, site_looks, site_pages, staff, staff_invitations, staff_password_resets,
+    staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits, ticket_checks, trip_reaches,
+    trip_report_photos, trip_report_resolutions, trip_reports, two_step, two_step_challenges, vehicle_retirements,
+    vehicles, waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -373,6 +373,7 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/departures/{departure}/costs", departure_costs::edit)
                 .with_head(Head::new().title("Costs and profit"));
             route.put("/departures/{departure}/costs", departure_costs::update);
+            route.put("/departures/{departure}/group-chat", departure_group_chats::update);
             route.put("/departures/{departure}/room-guests", room_guests::update);
             route.post("/trip-reports/{trip_report}/resolution", trip_report_resolutions::store);
             route.delete("/trip-reports/{trip_report}", trip_reports::destroy);

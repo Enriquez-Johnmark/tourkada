@@ -560,6 +560,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/vehicles/{vehicle}/retirement", Manager),
     ("DELETE", "/vehicles/{vehicle}/retirement", Manager),
     ("PUT", "/departures/{departure}/vehicles", Manager),
+    ("PUT", "/departures/{departure}/group-chat", Manager),
     ("GET", "/departures/{departure}/rooms", Manager),
     ("POST", "/departures/{departure}/rooms", Manager),
     ("GET", "/departures/{departure}/rooms/export", Manager),

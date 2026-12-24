@@ -210,6 +210,7 @@ pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
             "takes_bookings" => departure.takes_bookings()?,
             "reports" => TripReport::query().filter(TripReport::departure_id.eq(departure.id)).count().await?,
             "unmarked" => check_ins::unmarked(&departure).await?,
+            "group_chat_url" => departure.group_chat_url.clone(),
             "private_link" => match &departure.private_code {
                 Some(code) => Some(format!(
                     "{}/book/{}?private={code}",

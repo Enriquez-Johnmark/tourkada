@@ -469,7 +469,7 @@ test('a group asks for a trip of its own and gets a link to book it', async ({ p
     await check(desk);
     await press(desk.getByRole('button', { name: 'Save as draft' }));
     await confirm(desk.getByRole('button', { name: 'Schedule' }), 'Schedule');
-    const link = await desk.getByRole('textbox', { name: 'Link' }).inputValue();
+    const link = await desk.getByRole('textbox', { name: 'Link', exact: true }).inputValue();
     await check(desk);
     await office.close();
 
@@ -1229,6 +1229,21 @@ test.describe('a Manager', () => {
         }
 
         await expect(page.getByRole('heading', { name: 'Everyone has answered' })).toBeVisible();
+    });
+
+    test('gives a date a group chat', async ({ page }) => {
+        await page.goto(`${COMPANY}/departures`);
+        await page.locator('a[href*="/edit"]').first().click();
+        const link = page.getByLabel('Link to join');
+        await link.fill('http://chat.example.com/panglao');
+        await page.getByRole('button', { name: 'Save link' }).click();
+        await expect(link).toHaveAttribute('aria-invalid', 'true');
+        await check(page);
+        await link.fill('https://chat.example.com/panglao');
+        await page.getByRole('button', { name: 'Save link' }).click();
+        await expect(page.getByText('Link saved.')).toBeVisible();
+        await page.reload();
+        await expect(link).toHaveValue('https://chat.example.com/panglao');
     });
 
     test('chooses a boat, and hears that it is too small', async ({ page }) => {

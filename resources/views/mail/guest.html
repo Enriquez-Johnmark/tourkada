@@ -33,6 +33,10 @@
         <p><strong>Something is left to pay.</strong> <a href="{{ pay_url }}">See how to pay</a>.</p>
     {% endif %}
 
+    {% if group_chat_url %}
+        <p><strong>Meet the others before you go.</strong> <a href="{{ group_chat_url }}">Join the group chat of this trip</a>. Everyone in it can see your name and number.</p>
+    {% endif %}
+
     {% if waiver_url %}
         <p><strong>Please sign before the trip.</strong> Every guest signs our waiver first. <a href="{{ waiver_url }}">Read and sign it</a> on your phone. It takes a minute.</p>
     {% endif %}

@@ -344,6 +344,7 @@ pub async fn database() -> laravel::Result<()> {
             tour_package: &weekend,
             departs_on: today + 47.days(),
             decision_on: today + 40.days(),
+            group_chat_url: "https://chat.example.com/siquijor-long-weekend",
         })
         .await?;
         let couple = create!(Booking::factory() { departure: &away, source: BookingSource::Email }).await?;
