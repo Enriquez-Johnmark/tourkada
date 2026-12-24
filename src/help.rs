@@ -79,7 +79,12 @@ pub const TOPICS: &[Topic] = &[
         ]
     ),
     topic!("trip-office", "Checking guests in", OFFICE, ["/ticket-checks"]),
-    topic!("vehicles", "Vans and boats", OFFICE, ["/vehicles"]),
+    topic!(
+        "vehicles",
+        "Vans and boats",
+        OFFICE,
+        ["/vehicles", "/rides", "/ride-bookings"]
+    ),
     topic!("packages", "Packages and prices", OFFICE, ["/packages"]),
     topic!("codes", "Codes and discounts", OFFICE, ["/affiliate-codes"]),
     topic!("emails", "Emails to guests", OFFICE, ["/emails", "/settings/email"]),

@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 use crate::actions::online_bookings::{self, GuestDetails, OnlineBooking, max_guests};
 use crate::actions::payments::{self, Money};
 use crate::actions::visits::{self, Step};
-use crate::actions::{discounts, news, online_payments, pickups, seats};
-use crate::http::handlers::public::{my_bookings, tours};
+use crate::actions::{discounts, news, online_payments, pickups, rides, seats};
+use crate::http::handlers::public::{self, my_bookings, tours};
 use crate::models::{Booking, Departure, DepartureStatus, PackageStatus};
 use crate::rules::PhoneNumber;
 use crate::tenancy;
@@ -145,6 +145,19 @@ pub async fn store(
 
 /// Refuse a form that can't become a booking, whatever it books. Answers the connection it came from.
 pub async fn check(request: &Request, form: &CheckoutForm, max_guests: usize) -> laravel::Result<String> {
+    let from = refuse_programs(request, form.website.as_deref()).await?;
+
+    let Some(lead) = form.guests.first().filter(|_| form.guests.len() <= max_guests) else {
+        invalid!(guests => format!("Book for 1 to {max_guests} guests. Contact us for a larger group."));
+    };
+
+    refuse_unreachable("guests.0", lead)?;
+
+    Ok(from)
+}
+
+/// Refuse whoever books too often, or fills in the field that people never see. Answers the connection it came from.
+pub async fn refuse_programs(request: &Request, website: Option<&str>) -> laravel::Result<String> {
     let from = connection::of(request);
 
     // An error page would lose everything they typed, so it is an error on the form...
@@ -155,15 +168,9 @@ pub async fn check(request: &Request, form: &CheckoutForm, max_guests: usize) ->
         invalid!(status => "There were too many bookings from your connection. Wait a few minutes, or contact us.");
     }
 
-    if form.website.is_some() {
+    if website.is_some() {
         invalid!(status => "We couldn't take this booking. Contact us and we'll help.");
     }
-
-    let Some(lead) = form.guests.first().filter(|_| form.guests.len() <= max_guests) else {
-        invalid!(guests => format!("Book for 1 to {max_guests} guests. Contact us for a larger group."));
-    };
-
-    refuse_unreachable("guests.0", lead)?;
 
     Ok(from)
 }
@@ -257,6 +264,8 @@ pub async fn show(session: Session) -> laravel::Result<Response> {
             "pays_online" => online_payments::live().await?.is_some(),
             "money" => Money::of(&booking)?,
             "pickup" => pickups::of(&booking, departure)?,
+            "ride" => pickups::ride_of(&booking, departure),
+            "way_back" => way_back(&booking).await?,
             "tour" => json!({
                 "title": departure.tour_package.title,
                 "meeting_point": departure.tour_package.meeting_point,
@@ -271,4 +280,24 @@ pub async fn show(session: Session) -> laravel::Result<Response> {
         },
     )
     .into_response())
+}
+
+/// The ride that takes them back, while guests can book it. Needs the departure.
+async fn way_back(booking: &Booking) -> laravel::Result<Option<Value>> {
+    if !booking.departure.is_ride() || !tenancy::company().await?.rents_vans {
+        return Ok(None);
+    }
+
+    let there = rides::of_package(booking.departure.tour_package_id).await?;
+    let on_offer = rides::on_offer().await?;
+
+    Ok(rides::way_back(&there, &on_offer).map(|back| {
+        let package = &back.tour_package;
+
+        json!({
+            "title": package.title,
+            "price_centavos": package.base_price_centavos,
+            "url": format!("{}?guests={}", public::rides::path(&package.slug), booking.guests.len()),
+        })
+    }))
 }

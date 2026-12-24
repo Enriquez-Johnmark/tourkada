@@ -8,10 +8,10 @@ use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::actions::bookings::{self, NewBooking, Seats};
+use crate::actions::bookings::{self, NewBooking, RideAddresses, Seats};
 use crate::actions::guest_emails::{self, NewEmail};
 use crate::actions::payments::{self, Money};
-use crate::actions::{atomically, boats, departures, discounts, office_alerts, pickups};
+use crate::actions::{atomically, boats, departures, discounts, office_alerts, pickups, rides};
 use crate::mail::{long_day, long_moment, pesos};
 use crate::models::{
     BirthDate, Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, Rate, SeatState, TourPackage,
@@ -102,8 +102,83 @@ pub fn offer_of(company: &Company, package: &TourPackage, rates: &[Rate]) -> Str
     format!("{:016x}", hasher.finish())
 }
 
+/// A ride as a customer books it: one person to write to, and how many come along.
+pub struct RideBooking {
+    pub guests: i32,
+    pub first_name: Option<String>,
+    pub last_name: String,
+    pub email: String,
+    pub contact_number: String,
+    pub whatsapp_number: Option<String>,
+    pub addresses: RideAddresses,
+    pub guest_request: Option<String>,
+    pub affiliate_code: Option<String>,
+    /// What `offer_of` answered when the customer read the price and terms.
+    pub offer: String,
+    pub total_centavos: i64,
+}
+
 /// One connection can hold this many whole boats in a day (D-137).
 const MAX_BOATS: Limit = Limit::per_day(3);
+
+/// And this many rides, because the way back is one of its own (D-143).
+const MAX_RIDES: Limit = Limit::per_day(6);
+
+/// Hold a van for a ride until the company confirms it.
+pub async fn create_on_ride(
+    package_id: u64,
+    day: Date,
+    time: &str,
+    from: &str,
+    new: RideBooking,
+) -> laravel::Result<Booking> {
+    atomically(async || {
+        let rides_key = format!("online-rides:{}:{from}", tenancy::company().await?.id);
+        let left = rate_limit::check(&rides_key, MAX_RIDES)
+            .await?
+            .map_or(0, |quota| quota.remaining());
+
+        if left == 0 {
+            invalid!(status => "There were too many rides booked from your connection today. Contact us to book.");
+        }
+
+        let departure = rides::plan(None, package_id, day, time, new.guests).await?;
+        let purchase = Purchase {
+            first_name: new.first_name,
+            last_name: new.last_name,
+            email: new.email,
+            contact_number: Some(new.contact_number),
+            rate_names: vec![None; usize::try_from(new.guests)?],
+            extras: Vec::new(),
+            affiliate_code: new.affiliate_code,
+            offer: new.offer,
+            total_centavos: new.total_centavos,
+        };
+        let booking = hold(departure.id, from, purchase, async |booking| {
+            let mut lead = Guest::query()
+                .filter(Guest::booking_id.eq(booking.id) & Guest::is_lead.eq(true))
+                .first_or_fail()
+                .await?;
+            update!(lead {
+                whatsapp_number: new.whatsapp_number
+            })
+            .await?;
+            update!(booking {
+                pickup_address: new.addresses.pickup_address,
+                dropoff_address: new.addresses.dropoff_address,
+                flight_number: new.addresses.flight_number,
+                guest_request: new.guest_request,
+                terms_accepted_at: laravel::now(),
+            })
+            .await
+        })
+        .await?;
+        rate_limit::hit(&rides_key, MAX_RIDES).await?;
+
+        Ok(booking)
+    })
+    .await
+}
 
 /// Hold a whole boat for a group until the company confirms it, on a trip that is only for them.
 pub async fn create_on_boat(
@@ -141,15 +216,65 @@ pub async fn create_on_boat(
 
 /// Hold seats for a customer until the company confirms them. `from` is the connection they book from.
 pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> laravel::Result<Booking> {
+    let Some((lead, email)) = new.guests.first().and_then(|lead| Some((lead, lead.email.clone()?))) else {
+        return Err(laravel::abort(422));
+    };
+    let purchase = Purchase {
+        first_name: lead.first_name.clone(),
+        last_name: lead.last_name.clone(),
+        email,
+        contact_number: lead.contact_number.clone(),
+        rate_names: new.guests.iter().map(|guest| guest.rate_name.clone()).collect(),
+        extras: new.guests.iter().map(|guest| guest.extras.clone()).collect(),
+        affiliate_code: new.affiliate_code,
+        offer: new.offer,
+        total_centavos: new.total_centavos,
+    };
+
+    hold(departure_id, from, purchase, async |booking| {
+        pickups::refuse_unknown(&booking.departure.tour_package, new.pickup_place.as_deref(), None)?;
+        let guests = booking.guests().order_by(Guest::id.asc()).get().await?;
+
+        for (mut guest, details) in guests.into_iter().zip(&new.guests) {
+            update!(guest { ..details }).await?;
+        }
+
+        update!(booking {
+            emergency_contact_name: new.emergency_contact_name,
+            emergency_contact_number: new.emergency_contact_number,
+            guest_request: new.guest_request,
+            pickup_place: new.pickup_place,
+            terms_accepted_at: laravel::now(),
+        })
+        .await
+    })
+    .await
+}
+
+/// What every online booking has, whatever it books.
+struct Purchase {
+    first_name: Option<String>,
+    last_name: String,
+    email: String,
+    contact_number: Option<String>,
+    /// One for each guest, starting with the lead guest.
+    rate_names: Vec<Option<String>>,
+    extras: Vec<Vec<String>>,
+    affiliate_code: Option<String>,
+    offer: String,
+    total_centavos: i64,
+}
+
+/// Hold seats, and let `describe` write down the rest of the booking.
+async fn hold(
+    departure_id: u64,
+    from: &str,
+    new: Purchase,
+    describe: impl AsyncFnOnce(&mut Booking) -> laravel::Result<()>,
+) -> laravel::Result<Booking> {
     atomically(async || {
         let company = tenancy::company().await?;
         let departure = departures::lock(departure_id).await?;
-        let (Some(lead), Some(email)) = (
-            new.guests.first(),
-            new.guests.first().and_then(|lead| lead.email.as_ref()),
-        ) else {
-            return Err(laravel::abort(422));
-        };
 
         if !company.takes_online_bookings {
             invalid!(status => "This company doesn't take bookings here. Contact them to book.");
@@ -167,20 +292,20 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
             invalid!(status => "The price or terms just changed. Read them again, then send your booking.");
         }
 
-        if waiting_for(email).await? >= MAX_WAITING {
-            invalid!("guests.0.email" => "This address already has bookings that wait for an answer. Contact us to add \
+        if waiting_for(&new.email).await? >= MAX_WAITING {
+            let field = if departure.is_ride() { "email" } else { "guests.0.email" };
+            invalid!(field.to_owned() => "This address already has bookings that wait for an answer. Contact us to add \
                 another one.");
         }
-
-        pickups::refuse_unknown(&departure.tour_package, new.pickup_place.as_deref(), None)?;
 
         // Counted under the departure's lock, so bookings at the same moment can't slip past it together...
         let seats_key = format!("online-seats:{}:{from}", departure.id);
         let left = rate_limit::check(&seats_key, MAX_SEATS)
             .await?
             .map_or(0, |quota| quota.remaining());
+        let guests = new.rate_names.len();
 
-        if !departure.is_private && usize::try_from(left)? < new.guests.len() {
+        if !departure.is_private && usize::try_from(left)? < guests {
             invalid!(status => "There were too many bookings for this date from your connection. Contact us to book.");
         }
 
@@ -196,33 +321,21 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
                 source: BookingSource::Website,
                 agent_id: None,
                 affiliate_code,
-                rate_names: new.guests.iter().map(|guest| guest.rate_name.clone()).collect(),
+                rate_names: new.rate_names,
                 prices: Vec::new(),
-                extras: new.guests.iter().map(|guest| guest.extras.clone()).collect(),
-                first_name: lead.first_name.clone(),
-                last_name: lead.last_name.clone(),
+                extras: new.extras,
+                first_name: new.first_name,
+                last_name: new.last_name,
                 customer_id: None,
-                email: lead.email.clone(),
-                contact_number: lead.contact_number.clone(),
+                email: Some(new.email),
+                contact_number: new.contact_number,
                 seats: Seats::Hold(None),
                 over_capacity_reason: None,
             },
         )
         .await?;
-        let guests = booking.guests().order_by(Guest::id.asc()).get().await?;
-
-        for (mut guest, details) in guests.into_iter().zip(&new.guests) {
-            update!(guest { ..details }).await?;
-        }
-
-        update!(booking {
-            emergency_contact_name: new.emergency_contact_name,
-            emergency_contact_number: new.emergency_contact_number,
-            guest_request: new.guest_request,
-            pickup_place: new.pickup_place,
-            terms_accepted_at: laravel::now(),
-        })
-        .await?;
+        booking.load(Booking::departure.with(Departure::tour_package)).await?;
+        describe(&mut booking).await?;
         booking
             .load((
                 Booking::guests,
@@ -238,7 +351,7 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
 
         send_emails(&departure, &booking).await?;
 
-        for _ in &new.guests {
+        for _ in 0..guests {
             rate_limit::hit(&seats_key, MAX_SEATS).await?;
         }
 
@@ -255,6 +368,7 @@ async fn send_emails(departure: &Departure, booking: &Booking) -> laravel::Resul
         .min()
         .unwrap_or_default();
     let (what, are) = match departure.boat_id {
+        Some(_) if departure.is_ride() => ("van", "is"),
         Some(_) => ("boat", "is"),
         None => ("seats", "are"),
     };
@@ -293,7 +407,7 @@ async fn send_emails(departure: &Departure, booking: &Booking) -> laravel::Resul
 /// Whether this address holds a whole boat that nobody confirmed yet.
 async fn has_unpaid_boat(email: &str) -> laravel::Result<bool> {
     waiting(email)
-        .filter(Booking::departure.exists_where(Departure::boat_id.is_not_null()))
+        .filter(Booking::departure.exists_where(Departure::boat_id.is_not_null() & Departure::busy_from.is_null()))
         .exists()
         .await
 }

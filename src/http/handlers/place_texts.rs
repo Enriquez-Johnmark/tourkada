@@ -88,7 +88,7 @@ pub async fn update(
 /// The places of packages that are published or still being written, and those that only have a text left.
 async fn subjects() -> laravel::Result<Vec<Subject>> {
     let mut texts = PlaceText::query().order_by(PlaceText::id.asc()).get().await?;
-    let packages = TourPackage::query().filter(TourPackage::status.ne(PackageStatus::Archived));
+    let packages = TourPackage::trips().filter(TourPackage::status.ne(PackageStatus::Archived));
     let mut subjects: Vec<Subject> = places::of(packages)
         .await?
         .into_iter()

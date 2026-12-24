@@ -195,12 +195,22 @@ pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) ->
     .await
 }
 
+/// Where a ride picks its guests up and drops them off, and the flight they come with.
+#[derive(Default)]
+pub struct RideAddresses {
+    pub pickup_address: Option<String>,
+    pub dropoff_address: Option<String>,
+    pub flight_number: Option<String>,
+}
+
 /// Details of the whole booking that can change later.
 pub struct Details {
     pub emergency_contact_name: Option<String>,
     pub emergency_contact_number: Option<String>,
     pub guest_request: Option<String>,
     pub pickup_place: Option<String>,
+    /// For a ride. Nothing keeps them as they are.
+    pub ride: Option<RideAddresses>,
     /// What only the office changes. Nothing keeps it as it is.
     pub office: Option<OfficeDetails>,
 }
@@ -228,6 +238,15 @@ pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> 
             guest_details_deleted_at: None::<Timestamp>,
         })
         .await?;
+
+        if let Some(ride) = details.ride {
+            update!(after {
+                pickup_address: ride.pickup_address,
+                dropoff_address: ride.dropoff_address,
+                flight_number: ride.flight_number,
+            })
+            .await?;
+        }
 
         if let Some(office) = details.office {
             update!(after {
@@ -258,9 +277,11 @@ pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> 
             )
         };
         let has_new_request = before.guest_request != after.guest_request;
+        let has_new_ride = ride_of(&before) != ride_of(&after);
         let changed: Vec<&str> = [
             ("emergency_contact", contact(&before) != contact(&after)),
             ("guest_request", has_new_request),
+            ("ride_details", has_new_ride),
             ("office_note", before.office_note != after.office_note),
         ]
         .into_iter()
@@ -278,8 +299,13 @@ pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> 
         audit::changed(actor, AuditAction::BookingUpdated, &after, Some(old), new).await?;
 
         // The office reads a booking when it arrives, so a request that comes later needs to be pointed out...
-        if (has_new_request || has_new_pickup) && actor.is_none_or(|actor| actor.role == Role::Agent) {
-            let (what, message) = if has_new_request {
+        if (has_new_request || has_new_pickup || has_new_ride) && actor.is_none_or(|actor| actor.role == Role::Agent) {
+            let (what, message) = if has_new_ride {
+                (
+                    "ride",
+                    "The guests changed where to pick them up or drop them off, or their flight. Tell the driver.",
+                )
+            } else if has_new_request {
                 ("request", "Read what the guests want you to know about their trip.")
             } else {
                 (
@@ -299,6 +325,16 @@ pub async fn change_details(actor: Option<&User>, id: u64, details: Details) -> 
         Ok(())
     })
     .await
+}
+
+/// What a guest told us about their ride, to see whether it changed.
+fn ride_of(booking: &Booking) -> [Option<&String>; 3] {
+    [
+        &booking.pickup_address,
+        &booking.dropoff_address,
+        &booking.flight_number,
+    ]
+    .map(|field| field.as_deref())
 }
 
 /// Secure the seats of everyone who is waiting. Guests whose hold ran out need seats that are still free.

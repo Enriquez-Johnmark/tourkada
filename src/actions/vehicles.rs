@@ -41,7 +41,7 @@ pub fn shortages<'a>(vehicles: impl IntoIterator<Item = &'a Vehicle>, guests: i6
 
 /// What carries the guests of a departure, as the audit log keeps it.
 #[derive(Serialize)]
-struct Fleet {
+pub struct Fleet {
     departure: Departure,
     vehicles: Vec<String>,
 }
@@ -73,6 +73,10 @@ pub async fn assign(actor: &User, departure_id: u64, vehicle_ids: &[u64]) -> lar
                 "This departure is {}, so its vans and boats can't change.",
                 departure.status.word()
             ));
+        }
+
+        if departure.is_ride() {
+            invalid!(vehicle_ids => "A guest booked this van for themselves. Choose another van for the ride instead.");
         }
 
         let chosen = Vehicle::query()
@@ -108,7 +112,7 @@ pub async fn assign(actor: &User, departure_id: u64, vehicle_ids: &[u64]) -> lar
     .await
 }
 
-async fn fleet(departure: &Departure) -> laravel::Result<Fleet> {
+pub async fn fleet(departure: &Departure) -> laravel::Result<Fleet> {
     let vehicles = departure
         .vehicles()
         .query()

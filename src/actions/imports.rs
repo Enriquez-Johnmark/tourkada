@@ -460,7 +460,7 @@ struct PackageLine {
 
 /// Every package starts as a draft, because guests need more than a line of a spreadsheet can say.
 async fn packages(actor: &User, lines: &[Line], mistakes: &mut Mistakes) -> laravel::Result<usize> {
-    let mut known = TourPackage::query().order_by(TourPackage::id.asc()).get().await?;
+    let mut known = TourPackage::trips().order_by(TourPackage::id.asc()).get().await?;
 
     for line in lines {
         let title = line.text("Title");
@@ -557,7 +557,7 @@ fn find_package<'a>(line: &Line, packages: &'a [TourPackage], mistakes: &mut Mis
 }
 
 async fn open_packages() -> laravel::Result<Vec<TourPackage>> {
-    TourPackage::query()
+    TourPackage::trips()
         .filter(TourPackage::status.ne(PackageStatus::Archived))
         .order_by(TourPackage::id.asc())
         .get()

@@ -23,3 +23,17 @@ pub fn cancellation_fee(steps: &[FeeStep], non_refundable_centavos: i64, price_c
         .max(non_refundable_centavos)
         .min(price_centavos)
 }
+
+/// Free until this many days before a ride, and then the full price (D-146).
+pub fn ride_fees(free_days: i32) -> Vec<FeeStep> {
+    vec![
+        FeeStep {
+            days_before: free_days,
+            percent: 0,
+        },
+        FeeStep {
+            days_before: 0,
+            percent: 100,
+        },
+    ]
+}

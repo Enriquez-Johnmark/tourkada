@@ -25,7 +25,7 @@ pub async fn robots(request: Request) -> laravel::Result<String> {
 pub async fn sitemap() -> laravel::Result<View> {
     let company = tenancy::company().await?;
     let site = tenancy::company_url(&company.slug);
-    let packages = TourPackage::query()
+    let packages = TourPackage::trips()
         .filter(TourPackage::status.eq(PackageStatus::Published))
         .order_by(TourPackage::id.asc())
         .get()
@@ -40,6 +40,11 @@ pub async fn sitemap() -> laravel::Result<View> {
     } else {
         Vec::new()
     };
+    let rides = if company.rents_vans {
+        actions::rides::on_offer().await?
+    } else {
+        Vec::new()
+    };
     let mut pages: Vec<Value> = vec![
         json!({ "url": format!("{site}/") }),
         json!({ "url": format!("{site}/contact") }),
@@ -50,6 +55,7 @@ pub async fn sitemap() -> laravel::Result<View> {
         ("our-impact", company.impact.is_some()),
         ("private-trips", company.takes_private_trips),
         ("boats", !boats.is_empty()),
+        ("vans", !rides.is_empty()),
         ("news", company.sends_news),
         ("questions", !company.questions.is_empty()),
         ("reviews", Review::query().filter(Review::is_shown()).exists().await?),
@@ -63,6 +69,11 @@ pub async fn sitemap() -> laravel::Result<View> {
         let path = public::boats::path(boat.slug.as_deref()?);
 
         Some(json!({ "url": format!("{site}{path}"), "changed": boat.updated_at }))
+    }));
+    pages.extend(rides.iter().map(|ride| {
+        let package = &ride.tour_package;
+
+        json!({ "url": format!("{site}{}", public::rides::path(&package.slug)), "changed": package.updated_at })
     }));
     pages.extend(
         packages

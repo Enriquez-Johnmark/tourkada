@@ -18,7 +18,7 @@ pub struct DateWishForm {
 /// Someone wants to hear when this trip has a date.
 pub async fn store(Params(slug): Params<String>, input: ValidRequest<DateWishForm>) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
-    let package = TourPackage::query()
+    let package = TourPackage::trips()
         .filter(TourPackage::slug.eq(&slug) & TourPackage::status.eq(PackageStatus::Published))
         .first()
         .await?

@@ -10,8 +10,8 @@ use crate::models::{
     AffiliateCode, BlackoutDate, BoatClosure, BoatPhoto, BoatTrip, Booking, CancellationRequest, Company, Conversation,
     ConversationMessage, DateChange, DateChangeAnswer, DateWish, Departure, DepartureSchedule, DepartureStatus,
     DiscountRequest, EmailAccount, Guest, GuestEmail, MoveRequest, OnlinePayment, OnlineRefund, PackagePhoto, Payment,
-    PaymentWay, PlaceText, Post, Question, Review, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
-    Waiver,
+    PaymentWay, PlaceText, Post, Question, Review, Ride, Room, TourPackage, TripReport, User, Vehicle,
+    WaitingListEntry, Waiver,
 };
 use crate::models::{Newsletter, Subscriber};
 use crate::tenancy::{self, Tenant};
@@ -44,6 +44,7 @@ pub struct Neighbour {
     pub vehicle: Vehicle,
     pub boat_photo: BoatPhoto,
     pub boat_closure: BoatClosure,
+    pub ride: Ride,
     pub report: TripReport,
     pub newsletter: Newsletter,
     pub waiver: Waiver,
@@ -109,6 +110,9 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         let boat_photo =
             create!(BoatPhoto::factory() { vehicle: &vehicle, description: "Isla Verde from the boat" }).await?;
         let boat_closure = create!(BoatClosure::factory() { vehicle: &vehicle, reason: "Isla Verde Repairs" }).await?;
+        let drive = create!(TourPackage::factory().ride() { title: "Isla Verde Transfer" }).await?;
+        let ride = create!(Ride::factory() { tour_package: &drive, starts_from: "Isla Verde Pier" }).await?;
+        ride.vehicles().attach(&vehicle).await?;
         let room = create!(Room::factory() { departure: &departure, name: "Isla Verde Suite" }).await?;
 
         let booking = create!(Booking::factory() {
@@ -209,6 +213,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             vehicle,
             boat_photo,
             boat_closure,
+            ride,
             report,
             newsletter,
             waiver,

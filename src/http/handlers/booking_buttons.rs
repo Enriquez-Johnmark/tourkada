@@ -9,7 +9,7 @@ use crate::tenancy;
 pub async fn show() -> laravel::Result<Page> {
     let company = tenancy::company().await?;
     let site = tenancy::company_url(&company.slug);
-    let packages: Vec<Value> = TourPackage::query()
+    let packages: Vec<Value> = TourPackage::trips()
         .filter(TourPackage::status.eq(PackageStatus::Published))
         .order_by(TourPackage::title.asc())
         .order_by(TourPackage::id.asc())

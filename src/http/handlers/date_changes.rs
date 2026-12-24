@@ -7,11 +7,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::actions::date_changes::{self, Choice};
-use crate::actions::{audit, boats};
+use crate::actions::{audit, boats, rides};
 use crate::models::{Answer, Booking, DateChangeAnswer, Departure};
 use crate::tenancy;
 
-/// How many free days of a boat someone chooses from.
+/// How many free days of a boat or a van someone chooses from.
 const DAYS_TO_CHOOSE_FROM: usize = 60;
 
 /// The three things a guest can choose, as the form sends them.
@@ -115,14 +115,15 @@ pub fn when(departure: &Departure) -> Value {
     json!({ "id": departure.id, "departs_on": departure.departs_on, "departure_time": departure.departure_time, "time_zone": departure.time_zone })
 }
 
-/// The next free days of a group's boat, as `when` shows a departure. Needs the package.
+/// The next free days of a group's boat or van, as `when` shows a departure. Needs the package.
 pub async fn other_days(departure: &Departure) -> laravel::Result<Vec<Value>> {
-    let Some(boat_id) = departure.boat_id else {
-        return Ok(Vec::new());
+    let days = match departure.boat_id {
+        None => return Ok(Vec::new()),
+        Some(_) if departure.is_ride() => rides::free_days(departure).await?,
+        Some(boat_id) => boats::free_days(boat_id, &departure.tour_package).await?,
     };
 
-    Ok(boats::free_days(boat_id, &departure.tour_package)
-        .await?
+    Ok(days
         .into_iter()
         .filter(|day| *day != departure.departs_on)
         .take(DAYS_TO_CHOOSE_FROM)

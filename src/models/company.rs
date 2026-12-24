@@ -95,6 +95,9 @@ pub struct Company {
     /// One group can book a whole boat. Until then nobody sees anything about it.
     #[default]
     pub rents_boats: bool,
+    /// Guests can book a van with its driver for only themselves.
+    #[default]
+    pub rents_vans: bool,
     /// Whether the site asks who wants news by email.
     #[default]
     pub sends_news: bool,

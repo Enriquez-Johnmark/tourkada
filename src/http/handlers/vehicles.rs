@@ -32,6 +32,7 @@ impl VehicleForm {
 }
 
 pub async fn index() -> laravel::Result<Page> {
+    let company = tenancy::company().await?;
     let vehicles = Vehicle::query()
         .order_by(Vehicle::name.asc())
         .order_by(Vehicle::id.asc())
@@ -40,7 +41,11 @@ pub async fn index() -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "vehicles/Index",
-        props! { "vehicles" => vehicles, "rents_boats" => tenancy::company().await?.rents_boats },
+        props! {
+            "vehicles" => vehicles,
+            "rents_boats" => company.rents_boats,
+            "rents_vans" => company.rents_vans,
+        },
     ))
 }
 

@@ -9,8 +9,8 @@ use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, BoatClosure, BoatPhoto, Booking, CancellationRequest, Company,
     Conversation, ConversationMessage, ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule,
     DepartureStatus, DiscountRequest, Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice, OnlinePayment,
-    PackagePhoto, Payment, PaymentAccount, PaymentWay, PlaceText, Post, ReportPhoto, Review, Role, Room, TourPackage,
-    TripReport, User, Vehicle, WaitingListEntry,
+    PackagePhoto, Payment, PaymentAccount, PaymentWay, PlaceText, Post, ReportPhoto, Review, Ride, Role, Room,
+    TourPackage, TripReport, User, Vehicle, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -219,6 +219,18 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/boats", Public("the company's boats that groups can book")),
     ("GET", "/boats/{slug}", Public("one of those boats, with its free days")),
     ("GET", "/boats/{slug}/book", Public("the form for booking a boat")),
+    ("GET", "/vans", Public("the company's rides that guests can book")),
+    (
+        "GET",
+        "/vans/{slug}",
+        Public("one of those rides, with its free days and times"),
+    ),
+    ("GET", "/vans/{slug}/book", Public("the short form for booking a ride")),
+    (
+        "POST",
+        "/vans/{slug}/book",
+        Public("limited per connection and per address, and the van is locked: a_van_is_never_given_twice"),
+    ),
     (
         "POST",
         "/boats/{slug}/book",
@@ -594,6 +606,16 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("PUT", "/boat-photos/{boat_photo}", Manager),
     ("DELETE", "/boat-photos/{boat_photo}", Manager),
     ("PUT", "/boat-photos/{boat_photo}/position", Manager),
+    ("GET", "/rides", Manager),
+    ("GET", "/rides/create", Manager),
+    ("POST", "/rides", Manager),
+    ("GET", "/rides/{ride}/edit", Manager),
+    ("PUT", "/rides/{ride}", Manager),
+    ("DELETE", "/rides/{ride}", Manager),
+    ("GET", "/ride-bookings/create", Manager),
+    ("POST", "/ride-bookings", Manager),
+    ("PUT", "/departures/{departure}/ride-time", Manager),
+    ("PUT", "/departures/{departure}/ride-van", Manager),
     ("PUT", "/departures/{departure}/group-chat", Manager),
     ("GET", "/departures/{departure}/rooms", Manager),
     ("POST", "/departures/{departure}/rooms", Manager),
@@ -780,6 +802,7 @@ struct Records<'a> {
     vehicle: &'a Vehicle,
     boat_photo: &'a BoatPhoto,
     boat_closure: &'a BoatClosure,
+    ride: &'a Ride,
     report: &'a TripReport,
     newsletter: &'a Newsletter,
     room: &'a Room,
@@ -826,6 +849,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{vehicle}", &records.vehicle.id.to_string())
         .replace("{boat_photo}", &records.boat_photo.id.to_string())
         .replace("{boat_closure}", &records.boat_closure.id.to_string())
+        .replace("{ride}", &records.ride.id.to_string())
         .replace("{room}", &records.room.id.to_string())
         .replace("{booking}", &records.booking.id.to_string())
         .replace("{guest}", &records.guest.id.to_string())
@@ -888,6 +912,7 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
             vehicle: &Vehicle::factory().offered().create().await?,
             boat_photo: &BoatPhoto::factory().create().await?,
             boat_closure: &BoatClosure::factory().create().await?,
+            ride: &Ride::factory().create().await?,
             newsletter: &Newsletter::factory().create().await?,
             report: &create!(TripReport::factory() {
             departure: &blank,
@@ -1064,14 +1089,18 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let _mail = mail::fake();
     let _disk = storage::fake("local")?;
     let mut company = red_carabao().await?;
-    update!(company { rents_boats: true }).await?;
+    update!(company {
+        rents_boats: true,
+        rents_vans: true
+    })
+    .await?;
     storage::put(&format!("companies/{}/railing-480.jpg", company.id), "A photo").await?;
     storage::put(&format!("companies/{}/receipt-480.jpg", company.id), "A photo").await?;
     let ana = User::factory().admin().create().await?;
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 45);
+    assert_eq!(before.len(), 48);
 
     for (method, uri, access) in private_routes() {
         // Help is the same at every company...
@@ -1094,6 +1123,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 vehicle: &other.vehicle,
                 boat_photo: &other.boat_photo,
                 boat_closure: &other.boat_closure,
+                ride: &other.ride,
                 report: &other.report,
                 newsletter: &other.newsletter,
                 room: &other.room,

@@ -77,6 +77,8 @@ pub async fn ask() -> laravel::Result<()> {
             Booking::departure.exists_where(
                 Departure::departs_on.between(today - (ASK_WITHIN_DAYS + LONGEST_TRIP_DAYS).days(), today - 1.day()),
             ) & Booking::guest_details_deleted_at.is_null()
+                // A ride is no trip to tell others about (D-144)...
+                & !Booking::departure.exists_where(Departure::busy_from.is_not_null())
                 & Booking::id.is_not_in(asked)
                 & Booking::id.is_not_in(written),
         )

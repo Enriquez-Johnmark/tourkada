@@ -31,6 +31,7 @@ mod payment_way;
 mod place_text;
 mod post;
 mod review;
+mod ride;
 mod room;
 mod tour_package;
 mod trip_report;
@@ -46,7 +47,8 @@ pub use boat_closure::{BoatClosure, BoatClosureFactory};
 pub use boat_photo::{BoatPhoto, BoatPhotoFactory};
 pub use boat_trip::{BoatTrip, BoatTripFactory};
 pub use booking::{
-    Booking, BookingFactory, BookingSource, EXTRA_ON_BOAT, IN_BOAT_PRICE, Rate, WHOLE_BOAT, boat_rates, rates_of,
+    Booking, BookingFactory, BookingSource, EXTRA_ON_BOAT, IN_BOAT_PRICE, IN_VAN_PRICE, Rate, WHOLE_BOAT, WHOLE_VAN,
+    boat_rates, rates_of, van_rates,
 };
 pub use cancellation_request::{CancellationRequest, CancellationRequestFactory, CancellationRequestStatus};
 pub use company::{Company, CompanyFactory, CompanyStatus, Question, SetupStep, Theme, TripReach};
@@ -64,7 +66,7 @@ pub use departure_schedule::{DepartureSchedule, DepartureScheduleFactory};
 pub use discount::{Discount, DiscountKind};
 pub use discount_request::{DiscountRequest, DiscountRequestFactory, DiscountRequestStatus};
 pub use email_account::{EmailAccount, EmailAccountFactory};
-pub use fee_step::{FeeStep, cancellation_fee};
+pub use fee_step::{FeeStep, cancellation_fee, ride_fees};
 pub use guest::{BirthDate, Guest, GuestFactory, Mark, SeatState};
 pub use guest_email::{GuestEmail, GuestEmailFactory, GuestEmailKind, GuestEmailStatus};
 pub use move_request::{MoveRequest, MoveRequestFactory, MoveRequestStatus};
@@ -79,6 +81,7 @@ pub use payment_way::{PaymentWay, PaymentWayFactory};
 pub use place_text::{PlaceText, PlaceTextFactory};
 pub use post::{Cover, Post, PostFactory};
 pub use review::{HiddenBecause, Review, ReviewFactory};
+pub use ride::{Ride, RideFactory};
 pub use room::{Room, RoomFactory};
 pub use tour_package::{
     ActivityLevel, DownpaymentType, Extra, ExtraPer, ExtraRate, FeePaid, ItineraryDay, LocalFee, Meal, PackageStatus,

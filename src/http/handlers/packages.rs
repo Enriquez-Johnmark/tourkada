@@ -194,12 +194,12 @@ impl PackageForm {
     }
 }
 
-fn home() -> String {
+pub fn home() -> String {
     countries::HOME.to_owned()
 }
 
 /// The clocks of the countries to choose from. A company in one country still sees whose time its trips use.
-fn zones_of(company: &Company) -> BTreeMap<&'static str, Vec<&'static str>> {
+pub fn zones_of(company: &Company) -> BTreeMap<&'static str, Vec<&'static str>> {
     let mut zones: BTreeMap<_, Vec<_>> = BTreeMap::new();
 
     for (country, zone) in time_zones::all() {
@@ -212,7 +212,7 @@ fn zones_of(company: &Company) -> BTreeMap<&'static str, Vec<&'static str>> {
 }
 
 /// The countries to choose from. A company in one country never sees the question.
-fn countries_of(company: &Company) -> Vec<&'static str> {
+pub fn countries_of(company: &Company) -> Vec<&'static str> {
     match company.reach() {
         TripReach::SeveralCountries => countries::codes(),
         _ => Vec::new(),
@@ -228,7 +228,7 @@ struct Labels {
 
 impl Labels {
     async fn used() -> laravel::Result<Self> {
-        let packages = TourPackage::query().order_by(TourPackage::id.asc()).get().await?;
+        let packages = TourPackage::trips().order_by(TourPackage::id.asc()).get().await?;
         let mut used = Self {
             places: distinct(packages.iter().filter_map(|package| package.place.clone())),
             kinds: distinct(packages.iter().flat_map(|package| package.kinds.iter().cloned())),
@@ -281,8 +281,8 @@ pub async fn index(Query(filters): Query<PackageFilters>) -> laravel::Result<Pag
     let search = filters.search.trim();
 
     let mut query = match filters.status {
-        Some(status) => TourPackage::query().filter(TourPackage::status.eq(status)),
-        None => TourPackage::query().filter(TourPackage::status.ne(PackageStatus::Archived)),
+        Some(status) => TourPackage::trips().filter(TourPackage::status.eq(status)),
+        None => TourPackage::trips().filter(TourPackage::status.ne(PackageStatus::Archived)),
     };
 
     if !search.is_empty() {
@@ -330,6 +330,7 @@ pub async fn store(
 }
 
 pub async fn edit(package: TourPackage) -> laravel::Result<Page> {
+    laravel::abort_if(package.is_ride, 404)?;
     let missing = package.missing_for_publication();
     let company = tenancy::company().await?;
     let photos = package_photos::all(package.id).await?;
@@ -362,7 +363,7 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     complete(&mut form).await?;
     atomically(async || {
-        let before = actions::packages::lock(package.id).await?;
+        let before = actions::packages::lock_trip(package.id).await?;
         let mut changed = before.clone();
         update!(changed { ..&form }).await?;
 

@@ -116,9 +116,22 @@ pub async fn refuse_other_kinds(vehicle: &Vehicle) -> laravel::Result<()> {
     )
 }
 
+/// Only what the company rents out: its boats, its vans or both.
+pub async fn refuse_unrented(vehicle: &Vehicle) -> laravel::Result<()> {
+    let company = tenancy::company().await?;
+
+    laravel::abort_unless(
+        match vehicle.kind {
+            VehicleKind::Boat => company.rents_boats,
+            VehicleKind::Road => company.rents_vans,
+        },
+        404,
+    )
+}
+
 /// The trips to choose from, and how many guests can come on each.
 async fn packages(boat: &Vehicle) -> laravel::Result<Vec<Value>> {
-    Ok(TourPackage::query()
+    Ok(TourPackage::trips()
         .filter(TourPackage::status.ne(PackageStatus::Archived))
         .order_by(TourPackage::title.asc())
         .order_by(TourPackage::id.asc())
@@ -151,7 +164,7 @@ async fn free_slug(boat: &Vehicle) -> laravel::Result<String> {
 
 async fn save_trips(actor: &User, boat: &Vehicle, prices: &[TripPrice]) -> laravel::Result<()> {
     let ids = prices.iter().map(|price| price.tour_package_id);
-    let packages = TourPackage::query().filter(TourPackage::id.is_in(ids)).get().await?;
+    let packages = TourPackage::trips().filter(TourPackage::id.is_in(ids)).get().await?;
 
     for (index, price) in prices.iter().enumerate() {
         let field = |name: &str| format!("trips.{index}.{name}");

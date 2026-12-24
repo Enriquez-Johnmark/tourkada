@@ -22,7 +22,7 @@ pub struct Place {
 }
 
 fn published() -> Builder<TourPackage> {
-    TourPackage::query().filter(TourPackage::status.eq(PackageStatus::Published))
+    TourPackage::trips().filter(TourPackage::status.eq(PackageStatus::Published))
 }
 
 /// Every place with a page.

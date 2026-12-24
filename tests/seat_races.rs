@@ -2,10 +2,10 @@
 //! really run at the same time. Every other test runs in one
 //! transaction, where requests can only take turns, so these commit to a database of their own.
 
-use app::actions::{boats, online_payments, seats};
+use app::actions::{boats, online_payments, rides, seats};
 use app::models::{
     AffiliateCode, BoatTrip, Booking, Departure, DepartureStatus, Discount, DiscountKind, Guest, OnlinePayment,
-    Payment, PaymentStatus, User, Vehicle,
+    Payment, PaymentStatus, Ride, User, Vehicle, VehicleKind,
 };
 use app::philippine_time;
 use app::tenancy::{self, Tenant};
@@ -224,7 +224,8 @@ async fn many_people_taking_the_last_seat_never_sell_it_twice(app: Application) 
     .await?;
     assert_eq!(discounted, 1);
 
-    a_boat_is_never_given_twice(&app, inside, &manager).await
+    a_boat_is_never_given_twice(&app, inside, &manager).await?;
+    a_van_is_never_given_twice(inside).await
 }
 
 /// Groups book the same boat for the same day, while the office gives it to a shared trip. The groups choose between two
@@ -285,6 +286,47 @@ async fn a_boat_is_never_given_twice(app: &Application, inside: Tenant, manager:
             groups.into_iter().filter(|got| *got).count() + usize::from(is_shared),
             1
         );
+    }
+
+    Ok(())
+}
+
+/// Guests book two rides that share one van, at times that overlap. Each ride has a package of its own, so only the lock
+/// on the van can help.
+async fn a_van_is_never_given_twice(inside: Tenant) -> laravel::Result<()> {
+    let day = philippine_time::today()? + 60.days();
+
+    for _ in 0..ROUNDS {
+        let packages = tenancy::within(inside, async || {
+            db::query!("UPDATE companies SET rents_vans = true").update().await?;
+            let van = create!(Vehicle::factory() { kind: VehicleKind::Road }).await?;
+            let mut packages = Vec::new();
+
+            for _ in 0..2 {
+                let ride = Ride::factory().create().await?;
+                ride.vehicles().attach(&van).await?;
+                packages.push(ride.tour_package_id);
+            }
+
+            Ok(packages)
+        })
+        .await?;
+        let guest = async |person: usize| {
+            tenancy::within(inside, async || {
+                let time = ["08:00", "11:30"][person % 2];
+                let trip = rides::plan(None, packages[person % 2], day, time, 1).await?;
+                let booking = create!(Booking::factory() { departure: &trip }).await?;
+                seats::reserve(&trip, 1, None).await?;
+                create!(Guest::factory().lead().confirmed() { booking: &booking }).await
+            })
+            .await
+            .is_ok()
+        };
+        let got = stream::iter((0..PEOPLE).map(guest))
+            .buffer_unordered(PEOPLE)
+            .collect::<Vec<bool>>()
+            .await;
+        assert_eq!(got.into_iter().filter(|got| *got).count(), 1);
     }
 
     Ok(())

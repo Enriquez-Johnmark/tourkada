@@ -7,7 +7,7 @@ use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::actions::{self, atomically, audit, check_ins, seats};
+use crate::actions::{self, atomically, audit, check_ins, rides, seats};
 use crate::models::{
     AuditAction, Conversation, DateChange, Departure, DepartureStatus, LONGEST_TRIP_DAYS, PackageStatus, PortalPolicy,
     Role, TourPackage, TripReport, User, Vehicle,
@@ -78,7 +78,7 @@ impl DepartureForm {
     }
 
     async fn check_package_and_date(&self) -> laravel::Result<()> {
-        let package = actions::packages::lock(self.tour_package_id).await?;
+        let package = actions::packages::lock_trip(self.tour_package_id).await?;
 
         if package.status == PackageStatus::Archived {
             invalid!(tour_package_id => "This package is archived. Restore it first, or choose another one.");
@@ -221,6 +221,16 @@ pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
                 Some(id) => Vehicle::find(id).await?.map(|boat| boat.name),
                 None => None,
             },
+            // The vans that could do this ride instead...
+            "other_vans" => if departure.is_ride() && !departure.status.is_final() {
+                rides::other_vans(&departure)
+                    .await?
+                    .iter()
+                    .map(|van| json!({ "id": van.id, "name": van.name, "seats": van.seats }))
+                    .collect::<Vec<Value>>()
+            } else {
+                Vec::new()
+            },
             "departure" => departure,
         },
     ))
@@ -239,7 +249,7 @@ pub async fn update(
         }
 
         if before.boat_id.is_some() {
-            invalid!(status => "A group booked this boat for itself. You can only move its trip to another day.");
+            invalid!(status => "A group has this boat or van to itself. You can only move the trip to another day.");
         }
 
         if form.moves(&before) {
@@ -307,7 +317,7 @@ async fn has_date_change(id: u64) -> laravel::Result<bool> {
 
 /// Every package, for filtering departures.
 pub async fn package_names() -> laravel::Result<Vec<Value>> {
-    let packages = TourPackage::query()
+    let packages = TourPackage::trips()
         .order_by(TourPackage::title.asc())
         .order_by(TourPackage::id.asc())
         .get()
@@ -327,7 +337,7 @@ pub async fn package_choices(current: Option<u64>) -> laravel::Result<Vec<Value>
         choices |= TourPackage::id.eq(id);
     }
 
-    let packages = TourPackage::query()
+    let packages = TourPackage::trips()
         .filter(choices)
         .order_by(TourPackage::title.asc())
         .order_by(TourPackage::id.asc())

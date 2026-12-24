@@ -9,7 +9,7 @@ pub async fn show() -> laravel::Result<Page> {
 }
 
 pub async fn missing_steps() -> laravel::Result<Vec<SetupStep>> {
-    let has_published_package = TourPackage::query()
+    let has_published_package = TourPackage::trips()
         .filter(TourPackage::status.eq(PackageStatus::Published))
         .exists()
         .await?;

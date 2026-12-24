@@ -53,7 +53,7 @@ pub async fn restore(actor: &User, id: u64) -> laravel::Result<TourPackage> {
 /// Start a new package from this one, as a draft with its own photos.
 pub async fn copy(actor: &User, id: u64) -> laravel::Result<TourPackage> {
     atomically(async || {
-        let package = lock(id).await?;
+        let package = lock_trip(id).await?;
         let title: String = format!("Copy of {}", package.title).chars().take(MAX_NAME).collect();
         let copy = create!(TourPackage {
             title: title,
@@ -104,6 +104,14 @@ pub async fn lock(id: u64) -> laravel::Result<TourPackage> {
         .or_abort(404)
 }
 
+/// The same for a package that is a trip. A ride has pages of its own.
+pub async fn lock_trip(id: u64) -> laravel::Result<TourPackage> {
+    let package = lock(id).await?;
+    laravel::abort_if(package.is_ride, 404)?;
+
+    Ok(package)
+}
+
 async fn transition(
     actor: &User,
     id: u64,
@@ -111,7 +119,7 @@ async fn transition(
     next: impl Fn(&TourPackage) -> Result<PackageStatus, String>,
 ) -> laravel::Result<TourPackage> {
     atomically(async || {
-        let before = lock(id).await?;
+        let before = lock_trip(id).await?;
 
         let status = match next(&before) {
             Ok(status) => status,

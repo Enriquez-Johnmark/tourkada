@@ -14,7 +14,7 @@ use crate::models::{
 };
 
 /// The page a guide uses at the meeting point. It leaves out birthdays, addresses, emails and prices, which stay in the
-/// office.
+/// office. Only the driver of a ride sees where to pick its guests up and drop them off (D-145).
 pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Departure) -> laravel::Result<Page> {
     user.authorize(CheckInPolicy::open, &departure).await?;
     departure.load((Departure::tour_package, Departure::vehicles)).await?;
@@ -42,7 +42,12 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
         props! {
             "needs_passenger_list" => needs_passenger_list,
             "bookings" => bookings,
-            "pickups" => pickups::list(&departure, &booked, false)?,
+            // A ride picks up one group, and says more about it...
+            "pickups" => if departure.is_ride() { None } else { pickups::list(&departure, &booked, false)? },
+            "ride" => booked
+                .iter()
+                .find(|booking| coming(booking, false).next().is_some())
+                .and_then(|booking| pickups::ride_of(booking, &departure)),
             "cash" => cash_of(&booked),
             "is_open" => departure.takes_check_ins()?,
             "kept_until" => departure.kept_until()?,

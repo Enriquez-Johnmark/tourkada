@@ -19,7 +19,7 @@ pub struct ReviewFilters {
 pub async fn index(Query(filters): Query<ReviewFilters>) -> laravel::Result<Page> {
     let package = match &filters.trip {
         Some(slug) => Some(
-            TourPackage::query()
+            TourPackage::trips()
                 .filter(TourPackage::slug.eq(slug.as_str()) & TourPackage::status.eq(PackageStatus::Published))
                 .first()
                 .await?

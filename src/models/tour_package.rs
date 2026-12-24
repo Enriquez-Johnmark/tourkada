@@ -1,11 +1,11 @@
-use laravel::db::Json;
+use laravel::db::{Builder, Json};
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::FeeStep;
+use crate::models::{FeeStep, ride_fees};
 use crate::philippine_time;
 use crate::videos::{self, Player};
 
@@ -179,6 +179,10 @@ pub struct TourPackage {
     pub summary: Option<String>,
     /// Where the trip goes, such as Bohol. Guests search by it.
     pub place: Option<String>,
+    /// A drive that one group books for itself. `rides` has the rest of it, and no list of trips shows it.
+    #[default]
+    #[serde(skip)]
+    pub is_ride: bool,
     /// Two letters, such as PH.
     #[default]
     pub country: String,
@@ -243,6 +247,11 @@ pub struct TourPackage {
 }
 
 impl TourPackage {
+    /// Every package that is a trip. Start here, not with `query`, wherever a ride has no place.
+    pub fn trips() -> Builder<Self> {
+        Self::query().filter(Self::is_ride.eq(false))
+    }
+
     /// What the price of one guest has in it for someone else.
     pub fn fees_in_price(&self) -> i64 {
         self.fees_paid(FeePaid::InPrice).map(|fee| fee.price_centavos).sum()
@@ -361,5 +370,23 @@ impl TourPackageFactory {
 
     pub fn published(self) -> Self {
         self.state(|package, _| package.status(PackageStatus::Published).published_at(laravel::now()))
+    }
+
+    /// The part of a ride that is sold. It still needs its `Ride`.
+    pub fn ride(self) -> Self {
+        self.published().state(|package, faker| {
+            package
+                .title("Puerto Princesa Airport to El Nido")
+                .slug(format!("airport-to-el-nido-{}", faker.unique().number(1..=99_999)))
+                .is_ride(true)
+                .itinerary(Vec::<ItineraryDay>::new())
+                .meeting_point("Puerto Princesa Airport")
+                .departure_time(None::<String>)
+                .base_price_centavos(600_000)
+                .cancellation_fees(ride_fees(1))
+                .min_pax(1)
+                .max_pax(1000)
+                .decision_days(0)
+        })
     }
 }

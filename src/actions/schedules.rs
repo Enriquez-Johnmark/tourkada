@@ -87,7 +87,7 @@ pub async fn apply(schedule: &DepartureSchedule) -> laravel::Result<()> {
         invalid!(ends_on => "No departure falls on these days. Check the days, the dates and your blackout dates.");
     }
 
-    let package = packages::lock(schedule.tour_package_id).await?;
+    let package = packages::lock_trip(schedule.tour_package_id).await?;
 
     if package.status != PackageStatus::Published {
         invalid!(tour_package_id => format!("Publish {} before you schedule its departures.", package.title));
@@ -114,7 +114,7 @@ pub async fn apply(schedule: &DepartureSchedule) -> laravel::Result<()> {
 
 /// Create only what is missing, and return how many departures that was.
 pub async fn fill(schedule: &DepartureSchedule) -> laravel::Result<usize> {
-    let package = packages::lock(schedule.tour_package_id).await?;
+    let package = packages::lock_trip(schedule.tour_package_id).await?;
 
     if package.status != PackageStatus::Published {
         return Ok(0);

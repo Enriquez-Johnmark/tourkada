@@ -54,6 +54,13 @@ pub struct Booking {
     pub guest_request: Option<Encrypted<String>>,
     /// One of the package's pick-up places. Nothing means that they come to the meeting point.
     pub pickup_place: Option<String>,
+    /// Where a ride picks its guests up and drops them off, and the flight they come with. Whoever drives sees them.
+    #[serde(skip)]
+    pub pickup_address: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub dropoff_address: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub flight_number: Option<Encrypted<String>>,
     /// What only Managers read.
     #[serde(skip)]
     pub office_note: Option<Encrypted<String>>,
@@ -213,8 +220,8 @@ impl Booking {
 
         // A no-show counts as cancelling on the day of the trip, unless a Manager decided otherwise (BR-15)...
         if guest.no_show_at.is_some() {
-            // The boat sailed for the others, so its price stays, whoever of them carries it...
-            if guest.rate_name.as_deref() == Some(WHOLE_BOAT)
+            // The boat or van left with the others, so its price stays, whoever of them carries it...
+            if [Some(WHOLE_BOAT), Some(WHOLE_VAN)].contains(&guest.rate_name.as_deref())
                 && self.guests.iter().any(|other| {
                     other.confirmed_at.is_some() && other.cancelled_at.is_none() && other.no_show_at.is_none()
                 })
@@ -255,19 +262,30 @@ pub fn rates_of(package: &TourPackage) -> Vec<Rate> {
 pub const WHOLE_BOAT: &str = "Whole boat";
 pub const IN_BOAT_PRICE: &str = "Included in the boat";
 pub const EXTRA_ON_BOAT: &str = "Extra guest";
+pub const WHOLE_VAN: &str = "Whole van";
+pub const IN_VAN_PRICE: &str = "Included in the van";
 
 /// The prices of a group that has a boat to itself, for its first guest, those in the price, and those after them.
 pub fn boat_rates(price_centavos: i64, extra_guest_centavos: i64) -> Vec<Rate> {
-    [
+    named([
         (WHOLE_BOAT, price_centavos),
         (IN_BOAT_PRICE, 0),
         (EXTRA_ON_BOAT, extra_guest_centavos),
-    ]
-    .map(|(name, price_centavos)| Rate {
-        name: Some(name.to_owned()),
-        price_centavos,
-    })
-    .to_vec()
+    ])
+}
+
+/// The same for a van, which costs as much for one guest as for all its seats.
+pub fn van_rates(price_centavos: i64) -> Vec<Rate> {
+    named([(WHOLE_VAN, price_centavos), (IN_VAN_PRICE, 0), (EXTRA_ON_BOAT, 0)])
+}
+
+fn named(rates: [(&str, i64); 3]) -> Vec<Rate> {
+    rates
+        .map(|(name, price_centavos)| Rate {
+            name: Some(name.to_owned()),
+            price_centavos,
+        })
+        .to_vec()
 }
 
 /// Creates a booking without guests. Add them with `Guest::factory()`.

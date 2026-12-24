@@ -29,6 +29,7 @@ pub async fn show(Params((_, id)): Params<(String, u64)>) -> laravel::Result<Pag
             "code" => if is_valid { Some(qr::svg(&tickets::scan_url(&booking).await?)?) } else { None },
             "guests" => if is_valid { guests } else { Vec::new() },
             "pickup" => pickups::of(&booking, &booking.departure)?,
+            "ride" => pickups::ride_of(&booking, &booking.departure),
             "trip" => my_bookings::trip(&booking.departure),
             "waiver_url" => waivers::link(&booking).await?,
             "calendar_url" => if is_valid { Some(tickets::calendar_link(&booking).await?) } else { None },

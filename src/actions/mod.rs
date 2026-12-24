@@ -35,6 +35,7 @@ pub mod pickups;
 pub mod points;
 pub mod posts;
 pub mod reviews;
+pub mod rides;
 pub mod rooms;
 pub mod schedules;
 pub mod seats;

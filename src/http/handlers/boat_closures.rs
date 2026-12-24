@@ -6,7 +6,7 @@ use crate::actions::boats;
 use crate::http::handlers::vehicle_offers;
 use crate::models::{BoatClosure, PortalPolicy, User, Vehicle};
 
-/// Days when nobody can book a boat.
+/// Days when nobody can book a boat or a van.
 #[laravel::input]
 #[validate(authorize(PortalPolicy::manage_packages))]
 pub struct ClosureForm {
@@ -27,7 +27,7 @@ pub async fn store(
     vehicle: Vehicle,
     Valid(form): Valid<ClosureForm>,
 ) -> laravel::Result<Redirect> {
-    vehicle_offers::refuse_other_kinds(&vehicle).await?;
+    vehicle_offers::refuse_unrented(&vehicle).await?;
     boats::close(&actor, vehicle.id, form.starts_on, form.ends_on, form.reason.as_deref()).await?;
     inertia::flash("toast", "These days are closed.")?;
 

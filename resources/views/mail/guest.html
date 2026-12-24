@@ -24,7 +24,7 @@
         <p>You can also <a href="{{ booking_url }}">see your booking</a>.</p>
     {% elif ticket_url %}
         {{ mail.button("Open your ticket", ticket_url) }}
-        <p>Show the ticket at the meeting point, on your phone or on paper. You can also <a href="{{ booking_url }}">see or change your booking</a>.</p>
+        <p>{% if is_ride %}Show the ticket to your driver{% else %}Show the ticket at the meeting point{% endif %}, on your phone or on paper. You can also <a href="{{ booking_url }}">see or change your booking</a>.</p>
     {% else %}
         {{ mail.button("See your booking", booking_url) }}
     {% endif %}

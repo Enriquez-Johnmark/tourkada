@@ -6,7 +6,7 @@ use laravel::time::civil::Date;
 use laravel::url;
 use serde::Serialize;
 
-use crate::actions::pickups;
+use crate::actions::{pickups, rides};
 use crate::http::handlers::public;
 use crate::models::{Booking, CheckInPolicy, DepartureStatus, SeatState, User};
 use crate::tenancy;
@@ -102,6 +102,7 @@ pub async fn calendar(booking: &Booking) -> laravel::Result<String> {
         .map(|pickup| pickup.place)
         .or_else(|| package.meeting_point.clone());
     let ends = match &package.arrival_time {
+        _ if departure.is_ride() => leaves + i64::from(rides::of_package(package.id).await?.minutes).minutes(),
         Some(time) => departure.moment(departure.last_day(), time)?,
         None => departure.moment(departure.last_day() + 1.day(), "00:00")?,
     };

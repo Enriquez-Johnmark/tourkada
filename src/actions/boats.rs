@@ -9,7 +9,7 @@ use serde_json::json;
 
 use crate::actions::audit::{self, Auditable};
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{atomically, bookings, date_changes, departures, packages, seats};
+use crate::actions::{atomically, bookings, date_changes, departures, packages, rides, seats};
 use crate::mail::long_day;
 use crate::models::{
     AuditAction, BlackoutDate, BoatClosure, BoatTrip, Booking, Company, Departure, DepartureStatus, GuestEmailKind,
@@ -17,13 +17,13 @@ use crate::models::{
 };
 use crate::{philippine_time, readable_code, tenancy, time_zones};
 
-/// How far ahead guests can book a boat.
-const BOOKABLE_DAYS: i64 = 365;
+/// How far ahead guests can book a boat or a van.
+pub const BOOKABLE_DAYS: i64 = 365;
 
 /// How long an empty trip stays after its hold ran out, for a payment that comes late (BR-18e).
 const LATE_PAYMENT_HOURS: i64 = 24;
 
-const PRIVATE_CODE_LENGTH: usize = 16;
+pub const PRIVATE_CODE_LENGTH: usize = 16;
 
 /// Lock a boat until the surrounding transaction ends. Whoever gives it a trip holds this lock, so it never has two.
 ///
@@ -128,13 +128,20 @@ impl Calendar {
     }
 }
 
-/// The trips that use this boat on any of these days. A group's own trip counts only while someone has a seat on it.
+/// The trips that keep this boat busy on any of these days.
 async fn trips_of(boat_id: u64, first: Date, last: Date) -> laravel::Result<Vec<Departure>> {
-    let mut trips = Departure::query()
-        .with(Departure::tour_package)
-        .has_where(Departure::vehicles, Vehicle::id.eq(boat_id))
+    trips_with(&[boat_id], first, last).await
+}
+
+/// The trips that keep any of these boats or vans busy on any of these days, with their vehicles. A group's own trip
+/// counts only while someone has a seat on it.
+pub async fn trips_with(vehicle_ids: &[u64], first: Date, last: Date) -> laravel::Result<Vec<Departure>> {
+    let trips = Departure::query()
+        .with((Departure::tour_package, Departure::vehicles))
+        .has_where(Departure::vehicles, Vehicle::id.is_in(vehicle_ids.iter().copied()))
         .filter(
-            Departure::departs_on.between(first - LONGEST_TRIP_DAYS.days(), last)
+            // A van can leave for a ride the evening before...
+            Departure::departs_on.between(first - LONGEST_TRIP_DAYS.days(), last + 1.day())
                 & Departure::status.is_in([
                     DepartureStatus::Draft,
                     DepartureStatus::Scheduled,
@@ -147,9 +154,17 @@ async fn trips_of(boat_id: u64, first: Date, last: Date) -> laravel::Result<Vec<
         .await?;
     let ids: Vec<u64> = trips.iter().map(|trip| trip.id).collect();
     let taken = seats::taken(&ids).await?;
-    trips.retain(|trip| trip.last_day() >= first && (trip.boat_id.is_none() || taken.contains_key(&trip.id)));
+    let mut busy = Vec::new();
 
-    Ok(trips)
+    for trip in trips {
+        let (starts_on, ends_on) = trip.busy_days()?;
+
+        if starts_on <= last && ends_on >= first && (trip.boat_id.is_none() || taken.contains_key(&trip.id)) {
+            busy.push(trip);
+        }
+    }
+
+    Ok(busy)
 }
 
 /// When a trip on this day can still be booked: it leaves after the booking cutoff, and booking has opened.
@@ -269,17 +284,29 @@ pub async fn is_still_theirs(departure: &Departure) -> laravel::Result<bool> {
         return Ok(true);
     };
     let boat = lock(boat_id).await?;
-    let (first, last) = (departure.departs_on, departure.last_day());
-    let mut calendar = Calendar::of(boat.id, first, last).await?;
-    calendar.trips.retain(|trip| trip.id != departure.id);
+    let (first, last) = departure.busy_days()?;
+    let calendar = Calendar::of(boat.id, first, last).await?;
+    let (from, until) = departure.busy()?;
 
-    Ok(calendar.trips.is_empty() && calendar.closures.is_empty())
+    for trip in calendar.trips.iter().filter(|trip| trip.id != departure.id) {
+        let (starts, ends) = trip.busy()?;
+
+        if starts < until && from < ends {
+            return Ok(false);
+        }
+    }
+
+    Ok(calendar.closures.is_empty())
 }
 
 /// Refuse seats on a whole boat that someone else has now (BR-18d).
 pub async fn claim(departure: &Departure) -> laravel::Result<()> {
     if !is_still_theirs(departure).await? {
-        invalid!(status => "The hold on this boat ran out, and it isn't free on these days any more.");
+        invalid!(status => if departure.is_ride() {
+            "The hold on this van ran out, and it isn't free at this time any more."
+        } else {
+            "The hold on this boat ran out, and it isn't free on these days any more."
+        });
     }
 
     Ok(())
@@ -298,10 +325,11 @@ pub async fn refuse_booked(departure: &Departure, boat_ids: &BTreeSet<u64>) -> l
 
         if let Some(trip) = booked {
             invalid!(vehicle_ids => format!(
-                "A group has {} to itself for {} on {}. Choose another boat.",
+                "A group has {} to itself for {} on {}. Choose another {}.",
                 boat.name,
                 trip.tour_package.title,
-                long_day(trip.departs_on)
+                long_day(trip.departs_on),
+                if trip.is_ride() { "van" } else { "boat" }
             ));
         }
     }
@@ -422,7 +450,7 @@ pub async fn reopen(actor: &User, closure: &BoatClosure) -> laravel::Result<()> 
 pub async fn move_day(actor: &User, departure_id: u64, day: Date, asked_by_group: bool) -> laravel::Result<()> {
     atomically(async || {
         let before = departures::lock(departure_id).await?;
-        let boat_id = before.boat_id.or_abort(404)?;
+        let boat_id = before.boat_id.filter(|_| !before.is_ride()).or_abort(404)?;
 
         if !before.takes_bookings()? {
             invalid!(day => "This trip can't move any more.");
@@ -432,17 +460,7 @@ pub async fn move_day(actor: &User, departure_id: u64, day: Date, asked_by_group
             invalid!(day => "The trip is on this day already.");
         }
 
-        let Some(booking) = booking_of(before.id).await? else {
-            invalid!(day => "Nobody has this boat now. Book it again for the new day.");
-        };
-        let mut booking = bookings::lock_on(booking.id, before.id).await?;
-        let coming = date_changes::active_guests(&booking);
-
-        if coming.is_empty() {
-            invalid!(day => "The hold on this boat ran out. Hold it again first.");
-        }
-
-        let is_held = coming.iter().any(|guest| guest.confirmed_at.is_none());
+        let booking = coming_on(&before).await?;
         let boat = lock(boat_id).await?;
 
         if departures::blackout_message(day).await?.is_some()
@@ -460,47 +478,82 @@ pub async fn move_day(actor: &User, departure_id: u64, day: Date, asked_by_group
         })
         .await?;
 
-        if is_held && after.booking_cutoff()? <= laravel::now().timestamp() {
-            invalid!(day => "Booking for this day has closed. Confirm the booking first.");
-        }
-
-        date_changes::hold_usual_time(&booking, &after).await?;
-
-        if asked_by_group {
-            let days_left = philippine_time::today()?.until(before.departs_on)?.get_days();
-            let days_left = booking
-                .days_left_when_moved
-                .map_or(days_left, |days| days.min(days_left));
-            update!(booking {
-                days_left_when_moved: days_left
-            })
-            .await?;
-        }
-
-        audit::changed(
-            Some(actor),
-            AuditAction::BookingMoved,
-            &booking,
-            Some(json!({ "departure": before.audit_label() })),
-            json!({ "departure": after.audit_label() }),
-        )
-        .await?;
-
         let email = NewEmail {
             kind: GuestEmailKind::Moved,
             subject: format!("Your trip is now on {}", long_day(day)),
             message: "Your trip has moved, and you still have the same boat. Here are the new details.".to_owned(),
             once_key: None,
         };
-        guest_emails::queue(Some(actor), &booking, email).await?;
 
-        Ok(())
+        moved(actor, booking, &before, &after, asked_by_group, email).await
     })
     .await
 }
 
+/// The booking of a group that can move, locked with its guests. Lock its departure first.
+pub async fn coming_on(departure: &Departure) -> laravel::Result<Booking> {
+    let what = if departure.is_ride() { "van" } else { "boat" };
+    let Some(booking) = booking_of(departure.id).await? else {
+        invalid!(day => format!("Nobody has this {what} now. Book it again for the new day."));
+    };
+    let booking = bookings::lock_on(booking.id, departure.id).await?;
+
+    if date_changes::active_guests(&booking).is_empty() {
+        invalid!(day => format!("The hold on this {what} ran out. Hold it again first."));
+    }
+
+    Ok(booking)
+}
+
+/// Bring the booking of a group along to the new day of its departure, and tell them.
+pub async fn moved(
+    actor: &User,
+    mut booking: Booking,
+    before: &Departure,
+    after: &Departure,
+    asked_by_group: bool,
+    email: NewEmail,
+) -> laravel::Result<()> {
+    let is_held = date_changes::active_guests(&booking)
+        .iter()
+        .any(|guest| guest.confirmed_at.is_none());
+
+    if is_held && after.booking_cutoff()? <= laravel::now().timestamp() {
+        invalid!(day => "Booking for this day has closed. Confirm the booking first.");
+    }
+
+    date_changes::hold_usual_time(&booking, after).await?;
+
+    if asked_by_group {
+        let days_left = philippine_time::today()?.until(before.departs_on)?.get_days();
+        let days_left = booking
+            .days_left_when_moved
+            .map_or(days_left, |days| days.min(days_left));
+        update!(booking {
+            days_left_when_moved: days_left
+        })
+        .await?;
+    }
+
+    audit::changed(
+        Some(actor),
+        AuditAction::BookingMoved,
+        &booking,
+        Some(json!({ "departure": before.audit_label() })),
+        json!({ "departure": after.audit_label() }),
+    )
+    .await?;
+    guest_emails::queue(Some(actor), &booking, email).await?;
+
+    Ok(())
+}
+
 /// Make a trip like this one on another day, for the group of a trip that was cancelled. It keeps its price.
 pub async fn again_on(from: &Departure, day: Date) -> laravel::Result<Departure> {
+    if from.is_ride() {
+        return rides::again_on(from, day).await;
+    }
+
     let boat = lock(from.boat_id.or_abort(404)?).await?;
 
     if boat.retired_at.is_some() || !is_bookable(&from.tour_package, day)? {
@@ -574,7 +627,11 @@ pub async fn clear_empty() -> laravel::Result<()> {
             let mut empty = trip.clone();
             update!(empty {
                 status: DepartureStatus::Cancelled,
-                cancellation_reason: "Nobody booked the boat for this trip",
+                cancellation_reason: if trip.is_ride() {
+                    "Nobody booked the van for this ride"
+                } else {
+                    "Nobody booked the boat for this trip"
+                },
             })
             .await?;
             audit::changed(

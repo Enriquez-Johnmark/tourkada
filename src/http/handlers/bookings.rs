@@ -9,7 +9,7 @@ use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::actions::bookings::{Details, OfficeDetails, Seats, guest_label};
+use crate::actions::bookings::{Details, OfficeDetails, RideAddresses, Seats, guest_label};
 use crate::actions::seats::Taken;
 use crate::actions::{self, pickups, seats, waivers};
 use crate::http::handlers::customers;
@@ -121,6 +121,12 @@ pub struct BookingForm {
     guest_request: Option<String>,
     #[validate(max_length(100), label = "pick-up")]
     pickup_place: Option<String>,
+    #[validate(max_length(300), label = "pick-up")]
+    pickup_address: Option<String>,
+    #[validate(max_length(300), label = "drop-off")]
+    dropoff_address: Option<String>,
+    #[validate(max_length(20), label = "flight number")]
+    flight_number: Option<String>,
     #[validate(max_length(2000), label = "note")]
     office_note: Option<String>,
 }
@@ -338,6 +344,7 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
             "customer" => customer,
             "pickup" => pickups::of(&booking, &booking.departure)?,
             "pickups" => pickups::offered(&booking.departure)?,
+            "ride" => pickups::ride_of(&booking, &booking.departure),
             "guests" => guests,
             "state" => booking.state(),
             "seats" => seats::taken_on(&booking.departure).await?,
@@ -380,6 +387,16 @@ pub async fn update(
             emergency_contact_number: form.emergency_contact_number,
             guest_request: form.guest_request,
             pickup_place: form.pickup_place,
+            ride: booking
+                .departure()
+                .first_or_fail()
+                .await?
+                .is_ride()
+                .then_some(RideAddresses {
+                    pickup_address: form.pickup_address,
+                    dropoff_address: form.dropoff_address,
+                    flight_number: form.flight_number,
+                }),
             office: Some(OfficeDetails {
                 source: form.source,
                 note: form.office_note,

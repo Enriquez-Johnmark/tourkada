@@ -129,7 +129,7 @@ pub async fn store(session: Session, input: ValidRequest<PrivateTripForm>) -> la
 }
 
 async fn offered() -> laravel::Result<Vec<TourPackage>> {
-    TourPackage::query()
+    TourPackage::trips()
         .filter(TourPackage::status.eq(PackageStatus::Published))
         .order_by(TourPackage::title.asc())
         .order_by(TourPackage::id.asc())

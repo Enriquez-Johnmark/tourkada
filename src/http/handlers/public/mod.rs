@@ -31,6 +31,8 @@ pub mod practice_payments;
 pub mod private_trips;
 pub mod questions;
 pub mod reviews;
+pub mod ride_bookings;
+pub mod rides;
 pub mod search_engines;
 pub mod ticket_calendars;
 pub mod tickets;

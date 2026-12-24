@@ -21,10 +21,11 @@ use crate::http::handlers::{
     package_photos, package_publications, packages, passenger_lists, passwords, payment_acceptances, payment_accounts,
     payment_refusals, payment_tries, payment_way_retirements, payment_ways, payments, pictures, place_texts,
     post_covers, post_publications, posts, public, recovery_codes, refunds, reports, review_hidings, reviews,
-    room_guests, rooms, schedules, sessions, settings, setup, site_features, site_looks, site_pages, staff,
-    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
-    support_visits, ticket_checks, trip_reaches, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
-    two_step_challenges, vehicle_days, vehicle_offers, vehicle_retirements, vehicles, waiting_list_entries, welcome,
+    ride_bookings, ride_times, ride_vans, rides, room_guests, rooms, schedules, sessions, settings, setup,
+    site_features, site_looks, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions,
+    staff_suspensions, staff_two_step, support_access, support_visits, ticket_checks, trip_reaches, trip_report_photos,
+    trip_report_resolutions, trip_reports, two_step, two_step_challenges, vehicle_days, vehicle_offers,
+    vehicle_retirements, vehicles, waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -133,6 +134,8 @@ fn public_site(route: &mut Router) {
     route.get("/private-trips", public::private_trips::create);
     route.get("/boats", public::boats::index);
     route.get("/boats/{slug}", public::boats::show);
+    route.get("/vans", public::rides::index);
+    route.get("/vans/{slug}", public::rides::show);
     route.get("/news", public::news::create);
     route.get("/blog", public::posts::index);
     route.get("/blog/{slug}", public::posts::show);
@@ -155,6 +158,11 @@ fn public_site(route: &mut Router) {
             .middleware(Throttle::per_minute(60).bucket("checkout"))
             .with_head(Head::new().title("Book your boat"));
         route.post("/boats/{slug}/book", public::boat_bookings::store);
+        route
+            .get("/vans/{slug}/book", public::ride_bookings::create)
+            .middleware(Throttle::per_minute(60).bucket("checkout"))
+            .with_head(Head::new().title("Book your van"));
+        route.post("/vans/{slug}/book", public::ride_bookings::store);
         route
             .get("/waiting-list/{departure}", public::waiting_list::create)
             .with_head(Head::new().title("Waiting list"));
@@ -566,7 +574,7 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.put("/vehicles/{vehicle}/offer", vehicle_offers::update);
             route
                 .get("/vehicles/{vehicle}/days", vehicle_days::show)
-                .with_head(Head::new().title("Days of the boat"));
+                .with_head(Head::new().title("Days of the van or boat"));
             route.post("/vehicles/{vehicle}/departures", boat_departures::store);
             route.put("/departures/{departure}/boat-day", boat_departures::update);
             route.post("/vehicles/{vehicle}/closures", boat_closures::store);
@@ -575,6 +583,25 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.put("/boat-photos/{boat_photo}", boat_photos::update);
             route.delete("/boat-photos/{boat_photo}", boat_photos::destroy);
             route.put("/boat-photos/{boat_photo}/position", boat_photo_positions::update);
+
+            route
+                .get("/rides", rides::index)
+                .with_head(Head::new().title("Private vans"));
+            route
+                .get("/rides/create", rides::create)
+                .with_head(Head::new().title("New ride"));
+            route.post("/rides", rides::store);
+            route
+                .get("/rides/{ride}/edit", rides::edit)
+                .with_head(Head::new().title("Edit ride"));
+            route.put("/rides/{ride}", rides::update);
+            route.delete("/rides/{ride}", rides::destroy);
+            route
+                .get("/ride-bookings/create", ride_bookings::create)
+                .with_head(Head::new().title("Book a van"));
+            route.post("/ride-bookings", ride_bookings::store);
+            route.put("/departures/{departure}/ride-time", ride_times::update);
+            route.put("/departures/{departure}/ride-van", ride_vans::update);
 
             route
                 .get("/packages", packages::index)

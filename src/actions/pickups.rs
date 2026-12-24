@@ -34,6 +34,19 @@ pub fn offered_at(package: &TourPackage, leaves: Timestamp) -> laravel::Result<V
 
 /// Where and when this departure picks up the guests of a booking, if it does. Needs the package.
 pub fn of(booking: &Booking, departure: &Departure) -> laravel::Result<Option<Pickup>> {
+    // A ride comes to its guests...
+    if departure.is_ride() {
+        let address = booking.pickup_address.as_deref().cloned();
+
+        return Ok(address
+            .or_else(|| departure.tour_package.meeting_point.clone())
+            .map(|place| Pickup {
+                place,
+                day: Some(departure.departs_on),
+                time: Some(departure.departure_time.clone()),
+            }));
+    }
+
     let Some(name) = &booking.pickup_place else {
         return Ok(None);
     };
@@ -53,6 +66,17 @@ pub fn of(booking: &Booking, departure: &Departure) -> laravel::Result<Option<Pi
             },
         },
     ))
+}
+
+/// Where a ride ends for the guests of a booking, and the flight they come with, if it is a ride.
+pub fn ride_of(booking: &Booking, departure: &Departure) -> Option<Value> {
+    departure.is_ride().then(|| {
+        json!({
+            "pickup_address": booking.pickup_address.as_deref(),
+            "dropoff_address": booking.dropoff_address.as_deref(),
+            "flight_number": booking.flight_number.as_deref(),
+        })
+    })
 }
 
 fn at(leaves: Timestamp, time_zone: &str, place: &PickupPlace) -> laravel::Result<Pickup> {

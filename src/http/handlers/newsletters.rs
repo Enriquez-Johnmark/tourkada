@@ -107,7 +107,7 @@ async fn subscribers() -> laravel::Result<u64> {
 
 /// The trips on the site, to choose from.
 async fn packages() -> laravel::Result<Vec<Value>> {
-    Ok(TourPackage::query()
+    Ok(TourPackage::trips()
         .filter(TourPackage::status.eq(PackageStatus::Published))
         .order_by(TourPackage::title.asc())
         .order_by(TourPackage::id.asc())

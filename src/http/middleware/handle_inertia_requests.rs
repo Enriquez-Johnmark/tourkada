@@ -2,7 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::actions::{boats, conversations, payments, support};
+use crate::actions::{boats, conversations, payments, rides, support};
 use crate::help;
 use crate::http::handlers::public::places;
 use crate::http::handlers::setup;
@@ -24,7 +24,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let is_platform = matches!(site, Some(Site::Platform));
         let mut support_until = None;
         let mut contact = json!(null);
-        let mut has = json!({ "posts": false, "reviews": false, "about": false, "impact": false, "questions": false, "payments": false, "destinations": false, "trips_abroad": false, "boats": false });
+        let mut has = json!({ "posts": false, "reviews": false, "about": false, "impact": false, "questions": false, "payments": false, "destinations": false, "trips_abroad": false, "boats": false, "rides": false });
         let mut is_answering = false;
         let (site_name, brand_color, theme, logo) = match site {
             Some(Site::Company(_)) => {
@@ -49,6 +49,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "payments": Box::pin(payments::takes()).await?,
                     "destinations": Box::pin(places::is_choice(company.reach())).await?,
                     "boats": Box::pin(boats::has_offers(&company)).await?,
+                    "rides": Box::pin(rides::has_offers(&company)).await?,
                     "trips_abroad": company.reach() == TripReach::SeveralCountries,
                 });
                 is_answering = Box::pin(conversations::office_is_here()).await?;
@@ -126,6 +127,7 @@ async fn auth(user: Option<&User>) -> laravel::Result<Value> {
             "manage_packages": manages_packages,
             "book_as_agent": user.can(PortalPolicy::book_as_agent, ()).await?,
         },
+        "rents_vans": manages_packages && tenancy::company().await?.rents_vans,
         "needs_setup": manages_company && !setup::missing_steps().await?.is_empty(),
         "messages_waiting": if manages_packages { conversations::waiting().await? } else { 0 },
         "payments_waiting": if manages_packages { payments::to_check().await? } else { 0 },

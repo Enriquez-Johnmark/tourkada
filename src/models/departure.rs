@@ -6,7 +6,9 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Booking, Guest, PortalPolicy, Rate, TourPackage, TripReport, User, Vehicle, boat_rates, rates_of};
+use crate::models::{
+    Booking, Guest, PortalPolicy, Rate, TourPackage, TripReport, User, Vehicle, boat_rates, rates_of, van_rates,
+};
 use crate::{philippine_time, time_zones};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -104,11 +106,15 @@ pub struct Departure {
     /// What the link has. Pages that show the link add it themselves.
     #[serde(skip)]
     pub private_code: Option<String>,
-    /// The boat that its group has to itself. Such a trip is private, and its own price is the price of the boat.
+    /// The boat or van that its group has to itself. Such a trip is private, and its own price is the price of the whole
+    /// vehicle.
     pub boat_id: Option<u64>,
     /// How many guests the price of the boat covers, and what each one after them pays.
     pub included_guests: Option<i32>,
     pub extra_guest_centavos: Option<i64>,
+    /// From when until when a ride needs its van, with the empty drives. Any other trip needs its vehicles for whole days.
+    pub busy_from: Option<Timestamp>,
+    pub busy_until: Option<Timestamp>,
     /// Where its guests talk to each other, such as a WhatsApp group. Only confirmed guests get it.
     #[serde(skip)]
     pub group_chat_url: Option<String>,
@@ -149,11 +155,42 @@ impl Departure {
         Ok(will_run && !self.has_left()?)
     }
 
+    /// A drive that one group booked for itself.
+    pub fn is_ride(&self) -> bool {
+        self.busy_from.is_some()
+    }
+
+    /// From when until when nothing else can have its vehicles. Needs the package.
+    pub fn busy(&self) -> laravel::Result<(Timestamp, Timestamp)> {
+        if let (Some(from), Some(until)) = (self.busy_from, self.busy_until) {
+            return Ok((from, until));
+        }
+
+        Ok((
+            self.moment(self.departs_on, "00:00")?,
+            self.moment(self.last_day() + 1.day(), "00:00")?,
+        ))
+    }
+
+    /// The first and the last day on which its vehicles are busy. Needs the package.
+    pub fn busy_days(&self) -> laravel::Result<(Date, Date)> {
+        let (from, until) = self.busy()?;
+
+        Ok((
+            from.in_tz(&self.time_zone)?.date(),
+            (until - 1.second()).in_tz(&self.time_zone)?.date(),
+        ))
+    }
+
     /// What one guest pays here, with the standard price first. A price of the date's own changes the package's other
     /// prices by as much, in whole pesos (BR-11a). Needs the package.
     pub fn rates(&self) -> Vec<Rate> {
         if let (Some(_), Some(price), Some(extra)) = (self.boat_id, self.own_price_centavos, self.extra_guest_centavos)
         {
+            if self.is_ride() {
+                return van_rates(price);
+            }
+
             return boat_rates(price, extra);
         }
 

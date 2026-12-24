@@ -318,7 +318,7 @@ pub async fn at(packages: &[TourPackage]) -> laravel::Result<Vec<Value>> {
 }
 
 pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Result<Page> {
-    let package = TourPackage::query()
+    let package = TourPackage::trips()
         .filter(
             TourPackage::slug.eq(&slug)
                 & TourPackage::status.is_in([PackageStatus::Published, PackageStatus::Archived]),
@@ -671,7 +671,7 @@ async fn planned(
     open: &[(u64, Vec<Value>)],
 ) -> laravel::Result<Vec<Value>> {
     let opening = openings(departures, left)?;
-    let mut packages = TourPackage::query()
+    let mut packages = TourPackage::trips()
         .filter(
             TourPackage::status.eq(PackageStatus::Published)
                 & (TourPackage::expected_when.is_not_null() | TourPackage::id.is_in(opening.keys().copied())),

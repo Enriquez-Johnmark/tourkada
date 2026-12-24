@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::actions;
-use crate::actions::bookings::{Details, guest_label};
+use crate::actions::bookings::{Details, RideAddresses, guest_label};
 use crate::actions::payments::{self, Money};
 use crate::actions::{booking_codes, date_changes, move_requests, pickups, tickets, waivers};
 use crate::http::handlers;
@@ -50,14 +50,43 @@ pub struct FindForm {
 #[laravel::input]
 #[validate(anyone)]
 pub struct DetailsForm {
-    #[validate(required, max_length(150), label = "name")]
-    emergency_contact_name: String,
-    #[validate(required, max_length(40), PhoneNumber, label = "contact number")]
-    emergency_contact_number: String,
+    /// A trip needs one, and a ride doesn't.
+    #[validate(max_length(150), label = "name")]
+    emergency_contact_name: Option<String>,
+    #[validate(max_length(40), PhoneNumber, label = "contact number")]
+    emergency_contact_number: Option<String>,
     #[validate(max_length(1000), label = "request")]
     guest_request: Option<String>,
     #[validate(max_length(100), label = "pick-up")]
     pickup_place: Option<String>,
+    #[validate(max_length(300), label = "pick-up")]
+    pickup_address: Option<String>,
+    #[validate(max_length(300), label = "drop-off")]
+    dropoff_address: Option<String>,
+    #[validate(max_length(20), label = "flight number")]
+    flight_number: Option<String>,
+}
+
+impl DetailsForm {
+    fn check(&self, is_ride: bool) -> laravel::Result<()> {
+        if is_ride {
+            if self.pickup_address.is_none() {
+                invalid!(pickup_address => "Say where we pick you up.");
+            }
+
+            return Ok(());
+        }
+
+        if self.emergency_contact_name.is_none() {
+            invalid!(emergency_contact_name => "Enter a name.");
+        }
+
+        if self.emergency_contact_number.is_none() {
+            invalid!(emergency_contact_number => "Enter a number we can call.");
+        }
+
+        Ok(())
+    }
 }
 
 /// Each request emails the office, so one booking can send only a few.
@@ -151,8 +180,17 @@ pub async fn destroy(session: Session) -> laravel::Result<Redirect> {
 pub async fn update(session: Session, Valid(form): Valid<DetailsForm>) -> laravel::Result<Redirect> {
     let booking = verified(&session).await?.or_abort(403)?;
     refuse_past(&booking)?;
+    let is_ride = booking.departure.is_ride();
+    form.check(is_ride)?;
+    let has_new_ride = is_ride
+        && (form.pickup_address.as_ref() != booking.pickup_address.as_deref()
+            || form.dropoff_address.as_ref() != booking.dropoff_address.as_deref()
+            || form.flight_number.as_ref() != booking.flight_number.as_deref());
 
-    if form.guest_request.as_ref() != booking.guest_request.as_deref() || form.pickup_place != booking.pickup_place {
+    if form.guest_request.as_ref() != booking.guest_request.as_deref()
+        || form.pickup_place != booking.pickup_place
+        || has_new_ride
+    {
         limit_requests(&booking).await?;
     }
 
@@ -160,10 +198,15 @@ pub async fn update(session: Session, Valid(form): Valid<DetailsForm>) -> larave
         None,
         booking.id,
         Details {
-            emergency_contact_name: Some(form.emergency_contact_name),
-            emergency_contact_number: Some(form.emergency_contact_number),
+            emergency_contact_name: form.emergency_contact_name,
+            emergency_contact_number: form.emergency_contact_number,
             guest_request: form.guest_request,
             pickup_place: form.pickup_place,
+            ride: is_ride.then_some(RideAddresses {
+                pickup_address: form.pickup_address,
+                dropoff_address: form.dropoff_address,
+                flight_number: form.flight_number,
+            }),
             office: None,
         },
     )
@@ -279,6 +322,7 @@ pub fn trip(departure: &Departure) -> Value {
     json!({
         "title": departure.tour_package.title,
         "slug": departure.tour_package.slug,
+        "is_ride": departure.is_ride(),
         "departs_on": departure.departs_on,
         "last_day": departure.last_day(),
         "departure_time": departure.departure_time,
@@ -353,9 +397,10 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
         "guest_request": booking.guest_request.as_deref(),
         "pickup": pickups::of(booking, departure)?,
         "pickups": pickups::offered(departure)?,
+        "ride": pickups::ride_of(booking, departure),
         "can_change": can_change,
-        "can_add": is_open && departure.booking_cutoff()? > now,
-        "can_move": is_open && !date_changes::active_guests(booking).is_empty(),
+        "can_add": is_open && !departure.is_ride() && departure.booking_cutoff()? > now,
+        "can_move": is_open && departure.boat_id.is_none() && !date_changes::active_guests(booking).is_empty(),
         "answer_url": answer_url,
         "ticket_url": if is_going { Some(tickets::link(booking).await?) } else { None },
         "group_chat_url": departure.group_chat_url.as_ref().filter(|_| is_going),

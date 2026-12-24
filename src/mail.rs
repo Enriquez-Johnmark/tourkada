@@ -165,6 +165,8 @@ pub struct GuestMail {
     pub pay_url: Option<String>,
     /// Whether paying is what this email is about.
     pays_first: bool,
+    /// A van comes to them, so there is no meeting point.
+    is_ride: bool,
     /// Where the guest can look after the booking themselves.
     booking_url: String,
 }
@@ -181,13 +183,14 @@ impl GuestMail {
         let is_unproven = email.kind == GuestEmailKind::Received;
         let mut facts = vec![
             ("Booking", booking.reference.clone()),
-            ("Trip", package.title.clone()),
+            (if departure.is_ride() { "Ride" } else { "Trip" }, package.title.clone()),
             (
                 match email.kind {
                     GuestEmailKind::DateChange | GuestEmailKind::DepartureCancelled | GuestEmailKind::Refund => {
                         "Original date"
                     }
                     GuestEmailKind::AfterTrip | GuestEmailKind::ReviewRequest => "Left",
+                    _ if departure.is_ride() => "Pick-up time",
                     _ => "Leaves",
                 },
                 leaves(departure)?,
@@ -207,9 +210,34 @@ impl GuestMail {
                 | GuestEmailKind::AfterTrip
                 | GuestEmailKind::ReviewRequest
         ) {
-            match pickups::of(booking, departure)? {
+            match pickups::of(booking, departure)?.filter(|_| !(departure.is_ride() && is_unproven)) {
                 Some(pickup) => facts.push(("Pick-up", waits(&pickup, departure)?)),
-                None => facts.extend(package.meeting_point.clone().map(|place| ("Meeting point", place))),
+                None => facts.extend(package.meeting_point.clone().map(|place| {
+                    let label = if departure.is_ride() {
+                        "Pick-up"
+                    } else {
+                        "Meeting point"
+                    };
+
+                    (label, place)
+                })),
+            }
+
+            if departure.is_ride() && !is_unproven {
+                facts.extend(
+                    booking
+                        .dropoff_address
+                        .as_deref()
+                        .cloned()
+                        .map(|place| ("Drop-off", place)),
+                );
+                facts.extend(
+                    booking
+                        .flight_number
+                        .as_deref()
+                        .cloned()
+                        .map(|flight| ("Flight", flight)),
+                );
             }
         }
 
@@ -225,7 +253,7 @@ impl GuestMail {
                 .collect();
             facts.push((
                 "Guests",
-                if is_unproven {
+                if is_unproven || departure.is_ride() {
                     coming.len().to_string()
                 } else {
                     coming.join(", ")
@@ -318,6 +346,7 @@ impl GuestMail {
         };
 
         Ok(Self {
+            is_ride: departure.is_ride(),
             ticket_url,
             group_chat_url,
             waiver_url,
@@ -358,6 +387,7 @@ impl Mailable for GuestMail {
                 waiver_url => self.waiver_url,
                 pay_url => self.pay_url,
                 pays_first => self.pays_first,
+                is_ride => self.is_ride,
                 review_days => REVIEW_LINK_DAYS,
                 booking_url => self.booking_url,
             },

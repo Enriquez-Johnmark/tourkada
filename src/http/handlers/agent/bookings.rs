@@ -186,6 +186,7 @@ pub async fn update(
             emergency_contact_number: form.emergency_contact_number,
             guest_request: form.guest_request,
             pickup_place: form.pickup_place,
+            ride: None,
             office: None,
         },
     )

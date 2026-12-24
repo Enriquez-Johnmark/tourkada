@@ -11,7 +11,7 @@ use crate::{csv, pictures, tenancy};
 /// What the company's file holds. The row policies choose the rows, so every query must run inside the company.
 ///
 /// Sign-in secrets are left out by naming the columns of `users`. Every other table is copied whole.
-const FILES: [(&str, &str); 42] = [
+const FILES: [(&str, &str); 44] = [
     (
         "company.csv",
         "SELECT row_to_json(t)::text AS row FROM companies t WHERE id = current_company_id()",
@@ -86,6 +86,14 @@ const FILES: [(&str, &str); 42] = [
     (
         "boat-closed-days.csv",
         "SELECT row_to_json(t)::text AS row FROM boat_closures t ORDER BY id",
+    ),
+    (
+        "rides.csv",
+        "SELECT row_to_json(t)::text AS row FROM rides t ORDER BY id",
+    ),
+    (
+        "ride-vehicles.csv",
+        "SELECT row_to_json(t)::text AS row FROM ride_vehicle t ORDER BY ride_id, vehicle_id",
     ),
     (
         "departure-vehicles.csv",
@@ -186,11 +194,14 @@ const FILES: [(&str, &str); 42] = [
 ];
 
 /// Columns that the database keeps encrypted. The company gets its own records in plain text.
-const ENCRYPTED: [(&str, &str); 7] = [
+const ENCRYPTED: [(&str, &str); 10] = [
     ("trip-reports.csv", "body"),
     ("bookings.csv", "emergency_contact_name"),
     ("bookings.csv", "emergency_contact_number"),
     ("bookings.csv", "guest_request"),
+    ("bookings.csv", "pickup_address"),
+    ("bookings.csv", "dropoff_address"),
+    ("bookings.csv", "flight_number"),
     ("bookings.csv", "office_note"),
     ("guests.csv", "birthday"),
     ("guests.csv", "address"),

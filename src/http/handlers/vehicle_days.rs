@@ -7,9 +7,9 @@ use crate::http::handlers::vehicle_offers;
 use crate::models::{BoatClosure, BoatTrip, Vehicle};
 use crate::philippine_time;
 
-/// When a boat is busy, and where the office closes days or books it for someone who calls.
+/// When a boat or van is busy, and where the office closes days or books a boat for someone who calls.
 pub async fn show(mut vehicle: Vehicle) -> laravel::Result<Page> {
-    vehicle_offers::refuse_other_kinds(&vehicle).await?;
+    vehicle_offers::refuse_unrented(&vehicle).await?;
     vehicle.load(Vehicle::boat_trips.with(BoatTrip::tour_package)).await?;
     let today = philippine_time::today()?;
     let trips = if vehicle.is_offered && vehicle.retired_at.is_none() {
@@ -29,6 +29,9 @@ pub async fn show(mut vehicle: Vehicle) -> laravel::Result<Page> {
                     "title": departure.tour_package.title,
                     "departs_on": departure.departs_on,
                     "last_day": departure.last_day(),
+                    "departure_time": departure.departure_time,
+                    "time_zone": departure.time_zone,
+                    "is_ride": departure.is_ride(),
                     "is_whole": departure.boat_id.is_some(),
                     "guests": guests,
                 }))

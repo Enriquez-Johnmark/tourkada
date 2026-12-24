@@ -186,7 +186,7 @@ pub async fn prepare(newsletter_id: u64, subscriber_id: u64) -> laravel::Result<
 /// The packages it shows that are still on the site, in the order that was chosen.
 pub async fn packages(newsletter: &Newsletter) -> laravel::Result<Vec<TourPackage>> {
     let ids = &*newsletter.package_ids;
-    let mut packages = TourPackage::query()
+    let mut packages = TourPackage::trips()
         .filter(TourPackage::id.is_in(ids.clone()) & TourPackage::status.eq(PackageStatus::Published))
         .get()
         .await?;
