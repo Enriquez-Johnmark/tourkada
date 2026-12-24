@@ -251,12 +251,14 @@ async fn forget(actor: Option<&User>, id: u64, guest_ids: &[u64]) -> laravel::Re
 
         if is_everyone {
             let reason = booking.over_capacity_reason.is_some().then_some(DELETED);
+            let exception = booking.balance_exception_reason.is_some().then_some(DELETED);
             update!(booking {
                 emergency_contact_name: None::<String>,
                 emergency_contact_number: None::<String>,
                 guest_request: None::<String>,
                 office_note: None::<String>,
                 over_capacity_reason: reason,
+                balance_exception_reason: exception,
                 guest_details_deleted_at: laravel::now(),
             })
             .await?;

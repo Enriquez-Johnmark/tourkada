@@ -89,7 +89,7 @@ const FILES: [(&str, &str); 38] = [
     ),
     (
         "payments.csv",
-        "SELECT (to_jsonb(t) - 'reference_key')::text AS row FROM payments t ORDER BY id",
+        "SELECT (to_jsonb(t) - 'reference_key' - 'phone_key')::text AS row FROM payments t ORDER BY id",
     ),
     (
         "online-payments.csv",

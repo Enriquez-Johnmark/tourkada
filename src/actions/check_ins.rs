@@ -5,7 +5,8 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::bookings::{self, guest_label};
-use crate::actions::{atomically, audit};
+use crate::actions::{atomically, audit, payments};
+use crate::mail::pesos;
 use crate::models::{AuditAction, Booking, Departure, Guest, Mark, SeatState, User};
 
 /// Mark a guest as arrived or no-show, or take the mark away. Doing it twice changes nothing the second time, because
@@ -36,6 +37,11 @@ pub async fn mark(actor: &User, guest_id: u64, mark: Option<Mark>, ago: SignedDu
         }
 
         let before = guest.mark();
+
+        if mark == Some(Mark::Arrived) {
+            refuse_unpaid(&booking, &guest).await?;
+        }
+
         update!(guest {
             arrived_at: (mark == Some(Mark::Arrived)).then_some(made_at),
             no_show_at: (mark == Some(Mark::NoShow)).then_some(made_at),
@@ -60,6 +66,40 @@ pub async fn mark(actor: &User, guest_id: u64, mark: Option<Mark>, ago: SignedDu
         .await
     })
     .await
+}
+
+/// Whoever owes money can't join, unless a Manager made an exception (BR-15a). A company that says nothing about paying
+/// here keeps its money elsewhere, so nobody is refused.
+async fn refuse_unpaid(booking: &Booking, guest: &Guest) -> laravel::Result<()> {
+    if booking.balance_exception_reason.is_some() || !payments::takes().await? {
+        return Ok(());
+    }
+
+    let mut booking = booking.clone();
+    booking.load((Booking::payments, Booking::departure)).await?;
+    // Someone who comes late pays the whole price, and not the fee of a no-show...
+    let fee = if guest.no_show_at.is_some() {
+        booking.price_of(guest) - booking.owed_by(guest, booking.departure.departs_on)?
+    } else {
+        0
+    };
+    let left = payments::left_at_check_in(&booking)? + fee;
+
+    if left > 0 && guest.no_show_at.is_some() {
+        invalid!(mark => format!(
+            "{} is left to pay if this guest comes. Take the no-show away first, then write down the money.",
+            pesos(left)
+        ));
+    }
+
+    if left > 0 {
+        invalid!(mark => format!(
+            "{} is left to pay. Write down the money first, or ask a Manager.",
+            pesos(left)
+        ));
+    }
+
+    Ok(())
 }
 
 /// Decide that a no-show costs the guest nothing, even after the trip is completed.

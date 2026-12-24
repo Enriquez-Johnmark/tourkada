@@ -370,6 +370,36 @@ pub async fn database() -> laravel::Result<()> {
             nationality: "PH",
         })
         .await?;
+        create!(Payment::factory().accepted() {
+            booking: &friends,
+            amount_centavos: 500_000,
+            paid_on: today - 7.days(),
+        })
+        .await?;
+
+        // These two paid a part, and bring the rest in cash...
+        for (first_name, last_name) in [("Marco", "Dizon"), ("Lea", "Ramos")] {
+            let booking = create!(Booking::factory() {
+                departure: &now,
+                source: BookingSource::Phone,
+                emergency_contact_name: format!("Ana {last_name}"),
+                emergency_contact_number: "+63 917 555 0133",
+            })
+            .await?;
+            create!(Guest::factory().lead().confirmed() {
+                booking: &booking,
+                first_name: first_name,
+                last_name: last_name,
+                nationality: "PH",
+                email: format!("{}@example.com", first_name.to_lowercase()),
+            })
+            .await?;
+            create!(Payment::factory().accepted() {
+                booking: &booking,
+                paid_on: today - 7.days(),
+            })
+            .await?;
+        }
 
         // Booking opens 60 days before it...
         create!(Departure::factory().status(DepartureStatus::Scheduled) {

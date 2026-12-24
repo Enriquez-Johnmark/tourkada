@@ -93,6 +93,7 @@ pub enum AuditAction {
     PaymentAccepted,
     PaymentRefused,
     RefundRecorded,
+    BalanceExcepted,
     PaymentReceived,
     PaymentAccountConnected,
     PaymentAccountRemoved,

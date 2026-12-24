@@ -134,6 +134,7 @@ export const actionNames: Record<string, string> = {
     payment_accepted: 'accepted a payment for',
     payment_refused: 'refused a payment for',
     refund_recorded: 'added a refund to',
+    balance_excepted: 'let guests join who still owe money on',
     payment_received: 'paid online for',
     payment_account_connected: 'let guests pay online with',
     payment_account_removed: 'stopped online payments with',

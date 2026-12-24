@@ -4,7 +4,7 @@ import { CheckInBooking, type ListedBooking } from '@/components/check-in-bookin
 import { PickupList, type PickupStops } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDateTime, formatDay, formatTime, plural } from '@/lib/format';
+import { formatDateTime, formatDay, formatPesos, formatTime, plural } from '@/lib/format';
 import { keepPage } from '@/lib/kept-pages';
 import { useMarks } from '@/lib/marks';
 import type { DepartureStatus, Mark, SharedProps } from '@/types';
@@ -22,6 +22,8 @@ interface Props {
         vehicles: string[];
     };
     bookings: ListedBooking[];
+    /** Who took how much at the meeting point. */
+    cash: { name: string; amount_centavos: number }[];
     pickups: PickupStops | null;
     /** Marks can change now. */
     is_open: boolean;
@@ -32,7 +34,7 @@ interface Props {
     taken_at: string;
 }
 
-export default function CheckIn({ trip, bookings, pickups, is_open, is_manager, kept_until, taken_at }: Props) {
+export default function CheckIn({ trip, bookings, cash, pickups, is_open, is_manager, kept_until, taken_at }: Props) {
     const userId = usePage<SharedProps>().props.auth?.user.id ?? 0;
     const marks = useMarks(userId);
     const path = `/departures/${trip.id}/check-in`;
@@ -102,6 +104,7 @@ export default function CheckIn({ trip, bookings, pickups, is_open, is_manager, 
                     </p>
                     <Signal
                         waiting={marks.waiting}
+                        waitingText={marks.waitingText}
                         isStuck={marks.isStuck}
                         isSignedOut={marks.isSignedOut}
                         takenAt={taken_at}
@@ -118,6 +121,20 @@ export default function CheckIn({ trip, bookings, pickups, is_open, is_manager, 
                             />
                         ))}
                     </ul>
+                    {cash.length > 0 && (
+                        <section className="grid gap-2 border-t pt-6">
+                            <h2 className="text-lg font-semibold">Cash taken on this trip</h2>
+                            <dl className="grid max-w-md gap-1 tabular-nums">
+                                {cash.map(({ name, amount_centavos }) => (
+                                    <div key={name} className="flex justify-between gap-4">
+                                        <dt>{name}</dt>
+                                        <dd className="font-medium">{formatPesos(amount_centavos)}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                            <p className="text-sm">Count it when it is handed over to the office.</p>
+                        </section>
+                    )}
                 </>
             )}
         </PortalLayout>
@@ -126,6 +143,7 @@ export default function CheckIn({ trip, bookings, pickups, is_open, is_manager, 
 
 interface SignalProps {
     waiting: number;
+    waitingText: string;
     isStuck: boolean;
     isSignedOut: boolean;
     takenAt: string;
@@ -134,7 +152,7 @@ interface SignalProps {
 }
 
 /** What a guide has to know about working without a signal. */
-function Signal({ waiting, isStuck, isSignedOut, takenAt, keptUntil, onSend }: SignalProps) {
+function Signal({ waiting, waitingText, isStuck, isSignedOut, takenAt, keptUntil, onSend }: SignalProps) {
     const isOnline = useSyncExternalStore(
         (listener) => {
             window.addEventListener('online', listener);
@@ -152,7 +170,7 @@ function Signal({ waiting, isStuck, isSignedOut, takenAt, keptUntil, onSend }: S
     if (waiting > 0 && isSignedOut) {
         return (
             <div role="status" className="grid gap-2 rounded-lg border-2 border-foreground bg-card px-4 py-3">
-                <p className="font-semibold">Sign in to send {plural(waiting, 'mark')}</p>
+                <p className="font-semibold">Sign in to send {waitingText}</p>
                 <p>They are safe on this phone until then.</p>
                 <a href="/login" className="flex min-h-11 w-fit items-center font-medium underline underline-offset-4">
                     Sign in
@@ -168,7 +186,7 @@ function Signal({ waiting, isStuck, isSignedOut, takenAt, keptUntil, onSend }: S
                 <p>
                     You see the list of {formatDateTime(takenAt)}.{' '}
                     {waiting > 0 &&
-                        `${plural(waiting, 'mark')} ${waiting === 1 ? 'is' : 'are'} on this phone. We send ${waiting === 1 ? 'it' : 'them'} when the signal is back.`}
+                        `${waitingText} ${waiting === 1 ? 'is' : 'are'} on this phone. We send ${waiting === 1 ? 'it' : 'them'} when the signal is back.`}
                 </p>
                 {waiting > 0 && (
                     <Button variant="outline" className="h-12 w-fit px-5 text-base" onClick={onSend}>

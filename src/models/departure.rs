@@ -261,8 +261,17 @@ impl CheckInPolicy {
     }
 
     pub async fn mark(user: &User, guest: &Guest) -> laravel::Result<bool> {
+        Self::runs_trip_of(user, guest.booking_id).await
+    }
+
+    /// Take the rest of the money at the meeting point.
+    pub async fn collect(user: &User, booking: &Booking) -> laravel::Result<bool> {
+        Self::runs_trip_of(user, booking.id).await
+    }
+
+    async fn runs_trip_of(user: &User, booking_id: u64) -> laravel::Result<bool> {
         let departure = Departure::query()
-            .has_where(Departure::bookings, Booking::id.eq(guest.booking_id))
+            .has_where(Departure::bookings, Booking::id.eq(booking_id))
             .first_or_fail()
             .await?;
 

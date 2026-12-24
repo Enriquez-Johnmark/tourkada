@@ -40,6 +40,9 @@ pub struct Payment {
     pub reference: Option<String>,
     #[serde(skip)]
     pub reference_key: Option<String>,
+    /// Made by the phone that took this money at the meeting point.
+    #[serde(skip)]
+    pub phone_key: Option<String>,
     /// The guest's picture of the receipt. Only the office sees it.
     #[serde(skip)]
     pub proof: Option<Json<ReportPhoto>>,

@@ -5,7 +5,7 @@ use laravel::db::Json;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
-use laravel::time::{Timestamp, ToSpan};
+use laravel::time::{SignedDuration, Timestamp, ToSpan};
 use laravel::url;
 use laravel::validation::invalid;
 use serde::Serialize;
@@ -231,6 +231,112 @@ pub async fn record(actor: &User, booking_id: u64, new: NewPayment) -> laravel::
     .await
 }
 
+/// Money that a guide got in the hand at the meeting point. The phone may send it later, and more than once.
+pub async fn collect(
+    actor: &User,
+    booking_id: u64,
+    key: &str,
+    amount_centavos: i64,
+    ago: SignedDuration,
+) -> laravel::Result<()> {
+    atomically(async || {
+        let (departure, booking) = lock(booking_id).await?;
+
+        if Payment::query().filter(Payment::phone_key.eq(key)).exists().await? {
+            return Ok(());
+        }
+
+        if !departure.takes_check_ins()? {
+            invalid!(amount_centavos => "Not saved. Money is taken here from the day of the trip until it is completed. Tell the office.");
+        }
+
+        let left = left_at_check_in(&booking)?;
+
+        if left <= 0 {
+            invalid!(amount_centavos => "Not saved. Everything is paid already, so give the money back.");
+        }
+
+        if amount_centavos > left {
+            invalid!(amount_centavos => format!(
+                "Not saved. Only {} is left to pay. Give back the rest and add it again.",
+                pesos(left)
+            ));
+        }
+
+        let payment = create!(Payment {
+            booking_id: booking.id,
+            kind: PaymentKind::Payment,
+            status: PaymentStatus::Accepted,
+            way: CASH,
+            amount_centavos: amount_centavos,
+            paid_on: philippine_time::day_of(laravel::now().timestamp() - ago)?,
+            phone_key: key,
+            added_by: actor.name.as_str(),
+        })
+        .await?;
+        audit::changed(Some(actor), AuditAction::PaymentRecorded, &booking, None, line(&payment)).await?;
+
+        // It never confirms a seat, because the boat may be full by now...
+        let (_, booking) = lock(booking.id).await?;
+        let mut paragraphs = vec![thanks(&payment)];
+        let left = left_at_check_in(&booking)?;
+        paragraphs.push(if left > 0 {
+            format!("{} is left to pay before you join.", pesos(left))
+        } else {
+            "Everything is paid.".to_owned()
+        });
+
+        send_receipt(Some(actor), &booking, &payment, paragraphs).await
+    })
+    .await
+}
+
+/// What the guests with a seat still have to pay. A seat that nobody confirmed isn't theirs, so it keeps no one from
+/// the trip. Needs the guests, the payments and the departure.
+pub fn left_at_check_in(booking: &Booking) -> laravel::Result<i64> {
+    let now = laravel::now().timestamp();
+    let without_seat: i64 = booking
+        .guests
+        .iter()
+        .filter(|guest| matches!(guest.state_at(now), SeatState::Held | SeatState::Expired))
+        .map(|guest| booking.price_of(guest))
+        .sum();
+
+    Ok((Money::of(booking)?.left_centavos - without_seat).max(0))
+}
+
+/// Let the guests join although they owe money. The reason stays with the booking.
+pub async fn except(actor: &User, booking_id: u64, reason: &str) -> laravel::Result<()> {
+    atomically(async || {
+        let (departure, mut booking) = lock(booking_id).await?;
+
+        if departure.status.is_final() {
+            invalid!(status => format!("This departure is {}, so nobody checks in any more.", departure.status.word()));
+        }
+
+        let left = left_at_check_in(&booking)?;
+
+        if left <= 0 {
+            invalid!(status => "Everything is paid, so these guests can join.");
+        }
+
+        let before = json!({ "reason": booking.balance_exception_reason });
+        update!(booking {
+            balance_exception_reason: reason
+        })
+        .await?;
+        audit::changed(
+            Some(actor),
+            AuditAction::BalanceExcepted,
+            &booking,
+            Some(before),
+            json!({ "reason": reason, "left_centavos": left }),
+        )
+        .await
+    })
+    .await
+}
+
 /// The company's provider has the money. Answers whether nothing is left to sort out: the guests have their seats, and
 /// didn't pay more than they owe. Only `online_payments` calls this, after it asked the provider.
 pub async fn receive(booking_id: u64, provider: Provider, number: &str, amount_centavos: i64) -> laravel::Result<bool> {
@@ -452,11 +558,7 @@ async fn settle(
     let is_secured = money.paid_centavos >= booking.downpayment();
     let has_seats = !was_waiting || !is_secured || bookings::confirm_paid(actor, &booking, departure).await?;
 
-    let mut paragraphs = vec![format!(
-        "We received {} by {}. Thank you!",
-        pesos(payment.amount_centavos),
-        payment.way
-    )];
+    let mut paragraphs = vec![thanks(payment)];
 
     if !has_seats {
         paragraphs.push(
@@ -480,15 +582,34 @@ async fn settle(
         });
     }
 
+    send_receipt(actor, &booking, payment, paragraphs).await?;
+
+    Ok(has_seats)
+}
+
+fn thanks(payment: &Payment) -> String {
+    format!(
+        "We received {} by {}. Thank you!",
+        pesos(payment.amount_centavos),
+        payment.way
+    )
+}
+
+async fn send_receipt(
+    actor: Option<&User>,
+    booking: &Booking,
+    payment: &Payment,
+    paragraphs: Vec<String>,
+) -> laravel::Result<()> {
     let email = NewEmail {
         kind: GuestEmailKind::PaymentAccepted,
         subject: format!("We received your payment for {}", booking.reference),
         message: paragraphs.join("\n\n"),
         once_key: Some(format!("payment:{}", payment.id)),
     };
-    guest_emails::queue(actor, &booking, email).await?;
+    guest_emails::queue(actor, booking, email).await?;
 
-    Ok(has_seats)
+    Ok(())
 }
 
 async fn add(

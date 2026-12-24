@@ -24,10 +24,13 @@ interface Props {
     href: string;
     /** Says which record the button is for, when a page has several. */
     name?: string;
+    /** For something that takes nothing away. */
+    isSafe?: boolean;
+    className?: string;
 }
 
 /** Cancel or override something, with a reason that is kept. */
-export function ReasonButton({ label, title, description, hint, keep, href, name }: Props) {
+export function ReasonButton({ label, title, description, hint, keep, href, name, isSafe = false, className }: Props) {
     const [open, setOpen] = useState(false);
     const form = useForm({ reason: '' });
     const errors = form.errors as Record<string, string | undefined>;
@@ -35,7 +38,7 @@ export function ReasonButton({ label, title, description, hint, keep, href, name
     return (
         <AlertDialog open={open} onOpenChange={setOpen}>
             <AlertDialogTrigger asChild>
-                <Button type="button" variant="outline" aria-label={name && `${label}: ${name}`}>
+                <Button type="button" variant="outline" className={className} aria-label={name && `${label}: ${name}`}>
                     {label}
                 </Button>
             </AlertDialogTrigger>
@@ -68,7 +71,7 @@ export function ReasonButton({ label, title, description, hint, keep, href, name
                     <FieldError message={errors.status} />
                     <AlertDialogFooter>
                         <AlertDialogCancel>{keep}</AlertDialogCancel>
-                        <Button type="submit" variant="destructive" disabled={form.processing}>
+                        <Button type="submit" variant={isSafe ? 'default' : 'destructive'} disabled={form.processing}>
                             {label}
                         </Button>
                     </AlertDialogFooter>

@@ -1,4 +1,6 @@
-use app::models::{AuditAction, AuditLog, BirthDate, Booking, Departure, DepartureStatus, Guest, User};
+use app::models::{
+    AuditAction, AuditLog, BirthDate, Booking, Departure, DepartureStatus, Guest, GuestEmail, Payment, PaymentWay, User,
+};
 use app::testing::red_carabao;
 use laravel::model::create;
 use laravel::testing::TestResponse;
@@ -370,6 +372,207 @@ async fn arriving_late_ends_an_override(app: Application) -> laravel::Result<()>
         .assert_redirect();
 
     assert_eq!(Guest::find_or_fail(trip.guest.id).await?.no_show_override_reason, None);
+
+    Ok(())
+}
+
+async fn hand_over(app: &Application, user: &User, booking: &Booking, amount_centavos: i64, key: &str) -> TestResponse {
+    app.post(format!("/bookings/{}/cash", booking.id))
+        .json(json!({ "amount_centavos": amount_centavos, "key": key }))
+        .acting_as(user)
+        .await
+}
+
+const FIRST: &str = "00112233445566778899aabbccddeeff";
+const SECOND: &str = "ffeeddccbbaa99887766554433221100";
+
+#[laravel::test]
+async fn a_guest_joins_once_the_guide_has_the_money(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    PaymentWay::factory().create().await?;
+    let path = format!("/departures/{}/check-in", trip.departure.id);
+
+    mark(&app, &trip.guide, &trip.guest, Some("arrived"))
+        .await
+        .assert_invalid(&["mark"]);
+    app.get(&path)
+        .acting_as(&trip.guide)
+        .await
+        .assert_inertia()
+        .equals("bookings.0.balance.left_centavos", 876_543)
+        .equals("cash", json!([]));
+
+    hand_over(&app, &trip.guide, &trip.booking, 876_544, FIRST)
+        .await
+        .assert_invalid(&["amount_centavos"]);
+    hand_over(&app, &trip.guide, &trip.booking, 800_000, FIRST)
+        .await
+        .assert_redirect();
+    mark(&app, &trip.guide, &trip.guest, Some("arrived"))
+        .await
+        .assert_invalid(&["mark"]);
+
+    // A weak signal, so the phone sends the same money again...
+    hand_over(&app, &trip.guide, &trip.booking, 800_000, FIRST)
+        .await
+        .assert_redirect();
+    assert_eq!(Payment::query().count().await?, 1);
+    hand_over(&app, &trip.manager, &trip.booking, 76_543, SECOND)
+        .await
+        .assert_redirect();
+    hand_over(&app, &trip.guide, &trip.booking, 1, "0123456789abcdef0123")
+        .await
+        .assert_invalid(&["amount_centavos"]);
+
+    mark(&app, &trip.guide, &trip.guest, Some("arrived"))
+        .await
+        .assert_redirect();
+    app.get(&path)
+        .acting_as(&trip.guide)
+        .await
+        .assert_inertia()
+        .equals("bookings.0.balance", None::<i64>)
+        .equals("bookings.0.guests.0.mark", "arrived")
+        .has_count("cash", 2);
+    assert_eq!(
+        GuestEmail::query().count().await?,
+        2,
+        "the guest gets a receipt for each amount"
+    );
+    assert_eq!(
+        history(&trip.booking).await?,
+        [
+            AuditAction::PaymentRecorded,
+            AuditAction::GuestEmailed,
+            AuditAction::PaymentRecorded,
+            AuditAction::GuestEmailed,
+            AuditAction::GuestArrived
+        ]
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn cash_from_a_place_without_a_signal_keeps_its_day(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    PaymentWay::factory().create().await?;
+    app.travel(26.hours());
+
+    app.post(format!("/bookings/{}/cash", trip.booking.id))
+        .json(json!({ "amount_centavos": 876_543, "key": FIRST, "ago": 25 * 3_600_000 }))
+        .acting_as(&trip.guide)
+        .await
+        .assert_redirect();
+    assert_eq!(Payment::query().first_or_fail().await?.paid_on, date(2027, 2, 1));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_those_who_run_the_trip_take_money_and_only_during_it(app: Application) -> laravel::Result<()> {
+    let mut trip = trip(&app).await?;
+    PaymentWay::factory().create().await?;
+    let other = User::factory().field_staff().create().await?;
+
+    hand_over(&app, &other, &trip.booking, 1_000, FIRST)
+        .await
+        .assert_forbidden();
+    app.travel_to("2027-01-31T15:00:00Z".parse::<Timestamp>()?);
+    hand_over(&app, &trip.guide, &trip.booking, 1_000, FIRST)
+        .await
+        .assert_invalid(&["amount_centavos"]);
+
+    app.travel_to("2027-02-01T10:00:00Z".parse::<Timestamp>()?);
+    laravel::model::update!(trip.departure {
+        status: DepartureStatus::Completed
+    })
+    .await?;
+    hand_over(&app, &trip.guide, &trip.booking, 1_000, FIRST)
+        .await
+        .assert_forbidden();
+    hand_over(&app, &trip.manager, &trip.booking, 1_000, FIRST)
+        .await
+        .assert_invalid(&["amount_centavos"]);
+    assert_eq!(Payment::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_manager_lets_a_guest_join_who_owes_money(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    PaymentWay::factory().create().await?;
+    let path = format!("/bookings/{}/balance-exception", trip.booking.id);
+    let form = json!({ "reason": "Their office pays on Friday" });
+
+    app.post(&path)
+        .json(form.clone())
+        .acting_as(&trip.guide)
+        .await
+        .assert_forbidden();
+    app.post(&path)
+        .json(json!({ "reason": "" }))
+        .acting_as(&trip.manager)
+        .await
+        .assert_invalid(&["reason"]);
+    app.post(&path)
+        .json(form)
+        .acting_as(&trip.manager)
+        .await
+        .assert_redirect();
+
+    mark(&app, &trip.guide, &trip.guest, Some("arrived"))
+        .await
+        .assert_redirect();
+    app.get(format!("/departures/{}/check-in", trip.departure.id))
+        .acting_as(&trip.guide)
+        .await
+        .assert_inertia()
+        .equals("bookings.0.balance.left_centavos", 876_543)
+        .equals("bookings.0.balance.exception_reason", "Their office pays on Friday");
+    assert_eq!(
+        history(&trip.booking).await?,
+        [AuditAction::BalanceExcepted, AuditAction::GuestArrived]
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_seat_that_nobody_confirmed_keeps_no_one_from_the_trip(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    PaymentWay::factory().create().await?;
+    let waiting = Guest::factory().for_(Guest::booking, &trip.booking).create().await?;
+
+    hand_over(&app, &trip.guide, &trip.booking, 876_543, FIRST)
+        .await
+        .assert_redirect();
+    mark(&app, &trip.guide, &trip.guest, Some("arrived"))
+        .await
+        .assert_redirect();
+    assert_eq!(Guest::find_or_fail(waiting.id).await?.confirmed_at, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_late_guest_pays_the_whole_price_and_not_the_fee(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    PaymentWay::factory().create().await?;
+
+    mark(&app, &trip.guide, &trip.guest, Some("no_show"))
+        .await
+        .assert_redirect();
+    // Not coming costs nothing now, and coming still does...
+    app.post(format!("/guests/{}/no-show-override", trip.guest.id))
+        .json(json!({ "reason": "Hospital" }))
+        .acting_as(&trip.manager)
+        .await
+        .assert_redirect();
+    mark(&app, &trip.guide, &trip.guest, Some("arrived"))
+        .await
+        .assert_invalid(&["mark"]);
 
     Ok(())
 }

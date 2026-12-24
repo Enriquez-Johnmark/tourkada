@@ -2,6 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+use crate::actions::payments;
 use crate::actions::rooms;
 use crate::actions::tickets::{self, Refusal};
 use crate::actions::waivers;
@@ -20,7 +21,11 @@ pub struct TicketQuery {
 pub async fn show(Authenticated(user): Authenticated<User>, Query(query): Query<TicketQuery>) -> laravel::Result<Page> {
     let reference = my_bookings::tidy(&query.reference);
     let booking = Booking::query()
-        .with((Booking::guests, Booking::departure.with(Departure::tour_package)))
+        .with((
+            Booking::guests,
+            Booking::payments,
+            Booking::departure.with(Departure::tour_package),
+        ))
         .filter(Booking::reference.eq(&reference))
         .first()
         .await?;
@@ -36,6 +41,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(query): Query<
         &booking,
         &rooms::of(&booking.departure).await?,
         &waivers::of(&booking.departure.tour_package, [&booking]).await?,
+        payments::takes().await?,
         ).await?,
                 })),
         None => None,

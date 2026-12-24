@@ -77,6 +77,9 @@ pub struct Booking {
     pub days_left_when_moved: Option<i32>,
     /// Why a Manager went over the departure's capacity.
     pub over_capacity_reason: Option<String>,
+    /// Why a Manager lets the guests join before everything is paid.
+    #[serde(skip)]
+    pub balance_exception_reason: Option<String>,
     pub created_by: Option<u64>,
     /// The agent who brought it.
     pub agent_id: Option<u64>,

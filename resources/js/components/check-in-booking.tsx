@@ -1,10 +1,19 @@
 import { usePage } from '@inertiajs/react';
 import { Check, Phone, X } from 'lucide-react';
+import { CheckInBalance } from '@/components/check-in-balance';
 import { ReasonButton } from '@/components/reason-button';
 import { Button } from '@/components/ui/button';
-import { telLink } from '@/lib/format';
+import { formatPesos, telLink } from '@/lib/format';
 import { useMarks } from '@/lib/marks';
 import type { Mark, SharedProps } from '@/types';
+
+export interface Balance {
+    left_centavos: number;
+    /** What the guests say they paid, and the office didn't check yet. */
+    waiting_centavos: number;
+    /** Why a Manager lets them join anyway. */
+    exception_reason: string | null;
+}
 
 interface ListedGuest {
     id: number;
@@ -20,7 +29,10 @@ interface ListedGuest {
 }
 
 export interface ListedBooking {
+    id: number;
     reference: string;
+    /** Nothing when everything is paid, or when the company keeps its money elsewhere. */
+    balance: Balance | null;
     emergency_contact_name: string | null;
     emergency_contact_number: string | null;
     guest_request: string | null;
@@ -39,6 +51,11 @@ export function CheckInBooking({
     isOpen: boolean;
     canOverride: boolean;
 }) {
+    const userId = usePage<SharedProps>().props.auth?.user.id ?? 0;
+    const marks = useMarks(userId);
+    const left = Math.max(0, (booking.balance?.left_centavos ?? 0) - marks.cashFor(booking.id));
+    const owes = booking.balance?.exception_reason ? 0 : left;
+
     return (
         <li className="grid gap-2">
             <h2 className="text-sm font-semibold tabular-nums">Booking {booking.reference}</h2>
@@ -47,9 +64,10 @@ export function CheckInBooking({
                     <strong className="font-semibold">They ask:</strong> {booking.guest_request}
                 </p>
             )}
+            <CheckInBalance booking={booking} left={left} isOpen={isOpen} canExcept={canOverride} />
             <ul className="divide-y rounded-lg border bg-card">
                 {booking.guests.map((guest) => (
-                    <GuestRow key={guest.id} guest={guest} isOpen={isOpen} canOverride={canOverride} />
+                    <GuestRow key={guest.id} guest={guest} owes={owes} isOpen={isOpen} canOverride={canOverride} />
                 ))}
             </ul>
             {booking.waiver_url && (
@@ -62,13 +80,30 @@ export function CheckInBooking({
     );
 }
 
-function GuestRow({ guest, isOpen, canOverride }: { guest: ListedGuest; isOpen: boolean; canOverride: boolean }) {
+interface GuestRowProps {
+    guest: ListedGuest;
+    /** What the booking has to pay before this guest can join. */
+    owes: number;
+    isOpen: boolean;
+    canOverride: boolean;
+}
+
+function GuestRow({ guest, owes, isOpen, canOverride }: GuestRowProps) {
     const userId = usePage<SharedProps>().props.auth?.user.id ?? 0;
     const marks = useMarks(userId);
     const own = marks.of(guest.id);
     const mark = own ? own.mark : guest.mark;
     const name = guest.name ?? 'No name yet';
-    const choose = (chosen: Mark) => marks.add(guest.id, mark === chosen ? null : chosen);
+    const choose = (chosen: Mark) => {
+        if (chosen === 'arrived' && mark !== 'arrived' && owes > 0) {
+            marks.refuse(
+                guest.id,
+                `${formatPesos(owes)} is left to pay. Write down the money first, or ask a Manager.`,
+            );
+        } else {
+            marks.add(guest.id, mark === chosen ? null : chosen);
+        }
+    };
     const problem = marks.refused[guest.id];
 
     return (

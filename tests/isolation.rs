@@ -522,6 +522,8 @@ const ROUTES: &[(&str, &str, Access)] = &[
     // only_the_guides_of_a_trip_and_the_office_read_its_reports...
     ("GET", "/departures/{departure}/check-in", Manager),
     ("PUT", "/guests/{guest}/check-in", Manager),
+    ("POST", "/bookings/{booking}/cash", Manager),
+    ("POST", "/bookings/{booking}/balance-exception", Manager),
     ("GET", "/departures/{departure}/reports", Manager),
     ("POST", "/departures/{departure}/reports", Manager),
     ("GET", "/trip-reports/{trip_report}/photo", Manager),

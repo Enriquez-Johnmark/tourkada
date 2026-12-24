@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { type AddressInfo, createServer } from 'node:net';
 import { createInterface } from 'node:readline';
 import { readFileSync } from 'node:fs';
@@ -697,16 +698,54 @@ test('a guide reports an incident, and a Manager deals with it', async ({ browse
     await office.close();
 });
 
+/** How many pages the phone can show without a signal. */
+const keptPages = (phone: Page) =>
+    phone.evaluate(async () => {
+        const names = await caches.keys();
+        const pages = await Promise.all(names.map((name) => caches.match(name.replace('trip:', '/kept'))));
+
+        return pages.filter(Boolean).length;
+    });
+
+test('a guide takes the rest of the money without a signal', async ({ browser }) => {
+    const context = await browser.newContext();
+    const phone = await context.newPage();
+    const name = suffix() === 'desktop' ? 'Marco Dizon' : 'Lea Ramos';
+    const booking = phone.getByRole('listitem').filter({ has: phone.getByRole('heading'), hasText: name });
+    const arrived = booking.getByRole('button', { name: `Arrived: ${name}` });
+    await phone.goto(`${COMPANY}/login`);
+    await type(phone.getByLabel('Email'), 'field@example.com');
+    await type(phone.getByLabel('Password'), 'password');
+    await press(phone.getByRole('button', { name: 'Sign in' }));
+    await press(phone.getByRole('link', { name: 'Panglao Island Hopping' }).first());
+    await expect(booking.getByText('₱1,500.00 left to pay')).toBeVisible();
+    await expect.poll(() => keptPages(phone)).toBe(2);
+
+    await context.setOffline(true);
+    await press(arrived);
+    await expect(booking.getByRole('alert')).toHaveText(/₱1,500.00 is left to pay/);
+    await expect(arrived).toHaveAttribute('aria-pressed', 'false');
+    await press(booking.getByRole('button', { name: /^They pay in cash/ }));
+    await check(phone);
+    await press(booking.getByRole('button', { name: 'Save the money' }));
+    await expect(booking.getByText('You took ₱1,500.00 in cash.')).toBeVisible();
+    await expect(booking.getByText('left to pay')).toHaveCount(0);
+    await press(arrived);
+    await expect(arrived).toHaveAttribute('aria-pressed', 'true');
+    await expect(phone.getByText('1 mark and 1 payment are on this phone.')).toBeVisible();
+
+    await context.setOffline(false);
+    await expect.poll(() => phone.evaluate(() => localStorage.getItem('tourkada.marks'))).toBe('[]');
+    await expect(phone.getByRole('heading', { name: 'Cash taken on this trip' })).toBeVisible();
+    await expect(arrived).toHaveAttribute('aria-pressed', 'true');
+    await expect(booking.getByRole('alert')).toHaveCount(0);
+    await check(phone);
+    await context.close();
+});
+
 test('a guide checks guests in without a signal', async ({ browser }) => {
     const context = await browser.newContext();
     const phone = await context.newPage();
-    const kept = () =>
-        phone.evaluate(async () => {
-            const names = await caches.keys();
-            const pages = await Promise.all(names.map((name) => caches.match(name.replace('trip:', '/kept'))));
-
-            return pages.filter(Boolean).length;
-        });
     const arrived = phone.getByRole('button', {
         name: suffix() === 'desktop' ? 'Arrived: Elena Cruz' : 'Arrived: Paolo Cruz',
     });
@@ -716,7 +755,7 @@ test('a guide checks guests in without a signal', async ({ browser }) => {
     await press(phone.getByRole('button', { name: 'Sign in' }));
     await press(phone.getByRole('link', { name: 'Panglao Island Hopping' }).first());
     await expect(phone.getByText('This list also works without a signal.')).toBeVisible();
-    await expect.poll(kept).toBe(2);
+    await expect.poll(() => keptPages(phone)).toBe(2);
 
     await context.setOffline(true);
     await press(arrived);
@@ -758,11 +797,11 @@ test('a guide checks guests in without a signal', async ({ browser }) => {
 
     await press(phone.getByRole('button', { name: 'Sign out' }));
     await expect(phone).toHaveURL(`${COMPANY}/login`);
-    await expect.poll(kept).toBe(0);
+    await expect.poll(() => keptPages(phone)).toBe(0);
     await phone.evaluate(() => (window as unknown as { held: (() => void)[] }).held.forEach((release) => release()));
     // Long enough to keep a page again, if it still could...
     await phone.waitForTimeout(1_000);
-    expect(await kept()).toBe(0);
+    expect(await keptPages(phone)).toBe(0);
     await context.close();
 });
 
