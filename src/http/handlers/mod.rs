@@ -84,6 +84,7 @@ pub mod package_photo_positions;
 pub mod package_photos;
 pub mod package_publications;
 pub mod packages;
+pub mod passenger_lists;
 pub mod passwords;
 pub mod payment_acceptances;
 pub mod payment_accounts;

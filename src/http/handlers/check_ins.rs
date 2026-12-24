@@ -9,7 +9,9 @@ use crate::actions::waivers::{self, Signed};
 use crate::actions::{self, payments, pickups};
 use crate::http::handlers::guest_lists::{bookings_on, coming, names_of};
 use crate::http::handlers::rooms;
-use crate::models::{Booking, CheckInPolicy, Departure, Guest, Mark, PaymentStatus, PortalPolicy, Room, User};
+use crate::models::{
+    Booking, CheckInPolicy, Departure, Guest, Mark, PaymentStatus, PortalPolicy, Room, User, VehicleKind,
+};
 
 /// The page a guide uses at the meeting point. It leaves out birthdays, addresses, emails and prices, which stay in the
 /// office.
@@ -29,10 +31,16 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
     }
 
     let package = &departure.tour_package;
+    let has_boat = departure
+        .vehicles
+        .iter()
+        .any(|vehicle| vehicle.kind == VehicleKind::Boat);
+    let needs_passenger_list = has_boat && user.can(CheckInPolicy::list_passengers, &departure).await?;
 
     Ok(inertia::render(
         "departures/CheckIn",
         props! {
+            "needs_passenger_list" => needs_passenger_list,
             "bookings" => bookings,
             "pickups" => pickups::list(&departure, &booked, false)?,
             "cash" => cash_of(&booked),

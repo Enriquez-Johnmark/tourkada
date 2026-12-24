@@ -28,13 +28,16 @@ interface Props {
     /** Marks can change now. */
     is_open: boolean;
     is_manager: boolean;
+    /** It goes by boat, so the port wants a list. */
+    needs_passenger_list: boolean;
     /** Until when this page stays on the phone. */
     kept_until: string | null;
     /** When the server made this page. */
     taken_at: string;
 }
 
-export default function CheckIn({ trip, bookings, cash, pickups, is_open, is_manager, kept_until, taken_at }: Props) {
+export default function CheckIn(props: Props) {
+    const { trip, bookings, cash, pickups, is_open, is_manager, needs_passenger_list, kept_until, taken_at } = props;
     const userId = usePage<SharedProps>().props.auth?.user.id ?? 0;
     const marks = useMarks(userId);
     const path = `/departures/${trip.id}/check-in`;
@@ -73,14 +76,23 @@ export default function CheckIn({ trip, bookings, cash, pickups, is_open, is_man
                     <Info title="Briefing" text={trip.briefing_info} />
                 </div>
             )}
-            {is_open && (
+            {(is_open || needs_passenger_list) && (
                 <div className="flex flex-wrap gap-3">
-                    <Button asChild variant="outline" className="h-12 px-5 text-base">
-                        <Link href="/ticket-checks">Check a ticket</Link>
-                    </Button>
-                    <Button asChild variant="outline" className="h-12 px-5 text-base">
-                        <Link href={`/departures/${trip.id}/reports`}>Report something</Link>
-                    </Button>
+                    {is_open && (
+                        <>
+                            <Button asChild variant="outline" className="h-12 px-5 text-base">
+                                <Link href="/ticket-checks">Check a ticket</Link>
+                            </Button>
+                            <Button asChild variant="outline" className="h-12 px-5 text-base">
+                                <Link href={`/departures/${trip.id}/reports`}>Report something</Link>
+                            </Button>
+                        </>
+                    )}
+                    {needs_passenger_list && (
+                        <Button asChild variant="outline" className="h-12 px-5 text-base">
+                            <Link href={`/departures/${trip.id}/passengers`}>Passenger list</Link>
+                        </Button>
+                    )}
                 </div>
             )}
             {pickups && <PickupList pickups={pickups} departsOn={trip.departs_on} />}

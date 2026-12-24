@@ -18,12 +18,12 @@ use crate::http::handlers::{
     guest_email_retries, guest_emails, guest_extras, guest_lists, help, home, imports, invitations, lead_guests,
     money_reports, move_approvals, move_refusals, newsletter_sendings, newsletter_tests, newsletters,
     no_show_overrides, notices, online_refunds, package_archives, package_copies, package_photo_positions,
-    package_photos, package_publications, packages, passwords, payment_acceptances, payment_accounts, payment_refusals,
-    payment_tries, payment_way_retirements, payment_ways, payments, pictures, place_texts, post_covers,
-    post_publications, posts, public, recovery_codes, refunds, reports, review_hidings, reviews, room_guests, rooms,
-    schedules, sessions, settings, setup, site_features, site_looks, site_pages, staff, staff_invitations,
-    staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits,
-    ticket_checks, trip_reaches, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
+    package_photos, package_publications, packages, passenger_lists, passwords, payment_acceptances, payment_accounts,
+    payment_refusals, payment_tries, payment_way_retirements, payment_ways, payments, pictures, place_texts,
+    post_covers, post_publications, posts, public, recovery_codes, refunds, reports, review_hidings, reviews,
+    room_guests, rooms, schedules, sessions, settings, setup, site_features, site_looks, site_pages, staff,
+    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
+    support_visits, ticket_checks, trip_reaches, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
     two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
@@ -250,6 +250,9 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route
                 .get("/departures/{departure}/check-in", check_ins::show)
                 .with_head(Head::new().title("Check in guests"));
+            route
+                .get("/departures/{departure}/passengers", passenger_lists::show)
+                .with_head(Head::new().title("Passenger list"));
             route.put("/guests/{guest}/check-in", check_ins::update);
             route.post("/bookings/{booking}/cash", booking_cash::store);
             route

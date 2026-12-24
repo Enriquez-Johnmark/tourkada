@@ -260,6 +260,17 @@ impl CheckInPolicy {
         Ok(will_run && user.is_active() && departure.staff().query().filter(User::id.eq(user.id)).exists().await?)
     }
 
+    /// The list for the port has everyone's address, so field staff see it only once the trip is near.
+    pub async fn list_passengers(user: &User, departure: &Departure) -> laravel::Result<bool> {
+        if PortalPolicy::manage_packages(user) {
+            return Ok(true);
+        }
+
+        let is_near = departure.departs_on <= philippine_time::today()? + 1.day();
+
+        Ok(is_near && Self::open(user, departure).await?)
+    }
+
     pub async fn mark(user: &User, guest: &Guest) -> laravel::Result<bool> {
         Self::runs_trip_of(user, guest.booking_id).await
     }

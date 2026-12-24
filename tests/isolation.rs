@@ -525,6 +525,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
     // Field staff open these too, but only for trips they run: field_staff_see_only_the_trips_they_run and
     // only_the_guides_of_a_trip_and_the_office_read_its_reports...
     ("GET", "/departures/{departure}/check-in", Manager),
+    ("GET", "/departures/{departure}/passengers", Manager),
     ("PUT", "/guests/{guest}/check-in", Manager),
     ("POST", "/bookings/{booking}/cash", Manager),
     ("POST", "/bookings/{booking}/balance-exception", Manager),

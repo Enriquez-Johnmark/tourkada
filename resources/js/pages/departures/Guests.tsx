@@ -76,6 +76,9 @@ export default function Guests({ departure, bookings, extras, pickups, held, sta
                     {count > 0 && (
                         <>
                             <Button variant="outline" asChild>
+                                <Link href={`/departures/${departure.id}/passengers`}>For the port</Link>
+                            </Button>
+                            <Button variant="outline" asChild>
                                 <a href={`${path}/export${query}`} download>
                                     Export
                                 </a>

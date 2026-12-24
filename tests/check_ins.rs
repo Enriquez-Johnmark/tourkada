@@ -1,5 +1,6 @@
 use app::models::{
-    AuditAction, AuditLog, BirthDate, Booking, Departure, DepartureStatus, Guest, GuestEmail, Payment, PaymentWay, User,
+    AuditAction, AuditLog, BirthDate, Booking, Departure, DepartureStatus, Guest, GuestEmail, Payment, PaymentWay,
+    User, Vehicle, VehicleKind,
 };
 use app::testing::red_carabao;
 use laravel::model::create;
@@ -573,6 +574,61 @@ async fn a_late_guest_pays_the_whole_price_and_not_the_fee(app: Application) -> 
     mark(&app, &trip.guide, &trip.guest, Some("arrived"))
         .await
         .assert_invalid(&["mark"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_port_gets_everyone_on_board_and_nothing_else(app: Application) -> laravel::Result<()> {
+    let trip = trip(&app).await?;
+    let leaves = laravel::now().timestamp();
+    let path = format!("/departures/{}/passengers", trip.departure.id);
+    let boat = create!(Vehicle::factory() { name: "MB Amihan", kind: VehicleKind::Boat }).await?;
+    trip.departure.vehicles().attach(&boat).await?;
+    // Turns 9 the day after the trip, then a baby and someone who never came...
+    for (name, birthday) in [
+        ("Mia", date(2018, 2, 2)),
+        ("Ben", date(2026, 3, 1)),
+        ("Late", date(1990, 1, 1)),
+    ] {
+        create!(Guest::factory().confirmed() {
+            booking: &trip.booking,
+            first_name: name,
+            last_name: "Santos",
+            birthday: BirthDate(birthday),
+        })
+        .await?;
+    }
+    let late = Guest::query().filter(Guest::first_name.eq("Late")).sole().await?;
+    mark(&app, &trip.guide, &late, Some("no_show")).await.assert_redirect();
+
+    let page = app.get(&path).acting_as(&trip.guide).await;
+    page.assert_inertia()
+        .has_count("passengers", 3)
+        .equals("passengers.0.name", "Jose Santos")
+        .equals("passengers.0.age", 42)
+        .equals("passengers.0.address", "12 Mabini Street")
+        .equals("passengers.0.companion", serde_json::Value::Null)
+        .equals("passengers.1.age", 8)
+        .equals("passengers.1.companion", "Jose Santos")
+        .equals("passengers.2.age", 0)
+        .equals("trip.boats.0", "MB Amihan");
+
+    for private in ["1984", "+63 917", "jose@example.com", "shrimp", "last year", "8765"] {
+        assert!(!page.text().contains(private), "{private} is on the list");
+    }
+
+    // Only for those who run it, and not long before...
+    let stranger = User::factory().field_staff().create().await?;
+    app.get(&path).acting_as(&stranger).await.assert_forbidden();
+    app.get(format!("/departures/{}/check-in", trip.departure.id))
+        .acting_as(&trip.guide)
+        .await
+        .assert_inertia()
+        .equals("needs_passenger_list", true);
+    app.travel_to(leaves - 2.days());
+    app.get(&path).acting_as(&trip.guide).await.assert_forbidden();
+    app.get(&path).acting_as(&trip.manager).await.assert_ok();
 
     Ok(())
 }
