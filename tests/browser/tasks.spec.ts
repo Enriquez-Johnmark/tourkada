@@ -613,7 +613,7 @@ test('a guest books a private van and the way back, and the driver knows where t
         'tel:+639175550177',
     );
     await check(driver);
-    await press(driver.getByRole('link', { name: /^Tagbilaran|^Anda|^Panglao/ }).first());
+    await press(driver.getByRole('link', { name: /^Anda to Panglao Airport/ }));
     await expect(driver.getByRole('heading', { level: 1, name: 'Check in' })).toBeVisible();
     await expect(driver.getByText('Lobby of the Sea Star')).toBeVisible();
     await check(driver);
