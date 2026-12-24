@@ -17,12 +17,13 @@ import { type ActivityLevel, activityLevels, describeActivity } from '@/lib/acti
 import { formatTime, HOME, inOrder, plural } from '@/lib/format';
 import { focusFirstError, splitWords, toSlug } from '@/lib/forms';
 import { firstNumbers, mealNames } from '@/lib/route';
-import type { DownpaymentType, Extra, FeeStep, Meal, TourPackage } from '@/types';
+import type { DownpaymentType, Extra, FeeStep, LocalFee, Meal, TourPackage } from '@/types';
 
 type ListItem<T> = T & { key: string };
 
 type DayItem = ListItem<{ title: string; description: string; stops: StopItem[]; meals: Meal[]; stay: string }>;
 type PickupItem = ListItem<{ name: string; minutes_before: string }>;
+type FeeItem = ListItem<{ name: string; price_centavos: number | null; paid: LocalFee['paid'] }>;
 type ExtraItem = ListItem<{ name: string; price_centavos: number | null; per: Extra['per'] }>;
 
 interface FormData {
@@ -50,6 +51,7 @@ interface FormData {
     base_price_centavos: number | null;
     extra_rates: ListItem<{ name: string; price_centavos: number | null }>[];
     extras: ExtraItem[];
+    local_fees: FeeItem[];
     downpayment_type: DownpaymentType;
     downpayment_percent: string;
     downpayment_centavos: number | null;
@@ -122,6 +124,7 @@ function initialData(tour?: TourPackage): FormData {
         base_price_centavos: tour?.base_price_centavos ?? null,
         extra_rates: (tour?.extra_rates ?? []).map(withKey),
         extras: (tour?.extras ?? []).map(withKey),
+        local_fees: (tour?.local_fees ?? []).map(withKey),
         downpayment_type: tour?.downpayment_type ?? 'percent',
         downpayment_percent: String(tour?.downpayment_percent ?? 30),
         downpayment_centavos: tour?.downpayment_centavos ?? null,
@@ -210,6 +213,7 @@ export function PackageForm({ tour, labels, countries, companyFees, affectedBook
         extra_rates: data.extra_rates.map(({ name, price_centavos }) => ({ name, price_centavos })),
         pickup_places: data.pickup_places.map(({ name, minutes_before }) => ({ name, minutes_before })),
         extras: data.extras.map(({ name, price_centavos, per }) => ({ name, price_centavos, per })),
+        local_fees: data.local_fees.map(({ name, price_centavos, paid }) => ({ name, price_centavos, paid })),
         inclusions: toLines(data.inclusions),
         exclusions: toLines(data.exclusions),
         downpayment_percent: data.downpayment_type === 'percent' ? data.downpayment_percent : null,
@@ -742,6 +746,17 @@ export function PackageForm({ tour, labels, countries, companyFees, affectedBook
                         ])
                     }
                 />
+                <LocalFeesFields
+                    fees={data.local_fees}
+                    errors={errors}
+                    onChange={(fees) => setData('local_fees', fees)}
+                    onAdd={() =>
+                        setData('local_fees', [
+                            ...data.local_fees,
+                            withKey<Omit<FeeItem, 'key'>>({ name: '', price_centavos: null, paid: 'in_price' }),
+                        ])
+                    }
+                />
                 <Field id="fee_source" label="Cancellation fees">
                     <Select
                         value={data.cancellation_fees ? 'own' : 'company'}
@@ -1046,6 +1061,88 @@ function ExtrasFields({ extras, errors, onChange, onAdd }: ExtrasProps) {
             })}
             <FieldError message={errors.extras} />
             <AddButton label="Add an extra" onClick={onAdd} />
+        </div>
+    );
+}
+
+interface LocalFeesProps {
+    fees: FeeItem[];
+    errors: Record<string, string | undefined>;
+    onChange: (fees: FeeItem[]) => void;
+    onAdd: () => void;
+}
+
+function LocalFeesFields({ fees, errors, onChange, onAdd }: LocalFeesProps) {
+    const change = (key: string, changes: Partial<FeeItem>) =>
+        onChange(fees.map((item) => (item.key === key ? { ...item, ...changes } : item)));
+
+    return (
+        <div className="grid gap-3">
+            <div>
+                <p className="text-sm font-medium">Government and port fees</p>
+                <p className="text-xs text-muted-foreground">
+                    Optional. What each guest pays to someone else, such as an environmental or terminal fee. Guests see
+                    it before they book, and your reports keep it apart from what you earn.
+                </p>
+            </div>
+            {fees.map(({ key, name, price_centavos, paid }, index) => {
+                const error = (field: string) => errors[`local_fees.${index}.${field}`];
+
+                return (
+                    <div key={key} className="grid gap-1">
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                            <div className="col-span-2 grid gap-2 sm:col-span-1">
+                                <Label htmlFor={`${key}-name`}>Fee</Label>
+                                <Input
+                                    id={`${key}-name`}
+                                    aria-invalid={error('name') ? true : undefined}
+                                    required
+                                    maxLength={60}
+                                    value={name}
+                                    onChange={(event) => change(key, { name: event.target.value })}
+                                />
+                            </div>
+                            <div className="col-span-2 grid gap-2 sm:col-span-1">
+                                <Label htmlFor={`${key}-price`}>Amount for each guest</Label>
+                                <MoneyInput
+                                    id={`${key}-price`}
+                                    aria-invalid={error('price_centavos') ? true : undefined}
+                                    required
+                                    centavos={price_centavos}
+                                    onCentavosChange={(price_centavos) => change(key, { price_centavos })}
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor={`${key}-paid`}>Paid</Label>
+                                <Select
+                                    value={paid}
+                                    onValueChange={(paid) => change(key, { paid: paid as LocalFee['paid'] })}
+                                >
+                                    <SelectTrigger id={`${key}-paid`} className="w-full">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="in_price">In your price</SelectItem>
+                                        <SelectItem value="on_the_day">On the day, there</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Remove fee ${index + 1}`}
+                                onClick={() => onChange(fees.filter((item) => item.key !== key))}
+                            >
+                                <X />
+                            </Button>
+                        </div>
+                        <FieldError message={error('name') ?? error('price_centavos') ?? error('paid')} />
+                    </div>
+                );
+            })}
+            <FieldError message={errors.local_fees} />
+            <AddButton label="Add a fee" onClick={onAdd} />
         </div>
     );
 }

@@ -109,6 +109,7 @@ pub async fn create(
             "is_private" => departure.is_private,
             "rates" => departure.rates(),
             "extras" => &package.extras,
+            "local_fees" => &package.local_fees,
             "pickups" => pickups::offered(&departure)?,
             "code" => code,
             "offer" => online_bookings::offer(&company, &departure),

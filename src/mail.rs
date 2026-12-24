@@ -12,8 +12,8 @@ use crate::actions::pickups::{self, Pickup};
 use crate::actions::{extras, one_time_codes, tickets, waivers};
 use crate::http::handlers::{date_changes, invitations, public};
 use crate::models::{
-    Conversation, DateChangeAnswer, Departure, Guest, GuestEmail, GuestEmailKind, Newsletter, Subscriber, TourPackage,
-    User,
+    Conversation, DateChangeAnswer, Departure, FeePaid, Guest, GuestEmail, GuestEmailKind, Newsletter, Subscriber,
+    TourPackage, User,
 };
 use crate::{philippine_time, tenancy};
 
@@ -232,6 +232,14 @@ impl GuestMail {
                 },
             ));
             facts.extend(package.check_in_info.clone().map(|text| ("Check-in", text)));
+            let fees: Vec<String> = package
+                .fees_paid(FeePaid::OnTheDay)
+                .map(|fee| format!("{}, {} each", fee.name, pesos(fee.price_centavos)))
+                .collect();
+
+            if !fees.is_empty() {
+                facts.push(("To pay there on the day", fees.join("; ")));
+            }
         }
 
         if matches!(email.kind, GuestEmailKind::Received | GuestEmailKind::Confirmation) {

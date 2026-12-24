@@ -110,6 +110,28 @@ pub struct Extra {
     pub per: ExtraPer,
 }
 
+/// When guests pay a fee that isn't for the company.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum FeePaid {
+    /// The company passes it on.
+    InPrice,
+    /// The guest pays it there, so it is never part of what they owe the company.
+    OnTheDay,
+}
+
+/// What each guest pays to a government or a port, such as an environmental fee.
+#[laravel::input]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct LocalFee {
+    #[validate(required, max_length(60))]
+    pub name: String,
+    #[validate(required, min_value(1), max_value(100_000_000), label = "amount")]
+    pub price_centavos: i64,
+    #[validate(required)]
+    pub paid: FeePaid,
+}
+
 /// Where the van stops for guests. It keeps minutes instead of a time, because a date can leave at a time of its own.
 #[laravel::input]
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -167,6 +189,8 @@ pub struct TourPackage {
     pub extra_rates: Json<Vec<ExtraRate>>,
     #[default]
     pub extras: Json<Vec<Extra>>,
+    #[default]
+    pub local_fees: Json<Vec<LocalFee>>,
     pub downpayment_type: DownpaymentType,
     pub downpayment_percent: Option<i32>,
     pub downpayment_centavos: Option<i64>,
@@ -189,6 +213,15 @@ pub struct TourPackage {
 }
 
 impl TourPackage {
+    /// What the price of one guest has in it for someone else.
+    pub fn fees_in_price(&self) -> i64 {
+        self.fees_paid(FeePaid::InPrice).map(|fee| fee.price_centavos).sum()
+    }
+
+    pub fn fees_paid(&self, paid: FeePaid) -> impl Iterator<Item = &LocalFee> {
+        self.local_fees.iter().filter(move |fee| fee.paid == paid)
+    }
+
     /// Whether guests who already booked would notice the difference on the day.
     pub fn changes_trip_of(&self, before: &Self) -> bool {
         !same_days(&self.itinerary, &before.itinerary)

@@ -44,7 +44,7 @@ export default function Costs({ departure, costs, latest, money }: Props) {
         (sum, { centavos, per }) => sum + (centavos ?? 0) * (per === 'guest' ? money.guests : 1),
         0,
     );
-    const profit = money.owed_centavos - total;
+    const profit = money.owed_centavos - money.fees_centavos - total;
 
     return (
         <PortalLayout
@@ -72,6 +72,12 @@ export default function Costs({ departure, costs, latest, money }: Props) {
                     </dt>
                     <dd>{formatPesos(money.owed_centavos)}</dd>
                 </div>
+                {money.fees_centavos > 0 && (
+                    <div className="flex justify-between gap-4">
+                        <dt>Government and port fees in the price</dt>
+                        <dd>{formatPesos(money.fees_centavos)}</dd>
+                    </div>
+                )}
                 <div className="flex justify-between gap-4">
                     <dt>Costs</dt>
                     <dd>{formatPesos(total)}</dd>

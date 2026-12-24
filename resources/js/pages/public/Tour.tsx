@@ -18,6 +18,7 @@ import { ShareButton } from '@/components/share-button';
 import { BackLink } from '@/components/site-page';
 import { Terms } from '@/components/terms';
 import { type Tour as OtherTour, TourCard } from '@/components/tour-card';
+import { LocalFees } from '@/components/local-fees';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
 import { type ActivityLevel, describeActivity } from '@/lib/activity';
@@ -26,6 +27,7 @@ import { countRoute, describeMeals, firstNumbers } from '@/lib/route';
 import type {
     Extra,
     ItineraryDay,
+    LocalFee,
     PackagePhoto,
     PublicReview,
     Question,
@@ -68,6 +70,7 @@ interface Props {
         min_pax: number;
         rates: Rate[];
         extras: Extra[];
+        local_fees: LocalFee[];
     };
     is_offered: boolean;
     dates: TourDate[];
@@ -248,6 +251,7 @@ export default function Tour(props: Props) {
                             <Things title="Included" items={tour.inclusions} isGood />
                             <Things title="Not included" items={tour.exclusions} />
                         </div>
+                        <LocalFees fees={tour.local_fees} />
                         <Meeting tour={tour} />
                         {is_offered && <PrintedDates dates={dates} extras={tour.extras} />}
                         {score && (

@@ -129,6 +129,7 @@ pub async fn export(Query(period): Query<Period>) -> laravel::Result<Download> {
         "Arrived",
         "No-shows",
         "Guests owe (PHP)",
+        "Government and port fees (PHP)",
         "Costs (PHP)",
         "Profit (PHP)",
     ]);
@@ -145,6 +146,7 @@ pub async fn export(Query(period): Query<Period>) -> laravel::Result<Download> {
             &row.arrived.to_string(),
             &row.no_shows.to_string(),
             &amount(row.money.owed_centavos),
+            &amount(row.money.fees_centavos),
             &amount(row.money.costs_centavos),
             &amount(row.money.profit_centavos),
         ]));

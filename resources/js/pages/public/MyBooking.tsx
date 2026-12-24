@@ -9,6 +9,7 @@ import { SitePage } from '@/components/site-page';
 import { Terms } from '@/components/terms';
 import { tripTimes } from '@/components/tour-dates';
 import { PickupChoice, pickupText } from '@/components/pickups';
+import { FeesOnTheDay } from '@/components/local-fees';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -23,7 +24,16 @@ import {
     rateName,
 } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { CancellationRequest, Extra, Money, SeatState, SharedProps, Terms as TermsShape, Pickup } from '@/types';
+import type {
+    CancellationRequest,
+    Extra,
+    LocalFee,
+    Money,
+    SeatState,
+    SharedProps,
+    Terms as TermsShape,
+    Pickup,
+} from '@/types';
 
 export interface MyTrip {
     title: string;
@@ -78,6 +88,7 @@ interface Everything {
     /** Where to see how to pay, while something is left. */
     pay_url: string | null;
     money: Money;
+    local_fees: LocalFee[];
     /** Where to answer the company's question about the date. */
     answer_url: string | null;
     moving: { departs_on: string; departure_time: string; asked_on: string; total_centavos: number } | null;
@@ -285,6 +296,12 @@ function Details({ reference, details, departsOn }: { reference: string; details
                         </a>
                     </Button>
                 </div>
+            )}
+            {details.can_change && (
+                <FeesOnTheDay
+                    fees={details.local_fees}
+                    guests={details.guests.filter((guest) => guest.state !== 'cancelled').length}
+                />
             )}
             {details.waiver_url && (
                 <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-(--brand-panel) px-6 py-5 text-lg">

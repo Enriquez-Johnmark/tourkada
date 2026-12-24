@@ -89,6 +89,12 @@ export default function TripReport({ from, to, today, totals, money, visits, sou
                             <dt>What guests owe</dt>
                             <dd>{formatPrice(money.owed_centavos)}</dd>
                         </div>
+                        {money.fees_centavos > 0 && (
+                            <div className="flex justify-between gap-4">
+                                <dt>Government and port fees in the price</dt>
+                                <dd>{formatPrice(money.fees_centavos)}</dd>
+                            </div>
+                        )}
                         <div className="flex justify-between gap-4">
                             <dt>Costs</dt>
                             <dd>{formatPrice(money.costs_centavos)}</dd>

@@ -16,7 +16,18 @@ import { Input } from '@/components/ui/input';
 import { SiteLayout } from '@/layouts/site-layout';
 import { formatDateTime, formatDiscount, formatPesos, plural, rateName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import type { Discount, Extra, PackagePhoto, Rate, SaleDate, SharedProps, Terms as TermsShape, Pickup } from '@/types';
+import { FeesOnTheDay } from '@/components/local-fees';
+import type {
+    Discount,
+    Extra,
+    LocalFee,
+    PackagePhoto,
+    Rate,
+    SaleDate,
+    SharedProps,
+    Terms as TermsShape,
+    Pickup,
+} from '@/types';
 
 type CheckoutGuest = GuestFieldsData & { rate_name: string | null } & Chosen;
 
@@ -46,6 +57,7 @@ interface Props {
     is_private: boolean;
     rates: Rate[];
     extras: Extra[];
+    local_fees: LocalFee[];
     code: CheckedCode | null;
     offer: string;
     terms: TermsShape;
@@ -109,6 +121,7 @@ function CheckoutForm({
     max_guests,
     rates,
     extras,
+    local_fees,
     code,
     offer,
     terms,
@@ -442,6 +455,7 @@ function CheckoutForm({
                         </dd>
                     </div>
                 </dl>
+                <FeesOnTheDay fees={local_fees} guests={data.guests.length} />
                 <div className="grid gap-3">
                     <Button
                         type="submit"

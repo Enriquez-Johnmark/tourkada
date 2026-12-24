@@ -9,8 +9,8 @@ use serde::Serialize;
 use crate::actions::{self, atomically, audit, guest_emails, package_photos};
 use crate::countries;
 use crate::models::{
-    ActivityLevel, AuditAction, Company, DateWish, DownpaymentType, Extra, ExtraRate, FeeStep, ItineraryDay,
-    PackageStatus, PickupPlace, PortalPolicy, TourPackage, TripReach, User,
+    ActivityLevel, AuditAction, Company, DateWish, DownpaymentType, Extra, ExtraRate, FeePaid, FeeStep, ItineraryDay,
+    LocalFee, PackageStatus, PickupPlace, PortalPolicy, TourPackage, TripReach, User,
 };
 use crate::rules::{Country, FeeTable};
 use crate::tenancy;
@@ -84,6 +84,9 @@ pub struct PackageForm {
     #[serde(default)]
     #[validate(max_items(10))]
     extras: Vec<Extra>,
+    #[serde(default)]
+    #[validate(max_items(10))]
+    local_fees: Vec<LocalFee>,
     #[validate(required)]
     downpayment_type: DownpaymentType,
     #[validate(
@@ -142,6 +145,12 @@ impl PackageForm {
         // A booking finds its extras by name...
         if distinct(self.extras.iter().map(|extra| extra.name.clone())).len() < self.extras.len() {
             invalid!(extras => "Give each extra its own name.");
+        }
+
+        let in_price = self.local_fees.iter().filter(|fee| fee.paid == FeePaid::InPrice);
+
+        if in_price.map(|fee| fee.price_centavos).sum::<i64>() > self.base_price_centavos.max(0) {
+            invalid!(local_fees => "The fees in the price are more than the price itself.");
         }
 
         // ...and its pick-up place too.

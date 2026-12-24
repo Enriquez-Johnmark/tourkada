@@ -8,6 +8,13 @@ A package is a trip you sell: its itinerary, price, photos and rules. A departur
 
 Each package has one standard price for a guest. Add other rates, such as for a child or a senior, and extras, such as lunch or a snorkel. A booking keeps the price it was sold with, even when you change the package later.
 
+## Government and port fees
+
+Do guests pay an environmental, lagoon or terminal fee? Add it to the package with its amount for each guest.
+
+- **In your price:** the guest pays nothing more. Reports take it off your profit, because you pass it on.
+- **On the day, there:** guests see before they book how much to bring, and again in their emails. It is never part of what they owe you.
+
 ## Places
 
 Write where the trip goes under Place, such as Bohol. Each place gets its own page on your site, with its trips, next dates, photos, reviews and blog posts. The page starts when you publish the first trip there, and goes away with the last one. Write the name the same way each time.

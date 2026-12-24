@@ -168,6 +168,10 @@ async fn impossible_packages_are_refused(app: Application) -> laravel::Result<()
             "downpayment_centavos",
         ),
         (json!({ "non_refundable_centavos": 250_051 }), "non_refundable_centavos"),
+        (
+            json!({ "local_fees": [{ "name": "Park", "price_centavos": 250_051, "paid": "in_price" }] }),
+            "local_fees",
+        ),
         (json!({ "itinerary": [{ "title": "" }] }), "itinerary.0.title"),
         (day(json!({ "stay": "x".repeat(101) })), "itinerary.0.stay"),
         (day(json!({ "meals": ["lunch", "lunch"] })), "itinerary.0.meals"),

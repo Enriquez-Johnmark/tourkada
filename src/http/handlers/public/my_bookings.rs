@@ -360,6 +360,7 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
         "waiver_url": waivers::link(booking).await?,
         "pay_url": payments::link(booking).await?,
         "money": Money::of(booking)?,
+        "local_fees": departure.tour_package.local_fees,
         "moving": moving,
         "cancelling": cancelling,
         "days_left_when_moved": booking.days_left_when_moved,

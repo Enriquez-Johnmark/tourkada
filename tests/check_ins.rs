@@ -626,7 +626,7 @@ async fn the_port_gets_everyone_on_board_and_nothing_else(app: Application) -> l
         .await
         .assert_inertia()
         .equals("needs_passenger_list", true);
-    app.travel_to(leaves - 2.days());
+    app.travel_to(leaves - 48.hours());
     app.get(&path).acting_as(&trip.guide).await.assert_forbidden();
     app.get(&path).acting_as(&trip.manager).await.assert_ok();
 

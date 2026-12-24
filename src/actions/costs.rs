@@ -16,6 +16,8 @@ pub struct Money {
     /// Confirmed guests, the no-shows among them, because their food and seats were ordered.
     pub guests: i64,
     pub owed_centavos: i64,
+    /// In the price, and passed on to a government or a port. Nobody pays it for a no-show.
+    pub fees_centavos: i64,
     pub costs_centavos: i64,
     pub profit_centavos: i64,
 }
@@ -27,12 +29,14 @@ impl Add for Money {
         Self {
             guests: self.guests + other.guests,
             owed_centavos: self.owed_centavos + other.owed_centavos,
+            fees_centavos: self.fees_centavos + other.fees_centavos,
             costs_centavos: self.costs_centavos + other.costs_centavos,
             profit_centavos: self.profit_centavos + other.profit_centavos,
         }
     }
 }
 
+/// Needs the packages.
 pub async fn money(departures: &[Departure]) -> laravel::Result<HashMap<u64, Money>> {
     let ids: Vec<u64> = departures.iter().map(|departure| departure.id).collect();
     let bookings = Booking::query()
@@ -48,7 +52,12 @@ pub async fn money(departures: &[Departure]) -> laravel::Result<HashMap<u64, Mon
         for booking in bookings.iter().filter(|booking| booking.departure_id == departure.id) {
             for guest in booking.guests.iter() {
                 sum.owed_centavos += booking.owed_by(guest, departure.departs_on)?;
-                sum.guests += i64::from(guest.confirmed_at.is_some() && guest.cancelled_at.is_none());
+                let is_coming = guest.confirmed_at.is_some() && guest.cancelled_at.is_none();
+                sum.guests += i64::from(is_coming);
+
+                if is_coming && guest.no_show_at.is_none() {
+                    sum.fees_centavos += departure.tour_package.fees_in_price();
+                }
             }
         }
 
@@ -60,7 +69,7 @@ pub async fn money(departures: &[Departure]) -> laravel::Result<HashMap<u64, Mon
                 CostPer::Guest => cost.centavos * sum.guests,
             })
             .sum();
-        sum.profit_centavos = sum.owed_centavos - sum.costs_centavos;
+        sum.profit_centavos = sum.owed_centavos - sum.fees_centavos - sum.costs_centavos;
         money.insert(departure.id, sum);
     }
 

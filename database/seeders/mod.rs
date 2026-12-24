@@ -5,10 +5,10 @@ use laravel::time::civil::date;
 
 use crate::models::{
     ActivityLevel, AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage,
-    Departure, DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, Guest,
-    GuestEmail, GuestEmailKind, ItineraryDay, Meal, MessageKind, Payment, PaymentAccount, PaymentWay, PickupPlace,
-    PlaceText, Post, Provider, Question, Review, Role, Stop, Subscriber, TourPackage, TripReach, TripRequest, User,
-    Vehicle, VehicleKind, WaitingListEntry,
+    Departure, DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, FeePaid, Guest,
+    GuestEmail, GuestEmailKind, ItineraryDay, LocalFee, Meal, MessageKind, Payment, PaymentAccount, PaymentWay,
+    PickupPlace, PlaceText, Post, Provider, Question, Review, Role, Stop, Subscriber, TourPackage, TripReach,
+    TripRequest, User, Vehicle, VehicleKind, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -149,11 +149,15 @@ pub async fn database() -> laravel::Result<()> {
                 ..ItineraryDay::default()
             }],
             inclusions: vec!["Boat and crew".to_owned(), "Snorkel and mask".into(), "Lunch".into()],
-            exclusions: vec!["Island fees".to_owned()],
+            exclusions: vec!["Towels".to_owned()],
             meeting_point: "Alona Beach, by the dive shops",
             departure_time: "06:00",
             base_price_centavos: 180_000,
             extra_rates: vec![ExtraRate { name: "Child".into(), price_centavos: 120_000 }],
+            local_fees: vec![
+                LocalFee { name: "Environmental fee".into(), price_centavos: 10_000, paid: FeePaid::InPrice },
+                LocalFee { name: "Terminal fee".into(), price_centavos: 2_000, paid: FeePaid::OnTheDay },
+            ],
             extras: vec![
                 Extra { name: "Kayak for an hour".into(), price_centavos: 50_000, per: ExtraPer::Guest },
                 Extra { name: "Underwater photos".into(), price_centavos: 150_000, per: ExtraPer::Booking },

@@ -132,7 +132,7 @@ function CancelForm({ day, trips }: { day: string; trips: Trip[] }) {
             </Section>
             <div className="flex flex-wrap items-center gap-3">
                 <Button type="submit" variant="destructive" disabled={form.processing || chosen.length === 0}>
-                    Cancel {plural(chosen.length, 'trip')}
+                    {chosen.length === 0 ? 'Cancel trips' : `Cancel ${plural(chosen.length, 'trip')}`}
                 </Button>
                 <p className="text-sm text-muted-foreground">
                     {guests > 0 ? `${plural(guests, 'guest')} on ${formatDay(day)}. ` : ''}It can't be undone.

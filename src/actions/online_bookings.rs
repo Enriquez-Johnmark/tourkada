@@ -81,6 +81,7 @@ pub fn offer(company: &Company, departure: &Departure) -> String {
     json!([
         departure.rates(),
         package.extras,
+        package.local_fees,
         company.booking_terms,
         company.cancellation_policy,
         package.cancellation_fees.as_ref().unwrap_or(&company.cancellation_fees),

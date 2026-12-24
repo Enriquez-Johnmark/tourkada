@@ -425,6 +425,7 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
                 "min_pax": package.min_pax,
                 "rates": rates_of(&package),
                 "extras": package.extras,
+                "local_fees": package.local_fees,
             }),
         },
     ))

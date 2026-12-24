@@ -173,6 +173,7 @@ export interface TourPackage {
     base_price_centavos: number;
     extra_rates: { name: string; price_centavos: number }[];
     extras: Extra[];
+    local_fees: LocalFee[];
     downpayment_type: DownpaymentType;
     downpayment_percent: number | null;
     downpayment_centavos: number | null;
@@ -401,6 +402,13 @@ export interface PickupPlace {
 }
 
 /** Something to add to a trip for a price. */
+/** What each guest pays to a government or a port. */
+export interface LocalFee {
+    name: string;
+    price_centavos: number;
+    paid: 'in_price' | 'on_the_day';
+}
+
 export interface Extra {
     name: string;
     price_centavos: number;
@@ -610,6 +618,8 @@ export interface Money {
     guests: number;
     owed_centavos: number;
     costs_centavos: number;
+    /** In the price, for a government or a port. */
+    fees_centavos: number;
     profit_centavos: number;
 }
 

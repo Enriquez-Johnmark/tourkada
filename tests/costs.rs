@@ -79,6 +79,7 @@ async fn the_profit_matches_the_bookings_and_the_list_of_costs(app: Application)
     let money = json!({
         "guests": guests,
         "owed_centavos": owed,
+        "fees_centavos": 0,
         "costs_centavos": costs,
         "profit_centavos": owed - costs,
     });
@@ -98,7 +99,7 @@ async fn the_profit_matches_the_bookings_and_the_list_of_costs(app: Application)
     app.get("/reports/export?from=2027-02-01&to=2027-02-28")
         .acting_as(&office.manager)
         .await
-        .assert_see_text("\"4100.00\",\"4251.50\",\"-151.50\"");
+        .assert_see_text("\"4100.00\",\"0.00\",\"4251.50\",\"-151.50\"");
 
     let entry = AuditLog::query().sole().await?;
     assert_eq!(entry.action, AuditAction::CostsChanged);
