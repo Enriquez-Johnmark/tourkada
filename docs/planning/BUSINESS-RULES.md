@@ -57,7 +57,7 @@ It is held for 24 hours (D-030). An accepted payment that covers the downpayment
 - **BR-7a.** A date change needs an answer from each booking, through its lead guest, within 72 hours or by a deadline the Manager sets (**setting**, D-017). Seats on the new departure are held until then.
   - **Accept:** the booking moves at no extra cost.
   - **Decline:** the guest chooses a full refund or another date.
-  - **No answer:** the Manager is alerted to contact the guest. A booking is never moved without an answer. If there is still none by the original date, it is cancelled with a full refund.
+  - **No answer:** the Manager is alerted to contact the guest. A booking is never moved without an answer. If there is still none by the original date, it is cancelled with a full refund. When the trip was cancelled less than 72 hours before it left, the guests still have 72 hours to choose and the office a day more to call them (D-128).
 - **BR-7b.** The Manager may withdraw a proposal before anyone has moved.
 - **BR-7d.** While guests are asked to move, the departure keeps its status but takes no bookings, and a guest who leaves pays no fee. After the last answer it is Moved if anyone went to another date, or else Cancelled. If the offered date is cancelled too, the guests choose again (D-053).
 - **BR-7c.** A customer may ask to move their own booking. A Manager approves it if seats are free, and the price difference changes the total (D-019). The total is the one the customer saw when they asked, or stays the same for a rate the package no longer has. No seat is held on the new date before that (D-060).
@@ -75,7 +75,7 @@ It is held for 24 hours (D-030). An accepted payment that covers the downpayment
   | Fewer than 3, or a no-show | 100% of the price |
 
 - **BR-2c.** The fee is a share of the price of the cancelled guests, not of what was paid so far (D-011). A package may also set a minimum non-refundable amount. The higher of the two applies, but never more than the price.
-- **BR-2d.** When the company cancels, for any reason including weather, the guest chooses a full refund or a free move. No fee applies.
+- **BR-2d.** When the company cancels, for any reason including weather, the guest chooses a full refund or a free move. No fee applies. The office can cancel all the trips of a day in one step (D-128).
 - **BR-2e.** Seats are released when the Manager records the decision. The customer may withdraw the request until then. The remaining guests keep their booking.
 - **BR-2f.** Days are counted from the day the customer asked. If a customer moved to a later date first, cancelling can't cost less than it did on the day they asked to move (D-060).
 - **BR-2h.** Only a confirmed seat has a fee. Each booking keeps the fee table and minimum it was sold with, from its package if that has its own, or else from the company (D-041).
@@ -86,7 +86,7 @@ It is held for 24 hours (D-030). An accepted payment that covers the downpayment
 - **BR-15.** Staff mark each guest as arrived or no-show. A no-show counts as cancelling with zero days left, unless a Manager overrides it with a reason (D-018).
 - **BR-15a.** A guest whose balance is unpaid at check-in can't join and counts as a no-show, unless a Manager makes an exception with a reason (D-022, D-125). It applies once a company says how guests can pay. The exception counts for the whole booking.
 - **BR-15j.** Whoever runs a trip can write down cash from the day of the trip until it is completed, never more than what is left. It counts at once, it can't be changed, and it never confirms a seat. A payment by bank or GCash still needs the office (D-125).
-- **BR-15b.** Field staff see only their assigned departures. They see each guest's name, contact number, emergency contact and balance, and what the guests asked for, never birthdays, addresses or proof of payment. They can't change prices, edit bookings, give refunds or export guests.
+- **BR-15b.** Field staff see only their assigned departures. They see each guest's name, contact number, emergency contact and balance, and what the guests asked for, never birthdays, addresses or proof of payment. The one exception is the passenger list for the port, with ages and addresses, from the day before a trip they run (D-129). They can't change prices, edit bookings, give refunds or export guests.
 - **BR-15c.** Marks can be made and changed from the day of the trip until the departure is completed. A Manager can override a no-show even after that (D-035).
 - **BR-15d.** Field staff lose access to a trip's guests once it is completed (D-036).
 - **BR-15e.** A booking has a ticket while it has a confirmed guest and its trip is still to run. The ticket always shows how the booking is now, so a printed one can be out of date (D-082).

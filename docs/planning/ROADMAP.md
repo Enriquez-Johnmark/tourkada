@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 155 work items: 124 done, 5 partly done, 24 pending and 2 on hold.
-**Next:** whole-day weather cancellations (W4.10), the Coast Guard passenger list (W5.13) and fees that go to someone else (W3.12). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
+**Now:** 155 work items: 126 done, 5 partly done, 22 pending and 2 on hold.
+**Next:** fees that go to someone else (W3.12). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -58,8 +58,8 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 1 | Companies | Many companies use one app without seeing each other | 14 of 18 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
 | 3 | Packages | A company describes what it sells | 10 of 12 done |
-| 4 | Departures | Tours get dates and seats | 7 of 10 done |
-| 5 | Bookings by staff | Staff take bookings without selling a seat twice | 12 of 13 done |
+| 4 | Departures | Tours get dates and seats | 8 of 10 done |
+| 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
 | 6 | Public booking site | Guests find a tour and book it | 21 of 24 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | Done |
@@ -192,7 +192,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W4.7](#w47-vans-boats-and-guides) | Vans, boats and guides | W4.5 | Done |
 | [W4.8](#w48-dates-still-to-be-decided) | Dates still to be decided | W4.1, W6.9 | Done |
 | [W4.9](#w49-how-early-guests-can-book) | How early guests can book | W4.1 | Done |
-| [W4.10](#w410-cancel-a-whole-day-for-weather) | Cancel a whole day for weather | W8.2, W11.4 | Pending |
+| [W4.10](#w410-cancel-a-whole-day-for-weather) | Cancel a whole day for weather | W8.2, W11.4 | Done |
 
 **Stage 5: Bookings by staff**
 
@@ -210,7 +210,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W5.10](#w510-customers) | Customers | W5.8 | Done |
 | [W5.11](#w511-pick-up) | Pick-up | W5.9, W4.1 | Done |
 | [W5.12](#w512-rooms) | Rooms | W5.7 | Done |
-| [W5.13](#w513-passenger-list-for-the-coast-guard) | Passenger list for the Coast Guard | W5.7 | Pending |
+| [W5.13](#w513-passenger-list-for-the-coast-guard) | Passenger list for the Coast Guard | W5.7 | Done |
 
 **Stage 6: Public booking site**
 
@@ -833,11 +833,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W4.10 Cancel a whole day for weather
 
-**Status:** Pending · **Depends on:** W8.2, W11.4 · **Rules:** none
+**Status:** Done · **Depends on:** W8.2, W11.4 · **Rules:** BR-2d, BR-7a, D-128
 
 **Scope:** One step for every trip on a day, such as when the Coast Guard closes the port.
 
-- [ ] Every guest gets one email, and chooses another date or their money back.
+- [x] Every booking gets one email, and its guests choose another date or their money back (`bad_weather_cancels_every_trip_of_a_day_at_once`).
+- [x] They have time for it, also when the port closes in the morning (`guests_have_three_days_to_choose_after_a_late_cancellation`).
 
 ### Stage 5: Bookings by staff
 
@@ -961,11 +962,11 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W5.13 Passenger list for the Coast Guard
 
-**Status:** Pending · **Depends on:** W5.7 · **Rules:** none
+**Status:** Done · **Depends on:** W5.7 · **Rules:** D-129
 
 **Scope:** A list of everyone on board, ready to print for the port.
 
-- [ ] It has only what the port asks for, and only the office and the trip's own staff open it.
+- [x] It has only what the port asks for, and only the office and the trip's own staff open it (`the_port_gets_everyone_on_board_and_nothing_else`).
 
 ### Stage 6: Public booking site
 

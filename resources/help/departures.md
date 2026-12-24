@@ -21,6 +21,12 @@ Each departure has a smallest number of guests and a decision date. If too few p
 
 Offer the guests another date. Each booking answers by email, usually within 72 hours. Nobody is moved without saying yes, and nobody pays a fee for saying no.
 
+## Bad weather
+
+Did the port close? Open **Cancel a day** from the calendar or from Today. Choose the trips that won't run and write the reason. Each booking gets one email, and its guests choose another date or all their money back.
+
+They have at least 3 days to choose. If they don't answer, we email you, so you can call them. A day later they get their money back.
+
 ## Private trips
 
 A private departure is for one group. Only people with its link can book it, and it never shows on your site.
@@ -30,6 +36,12 @@ A private departure is for one group. Only people with its link can book it, and
 Do the guests of one date have a group, such as in WhatsApp? Paste its link on the departure. Guests get it once their booking is confirmed: in their confirmation, in their reminder and with their booking on your site. Nobody else sees it.
 
 Add the link before you confirm bookings. Guests you confirmed earlier get it with their reminder.
+
+## Passenger list for the port
+
+For a trip by boat, open **Guest list**, then **For the port**. It has the name, age, nationality and address of everyone on board, on the form that MARINA asks for. Print it. Write the sex of each guest, the captain and the crew by hand, and let the captain sign.
+
+The guide can open it too, from the day before the trip, when a boat is on the departure.
 
 ## Costs and rooms
 
