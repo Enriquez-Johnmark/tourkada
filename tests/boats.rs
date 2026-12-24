@@ -153,13 +153,20 @@ async fn latest_booking() -> laravel::Result<Booking> {
         .await
 }
 
-fn prices(booking: &Booking) -> Vec<i64> {
-    booking
+/// Those who still come, in the order that they were added.
+fn coming(booking: &Booking) -> Vec<&Guest> {
+    let mut guests: Vec<&Guest> = booking
         .guests
         .iter()
         .filter(|guest| guest.cancelled_at.is_none())
-        .map(|guest| guest.price_centavos)
-        .collect()
+        .collect();
+    guests.sort_by_key(|guest| guest.id);
+
+    guests
+}
+
+fn prices(booking: &Booking) -> Vec<i64> {
+    coming(booking).iter().map(|guest| guest.price_centavos).collect()
 }
 
 #[laravel::test]
@@ -346,9 +353,9 @@ async fn a_group_books_a_whole_boat(app: Application) -> laravel::Result<()> {
     let booking = latest_booking().await?;
     assert_eq!(booking.state(), SeatState::Held);
     assert_eq!(prices(&booking), [5_000_000, 0, 500_000, 500_000]);
-    assert_eq!(booking.guests[3].rate_name.as_deref(), Some("Extra guest"));
+    assert_eq!(coming(&booking)[3].rate_name.as_deref(), Some("Extra guest"));
     assert_eq!(booking.total(), 6_000_000);
-    assert_eq!(booking.guests[0].held_until, Some("2027-01-02T01:00:00Z".parse()?));
+    assert_eq!(coming(&booking)[0].held_until, Some("2027-01-02T01:00:00Z".parse()?));
     let trip = &booking.departure;
     assert_eq!((trip.departs_on, trip.capacity, trip.is_private), (day, 10, true));
     assert!(

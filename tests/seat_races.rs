@@ -227,28 +227,31 @@ async fn many_people_taking_the_last_seat_never_sell_it_twice(app: Application) 
     a_boat_is_never_given_twice(&app, inside, &manager).await
 }
 
-/// Groups book the same boat for days that overlap, while the office gives it to a shared trip. A trip of a group
-/// doesn't exist before they book, so only the lock on the boat can help.
+/// Groups book the same boat for the same day, while the office gives it to a shared trip. The groups choose between two
+/// trips, so only the lock on the boat can help, and not the one on a trip.
 async fn a_boat_is_never_given_twice(app: &Application, inside: Tenant, manager: &User) -> laravel::Result<()> {
     let day = philippine_time::today()? + 60.days();
 
     for round in 0..ROUNDS {
-        let (boat, package, shared) = tenancy::within(inside, async || {
+        let (boat, packages, shared) = tenancy::within(inside, async || {
             db::query!("UPDATE companies SET rents_boats = true").update().await?;
             let boat = Vehicle::factory().offered().create().await?;
-            let trip = create!(BoatTrip::factory() { vehicle: &boat }).await?;
+            let trips = [
+                create!(BoatTrip::factory() { vehicle: &boat }).await?,
+                create!(BoatTrip::factory() { vehicle: &boat }).await?,
+            ];
             let shared = create!(Departure::factory().status(DepartureStatus::Scheduled) {
                 departs_on: day,
                 decision_on: day
             })
             .await?;
 
-            Ok((boat, trip.tour_package_id, shared))
+            Ok((boat, trips.map(|trip| trip.tour_package_id), shared))
         })
         .await?;
-        let group = async |_| {
+        let group = async |person: usize| {
             tenancy::within(inside, async || {
-                let trip = boats::plan(None, boat.id, package, day).await?;
+                let trip = boats::plan(None, boat.id, packages[person % 2], day).await?;
                 let booking = create!(Booking::factory() { departure: &trip }).await?;
                 seats::reserve(&trip, 1, None).await?;
                 create!(Guest::factory().lead().confirmed() { booking: &booking }).await
