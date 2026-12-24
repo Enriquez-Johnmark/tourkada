@@ -7,7 +7,8 @@ use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::actions::{self, atomically, audit, check_ins, rides, seats};
+use crate::actions::{self, atomically, audit, boats, check_ins, pickups, rides, seats};
+use crate::http::handlers::guest_lists::coming;
 use crate::models::{
     AuditAction, Conversation, DateChange, Departure, DepartureStatus, LONGEST_TRIP_DAYS, PackageStatus, PortalPolicy,
     Role, TourPackage, TripReport, User, Vehicle,
@@ -221,6 +222,7 @@ pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
                 Some(id) => Vehicle::find(id).await?.map(|boat| boat.name),
                 None => None,
             },
+            "group" => group_of(&departure).await?,
             // The vans that could do this ride instead...
             "other_vans" => if departure.is_ride() && !departure.status.is_final() {
                 rides::other_vans(&departure)
@@ -234,6 +236,30 @@ pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
             "departure" => departure,
         },
     ))
+}
+
+/// Who has the boat or van of this departure to themselves, and where a van takes them.
+async fn group_of(departure: &Departure) -> laravel::Result<Option<Value>> {
+    if departure.boat_id.is_none() {
+        return Ok(None);
+    }
+
+    let Some(booking) = boats::booking_of(departure.id).await? else {
+        return Ok(None);
+    };
+    let guests: Vec<_> = coming(&booking, true).collect();
+
+    Ok(guests.first().map(|lead| {
+        json!({
+            "booking_id": booking.id,
+            "reference": booking.reference,
+            "name": lead.name(),
+            "contact_number": lead.contact_number,
+            "guests": guests.len(),
+            "is_held": lead.confirmed_at.is_none(),
+            "ride": pickups::ride_of(&booking, departure),
+        })
+    }))
 }
 
 pub async fn update(

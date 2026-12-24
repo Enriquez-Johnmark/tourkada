@@ -790,7 +790,14 @@ async fn the_office_moves_a_ride_and_gives_it_another_van(app: Application) -> l
         .await
         .assert_inertia()
         .has_count("other_vans", 1)
-        .equals("other_vans.0.name", "Large van");
+        .equals("other_vans.0.name", "Large van")
+        .equals("group.booking_id", booking.id)
+        .equals("group.reference", booking.reference.clone())
+        .equals("group.guests", 2)
+        .equals("group.is_held", false)
+        .has("group.name")
+        .has("group.contact_number")
+        .has("group.ride.pickup_address");
     let switch = async |van: u64| {
         garage
             .send(
