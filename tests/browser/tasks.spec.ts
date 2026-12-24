@@ -498,7 +498,8 @@ test('a group books a whole boat, and the office moves it to another day', async
     await expect(office.getByText('Whole boat').first()).toBeVisible();
     await check(office);
     await office.goto(COMPANY + (await office.locator('main a[href*="/departures/"]').first().getAttribute('href')));
-    await expect(office.getByRole('heading', { name: 'Move to another day' })).toBeVisible();
+    await check(office);
+    await press(office.getByRole('button', { name: 'Change day and time' }));
     await check(office);
     await office.getByLabel('New day').fill(dayFromNow(suffix() === 'phone' ? 100 : 110));
     await press(office.getByRole('button', { name: 'Move the trip' }));
@@ -585,7 +586,8 @@ test('a guest books a private van and the way back, and the driver knows where t
     await office.goto(COMPANY + (await office.locator('main a[href*="/departures/"]').first().getAttribute('href')));
     await expect(office.getByText('Private van', { exact: true })).toBeVisible();
     await check(office);
-    await office.getByLabel('Pick-up time').fill('16:00');
+    await press(office.getByRole('button', { name: 'Change day and time' }));
+    await office.getByLabel('New pick-up time').fill('16:00');
     await press(office.getByRole('button', { name: 'Move the ride' }));
     await expect(office.getByText(/4:00 PM/).first()).toBeVisible();
 
@@ -603,6 +605,7 @@ test('a guest books a private van and the way back, and the driver knows where t
     await expect(office.getByText(/^Booking \w+ created\.$/)).toBeVisible();
     await office.goto(COMPANY + (await office.locator('main a[href*="/departures/"]').first().getAttribute('href')));
     const ride = office.url();
+    await press(office.getByRole('button', { name: 'Choose staff' }));
     await office.getByRole('checkbox', { name: /Fe Fieldstaff/ }).focus();
     await office.keyboard.press('Space');
     await press(office.getByRole('button', { name: 'Save staff' }));
@@ -1280,6 +1283,9 @@ test('an Admin says where they run trips, and the site gets the menu that fits',
     await office.getByLabel('Country').selectOption({ label: 'Vietnam' });
     await expect(office.getByText('Ho Chi Minh time.').first()).toBeVisible();
     // The stops of the copy are in the Philippines...
+    for (const day of await office.locator('summary', { hasText: /^Day \d/ }).all()) {
+        await day.click();
+    }
     const remove = office.getByRole('button', { name: /^Remove stop / }).first();
     while ((await remove.count()) > 0) {
         await remove.click();
@@ -1329,6 +1335,7 @@ test('a video of a trip plays only when a guest presses it', async ({ page, brow
     await confirm(office.getByRole('button', { name: 'Copy', exact: true }), 'Copy');
     await expect(office.getByText('This is a copy of')).toBeVisible();
     await office.locator('#title').fill(trip);
+    await press(office.locator('summary', { hasText: 'Videos' }));
     await office.getByRole('button', { name: 'Add a video' }).click();
     await office.getByLabel('Link of the video').fill('https://example.com/video');
     await office.getByLabel('Title of the video').fill('The falls in the morning');
@@ -1447,9 +1454,11 @@ test.describe('a Manager', () => {
         await press(page.getByRole('link', { name: 'New package' }));
         await type(page.getByLabel('Title', { exact: true }).first(), title);
         await type(page.getByLabel('Summary'), 'Waterfalls, old churches and a quiet beach.');
+        await press(page.locator('summary', { hasText: 'Highlights' }));
+        await type(page.getByLabel('Highlights (optional)'), 'A swim under the falls\nThe oldest tree of the island');
+        await press(page.locator('summary', { hasText: 'Who it suits' }));
         await choose(page.getByLabel('Activity level (optional)'), '3. Moderate');
         await expect(page.getByText('Guests read: A few hours of walking or swimming a day')).toBeVisible();
-        await type(page.getByLabel('Highlights (optional)'), 'A swim under the falls\nThe oldest tree of the island');
         await type(page.getByLabel('Good for (optional)'), 'Swimmers\nFamilies');
         await type(page.getByLabel('Not for (optional)'), 'Children under 7');
         await press(page.getByRole('button', { name: 'Add a day' }));
@@ -1505,8 +1514,53 @@ test.describe('a Manager', () => {
         await confirm(page.getByRole('button', { name: 'Publish' }), 'Publish');
         await expect(page.getByText('Published', { exact: true })).toBeVisible();
         await page.reload();
+        await press(page.locator('summary', { hasText: 'Day 1' }));
         await expect(page.getByLabel('Name of stop 3')).toHaveValue('Cambugahay Falls');
         await expect(page.getByRole('checkbox', { name: 'Lunch' })).toBeChecked();
+    });
+
+    test('is asked before unsaved changes are lost', async ({ page }) => {
+        const unsaved = page.getByText('You have changes that aren’t saved.');
+        const questions: string[] = [];
+        let leaves = false;
+        page.on('dialog', async (dialog) => {
+            questions.push(dialog.message());
+            await (leaves ? dialog.accept() : dialog.dismiss());
+        });
+        await page.goto(`${COMPANY}/packages`);
+        await press(page.getByRole('link', { name: 'Siquijor Long Weekend' }).first());
+        // A copy, because a trip with bookings also asks what to tell its guests...
+        await confirm(page.getByRole('button', { name: 'Copy', exact: true }), 'Copy');
+        await expect(page.getByText('This is a copy of')).toBeVisible();
+        const address = page.url();
+        const back = page.getByRole('link', { name: 'Back to packages' });
+        await expect(unsaved).toHaveCount(0);
+        await type(page.getByLabel('Meeting point'), 'Siquijor Port, gate 2');
+        await expect(unsaved).toBeVisible();
+        await press(back);
+        await expect.poll(() => questions).toEqual(['Leave without saving your changes?']);
+        await expect(page.getByLabel('Meeting point')).toHaveValue('Siquijor Port, gate 2');
+        expect(page.url()).toBe(address);
+
+        // Something wrong in a folded part opens it...
+        await page.getByLabel('Meeting point').fill('Siquijor Port');
+        await press(page.locator('summary', { hasText: 'Videos' }));
+        await press(page.getByRole('button', { name: 'Add a video' }));
+        await type(page.getByLabel('Title of the video'), 'The falls');
+        await press(page.locator('summary', { hasText: 'Videos' }));
+        await expect(page.getByLabel('Link of the video')).toBeHidden();
+        await press(page.getByRole('button', { name: 'Save changes' }));
+        await expect(page.getByLabel('Link of the video')).toBeVisible();
+        await press(page.getByRole('button', { name: 'Remove video 1' }));
+
+        await press(page.getByRole('button', { name: 'Save changes' }));
+        await expect(page.getByText('Changes saved.')).toBeVisible();
+        await expect(unsaved).toHaveCount(0);
+        await type(page.getByLabel('Summary'), 'Typed by mistake.');
+        leaves = true;
+        await press(back);
+        await expect(page.getByRole('heading', { level: 1, name: 'Packages' })).toBeVisible();
+        expect(questions).toHaveLength(2);
     });
 
     test('writes a post, and nothing harmful in it runs', async ({ page, browser }) => {
@@ -1600,6 +1654,7 @@ test.describe('a Manager', () => {
         await page.goto(`${COMPANY}/departures`);
         await page.locator('a[href*="/edit"]').first().click();
         const link = page.getByLabel('Link to join');
+        await press(page.getByRole('button', { name: /^(Add|Change) group chat$/ }));
         await link.fill('http://chat.example.com/panglao');
         await page.getByRole('button', { name: 'Save link' }).click();
         await expect(link).toHaveAttribute('aria-invalid', 'true');
@@ -1608,7 +1663,7 @@ test.describe('a Manager', () => {
         await page.getByRole('button', { name: 'Save link' }).click();
         await expect(page.getByText('Link saved.')).toBeVisible();
         await page.reload();
-        await expect(link).toHaveValue('https://chat.example.com/panglao');
+        await expect(page.getByText('https://chat.example.com/panglao')).toBeVisible();
     });
 
     test('chooses a boat, and hears that it is too small', async ({ page }) => {
@@ -1625,6 +1680,7 @@ test.describe('a Manager', () => {
         // The trip of next week has more guests than the boats of both screen sizes have seats...
         await page.goto(`${COMPANY}/portal`);
         await press(page.getByRole('link', { name: /^Bohol Countryside Day Tour/ }).first());
+        await press(page.getByRole('button', { name: /^(Choose|Change) vans and boats$/ }));
         await tabTo(page.getByRole('checkbox', { name: boat }));
         await page.keyboard.press('Space');
         await press(page.getByRole('button', { name: 'Save vans and boats' }));
