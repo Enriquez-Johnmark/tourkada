@@ -1,11 +1,13 @@
 use laravel::db::Json;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
-use laravel::time::Timestamp;
+use laravel::time::civil::Date;
+use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
 use crate::models::FeeStep;
-use crate::videos::{Player, Video};
+use crate::philippine_time;
+use crate::videos::{self, Player};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -246,11 +248,25 @@ impl TourPackage {
         self.fees_paid(FeePaid::InPrice).map(|fee| fee.price_centavos).sum()
     }
 
+    /// The day a trip that leaves on this day ends, one day for each day of its itinerary.
+    pub fn last_day_from(&self, day: Date) -> Date {
+        let days = i64::try_from(self.itinerary.len()).unwrap_or(1).max(1);
+
+        day + (days - 1).days()
+    }
+
+    /// The day from which guests can book this day, while it hasn't come.
+    pub fn opens_on(&self, day: Date) -> laravel::Result<Option<Date>> {
+        let Some(days) = self.booking_opens_days else {
+            return Ok(None);
+        };
+        let opens_on = day - i64::from(days).days();
+
+        Ok((opens_on > philippine_time::today()?).then_some(opens_on))
+    }
+
     pub fn players(&self) -> Vec<Player> {
-        self.videos
-            .iter()
-            .filter_map(|link| Some(Video::read(&link.url)?.player(&link.title)))
-            .collect()
+        videos::players(&self.videos)
     }
 
     pub fn fees_paid(&self, paid: FeePaid) -> impl Iterator<Item = &LocalFee> {

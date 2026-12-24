@@ -1,6 +1,11 @@
 //! Videos stay where the company put them, on YouTube or Vimeo. A guest's browser goes there only after they press play.
 
+use std::collections::HashSet;
+
+use laravel::validation::invalid;
 use serde::Serialize;
+
+use crate::models::VideoLink;
 
 #[derive(Debug, PartialEq, Eq, Hash)]
 pub enum Video {
@@ -15,6 +20,31 @@ pub struct Player {
     pub title: String,
     pub site: &'static str,
     pub src: String,
+}
+
+/// The players of these videos, without any that can't be read.
+pub fn players(links: &[VideoLink]) -> Vec<Player> {
+    links
+        .iter()
+        .filter_map(|link| Some(Video::read(&link.url)?.player(&link.title)))
+        .collect()
+}
+
+/// Refuse a link that isn't one video, or one that is there twice.
+pub fn check(links: &[VideoLink]) -> laravel::Result<()> {
+    let mut videos = HashSet::new();
+
+    for (index, link) in links.iter().enumerate() {
+        let Some(video) = Video::read(&link.url) else {
+            invalid!(format!("videos.{index}.url") => "Copy the link of one video on YouTube or Vimeo.");
+        };
+
+        if !videos.insert(video) {
+            invalid!(format!("videos.{index}.url") => "This video is already on the list.");
+        }
+    }
+
+    Ok(())
 }
 
 impl Video {

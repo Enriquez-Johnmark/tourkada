@@ -92,6 +92,9 @@ pub struct Company {
     /// Its site has a form to ask for a trip for one group.
     #[default]
     pub takes_private_trips: bool,
+    /// One group can book a whole boat. Until then nobody sees anything about it.
+    #[default]
+    pub rents_boats: bool,
     /// Whether the site asks who wants news by email.
     #[default]
     pub sends_news: bool,

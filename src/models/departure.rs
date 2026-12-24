@@ -6,7 +6,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Booking, Guest, PortalPolicy, Rate, TourPackage, TripReport, User, Vehicle, rates_of};
+use crate::models::{Booking, Guest, PortalPolicy, Rate, TourPackage, TripReport, User, Vehicle, boat_rates, rates_of};
 use crate::{philippine_time, time_zones};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -104,6 +104,11 @@ pub struct Departure {
     /// What the link has. Pages that show the link add it themselves.
     #[serde(skip)]
     pub private_code: Option<String>,
+    /// The boat that its group has to itself. Such a trip is private, and its own price is the price of the boat.
+    pub boat_id: Option<u64>,
+    /// How many guests the price of the boat covers, and what each one after them pays.
+    pub included_guests: Option<i32>,
+    pub extra_guest_centavos: Option<i64>,
     /// Where its guests talk to each other, such as a WhatsApp group. Only confirmed guests get it.
     #[serde(skip)]
     pub group_chat_url: Option<String>,
@@ -119,6 +124,8 @@ pub struct Departure {
 
     #[belongs_to]
     pub tour_package: BelongsTo<TourPackage>,
+    #[belongs_to]
+    pub boat: BelongsTo<Option<Vehicle>>,
     #[has_many]
     pub bookings: HasMany<Booking>,
     #[has_many]
@@ -131,6 +138,9 @@ pub struct Departure {
     pub vehicles: BelongsToMany<Vehicle>,
 }
 
+/// An itinerary has at most this many days, so a trip that left earlier has ended.
+pub const LONGEST_TRIP_DAYS: i64 = 30;
+
 impl Departure {
     /// It was put on sale, wasn't called off and hasn't left.
     pub fn is_upcoming(&self) -> laravel::Result<bool> {
@@ -142,6 +152,11 @@ impl Departure {
     /// What one guest pays here, with the standard price first. A price of the date's own changes the package's other
     /// prices by as much, in whole pesos (BR-11a). Needs the package.
     pub fn rates(&self) -> Vec<Rate> {
+        if let (Some(_), Some(price), Some(extra)) = (self.boat_id, self.own_price_centavos, self.extra_guest_centavos)
+        {
+            return boat_rates(price, extra);
+        }
+
         let mut rates = rates_of(&self.tour_package);
         let standard = self.tour_package.base_price_centavos;
 
@@ -158,9 +173,34 @@ impl Departure {
         rates
     }
 
-    /// Whether someone with this code, or without one, may see it on the booking site.
+    /// The price of a group's next guest on its boat, when this many are coming already.
+    pub fn boat_rate(&self, coming: usize) -> Option<Rate> {
+        let included = usize::try_from(self.included_guests.filter(|_| self.boat_id.is_some())?).ok()?;
+        let place = match coming {
+            0 => 0,
+            coming if coming < included => 1,
+            _ => 2,
+        };
+
+        self.rates().into_iter().nth(place)
+    }
+
+    /// Whether someone with this code, or without one, may see it on the booking site. Guests book a whole boat on the
+    /// boat's own page, never here.
     pub fn opens_with(&self, code: Option<&str>) -> bool {
+        if self.boat_id.is_some() {
+            return false;
+        }
+
         !self.is_private || (code.is_some() && code == self.private_code.as_deref())
+    }
+
+    /// What a reminder is about. A group on a boat moves to another day with its departure, and is reminded again.
+    pub fn key_for_emails(&self) -> String {
+        match self.boat_id {
+            Some(_) => format!("{}:{}", self.id, self.departs_on),
+            None => self.id.to_string(),
+        }
     }
 
     /// Needs the package.
@@ -174,7 +214,9 @@ impl Departure {
 
     /// The day has come to decide whether it runs, and too few guests are confirmed (BR-6).
     pub fn needs_decision(&self, confirmed: i64) -> laravel::Result<bool> {
+        // The group of a boat booked it for itself, however few they are...
         Ok(self.status == DepartureStatus::Scheduled
+            && self.boat_id.is_none()
             && self.takes_bookings()?
             && philippine_time::today()? >= self.decision_on
             && confirmed < i64::from(self.min_pax))
@@ -220,19 +262,16 @@ impl Departure {
     /// The day from which guests can book, while it hasn't come. A private date is for a group that talked to the office
     /// already, so it never waits. Needs the package.
     pub fn opens_on(&self) -> laravel::Result<Option<Date>> {
-        let Some(days) = self.tour_package.booking_opens_days.filter(|_| !self.is_private) else {
+        if self.is_private && self.boat_id.is_none() {
             return Ok(None);
-        };
-        let opens_on = self.departs_on - i64::from(days).days();
+        }
 
-        Ok((opens_on > philippine_time::today()?).then_some(opens_on))
+        self.tour_package.opens_on(self.departs_on)
     }
 
     /// The day the trip ends, one day for each day of its itinerary. Needs the package.
     pub fn last_day(&self) -> Date {
-        let days = i64::try_from(self.tour_package.itinerary.len()).unwrap_or(1).max(1);
-
-        self.departs_on + (days - 1).days()
+        self.tour_package.last_day_from(self.departs_on)
     }
 
     pub fn overlaps(&self, other: &Self) -> bool {

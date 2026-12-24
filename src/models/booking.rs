@@ -213,6 +213,15 @@ impl Booking {
 
         // A no-show counts as cancelling on the day of the trip, unless a Manager decided otherwise (BR-15)...
         if guest.no_show_at.is_some() {
+            // The boat sailed for the others, so its price stays, whoever of them carries it...
+            if guest.rate_name.as_deref() == Some(WHOLE_BOAT)
+                && self.guests.iter().any(|other| {
+                    other.confirmed_at.is_some() && other.cancelled_at.is_none() && other.no_show_at.is_none()
+                })
+            {
+                return Ok(self.price_of(guest));
+            }
+
             return match guest.no_show_override_reason {
                 Some(_) => Ok(0),
                 None => self.fee_for(guest, departs_on, departs_on),
@@ -240,6 +249,25 @@ pub fn rates_of(package: &TourPackage) -> Vec<Rate> {
     });
 
     [standard].into_iter().chain(extra).collect()
+}
+
+/// The lead guest carries the price of the whole boat, so nobody owes it twice (D-139).
+pub const WHOLE_BOAT: &str = "Whole boat";
+pub const IN_BOAT_PRICE: &str = "Included in the boat";
+pub const EXTRA_ON_BOAT: &str = "Extra guest";
+
+/// The prices of a group that has a boat to itself, for its first guest, those in the price, and those after them.
+pub fn boat_rates(price_centavos: i64, extra_guest_centavos: i64) -> Vec<Rate> {
+    [
+        (WHOLE_BOAT, price_centavos),
+        (IN_BOAT_PRICE, 0),
+        (EXTRA_ON_BOAT, extra_guest_centavos),
+    ]
+    .map(|(name, price_centavos)| Rate {
+        name: Some(name.to_owned()),
+        price_centavos,
+    })
+    .to_vec()
 }
 
 /// Creates a booking without guests. Add them with `Guest::factory()`.

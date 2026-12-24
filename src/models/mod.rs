@@ -1,6 +1,9 @@
 mod affiliate_code;
 mod audit_log;
 mod blackout_date;
+mod boat_closure;
+mod boat_photo;
+mod boat_trip;
 mod booking;
 mod cancellation_request;
 mod company;
@@ -39,7 +42,12 @@ mod waiver;
 pub use affiliate_code::{AffiliateCode, AffiliateCodeFactory};
 pub use audit_log::{AuditAction, AuditArea, AuditLog};
 pub use blackout_date::{BlackoutDate, BlackoutDateFactory};
-pub use booking::{Booking, BookingFactory, BookingSource, Rate, rates_of};
+pub use boat_closure::{BoatClosure, BoatClosureFactory};
+pub use boat_photo::{BoatPhoto, BoatPhotoFactory};
+pub use boat_trip::{BoatTrip, BoatTripFactory};
+pub use booking::{
+    Booking, BookingFactory, BookingSource, EXTRA_ON_BOAT, IN_BOAT_PRICE, Rate, WHOLE_BOAT, boat_rates, rates_of,
+};
 pub use cancellation_request::{CancellationRequest, CancellationRequestFactory, CancellationRequestStatus};
 pub use company::{Company, CompanyFactory, CompanyStatus, Question, SetupStep, Theme, TripReach};
 pub use conversation::{
@@ -51,7 +59,7 @@ pub use date_change::{
 };
 pub use date_wish::{DateWish, DateWishFactory};
 pub use demonstration_request::DemonstrationRequest;
-pub use departure::{CheckInPolicy, Cost, CostPer, Departure, DepartureFactory, DepartureStatus};
+pub use departure::{CheckInPolicy, Cost, CostPer, Departure, DepartureFactory, DepartureStatus, LONGEST_TRIP_DAYS};
 pub use departure_schedule::{DepartureSchedule, DepartureScheduleFactory};
 pub use discount::{Discount, DiscountKind};
 pub use discount_request::{DiscountRequest, DiscountRequestFactory, DiscountRequestStatus};
