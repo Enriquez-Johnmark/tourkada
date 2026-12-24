@@ -1,16 +1,19 @@
 //! W16.1 and W16.2: a group books a whole boat, and nobody else gets it on those days. `tests/seat_races.rs` has the
 //! people who try at the same moment.
 
-use app::actions::{boats, seats};
+use app::actions::{boat_photos, boats, seats};
 use app::jobs::CheckDepartures;
 use app::mail::GuestMail;
 use app::models::{
-    AuditAction, AuditLog, BlackoutDate, BoatClosure, BoatTrip, Booking, Company, Departure, DepartureStatus, Guest,
-    ItineraryDay, Payment, SeatState, TourPackage, User, Vehicle, VehicleKind,
+    AuditAction, AuditLog, BlackoutDate, BoatClosure, BoatPhoto, BoatTrip, Booking, Company, Departure,
+    DepartureStatus, Guest, ItineraryDay, Payment, SeatState, TourPackage, User, Vehicle, VehicleKind,
 };
+use app::pictures;
 use app::testing::{isla_verde, red_carabao};
+use laravel::http::client::Attachment;
 use laravel::mail::{self, MailFake};
 use laravel::model::{create, update};
+use laravel::storage;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::time::civil::{Date, date};
@@ -1027,6 +1030,76 @@ async fn another_companys_boats_stay_there(app: Application) -> laravel::Result<
         )
         .await
         .assert_invalid(&["trips.0.tour_package_id"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_office_shows_a_boat_in_photos(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let harbor = harbor(&app).await?;
+    let add = async |description: &str| {
+        app.post(format!("/vehicles/{}/photos", harbor.boat.id))
+            .acting_as(&harbor.manager)
+            .attach("photo", Attachment::fake_image("boat.png", 30, 20))
+            .form([("description", description)])
+            .await
+    };
+    let shown = async || -> laravel::Result<Vec<String>> {
+        Ok(boat_photos::all(harbor.boat.id)
+            .await?
+            .into_iter()
+            .map(|photo| photo.description)
+            .collect())
+    };
+
+    for description in ["The deck", "A cabin", "The boat at anchor"] {
+        add(description).await.assert_redirect();
+    }
+
+    let photos = boat_photos::all(harbor.boat.id).await?;
+    let path = |photo: &BoatPhoto| format!("/boat-photos/{}", photo.id);
+    harbor
+        .send(
+            &app,
+            "PUT",
+            format!("{}/position", path(&photos[2])),
+            json!({ "position": 0 }),
+        )
+        .await
+        .assert_redirect();
+    harbor
+        .send(
+            &app,
+            "PUT",
+            path(&photos[1]),
+            json!({ "description": "The front cabin" }),
+        )
+        .await
+        .assert_redirect();
+    assert_eq!(shown().await?, ["The boat at anchor", "The deck", "The front cabin"]);
+    app.get("/boats")
+        .await
+        .assert_inertia()
+        .equals("boats.0.photo.description", "The boat at anchor");
+
+    let file = photos[0].files().remove(0);
+    app.get(format!("/pictures/{file}")).await.assert_ok();
+    disk.assert_exists(&pictures::path(&file).await?).await;
+    harbor
+        .send(&app, "DELETE", path(&photos[0]), json!({}))
+        .await
+        .assert_redirect();
+    disk.assert_missing(&pictures::path(&file).await?).await;
+    assert_eq!(shown().await?, ["The boat at anchor", "The front cabin"]);
+
+    BoatPhoto::factory()
+        .for_(BoatPhoto::vehicle, &harbor.boat)
+        .count(17)
+        .create()
+        .await?;
+    add("The twentieth").await.assert_valid(&["photo"]);
+    add("One too many").await.assert_invalid(&["photo"]);
 
     Ok(())
 }
