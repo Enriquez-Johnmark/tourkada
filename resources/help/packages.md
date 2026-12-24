@@ -4,6 +4,10 @@ A package is a trip you sell: its itinerary, price, photos and rules. A departur
 - **Published:** it can be on your site. Customers can book it once it has a departure.
 - **Archived:** it leaves the list and can't be sold. You can restore it.
 
+## Fill in the form
+
+Only a few parts are needed for a draft. The folded parts, such as **Videos** or **Extras**, are optional: press one to open it. Each day of the itinerary folds up too. The bar at the bottom says when changes aren't saved yet.
+
 ## Prices
 
 Each package has one standard price for a guest. Add other rates, such as for a child or a senior, and extras, such as lunch or a snorkel. A booking keeps the price it was sold with, even when you change the package later.

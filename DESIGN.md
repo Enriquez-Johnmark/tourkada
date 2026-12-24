@@ -21,7 +21,7 @@ typography:
     letterSpacing: -0.025em
   section-title:
     fontFamily: Instrument Sans
-    fontSize: 1rem
+    fontSize: 1.125rem
     fontWeight: 600
   body:
     fontFamily: Instrument Sans
@@ -39,7 +39,7 @@ spacing:
   page-gutter: 2rem
   page-gutter-phone: 1rem
   block-gap: 1.5rem
-  form-section-gap: 2.5rem
+  form-section-gap: 1.25rem
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
@@ -93,16 +93,17 @@ Light only for now.
 Instrument Sans for everything, in weights 400, 500 and 600.
 
 - **Page title:** 1.5rem, semibold, slightly tight. One per page.
-- **Section title:** 1rem, semibold.
-- **Body, tables and fields:** 0.875rem.
+- **Section title:** 1.125rem, semibold.
+- **Body and tables:** 0.875rem. **Fields:** 1rem on a phone, 0.9375rem from 768px.
 - **Numbers in tables** use tabular figures. Prices are right-aligned.
 - Paragraphs stay under about 70 characters a line (`max-w-prose`).
 
 ## Layout
 
 - From 768px, a 14rem sidebar with the content in a column up to 64rem wide. Below that, the sidebar becomes a strip at the top with wrapping links.
-- Blocks on a page are 1.5rem apart. Sections in a form are 2.5rem apart, so they read as groups.
-- Form sections put their title in a 12rem column at the left on wide screens and above the fields on small ones (`components/form-section.tsx`).
+- Blocks on a page are 1.5rem apart. The panels of a form are 1.25rem apart.
+- A page with a form is 48rem wide (`isForm` of `layouts/portal-layout.tsx`), so a label is never far from its field.
+- "Back to …" is a small link above the title (`back`), never a button beside the page's actions.
 - On a phone, less important table columns are hidden or move under the main one. The page never scrolls sideways.
 - Sign-in, invitations and the front door use one narrow centered column (`layouts/auth-layout.tsx`).
 
@@ -117,12 +118,18 @@ Controls have a 0.375rem radius, and panels 0.5rem. Status badges are pills.
 ## Components
 
 - **Buttons:** one primary button for a page's main action. Other actions are outline buttons. `destructive` is for closing, deleting and similar. A button is disabled while its request runs.
+- **Controls** are 2.75rem high on a phone and 2.5rem from 768px, on white.
 - **Fields** (`components/field.tsx`): the label above, a hint or an error below. An error says what is wrong and how to fix it, and marks the field with `aria-invalid`.
-- **Save bar** (`SaveBar`): stays at the bottom of long forms. If saving fails, it says so there and focus moves to the first field with an error.
+- **Panels** (`Section` in `components/form-section.tsx`): each group of fields has a white panel with a title and, where it helps, one line about it. Inside a panel, groups are separated by space or a line, never by another panel.
+- **Facts first** (`components/change-list.tsx`): what already exists is shown as facts with a Change button, and the form opens in the same place with Save and Cancel together. `ChangeList` is for facts that change one by one, and `ChangePanel` for facts that change together. A new record is a form from the start.
+- **Choices** (`components/choice.tsx`): the whole row can be pressed, and says what the choice does. `CheckChip` is for short words side by side, such as weekdays.
+- **Folds** (`components/fold.tsx`): days of an itinerary and parts most trips don't need. The closed row says what is inside. A fold opens by itself when something in it needs attention.
+- **Long forms** (`components/form-index.tsx`): with six panels or more, a list of them stays beside the form on wide screens.
+- **Save bar** (`SaveBar`): stays at the bottom of a form, with a way out beside it. It says when changes aren't saved yet, and the browser asks before they are lost. If saving fails, the bar says so and focus moves to the first field with an error.
 - **Confirm dialog** (`components/confirm-button.tsx`): for actions that affect someone's access, a company or what customers can see. The title asks the question, the text says what will happen, and the button repeats the action. It never says "OK" or "Yes".
 - **Tables:** in a white panel with a border. The row's name is the link. Filters sit above at the left, and search at the right.
 - **Status badges:** the state in one word. Active and draft are neutral, published is primary, suspended is destructive, and archived, closed and invited are outlined. For a departure, draft and completed are neutral, confirmed is primary, cancelled is outlined in the destructive color, and scheduled and moved are outlined. For a booking or guest, confirmed is primary, held is outlined, expired is neutral and cancelled is as for a departure. A company's own color may be red, so a filled red badge must never be the only difference between confirmed and cancelled.
-- **Messages:** the result of an action appears once under the page title, in a bordered box with a check icon.
+- **Messages:** the result of an action appears once at the top of the page, with a check icon. It stays in view while someone scrolls, and can be closed.
 - **Empty states:** say what is missing and how to add the first one. A search with no results says "No packages match."
 - **Menu:** the portal's pages in named groups. On a phone, one button opens it. Someone with four pages or fewer sees them without the button.
 - **Settings:** a list of links with a line about each, in named groups. A setting is a page of its own with one thing to save, never a longer form.

@@ -12,6 +12,10 @@ A hold keeps the seats for 24 hours unless you choose another time. After that, 
 
 A new booking from your site holds its seats for 24 hours. When you accept a payment that covers the downpayment, the booking is confirmed by itself. You can also open it and confirm it without a payment. The guest gets an email either way.
 
+## Change the details
+
+Open the booking and press **Change** next to **Booking details** for the emergency contact, the pick-up, requests and your office note. To change a guest, press **Edit details** next to their name.
+
 ## Cancel or move
 
 Customers can ask to cancel or to move to another date. You see the request on the booking and on **Today**. The page shows the fee from your own fee table, so you don't have to work it out.

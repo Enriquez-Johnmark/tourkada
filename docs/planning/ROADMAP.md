@@ -150,6 +150,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W1.17](#w117-bring-packages-and-bookings-along) | Bring packages and bookings along | W5.8 | Done |
 | [W1.18](#w118-help-and-news-for-companies) | Help and news for companies | W1.9 | Done |
 | [W1.19](#w119-a-menu-and-settings-that-are-easy-to-find) | A menu and settings that are easy to find | W1.4 | Done |
+| [W1.20](#w120-forms-that-are-easy-to-understand) | Forms that are easy to understand | W1.19 | Done |
 
 **Stage 2: Staff and security**
 
@@ -562,6 +563,17 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] Someone with four pages or fewer sees them all, without a button.
 - [x] Settings is one list of every setting with a line about each. Each setting has a page of its own with one thing to save.
 - [x] While customers book on the site, the terms, the policy and the office's email can't be emptied.
+
+#### W1.20 Forms that are easy to understand
+
+**Status:** Done · **Depends on:** W1.19 · **Rules:** D-149
+
+- [x] Every page of the office where someone adds or changes something has the same design: white panels, larger fields, and the explanation next to what it explains.
+- [x] A departure and the details of a booking show what is known first. Change opens the form in the same place, with Save and Cancel together.
+- [x] Days of an itinerary and optional parts fold up, and say what is inside. One that needs attention opens by itself.
+- [x] The whole row of a choice can be pressed.
+- [x] A form says when changes aren't saved, and asks before they are lost.
+- [x] Every one of these pages works at 390px and with the keyboard only.
 
 ### Stage 2: Staff and security
 

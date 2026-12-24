@@ -9,6 +9,10 @@ A departure is one package on one date. Customers book seats on it.
 
 A departure can also be cancelled, or moved when its guests go to another date.
 
+## Change something
+
+A departure on sale shows its facts, such as the day, the staff and the boat. Press **Change** next to one, and save it there. The other facts stay as they are.
+
 ## Many dates at once
 
 Use a **schedule** for a trip that leaves every week. It adds a departure on each of its days, for up to a year. Put holidays and storm days in **blackout dates**, and nothing can be planned then.
