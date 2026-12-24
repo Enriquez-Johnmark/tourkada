@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 155 work items: 115 done, 6 partly done, 32 pending and 2 on hold.
-**Next:** what Red Carabao still needs (W11.10, W11.11, W6.24, W4.8, W4.9, W11.12). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
+**Now:** 155 work items: 121 done, 6 partly done, 26 pending and 2 on hold.
+**Next:** collecting balances at check-in (W9.3), refunds (W8.6) and sales reports (W12.4). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -190,8 +190,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W4.5](#w45-assign-field-staff) | Assign field staff | W4.1 | Done |
 | [W4.6](#w46-a-price-of-its-own-for-a-date) | A price of its own for a date | W3.2, W4.1 | Done |
 | [W4.7](#w47-vans-boats-and-guides) | Vans, boats and guides | W4.5 | Done |
-| [W4.8](#w48-dates-still-to-be-decided) | Dates still to be decided | W4.1, W6.9 | Pending |
-| [W4.9](#w49-how-early-guests-can-book) | How early guests can book | W4.1 | Pending |
+| [W4.8](#w48-dates-still-to-be-decided) | Dates still to be decided | W4.1, W6.9 | Done |
+| [W4.9](#w49-how-early-guests-can-book) | How early guests can book | W4.1 | Done |
 | [W4.10](#w410-cancel-a-whole-day-for-weather) | Cancel a whole day for weather | W8.2, W11.4 | Pending |
 
 **Stage 5: Bookings by staff**
@@ -239,7 +239,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.21](#w621-kinds-of-trips-with-photos) | Kinds of trips with photos | W3.6, W6.1 | Done |
 | [W6.22](#w622-a-trip-on-paper) | A trip on paper | W6.2 | Done |
 | [W6.23](#w623-where-a-company-runs-trips) | Where a company runs trips | W3.6, W6.16 | Done |
-| [W6.24](#w624-our-impact) | Our impact | W12.6 | Pending |
+| [W6.24](#w624-our-impact) | Our impact | W12.6 | Done |
 | [W6.25](#w625-local-times-and-a-map-for-trips-abroad) | Local times and a map for trips abroad | W6.23, W6.15 | Pending |
 
 **Stage 7: Manage My Booking**
@@ -299,9 +299,9 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W11.7](#w117-web-chat) | Web chat | W11.6 | Done |
 | [W11.8](#w118-text-messages-and-whatsapp) | Text messages and WhatsApp | W11.1, OQ-014 | Pending |
 | [W11.9](#w119-a-companys-own-email-service) | A company's own email service | W11.1 | Done |
-| [W11.10](#w1110-group-chat-after-confirmation) | Group chat after confirmation | W11.2 | Pending |
-| [W11.11](#w1111-meet-again-after-the-trip) | Meet again after the trip | W11.3, W12.5 | Pending |
-| [W11.12](#w1112-an-email-when-a-guest-cancels) | An email when a guest cancels | W11.2 | Pending |
+| [W11.10](#w1110-group-chat-after-confirmation) | Group chat after confirmation | W11.2 | Done |
+| [W11.11](#w1111-meet-again-after-the-trip) | Meet again after the trip | W11.3, W12.5 | Done |
+| [W11.12](#w1112-an-email-when-a-guest-cancels) | An email when a guest cancels | W11.2 | Done |
 
 **Stage 12: Content and reports**
 
@@ -814,19 +814,22 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W4.8 Dates still to be decided
 
-**Status:** Pending · **Depends on:** W4.1, W6.9 · **Rules:** none
+**Status:** Done · **Depends on:** W4.1, W6.9 · **Rules:** D-124
 
 **Scope:** A trip that is planned but has no day yet.
 
-- [ ] A guest can ask to hear when the day is set.
+- [x] A guest can ask to hear when the day is set, and hears it once.
+- [x] A trip with a word about when, such as "March 2027", is on the first page under "Coming later".
+- [x] The address is deleted after the email, when the guest asks, and after a year.
 
 #### W4.9 How early guests can book
 
-**Status:** Pending · **Depends on:** W4.1 · **Rules:** none
+**Status:** Done · **Depends on:** W4.1 · **Rules:** D-123
 
 **Scope:** A company opens a date a number of days before it, such as 30.
 
-- [ ] The calendar says when booking opens. Nobody can book before.
+- [x] The calendar says when booking opens. Neither guests nor agents can book before.
+- [x] The office can always book, and so can the group of a private departure.
 
 #### W4.10 Cancel a whole day for weather
 
@@ -1202,11 +1205,11 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W6.24 Our impact
 
-**Status:** Pending · **Depends on:** W12.6 · **Rules:** none
+**Status:** Done · **Depends on:** W12.6 · **Rules:** none
 
 **Scope:** A page about what the company does for the place and its people.
 
-- [ ] It is in the menu only once the company wrote it.
+- [x] It is in the menu only once the company wrote it.
 
 #### W6.25 Local times and a map for trips abroad
 
@@ -1557,27 +1560,28 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W11.10 Group chat after confirmation
 
-**Status:** Pending · **Depends on:** W11.2 · **Rules:** none
+**Status:** Done · **Depends on:** W11.2 · **Rules:** D-122
 
 **Scope:** A WhatsApp or other group link for one date, in the confirmation email.
 
-- [ ] Only confirmed guests of that date see it.
+- [x] Only confirmed guests of that date see it, in the confirmation, in the reminder and with their booking.
 
 #### W11.11 Meet again after the trip
 
-**Status:** Pending · **Depends on:** W11.3, W12.5 · **Rules:** none
+**Status:** Done · **Depends on:** W11.3, W12.5 · **Rules:** D-122
 
 **Scope:** An email after the trip: where everyone meets, and a request for a review.
 
-- [ ] A company turns it on for a trip and writes the text itself.
+- [x] A company turns it on for a trip and writes the text itself.
+- [x] Guests get it once, on the last day, when they are back. The request for a review stays an email of its own (W12.5).
 
 #### W11.12 An email when a guest cancels
 
-**Status:** Pending · **Depends on:** W11.2 · **Rules:** BR-2
+**Status:** Done · **Depends on:** W11.2 · **Rules:** BR-2, D-122
 
 **Scope:** The guest hears that their seat is cancelled and what it costs.
 
-- [ ] It goes out once, whoever cancelled.
+- [x] It goes out once, whoever cancelled, with the fee and what is left to pay.
 
 ### Stage 12: Content and reports
 

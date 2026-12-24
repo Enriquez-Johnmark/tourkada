@@ -120,6 +120,9 @@ _Avoid_: OTP, PIN
 **Waiting list**: People who asked to hear when a full departure has seats again. They hold no seat.
 _Avoid_: standby, reserve list
 
+**Date wish**: What someone leaves who wants to hear when a trip without a date gets one. They get one email, and are then forgotten.
+_Avoid_: waiting list, which is for a full departure
+
 **Ticket**: What a confirmed guest shows at the meeting point: the trip, the guests of the booking, its reference and a code to scan.
 _Avoid_: voucher, boarding pass
 
