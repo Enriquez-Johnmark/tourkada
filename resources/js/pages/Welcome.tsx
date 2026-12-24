@@ -58,6 +58,10 @@ const facts = [
         text: 'A group picks a trip and a free day on your site. That boat is then closed to everyone else until it is back.',
     },
     {
+        title: 'You can rent out a van with a driver.',
+        text: 'A guest picks a ride, a day and a time, and pays one price for the whole van. We only offer times at which a van is free.',
+    },
+    {
         title: 'You can start with what you have.',
         text: 'Bring your trips, dates and bookings along from a spreadsheet.',
     },

@@ -43,10 +43,12 @@ export function SiteLayout({ children }: { children: ReactNode }) {
 function Header() {
     const { site } = usePage<SharedProps>().props;
     const [isOpen, setIsOpen] = useState(false);
-    const links = [
+    const hasBoth = site.has.boats && site.has.rides;
+    const links: { href: string; label: string; short?: string }[] = [
         { href: '/', label: 'Trips' },
         ...(site.has.destinations ? [{ href: '/destinations', label: 'Destinations' }] : []),
-        ...(site.has.boats ? [{ href: '/boats', label: 'Private boats' }] : []),
+        ...(site.has.boats ? [{ href: '/boats', label: 'Private boats', short: hasBoth ? 'Boats' : undefined }] : []),
+        ...(site.has.rides ? [{ href: '/vans', label: 'Private vans', short: hasBoth ? 'Vans' : undefined }] : []),
         ...(site.has.reviews ? [{ href: '/reviews', label: 'Reviews' }] : []),
         ...(site.has.about ? [{ href: '/about', label: 'About us' }] : []),
         ...(site.has.impact ? [{ href: '/our-impact', label: 'Our impact' }] : []),
@@ -74,13 +76,13 @@ function Header() {
                     )}
                 </Link>
                 <nav aria-label="Main" className="flex print:hidden shrink-0 items-center gap-1">
-                    {links.map(({ href, label }) => (
+                    {links.map(({ href, label, short }) => (
                         <Link
                             key={href}
                             href={href}
-                            className={`${focus} hidden min-h-11 items-center rounded-pill px-4 font-medium transition-colors hover:bg-(--brand-tint) ${isLong ? 'xl:flex' : 'lg:flex'}`}
+                            className={`${focus} hidden min-h-11 items-center rounded-pill font-medium transition-colors hover:bg-(--brand-tint) ${isLong ? 'px-3 xl:flex' : 'px-4 lg:flex'}`}
                         >
-                            {label}
+                            {short ?? label}
                         </Link>
                     ))}
                     <Link

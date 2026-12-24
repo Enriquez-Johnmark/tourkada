@@ -3,7 +3,8 @@ import { CalendarPlus, Printer } from 'lucide-react';
 import { SitePage } from '@/components/site-page';
 import { tripTimes } from '@/components/tour-dates';
 import { pickupText } from '@/components/pickups';
-import type { Pickup } from '@/types';
+import { RideStops } from '@/components/ride-stops';
+import type { Pickup, RideDetails } from '@/types';
 import { Button } from '@/components/ui/button';
 import type { MyTrip } from '@/pages/public/MyBooking';
 
@@ -14,12 +15,23 @@ interface Props {
     code: string | null;
     guests: (string | null)[];
     pickup: Pickup | null;
+    ride: RideDetails | null;
     trip: MyTrip;
     waiver_url: string | null;
     calendar_url: string | null;
 }
 
-export default function Ticket({ reference, is_valid, code, guests, pickup, trip, waiver_url, calendar_url }: Props) {
+export default function Ticket({
+    reference,
+    is_valid,
+    code,
+    guests,
+    pickup,
+    ride,
+    trip,
+    waiver_url,
+    calendar_url,
+}: Props) {
     if (!is_valid || !code) {
         return (
             <SitePage title="This ticket isn't valid" intro={trip.title}>
@@ -37,7 +49,10 @@ export default function Ticket({ reference, is_valid, code, guests, pickup, trip
     }
 
     return (
-        <SitePage title="Your ticket" intro="Show this when you check in, on your phone or on paper.">
+        <SitePage
+            title="Your ticket"
+            intro={`Show this ${ride ? 'to your driver' : 'when you check in'}, on your phone or on paper.`}
+        >
             <div className="mx-auto max-w-7xl px-5 pt-8 sm:px-8">
                 {waiver_url && (
                     <div className="mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-4 rounded-3xl bg-(--brand-panel) px-6 py-5 text-lg print:hidden">
@@ -61,7 +76,8 @@ export default function Ticket({ reference, is_valid, code, guests, pickup, trip
                             <h2 className="text-2xl font-bold tracking-tight">{trip.title}</h2>
                             <p>{tripTimes(trip)}</p>
                         </div>
-                        {(pickup ?? trip.meeting_point) && (
+                        {ride?.pickup_address && <RideStops ride={ride} />}
+                        {!ride?.pickup_address && (pickup ?? trip.meeting_point) && (
                             <p>
                                 <span className="block font-bold">{pickup ? 'We pick you up at' : 'Meet at'}</span>
                                 {pickup ? pickupText(pickup, trip.departs_on) : trip.meeting_point}

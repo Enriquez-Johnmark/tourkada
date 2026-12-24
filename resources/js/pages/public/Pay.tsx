@@ -171,11 +171,11 @@ export default function Pay({
         }
 
         if (state === 'expired') {
-            return 'Your seats are no longer held. Contact us before you pay, so we can see whether they are still free.';
+            return 'We no longer hold your booking. Contact us before you pay, so we can see whether it is still free.';
         }
 
         if (state === 'held' && held_until && !isChecking) {
-            return `Pay by ${formatDateTime(held_until)} to keep your seats.${
+            return `Pay by ${formatDateTime(held_until)} to keep your booking.${
                 asked < money.left_centavos
                     ? ` The rest, ${formatPesos(money.left_centavos - asked)}, is due ${restDay()}.`
                     : ''

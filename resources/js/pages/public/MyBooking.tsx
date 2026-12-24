@@ -8,6 +8,8 @@ import { GuestRequest } from '@/components/guest-request';
 import { SitePage } from '@/components/site-page';
 import { Terms } from '@/components/terms';
 import { tripTimes } from '@/components/tour-dates';
+import { RideDetailsFields } from '@/components/ride-details';
+import { RideStops } from '@/components/ride-stops';
 import { PickupChoice, pickupText } from '@/components/pickups';
 import { FeesOnTheDay } from '@/components/local-fees';
 import { Button } from '@/components/ui/button';
@@ -29,6 +31,7 @@ import type {
     Extra,
     LocalFee,
     Money,
+    RideDetails,
     SeatState,
     SharedProps,
     Terms as TermsShape,
@@ -45,6 +48,8 @@ export interface MyTrip {
     meeting_point: string | null;
     check_in_info: string | null;
     status: string;
+    /** A van with its driver for only this group. */
+    is_ride: boolean;
 }
 
 interface Limited {
@@ -79,6 +84,8 @@ interface Everything {
     guest_request: string | null;
     pickup: Pickup | null;
     pickups: Pickup[];
+    /** Where the van picks them up and drops them off. Nothing for any other trip. */
+    ride: RideDetails | null;
     can_change: boolean;
     can_add: boolean;
     can_move: boolean;
@@ -131,17 +138,21 @@ export default function MyBooking(props: Props) {
                             {trip.status === 'cancelled' ? 'This trip is cancelled' : stateNames[state]}
                         </h2>
                         <p>{tripTimes(trip)}</p>
-                        {props.is_verified && props.details.pickup ? (
+                        {props.is_verified && props.details.ride?.pickup_address ? (
+                            <RideStops ride={props.details.ride} />
+                        ) : props.is_verified && props.details.pickup ? (
                             <p>Pick-up: {pickupText(props.details.pickup, trip.departs_on)}</p>
                         ) : (
-                            trip.meeting_point && <p>Meet at {trip.meeting_point}</p>
+                            trip.meeting_point && (
+                                <p>{trip.is_ride ? `From ${trip.meeting_point}` : `Meet at ${trip.meeting_point}`}</p>
+                            )
                         )}
                         {trip.check_in_info && (
                             <p className="max-w-prose text-base whitespace-pre-line">{trip.check_in_info}</p>
                         )}
                         {state === 'held' && held_until && trip.status !== 'cancelled' && (
                             <p className="max-w-prose text-base">
-                                Your seats are held until {formatDateTime(held_until)}.{' '}
+                                We hold your {trip.is_ride ? 'van' : 'seats'} until {formatDateTime(held_until)}.{' '}
                                 {site.has.payments
                                     ? 'We confirm your booking when your payment is here. The email we sent you says how to pay.'
                                     : 'We write to you when your booking is confirmed, with how to pay.'}
@@ -149,8 +160,8 @@ export default function MyBooking(props: Props) {
                         )}
                         {state === 'expired' && (
                             <p className="max-w-prose text-base">
-                                We didn't confirm this booking in time, so the seats are open to others again. Contact
-                                us if you still want to come.
+                                We didn't confirm this booking in time, so the {trip.is_ride ? 'van is' : 'seats are'}{' '}
+                                open to others again. Contact us if you still want to come.
                             </p>
                         )}
                         <FieldError message={errors.status} />
@@ -277,6 +288,8 @@ function Unlock({ sendsTo }: { sendsTo: string | null }) {
 
 function Details({ reference, details, departsOn }: { reference: string; details: Everything; departsOn: string }) {
     const staying = details.guests.filter((guest) => guest.state !== 'cancelled');
+    // The driver only needs one name and number...
+    const listed = details.ride ? details.guests.filter((guest) => guest.is_lead) : details.guests;
 
     return (
         <>
@@ -294,7 +307,7 @@ function Details({ reference, details, departsOn }: { reference: string; details
                         {details.money.waiting_centavos > 0
                             ? 'We are checking your payment.'
                             : details.money.due_now_centavos > 0
-                              ? `Pay ${formatPesos(details.money.due_now_centavos)} now to keep your seats.`
+                              ? `Pay ${formatPesos(details.money.due_now_centavos)} now to keep your ${details.ride ? 'van' : 'seats'}.`
                               : `${formatPesos(details.money.left_centavos)} is left to pay.`}
                     </p>
                     <Button asChild variant="outline" className="h-12 px-6 text-base">
@@ -335,8 +348,13 @@ function Details({ reference, details, departsOn }: { reference: string; details
                     {plural(staying.length, 'guest')}, {formatPesos(details.total_centavos)} in all
                 </h2>
                 <ul className="divide-y border-y">
-                    {details.guests.map((guest) => (
-                        <GuestRow key={guest.id} guest={guest} canChange={details.can_change} />
+                    {listed.map((guest) => (
+                        <GuestRow
+                            key={guest.id}
+                            guest={guest}
+                            canChange={details.can_change && !details.ride}
+                            priceText={details.ride ? 'The price is for the whole van' : undefined}
+                        />
                     ))}
                 </ul>
                 {details.can_add && (
@@ -366,7 +384,14 @@ export function MovedFees({ days }: { days: number }) {
     );
 }
 
-function GuestRow({ guest, canChange }: { guest: MyGuest; canChange: boolean }) {
+interface GuestRowProps {
+    guest: MyGuest;
+    canChange: boolean;
+    /** What to say about the price, when it isn't one for each guest. */
+    priceText?: string;
+}
+
+function GuestRow({ guest, canChange, priceText }: GuestRowProps) {
     const isGone = guest.state === 'cancelled';
     const missing = [
         !guest.birthday && 'birthday',
@@ -394,7 +419,8 @@ function GuestRow({ guest, canChange }: { guest: MyGuest; canChange: boolean }) 
                 <p className="tabular-nums">
                     {isGone
                         ? `Cancellation fee ${formatPesos(guest.cancellation_fee_centavos ?? 0)}`
-                        : `${rateName(guest.rate_name)}, ${formatPesos(guest.price_centavos - guest.discount_centavos)}`}
+                        : (priceText ??
+                          `${rateName(guest.rate_name)}, ${formatPesos(guest.price_centavos - guest.discount_centavos)}`)}
                 </p>
                 {!isGone && <ExtrasLine extras={guest.extras} />}
                 {!isGone && details.length > 0 && (
@@ -418,16 +444,21 @@ function TripDetails({ details, departsOn }: { details: Everything; departsOn: s
         emergency_contact_name: details.emergency_contact_name ?? '',
         emergency_contact_number: details.emergency_contact_number ?? '',
         guest_request: details.guest_request ?? '',
-        pickup_place: details.pickup?.place ?? '',
+        pickup_place: details.ride ? '' : (details.pickup?.place ?? ''),
+        pickup_address: details.ride?.pickup_address ?? '',
+        dropoff_address: details.ride?.dropoff_address ?? '',
+        flight_number: details.ride?.flight_number ?? '',
     });
     const { data, setData, errors } = form;
 
     return (
         <section aria-labelledby="emergency" className="grid gap-4">
             <h2 id="emergency" className="text-2xl font-bold tracking-tight">
-                {details.pickups.length > 0
-                    ? 'Emergency contact, pick-up and requests'
-                    : 'Emergency contact and requests'}
+                {details.ride
+                    ? 'Pick-up, drop-off and requests'
+                    : details.pickups.length > 0
+                      ? 'Emergency contact, pick-up and requests'
+                      : 'Emergency contact and requests'}
             </h2>
             {details.can_change ? (
                 <form
@@ -437,51 +468,67 @@ function TripDetails({ details, departsOn }: { details: Everything; departsOn: s
                         form.put('/my-booking', { preserveScroll: true, onError: focusFirstError });
                     }}
                 >
-                    <p className="max-w-prose text-muted-foreground">Someone we can call who isn't on the trip.</p>
-                    <Pair>
-                        <Field id="emergency_contact_name" label="Name" error={errors.emergency_contact_name}>
-                            <Input
-                                id="emergency_contact_name"
-                                className="h-11 text-base"
-                                required
-                                maxLength={150}
-                                autoComplete="off"
-                                aria-invalid={errors.emergency_contact_name ? true : undefined}
-                                value={data.emergency_contact_name}
-                                onChange={(event) => setData('emergency_contact_name', event.target.value)}
+                    {details.ride ? (
+                        <RideDetailsFields
+                            data={data}
+                            onChange={(changes) => setData({ ...data, ...changes })}
+                            errors={errors}
+                            byHours={details.ride.dropoff_address === null}
+                        />
+                    ) : (
+                        <>
+                            <p className="max-w-prose text-muted-foreground">
+                                Someone we can call who isn't on the trip.
+                            </p>
+                            <Pair>
+                                <Field id="emergency_contact_name" label="Name" error={errors.emergency_contact_name}>
+                                    <Input
+                                        id="emergency_contact_name"
+                                        className="h-11 text-base"
+                                        required
+                                        maxLength={150}
+                                        autoComplete="off"
+                                        aria-invalid={errors.emergency_contact_name ? true : undefined}
+                                        value={data.emergency_contact_name}
+                                        onChange={(event) => setData('emergency_contact_name', event.target.value)}
+                                    />
+                                </Field>
+                                <Field
+                                    id="emergency_contact_number"
+                                    label="Contact number"
+                                    hint="With the country code, such as +63 917 555 0101."
+                                    error={errors.emergency_contact_number}
+                                >
+                                    <Input
+                                        id="emergency_contact_number"
+                                        type="tel"
+                                        className="h-11 text-base"
+                                        required
+                                        maxLength={40}
+                                        autoComplete="off"
+                                        aria-invalid={errors.emergency_contact_number ? true : undefined}
+                                        value={data.emergency_contact_number}
+                                        onChange={(event) => setData('emergency_contact_number', event.target.value)}
+                                    />
+                                </Field>
+                            </Pair>
+                            <PickupChoice
+                                pickups={details.pickups}
+                                current={details.pickup}
+                                departsOn={departsOn}
+                                value={data.pickup_place}
+                                onChange={(place) => setData('pickup_place', place)}
+                                error={errors.pickup_place}
                             />
-                        </Field>
-                        <Field
-                            id="emergency_contact_number"
-                            label="Contact number"
-                            hint="With the country code, such as +63 917 555 0101."
-                            error={errors.emergency_contact_number}
-                        >
-                            <Input
-                                id="emergency_contact_number"
-                                type="tel"
-                                className="h-11 text-base"
-                                required
-                                maxLength={40}
-                                autoComplete="off"
-                                aria-invalid={errors.emergency_contact_number ? true : undefined}
-                                value={data.emergency_contact_number}
-                                onChange={(event) => setData('emergency_contact_number', event.target.value)}
-                            />
-                        </Field>
-                    </Pair>
-                    <PickupChoice
-                        pickups={details.pickups}
-                        current={details.pickup}
-                        departsOn={departsOn}
-                        value={data.pickup_place}
-                        onChange={(place) => setData('pickup_place', place)}
-                        error={errors.pickup_place}
-                    />
+                        </>
+                    )}
                     <GuestRequest
                         value={data.guest_request}
                         onChange={(text) => setData('guest_request', text)}
                         error={errors.guest_request}
+                        hint={
+                            details.ride ? 'Such as a child seat or large bags. The driver reads this too.' : undefined
+                        }
                         className="min-h-28 text-base"
                     />
                     <Button type="submit" variant="outline" className="h-11 w-fit text-base" disabled={form.processing}>
@@ -490,12 +537,14 @@ function TripDetails({ details, departsOn }: { details: Everything; departsOn: s
                 </form>
             ) : (
                 <>
-                    <p>
-                        {[details.emergency_contact_name, details.emergency_contact_number]
-                            .filter(Boolean)
-                            .join(', ') || 'Nobody yet.'}
-                    </p>
-                    {details.pickup && <p>Pick-up: {pickupText(details.pickup, departsOn)}</p>}
+                    {!details.ride && (
+                        <p>
+                            {[details.emergency_contact_name, details.emergency_contact_number]
+                                .filter(Boolean)
+                                .join(', ') || 'Nobody yet.'}
+                        </p>
+                    )}
+                    {!details.ride && details.pickup && <p>Pick-up: {pickupText(details.pickup, departsOn)}</p>}
                     {details.guest_request && (
                         <p className="max-w-prose break-words whitespace-pre-wrap">{details.guest_request}</p>
                     )}
@@ -547,14 +596,25 @@ function ChangeTrip({ details }: { details: Everything }) {
     }
 
     return can_change ? (
-        <Panel title="Change your trip">
+        <Panel title={`Change your ${details.ride ? 'ride' : 'trip'}`}>
+            {details.ride && (
+                <p>
+                    For another day, time or name,{' '}
+                    <a href="#contact" className="font-medium underline underline-offset-4">
+                        contact us
+                    </a>
+                    .
+                </p>
+            )}
             {can_move && (
                 <Button asChild variant="outline" className="h-12 bg-white text-base">
                     <Link href="/my-booking/move/create">Ask for another date</Link>
                 </Button>
             )}
             <Button asChild variant="outline" className="h-12 bg-white text-base">
-                <Link href="/my-booking/cancellation/create">Cancel guests or the booking</Link>
+                <Link href="/my-booking/cancellation/create">
+                    {details.ride ? 'Cancel the ride' : 'Cancel guests or the booking'}
+                </Link>
             </Button>
         </Panel>
     ) : null;
