@@ -23,6 +23,7 @@ interface Props {
         title: string;
         departs_on: string;
         departure_time: string;
+        time_zone: string;
         meeting_point: string | null;
         boats: string[];
         staff: string[];
@@ -71,7 +72,7 @@ export default function Passengers({ company, passengers, trip }: Props) {
                 <Line label="Trip">{trip.title}</Line>
                 <Line label="Leaves from">{trip.meeting_point}</Line>
                 <Line label="Leaves on">
-                    {formatDay(trip.departs_on)}, {formatTime(trip.departure_time)}
+                    {formatDay(trip.departs_on)}, {formatTime(trip.departure_time, trip.time_zone)}
                 </Line>
                 <Line label="Passengers">
                     {passengers.length - babies}

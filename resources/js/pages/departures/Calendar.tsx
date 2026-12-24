@@ -137,7 +137,7 @@ export default function Calendar(props: Props) {
                                                             {departure.tour_package.title}
                                                         </span>
                                                         <span className="block text-muted-foreground tabular-nums">
-                                                            {formatTime(departure.departure_time)}
+                                                            {formatTime(departure.departure_time, departure.time_zone)}
                                                             {departure.status === 'draft' && ', draft'}
                                                         </span>
                                                         <span className="block tabular-nums">
@@ -185,7 +185,7 @@ export default function Calendar(props: Props) {
                                                 <span className="grid justify-items-start gap-1">
                                                     <span className="font-medium">{departure.tour_package.title}</span>
                                                     <span className="text-muted-foreground">
-                                                        {formatTime(departure.departure_time)}
+                                                        {formatTime(departure.departure_time, departure.time_zone)}
                                                     </span>
                                                     <DepartureStatusBadge status={departure.status} />
                                                 </span>

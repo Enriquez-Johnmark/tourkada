@@ -47,6 +47,7 @@ pub async fn create(Query(query): Query<DayQuery>) -> laravel::Result<Page> {
                 "id": departure.id,
                 "title": departure.tour_package.title,
                 "departure_time": departure.departure_time,
+                "time_zone": departure.time_zone,
                 "guests": taken.get(&departure.id).map_or(0, |taken| taken.total()),
                 "has_left": departure.has_left()?,
             }))

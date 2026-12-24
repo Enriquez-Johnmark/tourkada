@@ -282,6 +282,7 @@ pub fn trip(departure: &Departure) -> Value {
         "departs_on": departure.departs_on,
         "last_day": departure.last_day(),
         "departure_time": departure.departure_time,
+        "time_zone": departure.time_zone,
         "meeting_point": departure.tour_package.meeting_point,
         "check_in_info": departure.tour_package.check_in_info,
         "status": departure.status,
@@ -310,6 +311,7 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
             Some(json!({
                 "departs_on": request.departure.departs_on,
                 "departure_time": request.departure.departure_time,
+                "time_zone": request.departure.time_zone,
                 "asked_on": request.asked_on,
                 "total_centavos": move_requests::total_with(booking, &request.rates),
             }))

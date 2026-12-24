@@ -12,6 +12,7 @@ interface Trip {
     departs_on: string;
     last_day: string;
     departure_time: string;
+    time_zone: string;
 }
 
 interface Props {
@@ -51,7 +52,8 @@ export default function Home({ departures, today, kept_until }: Props) {
                                         <span className="grid gap-0.5">
                                             <span className="font-semibold">{trip.title}</span>
                                             <span>
-                                                {formatDay(trip.departs_on)}, {formatTime(trip.departure_time)}
+                                                {formatDay(trip.departs_on)},{' '}
+                                                {formatTime(trip.departure_time, trip.time_zone)}
                                             </span>
                                             {trip.meeting_point && (
                                                 <span className="text-sm">{trip.meeting_point}</span>

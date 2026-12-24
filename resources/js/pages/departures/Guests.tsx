@@ -5,7 +5,16 @@ import { FilterTabs } from '@/components/filter-tabs';
 import { PickupList, type PickupStops } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { countryName, formatBirthday, formatDateTime, formatDay, formatTime, plural, rateName } from '@/lib/format';
+import {
+    countryName,
+    formatBirthday,
+    formatDateTime,
+    formatDay,
+    formatTime,
+    zoneName,
+    plural,
+    rateName,
+} from '@/lib/format';
 import type { Departure, SeatState } from '@/types';
 
 interface ListedGuest {
@@ -94,8 +103,8 @@ export default function Guests({ departure, bookings, extras, pickups, held, sta
             <div>
                 <p className="font-semibold">{departure.tour_package.title}</p>
                 <p className="text-sm text-muted-foreground print:text-foreground">
-                    {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)} Philippine time.{' '}
-                    {plural(count, 'guest')}, capacity {departure.capacity}.
+                    {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)}{' '}
+                    {zoneName(departure.time_zone)}. {plural(count, 'guest')}, capacity {departure.capacity}.
                     {staff.length > 0 && ` Run by ${staff.join(', ')}.`}
                     {vehicles.length > 0 && ` With ${vehicles.join(' and ')}.`}
                 </p>

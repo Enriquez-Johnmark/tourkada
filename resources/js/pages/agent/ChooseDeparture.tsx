@@ -12,6 +12,7 @@ interface Choice {
     title: string;
     departs_on: string;
     departure_time: string;
+    time_zone: string;
     price_centavos: number;
     seats_left: number;
 }
@@ -57,7 +58,8 @@ export default function ChooseDeparture({ departures, from, today }: Props) {
                                     <span>
                                         <span className="block font-medium">{departure.title}</span>
                                         <span className="text-sm text-muted-foreground">
-                                            {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)}
+                                            {formatDay(departure.departs_on)},{' '}
+                                            {formatTime(departure.departure_time, departure.time_zone)}
                                         </span>
                                     </span>
                                     <span className="text-sm tabular-nums sm:text-right">

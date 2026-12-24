@@ -19,7 +19,7 @@ Do guests pay an environmental, lagoon or terminal fee? Add it to the package wi
 
 Write where the trip goes under Place, such as Bohol. Each place gets its own page on your site, with its trips, next dates, photos, reviews and blog posts. The page starts when you publish the first trip there, and goes away with the last one. Write the name the same way each time.
 
-Do you go to several countries? Then choose the country too. Times stay Philippine time and prices stay in pesos, and your guests read that. A trip abroad has no map yet.
+Do you go to several countries? Then choose the country too. Prices stay in pesos. Write the times of the trip as a clock there shows them. Your guests read whose time it is, such as "8:00 AM Tokyo time", and deadlines follow it. A large country has several clocks, so there you choose one.
 
 ## Help guests choose
 
@@ -63,6 +63,8 @@ Write where everyone meets for dinner, or just a thank-you. Guests get it by ema
 ## The route map
 
 Add the stops of each day in the order you visit them. Type the name of a town, island or beach and choose it from the list. For a place that isn't there, open Google Maps, right-click the place (or hold it on a phone), copy the two numbers and paste them. You can change the name to what guests know.
+
+For a trip abroad you can choose from the towns and well-known sights of that country. For anything else, copy its position from Google Maps.
 
 With two places or more, guests see a map with a number at each stop. You see the same map under the days. Also mark the meals that are in the price, and say where guests sleep.
 

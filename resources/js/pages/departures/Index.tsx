@@ -111,7 +111,7 @@ export default function Index({ departures, seats, undecided, packages, package:
                                             </Link>
                                             <p className="text-muted-foreground">
                                                 {formatDay(departure.departs_on)},{' '}
-                                                {formatTime(departure.departure_time)}
+                                                {formatTime(departure.departure_time, departure.time_zone)}
                                             </p>
                                         </TableCell>
                                         <TableCell>

@@ -18,7 +18,7 @@ use crate::models::{
     TourPackage, User,
 };
 use crate::rules::{Birthday, PhoneNumber};
-use crate::{countries, philippine_time};
+use crate::{countries, philippine_time, time_zones};
 
 /// A file with more takes too long to save in one go, and keeps other people waiting for the same seats.
 pub const MOST_LINES: usize = 500;
@@ -635,7 +635,7 @@ async fn add_departures(
             continue;
         };
 
-        if philippine_time::moment(departs_on, &departure_time)? <= laravel::now().timestamp() {
+        if time_zones::moment(&package.time_zone, departs_on, &departure_time)? <= laravel::now().timestamp() {
             mistakes.add(line.number, "This trip has already left.");
         }
 

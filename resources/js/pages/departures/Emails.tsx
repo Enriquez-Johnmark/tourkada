@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDateTime, formatDay, formatTime, plural } from '@/lib/format';
+import { formatDateTime, formatDay, formatTime, zoneName, plural } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type { Departure, SeatState } from '@/types';
 
@@ -57,7 +57,8 @@ export default function Emails({ departure, bookings, takes_bookings }: Props) {
             <div>
                 <p className="font-semibold">{departure.tour_package.title}</p>
                 <p className="text-sm text-muted-foreground">
-                    {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)} Philippine time.
+                    {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)}{' '}
+                    {zoneName(departure.time_zone)}.
                 </p>
             </div>
             {bookings.length === 0 ? (

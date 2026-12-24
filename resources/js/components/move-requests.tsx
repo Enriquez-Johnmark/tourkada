@@ -28,7 +28,8 @@ export function MoveRequests({ requests, total, canApprove }: Props) {
                             <p className="flex flex-wrap items-center gap-2">
                                 <span className="font-medium">
                                     The customer asked on {formatDay(request.asked_on)} for{' '}
-                                    {formatDay(request.departs_on)}, {formatTime(request.departure_time)}
+                                    {formatDay(request.departs_on)},{' '}
+                                    {formatTime(request.departure_time, request.time_zone)}
                                 </span>
                                 <Badge variant={request.status === 'pending' ? 'outline' : 'secondary'}>
                                     {statusNames[request.status]}

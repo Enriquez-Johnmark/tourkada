@@ -20,7 +20,7 @@ interface Props {
     pays_online: boolean;
     money: Money;
     tour: { title: string; meeting_point: string | null; check_in_info: string | null };
-    date: { departs_on: string; last_day: string; departure_time: string };
+    date: { departs_on: string; last_day: string; departure_time: string; time_zone: string };
 }
 
 const headings: Record<SeatState, string> = {

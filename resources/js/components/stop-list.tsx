@@ -4,12 +4,15 @@ import { FieldError } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { findPlaces, loadPlaces, type Place, readPosition, STOPS_A_DAY } from '@/lib/route';
+import { findPlaces, loadPlaces, type Place, readPosition } from '@/lib/places';
+import { STOPS_A_DAY } from '@/lib/route';
 import type { Stop } from '@/types';
 
 export type StopItem = Stop & { key: string };
 
 interface Props {
+    /** Two letters, such as PH. */
+    country: string;
     /** The number of the day, from 1. */
     day: number;
     /** The number of the first stop on the map. */
@@ -21,7 +24,7 @@ interface Props {
 }
 
 /** The stops of one day. Each has its place on the map from the start, so none is ever half filled in. */
-export function StopList({ day, firstNumber, stops, onChange, withKey, errorOf }: Props) {
+export function StopList({ country, day, firstNumber, stops, onChange, withKey, errorOf }: Props) {
     const [added, setAdded] = useState<string>();
 
     return (
@@ -90,6 +93,8 @@ export function StopList({ day, firstNumber, stops, onChange, withKey, errorOf }
             <FieldError message={errorOf('stops')} />
             {stops.length < STOPS_A_DAY ? (
                 <PlaceSearch
+                    key={country}
+                    country={country}
                     day={day}
                     onFound={(stop) => {
                         const item = withKey(stop);
@@ -105,14 +110,14 @@ export function StopList({ day, firstNumber, stops, onChange, withKey, errorOf }
 }
 
 /** Finds a place by its name, or reads a position that was copied from Google Maps. */
-function PlaceSearch({ day, onFound }: { day: number; onFound: (stop: Stop) => void }) {
+function PlaceSearch({ country, day, onFound }: { country: string; day: number; onFound: (stop: Stop) => void }) {
     const id = useId();
     const [text, setText] = useState('');
     const [places, setPlaces] = useState<Place[]>([]);
     const [state, setState] = useState<'waiting' | 'ready' | 'failed'>('waiting');
     const [isOpen, setIsOpen] = useState(false);
     const [active, setActive] = useState(0);
-    const position = readPosition(text);
+    const position = readPosition(text, country);
     const problem = position && 'problem' in position ? position.problem : undefined;
     const matches = isOpen && !position ? findPlaces(places, text) : [];
     const isUnknown = isOpen && !position && state === 'ready' && text.trim().length > 2 && matches.length === 0;
@@ -120,7 +125,7 @@ function PlaceSearch({ day, onFound }: { day: number; onFound: (stop: Stop) => v
     const isLeft = !isOpen && text.trim() !== '';
 
     const load = () => {
-        loadPlaces().then(
+        loadPlaces(country).then(
             (places) => {
                 setPlaces(places);
                 setState('ready');
@@ -177,7 +182,7 @@ function PlaceSearch({ day, onFound }: { day: number; onFound: (stop: Stop) => v
                     onKeyDown={onKeyDown}
                     onChange={(event) => {
                         const typed = event.target.value;
-                        const found = readPosition(typed);
+                        const found = readPosition(typed, country);
 
                         if (found && !('problem' in found) && isWhole(typed)) {
                             add(found);

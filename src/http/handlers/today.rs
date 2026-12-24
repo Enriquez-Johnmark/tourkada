@@ -111,6 +111,7 @@ fn summary(departure: &Departure, taken: &HashMap<u64, Taken>) -> Value {
         "departs_on": departure.departs_on,
         "last_day": departure.last_day(),
         "departure_time": departure.departure_time,
+        "time_zone": departure.time_zone,
         "decision_on": departure.decision_on,
         "min_pax": departure.min_pax,
         "capacity": departure.capacity,

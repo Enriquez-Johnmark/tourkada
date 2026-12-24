@@ -6,6 +6,7 @@ export interface OtherTrip {
     title: string;
     departs_on: string;
     departure_time: string;
+    time_zone: string;
 }
 
 /** Warns that someone or something is on another trip on the same days. */
@@ -16,7 +17,7 @@ export function OtherTrips({ trips, start }: { trips: OtherTrip[]; start: string
             <Link href={`/departures/${trip.id}/edit`} className="underline underline-offset-4">
                 {trip.title}
             </Link>
-            , which leaves {formatDay(trip.departs_on)}, {formatTime(trip.departure_time)}.
+            , which leaves {formatDay(trip.departs_on)}, {formatTime(trip.departure_time, trip.time_zone)}.
         </p>
     ));
 }

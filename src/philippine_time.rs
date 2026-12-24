@@ -1,5 +1,7 @@
 use laravel::time::Timestamp;
-use laravel::time::civil::{Date, Time};
+use laravel::time::civil::Date;
+
+use crate::time_zones;
 
 pub const TIME_ZONE: &str = "Asia/Manila";
 
@@ -24,7 +26,5 @@ pub fn clock() -> laravel::Result<String> {
 
 /// The moment a Philippine clock shows this day and a time such as "08:00".
 pub fn moment(day: Date, time: &str) -> laravel::Result<Timestamp> {
-    let time = Time::strptime("%H:%M", time)?;
-
-    Ok(day.to_datetime(time).in_tz(TIME_ZONE)?.timestamp())
+    time_zones::moment(TIME_ZONE, day, time)
 }

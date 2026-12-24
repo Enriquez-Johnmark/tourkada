@@ -13,9 +13,9 @@ use crate::actions::audit::{self, Auditable};
 use crate::actions::{atomically, packages};
 use crate::models::{
     AuditAction, AuditArea, BlackoutDate, Booking, DateChange, Departure, DepartureSchedule, DepartureStatus,
-    PackageStatus, User,
+    PackageStatus, TourPackage, User,
 };
-use crate::philippine_time;
+use crate::{philippine_time, time_zones};
 
 /// A schedule as the audit log keeps it: with the number of departures it still has to come.
 #[derive(Serialize)]
@@ -188,6 +188,7 @@ async fn days_to_run(schedule: &DepartureSchedule) -> laravel::Result<BTreeSet<D
         .filter(BlackoutDate::starts_on.le(schedule.ends_on) & BlackoutDate::ends_on.ge(first))
         .get()
         .await?;
+    let zone = TourPackage::find_or_fail(schedule.tour_package_id).await?.time_zone;
     let now = laravel::now().timestamp();
     let mut days = BTreeSet::new();
 
@@ -196,7 +197,7 @@ async fn days_to_run(schedule: &DepartureSchedule) -> laravel::Result<BTreeSet<D
         .take_while(|day| *day <= schedule.ends_on)
         .filter(|day| schedule.runs_on(*day) && !blackouts.iter().any(|blackout| blackout.covers(*day)))
     {
-        if philippine_time::moment(day, &schedule.departure_time)? > now {
+        if time_zones::moment(&zone, day, &schedule.departure_time)? > now {
             days.insert(day);
         }
     }

@@ -12,7 +12,7 @@ use crate::models::{
     AuditAction, Conversation, DateChange, Departure, DepartureStatus, PackageStatus, PortalPolicy, Role, TourPackage,
     TripReport, User, Vehicle,
 };
-use crate::{philippine_time, readable_code, tenancy};
+use crate::{philippine_time, readable_code, tenancy, time_zones};
 
 /// An itinerary has at most this many days, so a trip that left earlier has ended.
 const LONGEST_TRIP_DAYS: i64 = 30;
@@ -87,8 +87,9 @@ impl DepartureForm {
             invalid!(tour_package_id => "This package is archived. Restore it first, or choose another one.");
         }
 
-        if philippine_time::moment(self.departs_on, &self.departure_time)? <= laravel::now().timestamp() {
-            invalid!(departs_on => "Choose a date and time that haven't passed in the Philippines.");
+        if time_zones::moment(&package.time_zone, self.departs_on, &self.departure_time)? <= laravel::now().timestamp()
+        {
+            invalid!(departs_on => "Choose a date and time that haven't passed.");
         }
 
         if let Some(message) = actions::departures::blackout_message(self.departs_on).await? {
@@ -325,6 +326,7 @@ pub async fn package_choices(current: Option<u64>) -> laravel::Result<Vec<Value>
                 "title": package.title,
                 "status": package.status,
                 "departure_time": package.departure_time,
+                "time_zone": package.time_zone,
                 "min_pax": package.min_pax,
                 "max_pax": package.max_pax,
                 "decision_days": package.decision_days,
@@ -367,6 +369,7 @@ fn trips_of(others: &[Departure], needs_it: impl Fn(&Departure) -> bool) -> Vec<
                 "title": other.tour_package.title,
                 "departs_on": other.departs_on,
                 "departure_time": other.departure_time,
+                "time_zone": other.time_zone,
             })
         })
         .collect()

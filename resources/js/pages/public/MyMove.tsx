@@ -13,6 +13,7 @@ interface Choice {
     departs_on: string;
     last_day: string;
     departure_time: string;
+    time_zone: string;
     seats_left: number;
     total_centavos: number;
 }

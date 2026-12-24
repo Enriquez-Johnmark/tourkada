@@ -83,5 +83,5 @@ export function DateChoices({ data, onChange, errors, offer, otherDates, name }:
 }
 
 export function dateText(date: TripDate): string {
-    return `${formatDay(date.departs_on)}, ${formatTime(date.departure_time)}`;
+    return `${formatDay(date.departs_on)}, ${formatTime(date.departure_time, date.time_zone)}`;
 }

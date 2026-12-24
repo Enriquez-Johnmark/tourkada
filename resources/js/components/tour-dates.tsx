@@ -30,6 +30,11 @@ export function bookPath(id: number, guests: number): string {
 }
 
 /** When a trip leaves and ends, such as "Tue, Jan 5, 2027 to Thu, Jan 7, 2027, leaves at 8:00 AM". */
-export function tripTimes(date: { departs_on: string; last_day: string; departure_time: string }): string {
-    return `${formatDays(date.departs_on, date.last_day)}, leaves at ${formatTime(date.departure_time)}`;
+export function tripTimes(date: {
+    departs_on: string;
+    last_day: string;
+    departure_time: string;
+    time_zone: string;
+}): string {
+    return `${formatDays(date.departs_on, date.last_day)}, leaves at ${formatTime(date.departure_time, date.time_zone)}`;
 }

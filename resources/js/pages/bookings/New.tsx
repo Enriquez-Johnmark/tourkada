@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDay, formatTime, sourceNames } from '@/lib/format';
+import { formatDay, formatTime, zoneName, sourceNames } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type { BookingSource, Departure, Rate, ReturningCustomer, Taken } from '@/types';
 
@@ -72,7 +72,8 @@ export default function New({ departure, rates, seats, is_open, can_hold, custom
                         {departure.tour_package.title}
                     </Link>
                     <span className="block text-sm text-muted-foreground">
-                        {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)} Philippine time
+                        {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)}{' '}
+                        {zoneName(departure.time_zone)}
                     </span>
                 </p>
                 <SeatsLeft seats={seats} capacity={departure.capacity} />

@@ -6,7 +6,7 @@ import { type PackageChoice, PackageSelect } from '@/components/package-select';
 import { MoneyInput } from '@/components/money-input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { daysBefore, formatPesos } from '@/lib/format';
+import { daysBefore, formatPesos, zoneName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type { Departure } from '@/types';
 
@@ -124,7 +124,7 @@ export function DepartureForm({ packages, today, departure, wish }: Props) {
                         <Field
                             id="departure_time"
                             label="Departure time"
-                            hint="Philippine time."
+                            hint={`${zoneName(chosen?.time_zone ?? 'Asia/Manila')}.`}
                             error={errors.departure_time}
                         >
                             <Input {...text('departure_time')} type="time" required />

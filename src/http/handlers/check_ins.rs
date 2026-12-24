@@ -54,6 +54,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, mut departure: Depar
                 "status": departure.status,
                 "departs_on": departure.departs_on,
                 "departure_time": departure.departure_time,
+                "time_zone": departure.time_zone,
                 "meeting_point": package.meeting_point,
                 "check_in_info": package.check_in_info,
                 "briefing_info": package.briefing_info,

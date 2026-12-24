@@ -60,7 +60,7 @@ export default function Create({ departures, seats, from, today, customer }: Pro
                                             <span className="block font-medium">{departure.tour_package.title}</span>
                                             <span className="text-sm text-muted-foreground">
                                                 {formatDay(departure.departs_on)},{' '}
-                                                {formatTime(departure.departure_time)}
+                                                {formatTime(departure.departure_time, departure.time_zone)}
                                             </span>
                                         </span>
                                         <span className={left <= 0 ? 'text-sm font-medium' : 'text-sm tabular-nums'}>

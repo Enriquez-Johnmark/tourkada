@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { PackageChoice } from '@/components/package-select';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDay, formatTime, plural } from '@/lib/format';
+import { formatDay, formatTime, zoneName, plural } from '@/lib/format';
 import type { Departure, SharedProps, Taken } from '@/types';
 
 interface Props {
@@ -128,7 +128,7 @@ export default function Edit(props: Props) {
             }
         >
             <p className="text-muted-foreground">
-                {day}, {formatTime(departure.departure_time)} Philippine time
+                {day}, {formatTime(departure.departure_time)} {zoneName(departure.time_zone)}
                 {departure.departure_schedule_id && (
                     <>
                         {'. Created by a '}

@@ -143,7 +143,9 @@ export function TourCard({ tour, canBook, guests = 1, isAlone = false }: Props) 
                                     className="relative flex min-h-11 items-center gap-2 rounded-pill border px-4 text-[0.9375rem] outline-none transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
                                 >
                                     <span className="font-semibold">{formatShortDay(date.departs_on)}</span>
-                                    <span className="sr-only">at {formatTime(date.departure_time)}</span>
+                                    <span className="sr-only">
+                                        at {formatTime(date.departure_time, date.time_zone)}
+                                    </span>
                                     <span className="tabular-nums">
                                         {date.seats_left}
                                         <span className="sr-only"> seats</span> left

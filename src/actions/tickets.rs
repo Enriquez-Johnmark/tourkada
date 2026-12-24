@@ -9,7 +9,7 @@ use serde::Serialize;
 use crate::actions::pickups;
 use crate::http::handlers::public;
 use crate::models::{Booking, CheckInPolicy, DepartureStatus, SeatState, User};
-use crate::{philippine_time, tenancy};
+use crate::tenancy;
 
 /// Why nobody can check in with a ticket.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -37,7 +37,7 @@ pub fn is_valid(booking: &Booking) -> laravel::Result<bool> {
         DepartureStatus::Scheduled | DepartureStatus::Confirmed
     );
 
-    Ok(will_run && booking.has_confirmed_guest() && departure.last_day() >= philippine_time::today()?)
+    Ok(will_run && booking.has_confirmed_guest() && departure.last_day() >= departure.today()?)
 }
 
 /// The address of a booking's ticket, for whoever gets its emails.
@@ -78,7 +78,7 @@ pub async fn refusal(user: &User, booking: &Booking) -> laravel::Result<Option<R
         SeatState::Cancelled => Some(Refusal::Cancelled),
         _ if is_called_off => Some(Refusal::Cancelled),
         SeatState::Held | SeatState::Expired => Some(Refusal::Unconfirmed),
-        SeatState::Confirmed if departure.last_day() < philippine_time::today()? => Some(Refusal::Over { departs_on }),
+        SeatState::Confirmed if departure.last_day() < departure.today()? => Some(Refusal::Over { departs_on }),
         SeatState::Confirmed if !departure.takes_check_ins()? => Some(match departure.status {
             DepartureStatus::Completed => Refusal::Over { departs_on },
             _ => Refusal::Early { departs_on },
@@ -91,19 +91,19 @@ pub async fn refusal(user: &User, booking: &Booking) -> laravel::Result<Option<R
 pub async fn calendar(booking: &Booking) -> laravel::Result<String> {
     let departure = &booking.departure;
     let package = &departure.tour_package;
-    let leaves = philippine_time::moment(departure.departs_on, &departure.departure_time)?;
+    let leaves = departure.leaves_at()?;
     let pickup = pickups::of(booking, departure)?;
     // Their day starts where the van picks them up...
     let starts = match pickup.as_ref().map(|pickup| (pickup.day, &pickup.time)) {
-        Some((Some(day), Some(time))) => philippine_time::moment(day, time)?,
+        Some((Some(day), Some(time))) => departure.moment(day, time)?,
         _ => leaves,
     };
     let place = pickup
         .map(|pickup| pickup.place)
         .or_else(|| package.meeting_point.clone());
     let ends = match &package.arrival_time {
-        Some(time) => philippine_time::moment(departure.last_day(), time)?,
-        None => philippine_time::moment(departure.last_day() + 1.day(), "00:00")?,
+        Some(time) => departure.moment(departure.last_day(), time)?,
+        None => departure.moment(departure.last_day() + 1.day(), "00:00")?,
     };
     let stamp = |moment: laravel::time::Timestamp| moment.strftime("%Y%m%dT%H%M%SZ").to_string();
     let company = tenancy::company().await?;

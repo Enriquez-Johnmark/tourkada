@@ -58,7 +58,7 @@ export default function Index({ blackouts, today }: Props) {
                                                     className="py-1 underline underline-offset-4"
                                                 >
                                                     {departure.tour_package.title}, {formatDay(departure.departs_on)},{' '}
-                                                    {formatTime(departure.departure_time)}
+                                                    {formatTime(departure.departure_time, departure.time_zone)}
                                                 </Link>
                                                 <DepartureStatusBadge status={departure.status} />
                                             </li>

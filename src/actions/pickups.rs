@@ -6,9 +6,8 @@ use serde_json::{Value, json};
 
 use crate::http::handlers::guest_lists::coming;
 use crate::models::{Booking, Departure, PickupPlace, TourPackage};
-use crate::philippine_time::{self, TIME_ZONE};
 
-/// Where guests wait and when, in Philippine time.
+/// Where guests wait and when, on the clock of the trip.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Pickup {
     pub place: String,
@@ -49,8 +48,8 @@ pub fn of(booking: &Booking, departure: &Departure) -> laravel::Result<Option<Pi
 }
 
 fn at(departure: &Departure, place: &PickupPlace) -> laravel::Result<Pickup> {
-    let leaves = philippine_time::moment(departure.departs_on, &departure.departure_time)?;
-    let waits = (leaves - i64::from(place.minutes_before).minutes()).in_tz(TIME_ZONE)?;
+    let leaves = departure.leaves_at()?;
+    let waits = (leaves - i64::from(place.minutes_before).minutes()).in_tz(&departure.time_zone)?;
 
     Ok(Pickup {
         place: place.name.clone(),

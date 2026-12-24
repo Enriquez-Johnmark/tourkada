@@ -49,6 +49,8 @@ export interface SharedProps {
             payments: boolean;
             /** Whether there is more than one place to choose from, for a company that wants such a menu. */
             destinations: boolean;
+            /** Whether some trips follow a clock of another country. */
+            trips_abroad: boolean;
         };
         /** Whether someone at the company has Messages open, so a question gets an answer at once. */
         is_answering: boolean;
@@ -154,6 +156,8 @@ export interface TourPackage {
     place: string | null;
     /** Two letters, such as PH. */
     country: string;
+    /** Whose clock it follows, such as Asia/Manila. */
+    time_zone: string;
     kinds: string[];
     activity_level: ActivityLevel | null;
     highlights: string[];
@@ -260,6 +264,7 @@ export interface Departure {
     status: DepartureStatus;
     departs_on: string;
     departure_time: string;
+    time_zone: string;
     min_pax: number;
     capacity: number;
     decision_on: string;
@@ -278,6 +283,7 @@ export interface TripDate {
     id: number;
     departs_on: string;
     departure_time: string;
+    time_zone: string;
 }
 
 export type Availability = 'open' | 'full' | 'closed' | 'not_yet' | 'paused' | 'cancelled';
@@ -318,6 +324,7 @@ export interface DepartureSchedule {
     starts_on: string;
     ends_on: string;
     departure_time: string;
+    time_zone: string;
     min_pax: number;
     capacity: number;
     decision_days: number;
@@ -481,6 +488,7 @@ export interface MoveRequest {
     id: number;
     departs_on: string;
     departure_time: string;
+    time_zone: string;
     /** What the booking costs on that date. */
     total_centavos: number;
     asked_on: string;
@@ -593,6 +601,7 @@ export interface Trip {
     status: DepartureStatus;
     departs_on: string;
     departure_time: string;
+    time_zone: string;
     meeting_point: string | null;
     cancellation_reason: string | null;
 }

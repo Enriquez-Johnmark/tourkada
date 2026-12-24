@@ -12,18 +12,55 @@ interface Island {
     north: number;
 }
 
-let islands: Promise<Island[]> | undefined;
+interface Land {
+    islands: Island[];
+    /** Between countries. The Philippines has none. */
+    borders: Island[];
+    /** Where the country is. */
+    frame: Bounds;
+}
+
+interface MapFile {
+    steps: number;
+    rings: number[][];
+    borders?: number[][];
+    frame?: number[];
+}
+
+const countries = import.meta.glob<MapFile>('../../maps/countries/*.json', { import: 'default' });
+const PHILIPPINES: Bounds = { west: 116.8, south: 4.5, east: 126.7, north: 21.2 };
+const loading = new Map<string, Promise<Land>>();
 /** The same, for paper, which can't wait. */
-let loaded: Island[] | undefined;
+const loaded = new Map<string, Land>();
 
 /** Call this before printing a page with a map. */
-export function loadIslands(): Promise<Island[]> {
-    islands ??= import('../../maps/philippines.json').then(
-        ({ default: { steps, rings } }) => (loaded = rings.map(island(steps))),
-    );
-    islands.catch(() => (islands = undefined));
+export function loadLand(country: string): Promise<Land> {
+    let land = loading.get(country);
 
-    return islands;
+    if (!land) {
+        const file =
+            country === 'PH'
+                ? import('../../maps/philippines.json').then(({ default: file }): MapFile => file)
+                : countries[`../../maps/countries/${country}.json`]?.();
+        land = Promise.resolve(file ?? { steps: 1, rings: [] }).then(({ steps, rings, borders = [], frame }) => {
+            const [west, south, east, north] = frame ?? [];
+            const land = {
+                islands: rings.map(island(steps)),
+                borders: borders.map(island(steps)),
+                frame:
+                    west !== undefined && south !== undefined && east !== undefined && north !== undefined
+                        ? { west, south, east, north }
+                        : PHILIPPINES,
+            };
+            loaded.set(country, land);
+
+            return land;
+        });
+        land.catch(() => loading.delete(country));
+        loading.set(country, land);
+    }
+
+    return land;
 }
 
 /** Each ring in the file is a point, and then the steps from one point to the next. */
@@ -63,7 +100,6 @@ interface Bounds {
     north: number;
 }
 
-const COUNTRY: Bounds = { west: 116.8, south: 4.5, east: 126.7, north: 21.2 };
 /** About 11 km, so a trip around one town still shows the coast near it. */
 const CLOSEST = 0.1;
 
@@ -85,7 +121,7 @@ function fit(bounds: Bounds, width: number, height: number, padding: [across: nu
     };
 }
 
-function draw(islands: Island[], view: View): string {
+function draw(islands: Island[], view: View, end = 'Z'): string {
     const { width, height, west, north, acrossDegree, downDegree } = view;
     const east = west + width / acrossDegree;
     const south = north - height / downDegree;
@@ -111,7 +147,7 @@ function draw(islands: Island[], view: View): string {
             }
         }
 
-        path += 'Z';
+        path += end;
     }
 
     return path;
@@ -244,9 +280,11 @@ function placeNames(dots: Dot[], view: View, taken: Box[], along: Box[]): (Box &
 }
 
 /** The corner for the small picture of the country, away from every stop. */
-function freeCorner(dots: Dot[], view: View): Box | undefined {
-    const height = view.width < 480 ? 104 : 136;
-    const width = Math.round(height * 0.62);
+function freeCorner(dots: Dot[], view: View, { west, south, east, north }: Bounds): Box | undefined {
+    const shape = ((east - west) * Math.cos(((south + north) * Math.PI) / 360)) / (north - south);
+    const longest = view.width < 480 ? 104 : 136;
+    const width = Math.round(longest * Math.min(shape, 1));
+    const height = Math.round(longest / Math.max(shape, 1));
     const [right, bottom] = [view.width - width - 12, view.height - height - 12];
 
     return [
@@ -273,16 +311,18 @@ export function hasRoute(stops: Stop[]): boolean {
 }
 
 interface Props {
+    /** Two letters, such as PH. */
+    country: string;
     stops: Stop[];
     /** For a trip of one day. */
     isLow?: boolean;
 }
 
 /** The way of a trip on a drawn map: the real coast, a number at each stop and a line that joins them in order. */
-export function RouteMap({ stops, isLow }: Props) {
+export function RouteMap({ country, stops, isLow }: Props) {
     const frame = useRef<HTMLDivElement>(null);
     const [size, setSize] = useState<[width: number, height: number] | null>(null);
-    const [land, setLand] = useState<Island[]>([]);
+    const [land, setLand] = useState<Land | null>(null);
 
     useEffect(() => {
         const element = frame.current!;
@@ -293,7 +333,7 @@ export function RouteMap({ stops, isLow }: Props) {
                 if (entry?.isIntersecting) {
                     near.disconnect();
                     // ...and without it the stops still show.
-                    loadIslands().then(setLand, () => undefined);
+                    loadLand(country).then(setLand, () => undefined);
                 }
             },
             { rootMargin: '600px' },
@@ -302,7 +342,7 @@ export function RouteMap({ stops, isLow }: Props) {
         const print = () =>
             flushSync(() => {
                 setSize([ON_PAPER, ON_PAPER / (isLow ? 2 : 1.5)]);
-                setLand(loaded ?? []);
+                setLand(loaded.get(country) ?? null);
             });
         const printed = () => setSize([element.clientWidth, element.clientHeight]);
         resized.observe(element);
@@ -316,12 +356,12 @@ export function RouteMap({ stops, isLow }: Props) {
             window.removeEventListener('beforeprint', print);
             window.removeEventListener('afterprint', printed);
         };
-    }, [isLow]);
+    }, [country, isLow]);
 
     const names = stops.map(({ name }) => name);
 
     return (
-        <figure className={cn('grid gap-2', land.length === 0 && 'print:hidden')}>
+        <figure className={cn('grid gap-2', !land?.islands.length && 'print:hidden')}>
             <div
                 ref={frame}
                 role="img"
@@ -337,13 +377,13 @@ export function RouteMap({ stops, isLow }: Props) {
                 {size && <Drawing stops={stops} land={land} width={size[0]} height={size[1]} />}
             </div>
             <figcaption className="text-sm text-muted-foreground">
-                A drawing of the route, not for finding your way. Coast: GSHHG. Places: GeoNames.
+                A drawing of the route, not for finding your way. Coast and borders: GSHHG. Places: GeoNames.
             </figcaption>
         </figure>
     );
 }
 
-function Drawing({ stops, land, width, height }: { stops: Stop[]; land: Island[]; width: number; height: number }) {
+function Drawing({ stops, land, width, height }: { stops: Stop[]; land: Land | null; width: number; height: number }) {
     const { view, dots, line, corner, labels } = useMemo(() => {
         const bounds = {
             west: Math.min(...stops.map(({ longitude }) => longitude)),
@@ -353,11 +393,18 @@ function Drawing({ stops, land, width, height }: { stops: Stop[]; land: Island[]
         };
         const view = fit(bounds, width, height, [Math.min(width * 0.2, 130), Math.min(height * 0.16, 60)]);
         const { dots, line, along } = dotsOf(stops, view);
-        const corner = bounds.north - bounds.south < 6 ? freeCorner(dots, view) : undefined;
+        const frame = land?.frame;
+        // Where the trip is in the country says little when the trip is most of it...
+        const isSmall =
+            frame &&
+            width / view.acrossDegree < frame.east - frame.west &&
+            height / view.downDegree < frame.north - frame.south;
+        const corner = isSmall && land.islands.length > 0 ? freeCorner(dots, view, frame) : undefined;
 
         return { view, dots, line, corner, labels: placeNames(dots, view, corner ? [corner] : [], along) };
-    }, [stops, width, height]);
-    const coast = useMemo(() => draw(land, view), [land, view]);
+    }, [stops, land, width, height]);
+    const coast = useMemo(() => draw(land?.islands ?? [], view), [land, view]);
+    const borders = useMemo(() => draw(land?.borders ?? [], view, ''), [land, view]);
 
     return (
         <>
@@ -373,6 +420,7 @@ function Drawing({ stops, land, width, height }: { stops: Stop[]; land: Island[]
                     />
                 ))}
                 <path d={coast} fill={mix(97)} stroke={mix(50)} strokeWidth="1" strokeLinejoin="round" />
+                <path d={borders} fill="none" stroke={mix(50)} strokeWidth="1.5" strokeDasharray="6 4" />
                 <path
                     d={line}
                     fill="none"
@@ -382,7 +430,7 @@ function Drawing({ stops, land, width, height }: { stops: Stop[]; land: Island[]
                     strokeDasharray="0.1 7"
                 />
             </svg>
-            {corner && land.length > 0 && <Country land={land} view={view} box={corner} />}
+            {corner && land && <Country land={land} view={view} box={corner} />}
             {labels.map(({ names, left, top, width, height }) => (
                 <span
                     key={names.join()}
@@ -407,10 +455,10 @@ function Drawing({ stops, land, width, height }: { stops: Stop[]; land: Island[]
     );
 }
 
-/** Where in the Philippines the map is, for guests who have never been there. */
-function Country({ land, view, box }: { land: Island[]; view: View; box: Box }) {
-    const country = useMemo(() => fit(COUNTRY, box.width, box.height, [4, 4]), [box.width, box.height]);
-    const coast = useMemo(() => draw(land, country), [land, country]);
+/** Where in the country the map is, for guests who have never been there. */
+function Country({ land, view, box }: { land: Land; view: View; box: Box }) {
+    const country = useMemo(() => fit(land.frame, box.width, box.height, [4, 4]), [land, box.width, box.height]);
+    const coast = useMemo(() => draw(land.islands, country), [land, country]);
     const [width, height] = [
         Math.max((view.width / view.acrossDegree) * country.acrossDegree, 9),
         Math.max((view.height / view.downDegree) * country.downDegree, 9),

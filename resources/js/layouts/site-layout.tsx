@@ -168,7 +168,11 @@ function Footer() {
             <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-8 gap-y-1 px-2 py-4 text-sm sm:px-8">
                 {contact?.address && <p className="py-2 whitespace-pre-line md:mr-auto">{contact.address}</p>}
                 {contact?.dot_accreditation && <p>DOT accreditation {contact.dot_accreditation}</p>}
-                <p>All times are Philippine time.</p>
+                <p>
+                    {site.has.trips_abroad
+                        ? 'Times are Philippine time, unless they say otherwise.'
+                        : 'All times are Philippine time.'}
+                </p>
                 {site.has.news && (
                     <Link
                         href="/news"

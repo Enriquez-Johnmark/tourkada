@@ -336,7 +336,7 @@ pub async fn after_trips() -> laravel::Result<()> {
         let once_key = format!("after-trip:{}", booking.id);
 
         if departure.last_day() != today
-            || philippine_time::moment(today, back_at)? > now
+            || departure.moment(today, back_at)? > now
             || !was_there(booking)
             || was_queued(&once_key).await?
         {

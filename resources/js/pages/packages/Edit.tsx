@@ -12,6 +12,7 @@ interface Props {
     package: TourPackage;
     missing: string[];
     countries: string[];
+    time_zones: Record<string, string[]>;
     labels: Labels;
     company_fees: FeeStep[];
     photos: PackagePhoto[];
@@ -26,6 +27,7 @@ export default function Edit({
     missing,
     company_fees,
     countries,
+    time_zones,
     labels,
     photos,
     affected_bookings,
@@ -101,6 +103,7 @@ export default function Edit({
                 tour={tour}
                 labels={labels}
                 countries={countries}
+                timeZones={time_zones}
                 companyFees={company_fees}
                 affectedBookings={affected_bookings}
             />

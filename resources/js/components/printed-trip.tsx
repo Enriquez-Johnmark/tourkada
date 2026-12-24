@@ -22,7 +22,8 @@ export function PrintedDates({ dates, extras }: { dates: TourDate[]; extras: Ext
                     {open.map((date) => (
                         <tr key={date.id} className="border-t align-top">
                             <th scope="row" className="py-1.5 pr-6 text-left font-semibold">
-                                {formatDays(date.departs_on, date.last_day)}, {formatTime(date.departure_time)}
+                                {formatDays(date.departs_on, date.last_day)},{' '}
+                                {formatTime(date.departure_time, date.time_zone)}
                             </th>
                             <td className="py-1.5 text-right">
                                 {date.rates

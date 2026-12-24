@@ -1,19 +1,18 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::validation::{Rule, Rules, invalid};
+use laravel::validation::{InvalidInput, Rule, Rules, invalid};
 use serde::Serialize;
 
 use crate::actions::{self, atomically, audit, guest_emails, package_photos};
-use crate::countries;
 use crate::models::{
     ActivityLevel, AuditAction, Company, DateWish, DownpaymentType, Extra, ExtraRate, FeePaid, FeeStep, ItineraryDay,
     LocalFee, PackageStatus, PickupPlace, PortalPolicy, TourPackage, TripReach, User,
 };
 use crate::rules::{Country, FeeTable};
-use crate::tenancy;
+use crate::{countries, philippine_time, tenancy, time_zones};
 
 #[laravel::query]
 pub struct PackageFilters {
@@ -37,6 +36,9 @@ pub struct PackageForm {
     #[serde(default = "home")]
     #[validate(Country)]
     country: String,
+    /// Needed for a country with several clocks.
+    #[serde(default)]
+    time_zone: String,
     #[serde(default)]
     #[validate(max_items(5), each(required, max_length(30)))]
     kinds: Vec<String>,
@@ -142,6 +144,31 @@ impl PackageForm {
             Rule::unique(TourPackage::slug).ignore(package.id)
         };
 
+        let zones = time_zones::of(&self.country);
+
+        if zones.len() > 1 && !zones.contains(&self.time_zone.as_str()) {
+            invalid!(time_zone => "Choose whose time the trip uses.");
+        }
+
+        let is_home = self.country == countries::HOME;
+
+        let mut outside = InvalidInput::new();
+
+        for (day, stops) in self.itinerary.iter().map(|day| &day.stops).enumerate() {
+            for (index, stop) in stops.iter().enumerate().filter(|_| is_home) {
+                for field in stop.outside_philippines() {
+                    outside.add(
+                        format!("itinerary.{day}.stops.{index}.{field}"),
+                        "This position is outside the Philippines.",
+                    );
+                }
+            }
+        }
+
+        if !outside.is_empty() {
+            return Err(outside.into());
+        }
+
         // A booking finds its extras by name...
         if distinct(self.extras.iter().map(|extra| extra.name.clone())).len() < self.extras.len() {
             invalid!(extras => "Give each extra its own name.");
@@ -164,6 +191,19 @@ impl PackageForm {
 
 fn home() -> String {
     countries::HOME.to_owned()
+}
+
+/// The clocks of the countries to choose from. A company in one country still sees whose time its trips use.
+fn zones_of(company: &Company) -> BTreeMap<&'static str, Vec<&'static str>> {
+    let mut zones: BTreeMap<_, Vec<_>> = BTreeMap::new();
+
+    for (country, zone) in time_zones::all() {
+        if country == countries::HOME || company.reach() == TripReach::SeveralCountries {
+            zones.entry(country).or_default().push(zone);
+        }
+    }
+
+    zones
 }
 
 /// The countries to choose from. A company in one country never sees the question.
@@ -195,8 +235,15 @@ impl Labels {
     }
 }
 
-/// Guests would see "Diving" and "diving" as two kinds, so the spelling that is there already wins.
-async fn use_known_labels(form: &mut PackageForm) -> laravel::Result<()> {
+/// Guests would see "Diving" and "diving" as two kinds, so the spelling that is there already wins. A country with one
+/// clock leaves nothing to choose.
+async fn complete(form: &mut PackageForm) -> laravel::Result<()> {
+    if let [zone] = time_zones::of(&form.country)[..] {
+        form.time_zone = zone.to_owned();
+    } else if form.time_zone.is_empty() {
+        form.time_zone = philippine_time::TIME_ZONE.to_owned();
+    }
+
     let used = Labels::used().await?;
     let known = |labels: &[String], label: String| {
         labels
@@ -255,7 +302,7 @@ pub async fn create() -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "packages/Create",
-        props! { "countries" => countries_of(&company), "company_fees" => company.cancellation_fees, "labels" => Labels::used().await? },
+        props! { "countries" => countries_of(&company), "time_zones" => zones_of(&company), "company_fees" => company.cancellation_fees, "labels" => Labels::used().await? },
     ))
 }
 
@@ -263,7 +310,7 @@ pub async fn store(
     Authenticated(actor): Authenticated<User>,
     Valid(mut form): Valid<PackageForm>,
 ) -> laravel::Result<Redirect> {
-    use_known_labels(&mut form).await?;
+    complete(&mut form).await?;
     let package = atomically(async || {
         let package = create!(TourPackage { ..&form }).await?;
         audit::created(Some(&actor), AuditAction::PackageCreated, &package).await?;
@@ -295,6 +342,7 @@ pub async fn edit(package: TourPackage) -> laravel::Result<Page> {
             "missing" => missing,
             "waiting_for_dates" => wishes,
             "countries" => countries_of(&company),
+            "time_zones" => zones_of(&company),
             "company_fees" => company.cancellation_fees,
             "labels" => Labels::used().await?,
             "affected_bookings" => affected,
@@ -307,7 +355,7 @@ pub async fn update(
     package: TourPackage,
     Valid(mut form): Valid<PackageForm>,
 ) -> laravel::Result<Redirect> {
-    use_known_labels(&mut form).await?;
+    complete(&mut form).await?;
     atomically(async || {
         let before = actions::packages::lock(package.id).await?;
         let mut changed = before.clone();

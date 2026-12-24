@@ -13,6 +13,7 @@ export interface BookingRow {
     package: string;
     departs_on: string;
     departure_time: string;
+    time_zone: string;
     /** Who brought it. Agents only see their own, so their list leaves it out. */
     agent?: string | null;
 }
@@ -50,7 +51,8 @@ export function BookingTable({ bookings, base }: { bookings: BookingRow[]; base:
                                 <TableCell className="hidden whitespace-normal sm:table-cell">
                                     {booking.package}
                                     <p className="text-muted-foreground">
-                                        {formatDay(booking.departs_on)}, {formatTime(booking.departure_time)}
+                                        {formatDay(booking.departs_on)},{' '}
+                                        {formatTime(booking.departure_time, booking.time_zone)}
                                     </p>
                                 </TableCell>
                                 <TableCell className="text-right tabular-nums">{booking.guests}</TableCell>

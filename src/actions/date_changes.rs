@@ -58,7 +58,7 @@ pub async fn propose(
             invalid!(status => "Guests of another departure were asked to move here. Withdraw that date change first.");
         }
 
-        let leaves = philippine_time::moment(from.departs_on, &from.departure_time)?;
+        let leaves = from.leaves_at()?;
         let now = laravel::now().timestamp();
 
         if answer_by.is_some_and(|until| until <= now || until > leaves) {
@@ -137,7 +137,7 @@ pub async fn ask_after_cancellation(actor: &User, departure: &Departure, reason:
         return Ok(());
     }
 
-    let leaves = philippine_time::moment(departure.departs_on, &departure.departure_time)?;
+    let leaves = departure.leaves_at()?;
     let answer_by = laravel::now().timestamp() + ANSWER_HOURS.hours();
     let change = create!(DateChange {
         departure_id: departure.id,

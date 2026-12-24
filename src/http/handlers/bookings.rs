@@ -182,13 +182,14 @@ pub struct OnSale {
 pub async fn departures_on_sale(filters: DepartureFilters, for_office: bool) -> laravel::Result<OnSale> {
     let today = philippine_time::today()?;
     let from = filters.from.unwrap_or(today).max(today);
+    let now = laravel::now().timestamp();
     let departures = Departure::query()
         .with(Departure::tour_package)
         .filter(Departure::is_private.is_in(if for_office { vec![false, true] } else { vec![false] }))
         .filter(
             Departure::departs_on.ge(from)
                 // One that left this morning is gone...
-                & (Departure::departs_on.gt(today) | Departure::departure_time.gt(philippine_time::clock()?))
+                & db::raw!("(departures.departs_on + departures.departure_time::time) AT TIME ZONE departures.time_zone > {now}")
                 & Departure::is_moving.eq(false)
                 & Departure::status.is_in([DepartureStatus::Scheduled, DepartureStatus::Confirmed]),
         )
@@ -404,6 +405,7 @@ pub fn summary(booking: &Booking) -> Value {
         "package": booking.departure.tour_package.title,
         "departs_on": booking.departure.departs_on,
         "departure_time": booking.departure.departure_time,
+        "time_zone": booking.departure.time_zone,
     })
 }
 
@@ -432,6 +434,7 @@ async fn move_requests(booking: &Booking) -> laravel::Result<Vec<Value>> {
                 "id": request.id,
                 "departs_on": request.departure.departs_on,
                 "departure_time": request.departure.departure_time,
+                "time_zone": request.departure.time_zone,
                 "total_centavos": actions::move_requests::total_with(booking, &request.rates),
                 "asked_on": request.asked_on,
                 "note": request.note,

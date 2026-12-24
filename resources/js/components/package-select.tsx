@@ -7,6 +7,7 @@ export interface PackageChoice {
     title: string;
     status: PackageStatus;
     departure_time: string | null;
+    time_zone: string;
     min_pax: number;
     max_pax: number;
     decision_days: number;

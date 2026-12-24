@@ -37,7 +37,7 @@ export function BookingCard({ rates, extras, dates, canBook, maxGuests }: Props)
                         </h2>
                         {dates.length === 1 && (
                             <p>
-                                Leaves at {formatTime(date.departure_time)}. {seatsText(date)}.
+                                Leaves at {formatTime(date.departure_time, date.time_zone)}. {seatsText(date)}.
                             </p>
                         )}
                     </div>
@@ -56,7 +56,9 @@ export function BookingCard({ rates, extras, dates, canBook, maxGuests }: Props)
                                         checked={option.id === date.id}
                                         onChange={() => setChosen(option.id)}
                                     />
-                                    <span className="font-semibold">{formatTime(option.departure_time)}</span>
+                                    <span className="font-semibold">
+                                        {formatTime(option.departure_time, option.time_zone)}
+                                    </span>
                                     <span className="ml-auto text-right tabular-nums">{seatsText(option)}</span>
                                 </label>
                             ))}

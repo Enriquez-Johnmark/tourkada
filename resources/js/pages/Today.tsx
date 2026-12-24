@@ -14,6 +14,7 @@ interface Trip {
     departs_on: string;
     last_day: string;
     departure_time: string;
+    time_zone: string;
     decision_on: string;
     min_pax: number;
     capacity: number;
@@ -111,7 +112,7 @@ export default function Today({ today, now, coming, undecided, crowded, unfinish
                                 <span className="font-semibold">{trip.title}</span>
                                 <span>
                                     {trip.departs_on === today
-                                        ? formatTime(trip.departure_time)
+                                        ? formatTime(trip.departure_time, trip.time_zone)
                                         : `Until ${formatDay(trip.last_day)}`}
                                     {trip.meeting_point && `, ${trip.meeting_point}`}
                                 </span>
@@ -159,7 +160,7 @@ export default function Today({ today, now, coming, undecided, crowded, unfinish
                             <Row key={trip.id} href={`/departures/${trip.id}/edit`}>
                                 <span className="font-medium">{trip.title}</span>
                                 <span>
-                                    {formatDay(trip.departs_on)}, {formatTime(trip.departure_time)}
+                                    {formatDay(trip.departs_on)}, {formatTime(trip.departure_time, trip.time_zone)}
                                 </span>
                                 <span className="text-sm tabular-nums">
                                     {plural(trip.seats.confirmed, 'guest')} confirmed, {trip.seats.held} held,{' '}

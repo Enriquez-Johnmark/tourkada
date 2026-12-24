@@ -43,7 +43,7 @@ pub struct ItineraryDay {
     pub stay: Option<String>,
 }
 
-/// A place on the map of the Philippines, which is the only one we have.
+/// A place on the map. The package form refuses one outside the Philippines for a trip at home.
 #[laravel::input]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Stop {
@@ -51,14 +51,26 @@ pub struct Stop {
     pub name: String,
     #[validate(
         required.message("Choose a place from the list, or paste its position from Google Maps."),
-        between(4.2, 21.4).message("This position is outside the Philippines.")
+        between(-90.0, 90.0).message("There is no such position.")
     )]
     pub latitude: f64,
     #[validate(
         required.message("Choose a place from the list, or paste its position from Google Maps."),
-        between(116.0, 127.2).message("This position is outside the Philippines.")
+        between(-180.0, 180.0).message("There is no such position.")
     )]
     pub longitude: f64,
+}
+
+impl Stop {
+    /// What of the position is outside the map of the Philippines, which has some sea around it.
+    pub fn outside_philippines(&self) -> impl Iterator<Item = &'static str> {
+        [
+            ("latitude", (4.2..=21.4).contains(&self.latitude)),
+            ("longitude", (116.0..=127.2).contains(&self.longitude)),
+        ]
+        .into_iter()
+        .filter_map(|(field, is_inside)| (!is_inside).then_some(field))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -157,6 +169,9 @@ pub struct TourPackage {
     /// Two letters, such as PH.
     #[default]
     pub country: String,
+    /// Whose clock its departures follow. The database gives them the same.
+    #[default]
+    pub time_zone: String,
     /// What sort of trip it is, such as Diving or For families.
     #[default]
     pub kinds: Json<Vec<String>>,
@@ -225,6 +240,7 @@ impl TourPackage {
     /// Whether guests who already booked would notice the difference on the day.
     pub fn changes_trip_of(&self, before: &Self) -> bool {
         !same_days(&self.itinerary, &before.itinerary)
+            || self.time_zone != before.time_zone
             || self.inclusions != before.inclusions
             || self.exclusions != before.exclusions
             || self.meeting_point != before.meeting_point

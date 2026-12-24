@@ -1073,6 +1073,19 @@ test('an Admin says where they run trips, and the site gets the menu that fits',
     await office.locator('#title').fill(trip);
     await office.locator('#place').fill('Ha Long');
     await office.getByLabel('Country').selectOption({ label: 'Vietnam' });
+    await expect(office.getByText('Ho Chi Minh time.').first()).toBeVisible();
+    // The stops of the copy are in the Philippines...
+    const remove = office.getByRole('button', { name: /^Remove stop / }).first();
+    while ((await remove.count()) > 0) {
+        await remove.click();
+    }
+    const stop = office.getByRole('combobox', { name: 'Add a stop to day 1 (optional)' });
+    await type(stop, 'hanoi');
+    await office.keyboard.press('Enter');
+    await expect(office.getByLabel('Name of stop 1')).toHaveValue('Hanoi');
+    await type(stop, 'ha long quang');
+    await office.keyboard.press('Enter');
+    await expect(office.getByRole('img', { name: 'Map of the route: Hanoi, then Ha Long' })).toBeVisible();
     await check(office);
     await press(office.getByRole('button', { name: 'Save changes' }));
     await expect(office.getByText('Changes saved.')).toBeVisible();
@@ -1084,6 +1097,11 @@ test('an Admin says where they run trips, and the site gets the menu that fits',
     await expect(page.getByRole('heading', { level: 1, name: 'Vietnam' })).toBeVisible();
     await expect(page.getByRole('link', { name: trip })).toBeVisible();
     await check(page);
+    await page.getByRole('link', { name: trip }).click();
+    await expect(page.getByText('All times are Ho Chi Minh time')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Map of the route: Hanoi, then Ha Long' })).toBeVisible();
+    await check(page);
+    await page.goBack();
     await page.getByRole('link', { name: 'Philippines' }).click();
     await expect(page.getByRole('region', { name: 'Places in the Philippines' })).toContainText('Panglao');
     await page.getByRole('link', { name: 'Choose by date and guests' }).click();

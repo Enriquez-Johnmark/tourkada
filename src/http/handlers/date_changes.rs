@@ -103,7 +103,7 @@ pub async fn update(
 }
 
 pub fn when(departure: &Departure) -> Value {
-    json!({ "id": departure.id, "departs_on": departure.departs_on, "departure_time": departure.departure_time })
+    json!({ "id": departure.id, "departs_on": departure.departs_on, "departure_time": departure.departure_time, "time_zone": departure.time_zone })
 }
 
 /// What a booking's own page says about the question it has to answer.

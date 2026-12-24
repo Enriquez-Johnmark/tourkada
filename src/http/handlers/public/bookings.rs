@@ -248,6 +248,7 @@ pub async fn show(session: Session) -> laravel::Result<Response> {
                 "departs_on": departure.departs_on,
                 "last_day": departure.last_day(),
                 "departure_time": departure.departure_time,
+                "time_zone": departure.time_zone,
             }),
         },
     )

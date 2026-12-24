@@ -46,7 +46,8 @@ export default function Index({ schedules, today }: { schedules: Paginated<Depar
                                         </p>
                                     </TableCell>
                                     <TableCell className="whitespace-normal">
-                                        {formatWeekdays(schedule.weekdays)}, {formatTime(schedule.departure_time)}{' '}
+                                        {formatWeekdays(schedule.weekdays)},{' '}
+                                        {formatTime(schedule.departure_time, schedule.tour_package.time_zone)}{' '}
                                         {schedule.ends_on < today && <Badge variant="secondary">Ended</Badge>}
                                     </TableCell>
                                 </TableRow>

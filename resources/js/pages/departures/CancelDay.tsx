@@ -12,6 +12,7 @@ interface Trip {
     id: number;
     title: string;
     departure_time: string;
+    time_zone: string;
     guests: number;
     has_left: boolean;
 }
@@ -98,7 +99,8 @@ function CancelForm({ day, trips }: { day: string; trips: Trip[] }) {
                                 <span>
                                     <span className="block font-medium">{trip.title}</span>
                                     <span className="text-sm text-muted-foreground">
-                                        {formatTime(trip.departure_time)}, {plural(trip.guests, 'guest')}
+                                        {formatTime(trip.departure_time, trip.time_zone)},{' '}
+                                        {plural(trip.guests, 'guest')}
                                         {trip.has_left && ', already left'}
                                     </span>
                                 </span>

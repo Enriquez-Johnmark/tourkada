@@ -12,7 +12,7 @@ import { PrintButton } from '@/components/print-button';
 import { PrintedContact, PrintedDates } from '@/components/printed-trip';
 import { QuestionList } from '@/components/question-list';
 import { ReviewList, ScoreSummary, ShortScore } from '@/components/review-list';
-import { hasRoute, loadIslands, RouteMap } from '@/components/route-map';
+import { hasRoute, loadLand, RouteMap } from '@/components/route-map';
 import { type SectionLink, SectionLinks } from '@/components/section-links';
 import { ShareButton } from '@/components/share-button';
 import { BackLink } from '@/components/site-page';
@@ -22,7 +22,7 @@ import { LocalFees } from '@/components/local-fees';
 import { Button } from '@/components/ui/button';
 import { SiteLayout } from '@/layouts/site-layout';
 import { type ActivityLevel, describeActivity } from '@/lib/activity';
-import { formatPrice, formatShortDay, formatTime, plural } from '@/lib/format';
+import { formatPrice, formatShortDay, formatTime, plural, zoneName } from '@/lib/format';
 import { countRoute, describeMeals, firstNumbers } from '@/lib/route';
 import type {
     Extra,
@@ -52,7 +52,9 @@ interface Props {
         place_slug: string | null;
         /** On the site of a company that goes to several countries. */
         country: { name: string; in_words: string; href: string } | null;
-        is_abroad: boolean;
+        country_code: string;
+        /** Whose clock the trip follows. */
+        time_zone: string;
         activity_level: ActivityLevel | null;
         highlights: string[];
         good_for: string[];
@@ -102,7 +104,7 @@ export default function Tour(props: Props) {
                         <BackLink href="/" label="All trips" />
                         {is_offered && (
                             <div className="flex gap-2">
-                                <PrintButton label="Print this trip" prepare={loadIslands} />
+                                <PrintButton label="Print this trip" prepare={() => loadLand(tour.country_code)} />
                                 <ShareButton title={tour.title} />
                             </div>
                         )}
@@ -149,7 +151,9 @@ export default function Tour(props: Props) {
                                 )}
                             </Fact>
                             {/* Someone in another time zone would read a time without this as the time there. */}
-                            {tour.is_abroad && <Fact icon={Globe}>All times are Philippine time</Fact>}
+                            {tour.time_zone !== 'Asia/Manila' && (
+                                <Fact icon={Globe}>All times are {zoneName(tour.time_zone)}</Fact>
+                            )}
                             {places > 1 && <Fact icon={Route}>{plural(places, 'place')}</Fact>}
                             {tour.activity_level && (
                                 <li className="flex">
@@ -246,7 +250,7 @@ export default function Tour(props: Props) {
                             </section>
                         )}
                         <Suitability tour={tour} />
-                        {tour.itinerary.length > 0 && <Itinerary days={tour.itinerary} />}
+                        {tour.itinerary.length > 0 && <Itinerary country={tour.country_code} days={tour.itinerary} />}
                         <div id="included" className={`${linked} grid gap-10 sm:grid-cols-2`}>
                             <Things title="Included" items={tour.inclusions} isGood />
                             <Things title="Not included" items={tour.exclusions} />
@@ -366,7 +370,7 @@ function DatesBar({ prices }: { prices: number[] }) {
     );
 }
 
-function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
+function Itinerary({ country, days }: { country: string; days: ItineraryDay[] }) {
     const isLong = days.length > DAYS_IN_FULL;
     const [open, setOpen] = useState<number[]>([0]);
     const isAllOpen = open.length === days.length;
@@ -397,7 +401,7 @@ function Itinerary({ days }: { days: Props['tour']['itinerary'] }) {
                     </button>
                 )}
             </div>
-            {hasRoute(stops) && <RouteMap stops={stops} isLow={days.length === 1} />}
+            {hasRoute(stops) && <RouteMap country={country} stops={stops} isLow={days.length === 1} />}
             <ol className="grid">
                 {days.map((day, index) => (
                     <li

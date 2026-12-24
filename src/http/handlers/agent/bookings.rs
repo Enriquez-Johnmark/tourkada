@@ -68,6 +68,7 @@ pub async fn create(Query(filters): Query<DepartureFilters>) -> laravel::Result<
             "title": departure.tour_package.title,
             "departs_on": departure.departs_on,
             "departure_time": departure.departure_time,
+            "time_zone": departure.time_zone,
             "price_centavos": departure.price_centavos(),
             "seats_left": i64::from(departure.capacity) - taken.total(),
         })
@@ -202,6 +203,7 @@ pub fn trip(departure: &Departure) -> Value {
         "status": departure.status,
         "departs_on": departure.departs_on,
         "departure_time": departure.departure_time,
+        "time_zone": departure.time_zone,
         "meeting_point": departure.tour_package.meeting_point,
         "cancellation_reason": departure.cancellation_reason,
     })

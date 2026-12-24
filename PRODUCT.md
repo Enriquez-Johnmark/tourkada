@@ -34,7 +34,7 @@ Tourkada runs a tour operator's day: packages, departures, seats, bookings, gues
 
 ## Capabilities and Constraints
 
-- Prices are in Philippine pesos (D-007). Times are in Philippine time and labelled so.
+- Prices are in Philippine pesos (D-007). Times are in Philippine time and labelled so. A trip abroad follows the clock there and says whose (D-131).
 - The same email address can have a separate account at each company (D-008).
 - Guests send money to the company's own account and show the receipt (D-115). They pay online only when the company connected its own provider (D-118), so no screen may promise it otherwise.
 - Built with Laravel for Rust, Inertia, React, TypeScript, Tailwind and shadcn/ui (D-001).

@@ -103,8 +103,8 @@ function ReachForm({ reach }: { reach: TripReach | null }) {
             </fieldset>
             {trip_reach === 'several_countries' && (
                 <p className="max-w-prose text-sm">
-                    Prices are in Philippine pesos and times are Philippine time, also for trips abroad. The map of a
-                    trip covers only the Philippines for now.
+                    Prices are in Philippine pesos and times are Philippine time, but a trip abroad follows the clock
+                    there. The map of a trip covers only the Philippines for now.
                 </p>
             )}
             <Button type="submit" disabled={form.processing || trip_reach === null}>

@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDateTime, formatDay, formatTime, plural, telLink } from '@/lib/format';
+import { formatDateTime, formatDay, formatTime, zoneName, plural, telLink } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type { AnswerKind, Departure, Taken, TripDate } from '@/types';
 
@@ -89,7 +89,8 @@ export default function DateChange({ departure, change, dates, seats, can_ask, u
             <div>
                 <p className="font-semibold">{departure.tour_package.title}</p>
                 <p className="text-sm text-muted-foreground">
-                    {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)} Philippine time.
+                    {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)}{' '}
+                    {zoneName(departure.time_zone)}.
                 </p>
             </div>
             {change && <Answers change={change} dates={dates} waiting={waiting} />}

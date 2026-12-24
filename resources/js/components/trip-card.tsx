@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { formatDay, formatTime } from '@/lib/format';
+import { formatDay, formatTime, zoneName } from '@/lib/format';
 import type { Trip } from '@/types';
 
 /** The departure that an agent's page is about. */
@@ -9,7 +9,7 @@ export function TripCard({ trip, children }: { trip: Trip; children?: ReactNode 
             <p>
                 <strong className="font-semibold">{trip.title}</strong>
                 <span className="block text-sm text-muted-foreground">
-                    {formatDay(trip.departs_on)}, {formatTime(trip.departure_time)} Philippine time
+                    {formatDay(trip.departs_on)}, {formatTime(trip.departure_time)} {zoneName(trip.time_zone)}
                 </span>
                 {trip.meeting_point && (
                     <span className="block text-sm text-muted-foreground">Meeting point: {trip.meeting_point}</span>

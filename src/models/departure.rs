@@ -7,7 +7,7 @@ use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
 use crate::models::{Booking, Guest, PortalPolicy, Rate, TourPackage, TripReport, User, Vehicle, rates_of};
-use crate::philippine_time;
+use crate::{philippine_time, time_zones};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -82,9 +82,12 @@ pub struct Departure {
     pub departure_schedule_id: Option<u64>,
     #[default]
     pub status: DepartureStatus,
-    /// The date in the Philippines.
+    /// The date and the time on the clock of the trip.
     pub departs_on: Date,
     pub departure_time: String,
+    /// The package's. The database keeps it the same.
+    #[default]
+    pub time_zone: String,
     pub min_pax: i32,
     pub capacity: i32,
     /// The standard price on this date, when it isn't the package's.
@@ -181,7 +184,7 @@ impl Departure {
     pub fn takes_check_ins(&self) -> laravel::Result<bool> {
         let will_run = matches!(self.status, DepartureStatus::Scheduled | DepartureStatus::Confirmed);
 
-        Ok(will_run && philippine_time::today()? >= self.departs_on)
+        Ok(will_run && self.today()? >= self.departs_on)
     }
 
     /// Whether the day of the trip has come, and it wasn't called off.
@@ -191,25 +194,25 @@ impl Departure {
             DepartureStatus::Scheduled | DepartureStatus::Confirmed | DepartureStatus::Completed
         );
 
-        Ok(has_run && philippine_time::today()? >= self.departs_on)
+        Ok(has_run && self.today()? >= self.departs_on)
     }
 
     /// Until when a phone may keep the list of guests, for places without a signal. It starts the day before the trip.
     /// Needs the package.
     pub fn kept_until(&self) -> laravel::Result<Option<Timestamp>> {
         let will_run = matches!(self.status, DepartureStatus::Scheduled | DepartureStatus::Confirmed);
-        let today = philippine_time::today()?;
+        let today = self.today()?;
 
         if !will_run || today < self.departs_on - 1.day() || today > self.last_day() {
             return Ok(None);
         }
 
-        philippine_time::moment(self.last_day() + 1.day(), "00:00").map(Some)
+        self.moment(self.last_day() + 1.day(), "00:00").map(Some)
     }
 
     /// The last moment guests can book. Needs the package.
     pub fn booking_cutoff(&self) -> laravel::Result<Timestamp> {
-        let leaves = philippine_time::moment(self.departs_on, &self.departure_time)?;
+        let leaves = self.leaves_at()?;
 
         Ok(leaves - i64::from(self.tour_package.booking_cutoff_hours).hours())
     }
@@ -236,8 +239,22 @@ impl Departure {
         self.departs_on <= other.last_day() && other.departs_on <= self.last_day()
     }
 
+    /// The moment that a clock there shows this day and time.
+    pub fn moment(&self, day: Date, time: &str) -> laravel::Result<Timestamp> {
+        time_zones::moment(&self.time_zone, day, time)
+    }
+
+    pub fn leaves_at(&self) -> laravel::Result<Timestamp> {
+        self.moment(self.departs_on, &self.departure_time)
+    }
+
+    /// The date there.
+    pub fn today(&self) -> laravel::Result<Date> {
+        time_zones::today(&self.time_zone)
+    }
+
     pub fn has_left(&self) -> laravel::Result<bool> {
-        Ok(philippine_time::moment(self.departs_on, &self.departure_time)? <= laravel::now().timestamp())
+        Ok(self.leaves_at()? <= laravel::now().timestamp())
     }
 }
 
@@ -266,7 +283,7 @@ impl CheckInPolicy {
             return Ok(true);
         }
 
-        let is_near = departure.departs_on <= philippine_time::today()? + 1.day();
+        let is_near = departure.departs_on <= departure.today()? + 1.day();
 
         Ok(is_near && Self::open(user, departure).await?)
     }

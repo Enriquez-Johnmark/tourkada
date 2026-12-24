@@ -179,7 +179,7 @@ async fn a_company_in_several_countries_shows_those_first(app: Application) -> l
         .await
         .assert_inertia()
         .equals("tour.country.name", "Vietnam")
-        .equals("tour.is_abroad", true);
+        .equals("tour.time_zone", "Asia/Manila");
 
     let map = map(&app).await;
     for page in [

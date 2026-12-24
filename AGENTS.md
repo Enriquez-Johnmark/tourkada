@@ -8,7 +8,8 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 
 - `src/app.rs`: application setup (migrations, auth, routing and middleware).
 - `src/tenancy.rs`: **the company guard**. Works out which company a request is for, and limits the database to that company's rows.
-- `src/philippine_time.rs`: today's date and the moment of a date and time in the Philippines. The server's clock is UTC, so never take "today" from it.
+- `src/philippine_time.rs`: today's date and the moment of a date and time in the Philippines, for the office. The server's clock is UTC, so never take "today" from it.
+- `src/time_zones.rs`: the clocks of other countries. A trip follows its own: use `departure.leaves_at()` and `departure.today()` for anything about one trip.
 - `src/routes/web.rs`: routes, grouped by who may open them.
 - `src/http/handlers/`: request handlers, one file per resource.
 - `src/http/handlers/public/`: the booking site, for customers without an account. It starts at `/`, and the staff pages at `/portal`.
@@ -34,7 +35,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `database/migrations/` and `database/seeders/`: tables, and sample data for local use.
 - `resources/css/app.css`: colors, fonts and the themes of the booking site. `resources/js/lib/themes.ts` describes each theme.
 - `resources/js/`: pages, layouts, components (shadcn/ui in `components/ui/`) and `lib/`.
-- `resources/maps/`: the coast and the places of the Philippines, for the map of a trip. `scripts/map-data.py` makes them.
+- `resources/maps/`: the coast and the places of the Philippines, and a smaller file for each other country, for the map of a trip. `scripts/map-data.py` makes them.
 - `public/offline.js`: shows a kept check-in page where there is no signal. `resources/js/lib/kept-pages.ts` decides what a phone keeps, and `lib/marks.ts` sends what a guide marked there.
 - `tests/`: feature and database tests (`#[laravel::test]`).
 - `scripts/`: the checks that GitHub runs.
@@ -56,7 +57,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Database listeners must use `#[listener(at_dispatch)]`, because work that waits for the commit runs outside `tenancy::within`.
 - Role `platform_admin` belongs to no company and must never see a company's business records. Role `support` is their account at a company during a visit that an Admin allowed (D-050). The staff pages are shared: on the team's own site they manage the team.
 - Store money as whole centavos in `i64` columns named `*_centavos`. Prices are in Philippine pesos only.
-- Show dates and times in Philippine time (`Asia/Manila`), with `formatDay` for calendar days and `formatDateTime` for moments.
+- Show dates and times in Philippine time (`Asia/Manila`), with `formatDay` for calendar days and `formatDateTime` for moments. Give `formatTime` the `time_zone` of the trip, so that a trip abroad says whose time it is.
 - A new company table also needs a file in `src/actions/data_exports.rs`, without its secrets. A test counts them.
 - Change records inside `actions::atomically`, not `db::transaction`, which overflows the stack when one runs inside another.
 - Write an audit entry with `actions::audit` in the same transaction as every change to staff or business data.

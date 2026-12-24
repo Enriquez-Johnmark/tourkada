@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { type ActivityLevel, activityLevels, describeActivity } from '@/lib/activity';
-import { formatTime, HOME, inOrder, plural } from '@/lib/format';
+import { formatTime, HOME, inOrder, plural, zoneName } from '@/lib/format';
 import { focusFirstError, splitWords, toSlug } from '@/lib/forms';
 import { firstNumbers, mealNames } from '@/lib/route';
 import type { DownpaymentType, Extra, FeeStep, LocalFee, Meal, TourPackage } from '@/types';
@@ -32,6 +32,8 @@ interface FormData {
     summary: string;
     place: string;
     country: string;
+    /** Whose clock the trip follows, for a country that has several. */
+    time_zone: string;
     kinds: string;
     activity_level: ActivityLevel | null;
     highlights: string;
@@ -95,6 +97,7 @@ function initialData(tour?: TourPackage): FormData {
         summary: tour?.summary ?? '',
         place: tour?.place ?? '',
         country: tour?.country ?? HOME,
+        time_zone: tour?.time_zone ?? '',
         kinds: (tour?.kinds ?? []).join(', '),
         activity_level: tour?.activity_level ?? null,
         highlights: (tour?.highlights ?? []).join('\n'),
@@ -143,13 +146,17 @@ function initialData(tour?: TourPackage): FormData {
     };
 }
 
-/** The map has no other country yet, so a trip abroad has no stops. */
-const onMap = <T,>(country: string, stops: T[]): T[] => (country === HOME ? stops : []);
+const selectBox =
+    'h-9 w-full rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive sm:max-w-80 md:text-sm';
+
+const clockNow = (zone: string) =>
+    new Intl.DateTimeFormat('en-PH', { timeStyle: 'short', timeZone: zone }).format(new Date());
 
 /** Whether guests who already booked would notice the difference on the day. */
 function changesTheTrip(data: FormData, before: FormData): boolean {
     const trip = ({
         country,
+        time_zone,
         itinerary,
         inclusions,
         exclusions,
@@ -158,10 +165,12 @@ function changesTheTrip(data: FormData, before: FormData): boolean {
         check_in_info,
     }: FormData) =>
         JSON.stringify([
+            country,
+            time_zone,
             itinerary.map(({ title, description, stops, meals, stay }) => [
                 title.trim(),
                 description.trim(),
-                onMap(country, stops).map(({ name }) => name.trim()),
+                stops.map(({ name }) => name.trim()),
                 meals,
                 stay.trim(),
             ]),
@@ -186,12 +195,14 @@ interface Props {
     labels: Labels;
     /** Empty when the company runs all of its trips in one country. */
     countries: string[];
+    /** The clocks of each of them. */
+    timeZones: Record<string, string[]>;
     companyFees: FeeStep[];
     /** Bookings whose guests have to hear about a change to the trip. */
     affectedBookings?: number;
 }
 
-export function PackageForm({ tour, labels, countries, companyFees, affectedBookings = 0 }: Props) {
+export function PackageForm({ tour, labels, countries, timeZones, companyFees, affectedBookings = 0 }: Props) {
     const form = useForm<FormData>(() => initialData(tour));
     const [slugEdited, setSlugEdited] = useState(tour !== undefined);
     const { data, setData } = form;
@@ -206,7 +217,7 @@ export function PackageForm({ tour, labels, countries, companyFees, affectedBook
         itinerary: data.itinerary.map(({ title, description, stops, meals, stay }) => ({
             title,
             description,
-            stops: onMap(data.country, stops).map(({ name, latitude, longitude }) => ({ name, latitude, longitude })),
+            stops: stops.map(({ name, latitude, longitude }) => ({ name, latitude, longitude })),
             meals,
             stay,
         })),
@@ -234,16 +245,12 @@ export function PackageForm({ tour, labels, countries, companyFees, affectedBook
             'itinerary',
             data.itinerary.map((day) => (day.key === key ? { ...day, ...changes } : day)),
         );
-    const isAtHome = data.country === HOME;
-    const stops = useMemo(
-        () =>
-            onMap(
-                data.country,
-                data.itinerary.flatMap((day) => day.stops),
-            ),
-        [data.itinerary, data.country],
-    );
+    const stops = useMemo(() => data.itinerary.flatMap((day) => day.stops), [data.itinerary]);
     const numbers = firstNumbers(data.itinerary);
+    const zones = timeZones[data.country] ?? [];
+    const [only] = zones;
+    const zone = zones.length > 1 ? data.time_zone : only;
+    const clock = zone ? `${zoneName(zone)}.` : 'The time there.';
 
     const listError = (name: string) =>
         errors[name] ?? Object.entries(errors).find(([key]) => key.startsWith(`${name}.`))?.[1];
@@ -295,27 +302,42 @@ export function PackageForm({ tour, labels, countries, companyFees, affectedBook
                     <Textarea {...text('summary')} rows={3} />
                 </Field>
                 {countries.length > 0 && (
-                    <Field
-                        id="country"
-                        label="Country"
-                        hint={
-                            isAtHome
-                                ? undefined
-                                : 'Write its times in Philippine time. Your guests read that too. The map covers only the Philippines, so this trip has none yet.'
-                        }
-                        error={errors.country}
-                    >
+                    <Field id="country" label="Country" error={errors.country}>
                         <select
                             id="country"
                             required
                             aria-invalid={errors.country ? true : undefined}
                             value={data.country}
-                            onChange={(event) => setData('country', event.target.value)}
-                            className="h-9 w-full rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive sm:max-w-80 md:text-sm"
+                            onChange={(event) => setData({ ...data, country: event.target.value, time_zone: '' })}
+                            className={selectBox}
                         >
                             {inOrder(countries).map(({ code, name }) => (
                                 <option key={code} value={code}>
                                     {name}
+                                </option>
+                            ))}
+                        </select>
+                    </Field>
+                )}
+                {zones.length > 1 && (
+                    <Field
+                        id="time_zone"
+                        label="Whose time the trip uses"
+                        hint="This country has several clocks. Guests read the times of the trip on this one."
+                        error={errors.time_zone}
+                    >
+                        <select
+                            id="time_zone"
+                            required
+                            aria-invalid={errors.time_zone ? true : undefined}
+                            value={data.time_zone}
+                            onChange={(event) => setData('time_zone', event.target.value)}
+                            className={selectBox}
+                        >
+                            <option value="">Choose a city with the same time</option>
+                            {zones.map((zone) => (
+                                <option key={zone} value={zone}>
+                                    {zoneName(zone)}, now {clockNow(zone)}
                                 </option>
                             ))}
                         </select>
@@ -459,16 +481,15 @@ export function PackageForm({ tour, labels, countries, companyFees, affectedBook
                                 onChange={(event) => setDay(day.key, { description: event.target.value })}
                             />
                         </Field>
-                        {isAtHome && (
-                            <StopList
-                                day={index + 1}
-                                firstNumber={numbers[index] ?? 1}
-                                stops={day.stops}
-                                onChange={(stops) => setDay(day.key, { stops })}
-                                withKey={withKey}
-                                errorOf={(field) => errors[`itinerary.${index}.${field}`]}
-                            />
-                        )}
+                        <StopList
+                            country={data.country}
+                            day={index + 1}
+                            firstNumber={numbers[index] ?? 1}
+                            stops={day.stops}
+                            onChange={(stops) => setDay(day.key, { stops })}
+                            withKey={withKey}
+                            errorOf={(field) => errors[`itinerary.${index}.${field}`]}
+                        />
                         <Pair>
                             <fieldset className="grid content-start gap-2">
                                 <legend className="mb-2 text-sm leading-none font-medium">Meals in the price</legend>
@@ -528,7 +549,7 @@ export function PackageForm({ tour, labels, countries, companyFees, affectedBook
                     <div className="grid gap-2">
                         <h3 className="text-sm font-medium">The map that guests see</h3>
                         <div className="site bg-transparent!">
-                            <RouteMap stops={stops} isLow={data.itinerary.length === 1} />
+                            <RouteMap country={data.country} stops={stops} isLow={data.itinerary.length === 1} />
                         </div>
                     </div>
                 )}
@@ -547,15 +568,10 @@ export function PackageForm({ tour, labels, countries, companyFees, affectedBook
                     <Input {...text('meeting_point')} />
                 </Field>
                 <Pair>
-                    <Field
-                        id="departure_time"
-                        label="Departure time"
-                        hint="Philippine time."
-                        error={errors.departure_time}
-                    >
+                    <Field id="departure_time" label="Departure time" hint={clock} error={errors.departure_time}>
                         <Input {...text('departure_time')} type="time" />
                     </Field>
-                    <Field id="arrival_time" label="Return time" hint="Philippine time." error={errors.arrival_time}>
+                    <Field id="arrival_time" label="Return time" hint={clock} error={errors.arrival_time}>
                         <Input {...text('arrival_time')} type="time" />
                     </Field>
                 </Pair>

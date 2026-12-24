@@ -5,7 +5,7 @@ import { type PackageChoice, PackageSelect } from '@/components/package-select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { weekdays } from '@/lib/format';
+import { weekdays, zoneName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type { DepartureSchedule } from '@/types';
 
@@ -120,7 +120,7 @@ export function ScheduleForm({ packages, today, schedule }: Props) {
                     <Field
                         id="departure_time"
                         label="Departure time"
-                        hint="Philippine time."
+                        hint={`${zoneName(packages.find((tour) => String(tour.id) === data.tour_package_id)?.time_zone ?? 'Asia/Manila')}.`}
                         error={errors.departure_time}
                     >
                         <Input {...text('departure_time')} type="time" />

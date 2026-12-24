@@ -41,6 +41,7 @@ export interface MyTrip {
     departs_on: string;
     last_day: string;
     departure_time: string;
+    time_zone: string;
     meeting_point: string | null;
     check_in_info: string | null;
     status: string;
@@ -91,7 +92,13 @@ interface Everything {
     local_fees: LocalFee[];
     /** Where to answer the company's question about the date. */
     answer_url: string | null;
-    moving: { departs_on: string; departure_time: string; asked_on: string; total_centavos: number } | null;
+    moving: {
+        departs_on: string;
+        departure_time: string;
+        time_zone: string;
+        asked_on: string;
+        total_centavos: number;
+    } | null;
     cancelling: CancellationRequest | null;
     days_left_when_moved: number | null;
     terms: TermsShape;
@@ -517,9 +524,9 @@ function ChangeTrip({ details }: { details: Everything }) {
         return (
             <Panel title="You asked for another date">
                 <p>
-                    {formatDays(moving.departs_on, moving.departs_on)}, {formatTime(moving.departure_time)}, for{' '}
-                    {formatPesos(moving.total_centavos)} in all. We email you when we have an answer. Until then your
-                    booking stays as it is.
+                    {formatDays(moving.departs_on, moving.departs_on)},{' '}
+                    {formatTime(moving.departure_time, moving.time_zone)}, for {formatPesos(moving.total_centavos)} in
+                    all. We email you when we have an answer. Until then your booking stays as it is.
                 </p>
                 <Withdraw href="/my-booking/move" />
             </Panel>

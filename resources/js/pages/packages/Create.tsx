@@ -5,13 +5,14 @@ import type { FeeStep } from '@/types';
 interface Props {
     company_fees: FeeStep[];
     countries: string[];
+    time_zones: Record<string, string[]>;
     labels: Labels;
 }
 
-export default function Create({ company_fees, countries, labels }: Props) {
+export default function Create({ company_fees, countries, time_zones, labels }: Props) {
     return (
         <PortalLayout title="New package">
-            <PackageForm labels={labels} countries={countries} companyFees={company_fees} />
+            <PackageForm labels={labels} countries={countries} timeZones={time_zones} companyFees={company_fees} />
         </PortalLayout>
     );
 }

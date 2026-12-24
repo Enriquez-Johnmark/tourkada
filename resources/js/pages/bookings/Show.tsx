@@ -25,7 +25,16 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDateTime, formatDay, formatDiscount, formatPesos, formatTime, plural, sourceNames } from '@/lib/format';
+import {
+    formatDateTime,
+    formatDay,
+    formatDiscount,
+    formatPesos,
+    formatTime,
+    zoneName,
+    plural,
+    sourceNames,
+} from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type {
     Booking,
@@ -215,8 +224,8 @@ export default function Show({
                         {departure.tour_package.title}
                     </Link>
                     <span className="block text-sm text-muted-foreground">
-                        {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)} Philippine time.
-                        Booking cutoff {formatDateTime(cutoff)}
+                        {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)}{' '}
+                        {zoneName(departure.time_zone)}. Booking cutoff {formatDateTime(cutoff)}
                     </span>
                 </p>
                 <SeatsLeft seats={seats} capacity={departure.capacity} />

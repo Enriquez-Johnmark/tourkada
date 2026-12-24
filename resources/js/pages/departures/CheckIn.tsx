@@ -4,7 +4,7 @@ import { CheckInBooking, type ListedBooking } from '@/components/check-in-bookin
 import { PickupList, type PickupStops } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDateTime, formatDay, formatPesos, formatTime, plural } from '@/lib/format';
+import { formatDateTime, formatDay, formatPesos, formatTime, zoneName, plural } from '@/lib/format';
 import { keepPage } from '@/lib/kept-pages';
 import { useMarks } from '@/lib/marks';
 import type { DepartureStatus, Mark, SharedProps } from '@/types';
@@ -16,6 +16,7 @@ interface Props {
         status: DepartureStatus;
         departs_on: string;
         departure_time: string;
+        time_zone: string;
         meeting_point: string | null;
         check_in_info: string | null;
         briefing_info: string | null;
@@ -65,7 +66,7 @@ export default function CheckIn(props: Props) {
             <div>
                 <p className="text-lg font-semibold">{trip.title}</p>
                 <p>
-                    {formatDay(trip.departs_on)}, {formatTime(trip.departure_time)} Philippine time
+                    {formatDay(trip.departs_on)}, {formatTime(trip.departure_time)} {zoneName(trip.time_zone)}
                 </p>
                 {trip.meeting_point && <p>Meet at {trip.meeting_point}</p>}
                 {trip.vehicles.length > 0 && <p>With {trip.vehicles.join(' and ')}</p>}

@@ -128,7 +128,7 @@ async fn give_up_on_departed() -> laravel::Result<()> {
 
     for change in changes {
         let departure = &change.departure;
-        let leaves = philippine_time::moment(departure.departs_on, &departure.departure_time)?;
+        let leaves = departure.leaves_at()?;
 
         if date_changes::gives_up_at(change.answer_by, leaves) <= laravel::now().timestamp() {
             date_changes::give_up(change.id).await?;

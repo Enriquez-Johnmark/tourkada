@@ -6,7 +6,7 @@ use crate::actions::{conversations, payments, support};
 use crate::help;
 use crate::http::handlers::public::places;
 use crate::http::handlers::setup;
-use crate::models::{Notice, PortalPolicy, Post, Review, Theme, User};
+use crate::models::{Notice, PortalPolicy, Post, Review, Theme, TripReach, User};
 use crate::tenancy::{self, Site};
 
 pub struct HandleInertiaRequests;
@@ -24,7 +24,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let is_platform = matches!(site, Some(Site::Platform));
         let mut support_until = None;
         let mut contact = json!(null);
-        let mut has = json!({ "posts": false, "reviews": false, "about": false, "impact": false, "questions": false, "payments": false, "destinations": false });
+        let mut has = json!({ "posts": false, "reviews": false, "about": false, "impact": false, "questions": false, "payments": false, "destinations": false, "trips_abroad": false });
         let mut is_answering = false;
         let (site_name, brand_color, theme, logo) = match site {
             Some(Site::Company(_)) => {
@@ -48,6 +48,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "news": company.sends_news,
                     "payments": Box::pin(payments::takes()).await?,
                     "destinations": Box::pin(places::is_choice(company.reach())).await?,
+                    "trips_abroad": company.reach() == TripReach::SeveralCountries,
                 });
                 is_answering = Box::pin(conversations::office_is_here()).await?;
 

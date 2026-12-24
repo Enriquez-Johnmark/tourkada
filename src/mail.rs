@@ -15,7 +15,7 @@ use crate::models::{
     Conversation, DateChangeAnswer, Departure, FeePaid, Guest, GuestEmail, GuestEmailKind, Newsletter, Subscriber,
     TourPackage, User,
 };
-use crate::{philippine_time, tenancy};
+use crate::{philippine_time, tenancy, time_zones};
 
 const INVITATION_HOURS: i64 = 72;
 const CONVERSATION_LINK_DAYS: i64 = 14;
@@ -208,7 +208,7 @@ impl GuestMail {
                 | GuestEmailKind::ReviewRequest
         ) {
             match pickups::of(booking, departure)? {
-                Some(pickup) => facts.push(("Pick-up", waits(&pickup)?)),
+                Some(pickup) => facts.push(("Pick-up", waits(&pickup, departure)?)),
                 None => facts.extend(package.meeting_point.clone().map(|place| ("Meeting point", place))),
             }
         }
@@ -743,16 +743,23 @@ impl Mailable for EmailTest {
 
 fn leaves(departure: &Departure) -> laravel::Result<String> {
     Ok(format!(
-        "{}, {} Philippine time",
+        "{}, {} {}",
         long_day(departure.departs_on),
-        clock(&departure.departure_time)?
+        clock(&departure.departure_time)?,
+        time_zones::name(&departure.time_zone)
     ))
 }
 
 /// Where and when the guests wait, such as "Alona Beach, Tuesday, January 5, 2027, 7:15 AM Philippine time".
-fn waits(pickup: &Pickup) -> laravel::Result<String> {
+fn waits(pickup: &Pickup, departure: &Departure) -> laravel::Result<String> {
     Ok(match (pickup.day, &pickup.time) {
-        (Some(day), Some(time)) => format!("{}, {}, {} Philippine time", pickup.place, long_day(day), clock(time)?),
+        (Some(day), Some(time)) => format!(
+            "{}, {}, {} {}",
+            pickup.place,
+            long_day(day),
+            clock(time)?,
+            time_zones::name(&departure.time_zone)
+        ),
         _ => format!("{}. We'll tell you the time.", pickup.place),
     })
 }

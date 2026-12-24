@@ -59,7 +59,7 @@ const facts = [
     },
     {
         title: 'It speaks English.',
-        text: 'Prices are in Philippine pesos, and times are Philippine time.',
+        text: 'Prices are in Philippine pesos, and times are Philippine time. A trip abroad follows the clock there.',
     },
     { title: 'We haven’t set our prices yet.', text: 'Ask us, and we tell you where we are.' },
 ];

@@ -99,9 +99,16 @@ export function formatShortDay(day: string): string {
     return shortDay.format(new Date(`${day}T00:00:00Z`));
 }
 
-/** Show a time of day such as "08:00". */
-export function formatTime(time: string): string {
-    return clockTime.format(new Date(`2000-01-01T${time}:00Z`));
+/** Whose clock it is, such as "Philippine time" or "Tokyo time". */
+export function zoneName(zone: string): string {
+    return zone === 'Asia/Manila' ? 'Philippine time' : `${zone.split('/').pop()!.replaceAll('_', ' ')} time`;
+}
+
+/** Show a time of day such as "08:00". With a zone, a time abroad says whose it is. */
+export function formatTime(time: string, zone = 'Asia/Manila'): string {
+    const text = clockTime.format(new Date(`2000-01-01T${time}:00Z`));
+
+    return zone === 'Asia/Manila' ? text : `${text} ${zoneName(zone)}`;
 }
 
 const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
