@@ -47,6 +47,17 @@ The rule numbers come from the first specification, so they have gaps.
 - **BR-18e.** When a hold runs out, the days are free at once. The group can still pay while nobody else has the boat. A day later, its empty trip is cancelled by itself (D-137).
 - **BR-18f.** A trip with a whole boat has one booking only. Nobody else can join it.
 
+### Private vans
+
+- **BR-19.** A ride goes from one place to another, or is a van with its driver for a number of hours. It has one price for the whole van, and says which vans can do it. Guests see it once the office turns it on and one of its vans is in use (D-141, D-147).
+- **BR-19a.** A van is busy from the time it needs to reach the pick-up, through the ride, until it is back and the driver has rested. The office sets each of these for the ride, and a booking keeps the ones it was made with (D-142).
+- **BR-19b.** A van is free for a ride when nothing else keeps it busy in that time. A shared trip counts for every whole day of it, even while it is a draft, and so does a closed day. Nothing can be booked on a day when the company runs no trips.
+- **BR-19c.** The largest van of the ride sets how many guests can come. The app takes the smallest free van that has a seat for each of them (D-141).
+- **BR-19d.** Checking that a van is free and holding it happen in one database transaction, with the van locked, so it is never sold twice.
+- **BR-19e.** A van with a ride can't go on a shared trip that day, and its day can't be closed. Between shared trips it stays a warning, as in D-089.
+- **BR-19f.** When a hold runs out, the time is free at once. The guest can still pay while nobody else has the van. A day later, the empty ride is cancelled by itself.
+- **BR-19g.** A ride has one booking only. The way back is another ride with a booking of its own (D-143).
+
 ### A booking from the site
 
 It is held for 24 hours (D-030). An accepted payment that covers the downpayment confirms it, or a Manager does by hand. Otherwise its seats are free again when the hold runs out. No money moves through Tourkada.
@@ -96,7 +107,7 @@ It is held for 24 hours (D-030). An accepted payment that covers the downpayment
 - **BR-15.** Staff mark each guest as arrived or no-show. A no-show counts as cancelling with zero days left, unless a Manager overrides it with a reason (D-018).
 - **BR-15a.** A guest whose balance is unpaid at check-in can't join and counts as a no-show, unless a Manager makes an exception with a reason (D-022, D-125). It applies once a company says how guests can pay. The exception counts for the whole booking.
 - **BR-15j.** Whoever runs a trip can write down cash from the day of the trip until it is completed, never more than what is left. It counts at once, it can't be changed, and it never confirms a seat. A payment by bank or GCash still needs the office (D-125).
-- **BR-15b.** Field staff see only their assigned departures. They see each guest's name, contact number, emergency contact and balance, and what the guests asked for, never birthdays, addresses or proof of payment. The one exception is the passenger list for the port, with ages and addresses, from the day before a trip they run (D-129). They can't change prices, edit bookings, give refunds or export guests.
+- **BR-15b.** Field staff see only their assigned departures. They see each guest's name, contact number, emergency contact and balance, and what the guests asked for, never birthdays, addresses or proof of payment. There are two exceptions. One is the passenger list for the port, with ages and addresses, from the day before a trip they run (D-129). The other is a private ride, whose driver sees where to pick up and drop off its guests, and their flight (D-145). They can't change prices, edit bookings, give refunds or export guests.
 - **BR-15c.** Marks can be made and changed from the day of the trip until the departure is completed. A Manager can override a no-show even after that (D-035).
 - **BR-15d.** Field staff lose access to a trip's guests once it is completed (D-036).
 - **BR-15e.** A booking has a ticket while it has a confirmed guest and its trip is still to run. The ticket always shows how the booking is now, so a printed one can be out of date (D-082).

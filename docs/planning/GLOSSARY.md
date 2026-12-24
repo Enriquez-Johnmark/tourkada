@@ -63,10 +63,16 @@ _Avoid_: trip date, slot, batch
 **Private departure**: A departure for one group, who book it with its link. "Private trip" on screens.
 _Avoid_: charter, exclusive tour
 
-**Whole boat**: A boat that one group has to itself on a package's days. "The whole boat" on screens. In code, a departure with a `boat_id`.
+**Whole boat**: A boat that one group has to itself on a package's days. "The whole boat" on screens. In code, a departure with a `boat_id` and no `busy_from`.
 _Avoid_: charter, rental, exclusive use
 
 **Boat trip**: A package that a boat sails for one group, with the price for it.
+
+**Ride**: A drive that guests book for only themselves, from one place to another or for a number of hours, with one price for the whole van. "Private vans" is the page that lists them. In code, a package with `is_ride` and its row in `rides`. A booked one is a departure with a `busy_from`.
+_Avoid_: transfer, charter, rental, hire
+
+**Way back**: The ride with the same two places the other way round.
+_Avoid_: return, round trip
 
 **Schedule**: A repeating pattern, such as every Monday, Wednesday and Friday, that creates departures.
 
