@@ -1,17 +1,21 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 
+use laravel::db::Builder;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
+use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::actions::bookings::{self, NewBooking, Seats};
 use crate::actions::guest_emails::{self, NewEmail};
 use crate::actions::payments::{self, Money};
-use crate::actions::{atomically, departures, discounts, office_alerts, pickups};
+use crate::actions::{atomically, boats, departures, discounts, office_alerts, pickups};
 use crate::mail::{long_day, long_moment, pesos};
-use crate::models::{BirthDate, Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, SeatState};
+use crate::models::{
+    BirthDate, Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, Rate, SeatState, TourPackage,
+};
 use crate::tenancy;
 
 /// Larger groups talk to the company first (D-057).
@@ -52,6 +56,7 @@ pub struct GuestDetails {
     pub contact_number: Option<String>,
     #[validate(max_length(40), crate::rules::PhoneNumber, label = "WhatsApp number")]
     pub whatsapp_number: Option<String>,
+    #[fill(skip)]
     #[validate(max_length(60), label = "price")]
     pub rate_name: Option<String>,
     /// The names of what they add.
@@ -76,10 +81,14 @@ pub struct OnlineBooking {
 /// Stands for the prices, terms and fees of a date, so a customer never accepts something that changed meanwhile.
 /// Needs the departure's package.
 pub fn offer(company: &Company, departure: &Departure) -> String {
-    let package = &departure.tour_package;
+    offer_of(company, &departure.tour_package, &departure.rates())
+}
+
+/// The same for a boat, whose trip is only made when someone books it.
+pub fn offer_of(company: &Company, package: &TourPackage, rates: &[Rate]) -> String {
     let mut hasher = DefaultHasher::new();
     json!([
-        departure.rates(),
+        rates,
         package.extras,
         package.local_fees,
         company.booking_terms,
@@ -91,6 +100,43 @@ pub fn offer(company: &Company, departure: &Departure) -> String {
     .hash(&mut hasher);
 
     format!("{:016x}", hasher.finish())
+}
+
+/// One connection can hold this many whole boats in a day (D-137).
+const MAX_BOATS: Limit = Limit::per_day(3);
+
+/// Hold a whole boat for a group until the company confirms it, on a trip that is only for them.
+pub async fn create_on_boat(
+    boat_id: u64,
+    package_id: u64,
+    day: Date,
+    from: &str,
+    new: OnlineBooking,
+) -> laravel::Result<Booking> {
+    atomically(async || {
+        let boats_key = format!("online-boats:{}:{from}", tenancy::company().await?.id);
+        let left = rate_limit::check(&boats_key, MAX_BOATS)
+            .await?
+            .map_or(0, |quota| quota.remaining());
+
+        if left == 0 {
+            invalid!(status => "There were too many boats booked from your connection today. Contact us to book.");
+        }
+
+        if let Some(email) = new.guests.first().and_then(|lead| lead.email.as_ref())
+            && has_unpaid_boat(email).await?
+        {
+            invalid!("guests.0.email" => "This address already has a boat that waits for payment. Pay for it first, or \
+                contact us.");
+        }
+
+        let departure = boats::plan(None, boat_id, package_id, day).await?;
+        let booking = create(departure.id, from, new).await?;
+        rate_limit::hit(&boats_key, MAX_BOATS).await?;
+
+        Ok(booking)
+    })
+    .await
 }
 
 /// Hold seats for a customer until the company confirms them. `from` is the connection they book from.
@@ -208,18 +254,22 @@ async fn send_emails(departure: &Departure, booking: &Booking) -> laravel::Resul
         .filter_map(|guest| guest.held_until)
         .min()
         .unwrap_or_default();
+    let (what, are) = match departure.boat_id {
+        Some(_) => ("boat", "is"),
+        None => ("seats", "are"),
+    };
     let email = NewEmail {
         kind: GuestEmailKind::Received,
         subject: format!("We received your booking {}", booking.reference),
         message: match payments::link(booking).await? {
             Some(_) => format!(
-                "Your seats are held until {}. Pay {} before then to keep them, and we confirm your booking as soon as \
+                "Your {what} {are} held until {}. Pay {} before then to keep your booking, and we confirm your booking as soon as \
                  the money is here.",
                 long_moment(held_until)?,
                 pesos(Money::of(booking)?.due_now_centavos)
             ),
             None => format!(
-                "Your booking isn't confirmed yet. We hold your seats until {}, and we'll write to you when it is \
+                "Your booking isn't confirmed yet. We hold your {what} until {}, and we'll write to you when it is \
                  confirmed.\n\nYou haven't paid anything. We'll tell you how to pay.",
                 long_moment(held_until)?
             ),
@@ -233,23 +283,32 @@ async fn send_emails(departure: &Departure, booking: &Booking) -> laravel::Resul
         departure,
         &format!("New online booking {}", booking.reference),
         &format!(
-            "Someone booked on your site. Confirm the booking before {}, or its seats are free again.",
+            "Someone booked on your site. Confirm the booking before {}, or its {what} {are} free again.",
             long_moment(held_until)?
         ),
     )
     .await
 }
 
+/// Whether this address holds a whole boat that nobody confirmed yet.
+async fn has_unpaid_boat(email: &str) -> laravel::Result<bool> {
+    waiting(email)
+        .filter(Booking::departure.exists_where(Departure::boat_id.is_not_null()))
+        .exists()
+        .await
+}
+
 /// Online bookings of this address that hold seats and wait for the company.
 async fn waiting_for(email: &str) -> laravel::Result<u64> {
+    waiting(email).count().await
+}
+
+fn waiting(email: &str) -> Builder<Booking> {
     let now = laravel::now().timestamp();
 
-    Booking::query()
-        .filter(
-            Booking::source.eq(BookingSource::Website)
-                & Booking::guests.exists_where(Guest::email.eq(email) & Guest::is_lead.eq(true))
-                & Booking::guests.exists_where(Guest::in_state(SeatState::Held, now)),
-        )
-        .count()
-        .await
+    Booking::query().filter(
+        Booking::source.eq(BookingSource::Website)
+            & Booking::guests.exists_where(Guest::email.eq(email) & Guest::is_lead.eq(true))
+            & Booking::guests.exists_where(Guest::in_state(SeatState::Held, now)),
+    )
 }

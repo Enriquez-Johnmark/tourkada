@@ -1,4 +1,6 @@
 pub mod audit;
+pub mod boat_photos;
+pub mod boats;
 pub mod booking_codes;
 pub mod bookings;
 pub mod cancellation_requests;

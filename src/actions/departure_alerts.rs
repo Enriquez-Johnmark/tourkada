@@ -2,7 +2,7 @@ use laravel::mail;
 use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::actions::{date_changes, seats};
+use crate::actions::{boats, date_changes, seats};
 use crate::mail::{StaffAlert, long_day};
 use crate::models::{Answer, DateChange, DateChangeAnswer, DateChangeStatus, Departure, DepartureStatus, Role, User};
 use crate::philippine_time;
@@ -10,6 +10,7 @@ use crate::philippine_time;
 /// What the current company's Managers have to know today. Each thing is said once.
 pub async fn check() -> laravel::Result<()> {
     give_up_on_departed().await?;
+    boats::clear_empty().await?;
     ask_for_decisions().await?;
     report_silence().await
 }
@@ -23,6 +24,7 @@ async fn ask_for_decisions() -> laravel::Result<()> {
             Departure::status.eq(DepartureStatus::Scheduled)
                 & Departure::decision_on.le(today)
                 & Departure::departs_on.ge(today)
+                & Departure::boat_id.is_null()
                 & Departure::decision_alerted_at.is_null(),
         )
         .order_by(Departure::departs_on.asc())

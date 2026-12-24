@@ -7,12 +7,12 @@ use serde_json::{Value, json};
 
 use crate::actions::audit::{self, Auditable};
 use crate::actions::{
-    atomically, cancellation_requests, date_changes, departures, discounts, extras, guest_emails, move_requests,
+    atomically, boats, cancellation_requests, date_changes, departures, discounts, extras, guest_emails, move_requests,
     office_alerts, pickups, seats, waiting_list,
 };
 use crate::models::{
-    AuditAction, Booking, BookingSource, Departure, DepartureStatus, DownpaymentType, Extra, ExtraPer, Guest, Rate,
-    Role, SeatState, User,
+    AuditAction, Booking, BookingSource, Departure, DepartureStatus, DownpaymentType, EXTRA_ON_BOAT, Extra, ExtraPer,
+    Guest, IN_BOAT_PRICE, Rate, Role, SeatState, User,
 };
 use crate::philippine_time;
 use crate::tenancy;
@@ -65,12 +65,19 @@ pub async fn create(actor: Option<&User>, departure_id: u64, new: NewBooking) ->
         let departure = departures::lock(departure_id).await?;
         refuse_closed(&departure)?;
 
+        if departure.boat_id.is_some() && boats::booking_of(departure.id).await?.is_some() {
+            invalid!(status => "A group booked this boat for itself, so nobody else can join the trip.");
+        }
+
         let package = &departure.tour_package;
         let rates = departure.rates();
         let mut chosen = Vec::new();
 
-        for name in &new.rate_names {
-            let Some(rate) = find_rate(&rates, name.as_deref()) else {
+        for (index, name) in new.rate_names.iter().enumerate() {
+            let Some(rate) = departure
+                .boat_rate(index)
+                .or_else(|| find_rate(&rates, name.as_deref()).cloned())
+            else {
                 invalid!(seats => NO_RATE);
             };
 
@@ -326,7 +333,10 @@ pub async fn confirm_paid(actor: Option<&User>, booking: &Booking, departure: &D
     let waiting = waiting_guests(booking)?;
     let left = i64::from(departure.capacity) - seats::taken_on(departure).await?.total();
 
-    if refuse_closed(departure).is_err() || i64::try_from(expired(&waiting))? > left.max(0) {
+    if refuse_closed(departure).is_err()
+        || i64::try_from(expired(&waiting))? > left.max(0)
+        || !boats::is_still_theirs(departure).await?
+    {
         return Ok(false);
     }
 
@@ -391,7 +401,15 @@ pub async fn add_guest(actor: Option<&User>, id: u64, new: NewGuest) -> laravel:
             invalid!(status => "This booking is cancelled. Create a new one instead.");
         }
 
-        let Some(rate) = find_rate(&booking.rates, new.rate_name.as_deref()) else {
+        let coming = booking
+            .guests
+            .iter()
+            .filter(|guest| guest.cancelled_at.is_none())
+            .count();
+        let Some(rate) = departure
+            .boat_rate(coming)
+            .or_else(|| find_rate(&booking.rates, new.rate_name.as_deref()).cloned())
+        else {
             invalid!(rate_name => NO_RATE);
         };
         let timing = Timing::of(new.seats, &departure)?;
@@ -439,7 +457,7 @@ pub async fn cancel(
     reason: &str,
 ) -> laravel::Result<()> {
     atomically(async || {
-        let (departure, booking) = lock(id).await?;
+        let (departure, mut booking) = lock(id).await?;
 
         if asked_on > philippine_time::today()? {
             invalid!(asked_on => "This day hasn't come yet.");
@@ -454,6 +472,12 @@ pub async fn cancel(
                 "The departure is {}, so its bookings can't be cancelled.",
                 departure.status.word()
             ));
+        }
+
+        if departure.boat_id.is_some()
+            && let Some(ids) = guest_ids
+        {
+            give_up_extra_places(&mut booking, ids).await?;
         }
 
         let left: Vec<&Guest> = booking
@@ -493,6 +517,44 @@ pub async fn cancel(
         let cancelled: Vec<u64> = owed.iter().map(|(guest, _)| guest.id).collect();
 
         guest_emails::cancelled(actor, booking.id, &cancelled).await
+    })
+    .await
+}
+
+/// Whoever leaves a group on a boat gives up a place that costs extra, while there is one (D-139). So the price that
+/// goes is the same, whoever it is.
+async fn give_up_extra_places(booking: &mut Booking, leaving: &[u64]) -> laravel::Result<()> {
+    let pays = |guest: &Guest, rate: &str| guest.cancelled_at.is_none() && guest.rate_name.as_deref() == Some(rate);
+
+    for id in leaving {
+        let guests = &booking.guests;
+        let included = guests
+            .iter()
+            .position(|guest| guest.id == *id && pays(guest, IN_BOAT_PRICE));
+        let extra = guests
+            .iter()
+            .position(|guest| !leaving.contains(&guest.id) && pays(guest, EXTRA_ON_BOAT));
+
+        if let (Some(included), Some(extra)) = (included, extra) {
+            let (mut leaves, mut stays) = (guests[included].clone(), guests[extra].clone());
+            swap_prices(&mut leaves, &mut stays).await?;
+            booking.load(Booking::guests).await?;
+        }
+    }
+
+    Ok(())
+}
+
+async fn swap_prices(one: &mut Guest, other: &mut Guest) -> laravel::Result<()> {
+    let (name, price) = (one.rate_name.clone(), one.price_centavos);
+    update!(one {
+        rate_name: other.rate_name.clone(),
+        price_centavos: other.price_centavos,
+    })
+    .await?;
+    update!(other {
+        rate_name: name,
+        price_centavos: price,
     })
     .await
 }
@@ -567,7 +629,7 @@ async fn release(
 /// The booking's emails go to its lead guest, so that person needs a name and a way to be reached.
 pub async fn choose_lead(actor: &User, id: u64, guest_id: u64) -> laravel::Result<()> {
     atomically(async || {
-        let (_, booking) = lock(id).await?;
+        let (departure, booking) = lock(id).await?;
         let mut next = booking
             .guests
             .iter()
@@ -601,6 +663,11 @@ pub async fn choose_lead(actor: &User, id: u64, guest_id: u64) -> laravel::Resul
                 extras: own
             })
             .await?;
+
+            // ...and so does the price of the boat.
+            if departure.boat_id.is_some() {
+                swap_prices(&mut lead, &mut next).await?;
+            }
         }
 
         update!(next {

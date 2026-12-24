@@ -1,12 +1,13 @@
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::actions::audit::{self, Auditable};
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{atomically, bookings, departures, move_requests, seats};
+use crate::actions::{atomically, boats, bookings, departures, move_requests, seats};
 use crate::mail::{long_day, long_moment};
 use crate::models::{
     Answer, AuditAction, Booking, DateChange, DateChangeAnswer, DateChangeStatus, Departure, DepartureStatus, Guest,
@@ -28,6 +29,8 @@ const CALL_HOURS: i64 = 24;
 pub enum Choice {
     Accept,
     OtherDate(u64),
+    /// The same boat on another day, for a group that had it to itself.
+    OtherDay(Date),
     Refund,
 }
 
@@ -50,7 +53,11 @@ pub async fn propose(
             invalid!(status => "The guests of this departure can't be asked to move now.");
         }
 
-        if to.tour_package_id != from.tour_package_id || !to.takes_bookings()? {
+        if from.boat_id.is_some() {
+            invalid!(status => "This group has a boat to itself. Move the trip to another day instead.");
+        }
+
+        if to.tour_package_id != from.tour_package_id || to.boat_id.is_some() || !to.takes_bookings()? {
             invalid!(new_departure_id => "Choose an upcoming departure of the same package that takes bookings.");
         }
 
@@ -259,7 +266,7 @@ pub async fn answer(actor: Option<&User>, answer_id: u64, choice: Choice) -> lar
         let target = match choice {
             Choice::Accept => change.new_departure_id,
             Choice::OtherDate(id) => Some(id),
-            Choice::Refund => None,
+            Choice::OtherDay(_) | Choice::Refund => None,
         };
 
         if choice == Choice::Accept && target.is_none() {
@@ -273,7 +280,16 @@ pub async fn answer(actor: Option<&User>, answer_id: u64, choice: Choice) -> lar
         let booking = bookings::lock_on(waiting.booking_id, from.id).await?;
         let waiting = find_waiting(answer_id).await?;
 
+        let again = match choice {
+            Choice::OtherDay(day) => Some(boats::again_on(from, day).await?),
+            _ => None,
+        };
         let given = match (choice, target) {
+            (Choice::OtherDay(_), _) if let Some(to) = &again => {
+                move_booking(actor, &booking, from, to).await?;
+
+                Answer::OtherDate
+            }
             (Choice::Refund, _) | (_, None) => {
                 bookings::cancel_free(actor, &booking, &change.reason).await?;
                 send(
@@ -292,7 +308,12 @@ pub async fn answer(actor: Option<&User>, answer_id: u64, choice: Choice) -> lar
                 let to = find_locked(id).or_abort(404)?;
                 let is_other = Some(to.id) != change.new_departure_id;
 
-                if to.id == from.id || to.tour_package_id != from.tour_package_id || !to.takes_bookings()? {
+                if to.id == from.id
+                    || to.tour_package_id != from.tour_package_id
+                    || to.boat_id.is_some()
+                    || from.boat_id.is_some()
+                    || !to.takes_bookings()?
+                {
                     invalid!(choice => "This date is no longer available. Choose another one.");
                 }
 
@@ -429,10 +450,16 @@ pub async fn other_dates(
     offered: Option<u64>,
     seats_needed: usize,
 ) -> laravel::Result<Vec<(Departure, i64)>> {
+    // A group with a boat to itself has free days instead, and its price is another one...
+    if from.boat_id.is_some() {
+        return Ok(Vec::new());
+    }
+
     let departures = Departure::query()
         .with(Departure::tour_package)
         .filter(
             Departure::tour_package_id.eq(from.tour_package_id)
+                & Departure::boat_id.is_null()
                 & Departure::departs_on.ge(philippine_time::today()?)
                 & Departure::status.is_in([DepartureStatus::Scheduled, DepartureStatus::Confirmed])
                 & Departure::id.is_not_in([from.id].into_iter().chain(offered)),

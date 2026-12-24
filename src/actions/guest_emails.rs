@@ -232,7 +232,7 @@ pub async fn remind() -> laravel::Result<()> {
         }
 
         for booking in departure.bookings.iter().filter(|booking| problem(booking).is_none()) {
-            let once_key = format!("reminder:{}:{}", booking.id, departure.id);
+            let once_key = format!("reminder:{}:{}", booking.id, departure.key_for_emails());
 
             if was_queued(&once_key).await? {
                 continue;

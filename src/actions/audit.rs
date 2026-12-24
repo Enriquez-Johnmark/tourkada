@@ -175,6 +175,13 @@ impl Auditable for Vehicle {
     fn audit_label(&self) -> Cow<'_, str> {
         self.name.as_str().into()
     }
+
+    fn audit_fields(&self) -> serde_json::Result<Value> {
+        let mut fields = serde_json::to_value(self.without_relations())?;
+        fields["videos"] = json!(self.videos.iter().map(|video| &video.title).collect::<Vec<_>>());
+
+        Ok(fields)
+    }
 }
 
 /// Its password is never written down.

@@ -4,6 +4,7 @@ use laravel::db;
 use laravel::validation::invalid;
 use serde::Serialize;
 
+use crate::actions::boats;
 use crate::models::Departure;
 
 /// Seats of a departure that nobody else can have now. A hold that ran out counts for nothing, even if it was never
@@ -74,6 +75,8 @@ pub async fn reserve<'a>(
     count: usize,
     over_capacity_reason: Option<&'a str>,
 ) -> laravel::Result<Option<&'a str>> {
+    // Even without new seats, because a hold can run out at this very moment...
+    boats::claim(departure).await?;
     let left = i64::from(departure.capacity) - taken_on(departure).await?.total();
 
     if count == 0 || i64::try_from(count)? <= left {

@@ -7,9 +7,9 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::actions::atomically;
 use crate::actions::audit::{self, Auditable};
 use crate::actions::departures::lock;
+use crate::actions::{atomically, boats};
 use crate::models::{AuditAction, AuditArea, Departure, User, Vehicle, VehicleKind};
 
 /// Vehicles of one kind with fewer seats than there are guests.
@@ -83,6 +83,21 @@ pub async fn assign(actor: &User, departure_id: u64, vehicle_ids: &[u64]) -> lar
         if chosen != u64::try_from(vehicle_ids.len())? {
             invalid!(vehicle_ids => "Something you chose is out of use. Check the list and save again.");
         }
+
+        if let Some(boat) = departure.boat_id.filter(|boat| !vehicle_ids.contains(boat)) {
+            let boat = Vehicle::find_or_fail(boat).await?;
+            invalid!(vehicle_ids => format!("The group booked {}, so this trip keeps it.", boat.name));
+        }
+
+        let had: Vec<u64> = departure
+            .vehicles()
+            .get()
+            .await?
+            .iter()
+            .map(|vehicle| vehicle.id)
+            .collect();
+        let added = vehicle_ids.iter().copied().filter(|id| !had.contains(id)).collect();
+        boats::refuse_booked(&departure, &added).await?;
 
         let before = fleet(&departure).await?;
         departure.vehicles().sync(vehicle_ids).await?;

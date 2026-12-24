@@ -12,7 +12,9 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::{atomically, audit, bookings, guest_details, office_alerts, online_payments, online_refunds};
+use crate::actions::{
+    atomically, audit, boats, bookings, guest_details, office_alerts, online_payments, online_refunds,
+};
 use crate::http::handlers::public;
 use crate::mail::{long_day, pesos};
 use crate::models::{
@@ -536,7 +538,7 @@ pub async fn remind(days: i64) -> laravel::Result<()> {
             continue;
         }
 
-        let once_key = format!("balance:{}:{}", booking.id, booking.departure_id);
+        let once_key = format!("balance:{}:{}", booking.id, booking.departure.key_for_emails());
 
         if guest_emails::was_queued(&once_key).await? {
             continue;
@@ -771,6 +773,11 @@ async fn hold_longer(departure: &Departure, booking: &Booking) -> laravel::Resul
 
 /// Never past the moment that bookings close, and never shorter than it was. Needs the locks and the guests.
 pub async fn hold_until(departure: &Departure, booking: &Booking, until: Timestamp) -> laravel::Result<()> {
+    // Someone else may have the boat since this hold ran out...
+    if !boats::is_still_theirs(departure).await? {
+        return Ok(());
+    }
+
     let now = laravel::now().timestamp();
     let until = until.min(departure.booking_cutoff()?);
 

@@ -570,6 +570,7 @@ async fn departures_to_come() -> laravel::Result<Vec<Departure>> {
         .with(Departure::tour_package)
         .filter(
             Departure::departs_on.ge(philippine_time::today()?)
+                & Departure::boat_id.is_null()
                 & Departure::status.is_not_in([DepartureStatus::Cancelled, DepartureStatus::Moved]),
         )
         .order_by(Departure::id.asc())

@@ -1,5 +1,5 @@
-use laravel::time::ToSpan;
 use laravel::time::civil::Date;
+use laravel::time::{Timestamp, ToSpan};
 use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -18,10 +18,18 @@ pub struct Pickup {
 
 /// The places to choose from on this date, the earliest first. Needs the package.
 pub fn offered(departure: &Departure) -> laravel::Result<Vec<Pickup>> {
-    let mut places = departure.tour_package.pickup_places.to_vec();
+    offered_at(&departure.tour_package, departure.leaves_at()?)
+}
+
+/// The same for a trip that leaves at this moment.
+pub fn offered_at(package: &TourPackage, leaves: Timestamp) -> laravel::Result<Vec<Pickup>> {
+    let mut places = package.pickup_places.to_vec();
     places.sort_by_key(|place| -place.minutes_before);
 
-    places.iter().map(|place| at(departure, place)).collect()
+    places
+        .iter()
+        .map(|place| at(leaves, &package.time_zone, place))
+        .collect()
 }
 
 /// Where and when this departure picks up the guests of a booking, if it does. Needs the package.
@@ -37,7 +45,7 @@ pub fn of(booking: &Booking, departure: &Departure) -> laravel::Result<Option<Pi
             .iter()
             .find(|place| place.name == *name)
         {
-            Some(place) => at(departure, place)?,
+            Some(place) => at(departure.leaves_at()?, &departure.time_zone, place)?,
             None => Pickup {
                 place: name.clone(),
                 day: None,
@@ -47,9 +55,8 @@ pub fn of(booking: &Booking, departure: &Departure) -> laravel::Result<Option<Pi
     ))
 }
 
-fn at(departure: &Departure, place: &PickupPlace) -> laravel::Result<Pickup> {
-    let leaves = departure.leaves_at()?;
-    let waits = (leaves - i64::from(place.minutes_before).minutes()).in_tz(&departure.time_zone)?;
+fn at(leaves: Timestamp, time_zone: &str, place: &PickupPlace) -> laravel::Result<Pickup> {
+    let waits = (leaves - i64::from(place.minutes_before).minutes()).in_tz(time_zone)?;
 
     Ok(Pickup {
         place: place.name.clone(),

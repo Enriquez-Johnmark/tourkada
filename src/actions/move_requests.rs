@@ -127,7 +127,7 @@ pub async fn approve(actor: &User, id: u64) -> laravel::Result<()> {
             invalid!(status => "This booking's trip can't be changed now.");
         }
 
-        if from.id == to.id || !to.takes_bookings()? {
+        if from.id == to.id || from.boat_id.is_some() || to.boat_id.is_some() || !to.takes_bookings()? {
             invalid!(status => "The new date takes no bookings any more. Refuse the request, and say which dates are left.");
         }
 
