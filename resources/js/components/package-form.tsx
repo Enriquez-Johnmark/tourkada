@@ -223,6 +223,8 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
         })),
         extra_rates: data.extra_rates.map(({ name, price_centavos }) => ({ name, price_centavos })),
         pickup_places: data.pickup_places.map(({ name, minutes_before }) => ({ name, minutes_before })),
+        // Left out until someone chooses, because most countries have one clock...
+        time_zone: data.time_zone || undefined,
         extras: data.extras.map(({ name, price_centavos, per }) => ({ name, price_centavos, per })),
         local_fees: data.local_fees.map(({ name, price_centavos, paid }) => ({ name, price_centavos, paid })),
         inclusions: toLines(data.inclusions),
