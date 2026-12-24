@@ -10,7 +10,7 @@ use crate::actions::bookings::{self, NewBooking, Seats};
 use crate::actions::guest_emails::{self, NewEmail};
 use crate::actions::payments::{self, Money};
 use crate::actions::{atomically, departures, discounts, office_alerts, pickups};
-use crate::mail::{long_moment, pesos};
+use crate::mail::{long_day, long_moment, pesos};
 use crate::models::{BirthDate, Booking, BookingSource, Company, Departure, Guest, GuestEmailKind, SeatState};
 use crate::tenancy;
 
@@ -110,6 +110,10 @@ pub async fn create(departure_id: u64, from: &str, new: OnlineBooking) -> larave
 
         if departure.booking_cutoff()? <= laravel::now().timestamp() {
             invalid!(status => "Booking for this date has closed. Choose another date, or contact us.");
+        }
+
+        if let Some(day) = departure.opens_on()? {
+            invalid!(status => format!("Booking for this date opens on {}.", long_day(day)));
         }
 
         if new.offer != offer(&company, &departure) {

@@ -445,3 +445,25 @@ async fn an_agent_never_runs_a_trip(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_agent_waits_until_booking_opens_like_everyone(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    let mut package = TourPackage::query().first_or_fail().await?;
+    update!(package { booking_opens_days: 30 }).await?;
+
+    app.get(format!("/agent/departures/{}/bookings/create", office.trip.id))
+        .acting_as(&office.pilar)
+        .await
+        .assert_inertia()
+        .equals("opens_on", "2027-01-02");
+    office.book(&app, &office.pilar, 1).await.assert_invalid(&["status"]);
+
+    app.travel_to("2027-01-01T16:00:00Z".parse::<Timestamp>()?);
+    office
+        .book(&app, &office.pilar, 1)
+        .await
+        .assert_redirect_contains("/agent/bookings/");
+
+    Ok(())
+}

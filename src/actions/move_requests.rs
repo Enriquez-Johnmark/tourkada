@@ -19,7 +19,7 @@ pub async fn choices(booking: &Booking, from: &Departure) -> laravel::Result<Vec
     let mut choices = Vec::new();
 
     for (departure, left) in date_changes::other_dates(from, None, needed).await? {
-        if !departure.is_private && departure.booking_cutoff()? > now {
+        if !departure.is_private && departure.opens_on()?.is_none() && departure.booking_cutoff()? > now {
             let total = total_with(booking, &departure.rates());
             choices.push((departure, left, total));
         }

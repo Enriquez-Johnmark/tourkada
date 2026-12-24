@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { ActivityMeter, ShortActivity } from '@/components/activity-meter';
 import { BookingCard, type TourDate } from '@/components/booking-card';
 import { DateCalendar } from '@/components/date-calendar';
+import { DateWish } from '@/components/date-wish';
 import { Fact } from '@/components/fact';
 import { Gallery } from '@/components/gallery';
 import { PrintButton } from '@/components/print-button';
@@ -62,6 +63,8 @@ interface Props {
         pickup_places: string[];
         check_in_info: string | null;
         arrival_time: string | null;
+        /** While it has no date. */
+        expected_when: string | null;
         min_pax: number;
         rates: Rate[];
         extras: Extra[];
@@ -170,18 +173,13 @@ export default function Tour(props: Props) {
                     {is_offered && (
                         <section aria-labelledby="dates" className="grid print:hidden min-w-0 content-start gap-5">
                             <h2 id="dates" className={sectionTitle}>
-                                Choose a date
+                                {dates.length > 0 ? 'Choose a date' : 'When it leaves'}
                             </h2>
-                            {dates.length > 0 ? (
-                                <DateCalendar dates={dates} value={chosen} onChange={setChosen} />
-                            ) : (
-                                <p className="text-lg">
-                                    No dates are planned yet.{' '}
-                                    <a href="#contact" className="underline underline-offset-4">
-                                        Ask us when the next trip leaves
-                                    </a>
-                                    .
-                                </p>
+                            {dates.length > 0 && <DateCalendar dates={dates} value={chosen} onChange={setChosen} />}
+                            {!dates.some(
+                                ({ availability }) => availability === 'open' || availability === 'not_yet',
+                            ) && (
+                                <DateWish slug={tour.slug} expected={tour.expected_when} hasDates={dates.length > 0} />
                             )}
                         </section>
                     )}

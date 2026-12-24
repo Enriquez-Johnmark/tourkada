@@ -7,7 +7,7 @@ import { TripCard } from '@/components/trip-card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDiscount } from '@/lib/format';
+import { formatDay, formatDiscount } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type { Discount, Rate, Trip } from '@/types';
 
@@ -16,11 +16,13 @@ interface Props {
     rates: Rate[];
     seats_left: number;
     is_open: boolean;
+    /** While booking has not opened yet. */
+    opens_on: string | null;
     /** The agent's own codes, with what they give today. */
     codes: { code: string; discount: Discount | null }[];
 }
 
-export default function NewBooking({ departure, rates, seats_left, is_open, codes }: Props) {
+export default function NewBooking({ departure, rates, seats_left, is_open, opens_on, codes }: Props) {
     const form = useForm<NewGuests & { affiliate_code: string }>({ ...emptyGuests(rates), affiliate_code: '' });
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
@@ -37,7 +39,9 @@ export default function NewBooking({ departure, rates, seats_left, is_open, code
             <TripCard trip={departure}>
                 <strong className="font-semibold tabular-nums">{leftText(Math.max(seats_left, 0))}</strong>
             </TripCard>
-            {!is_open || seats_left <= 0 ? (
+            {opens_on ? (
+                <p>Booking for this departure opens on {formatDay(opens_on)}.</p>
+            ) : !is_open || seats_left <= 0 ? (
                 <p>
                     {is_open
                         ? 'This departure is full. Choose another one, or ask the company.'

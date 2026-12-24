@@ -1,0 +1,17 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ trip }} has a date</h1>
+    <p>You asked us to write to you when this trip has a date. Here {% if dates | length == 1 %}it is{% else %}they are{% endif %}.</p>
+
+    {% call mail.panel() %}
+        {% for day, opens in dates %}
+            <p style="margin: 0 0 8px;"><strong>{{ day }}</strong>{% if opens %}<br>Booking opens on {{ opens }}{% endif %}</p>
+        {% endfor %}
+        {% if more > 0 %}<p style="margin: 0;">And {{ more }} more</p>{% endif %}
+    {% endcall %}
+
+    {{ mail.button("See the trip", url) }}
+    <p>We don't hold a seat for you. We have deleted your address, so we won't write to you about this again.</p>
+{% endblock %}

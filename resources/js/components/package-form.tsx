@@ -58,6 +58,8 @@ interface FormData {
     min_pax: string;
     max_pax: string;
     booking_cutoff_hours: string;
+    booking_opens_days: string;
+    expected_when: string;
     decision_days: string;
     seo_title: string;
     seo_description: string;
@@ -128,6 +130,8 @@ function initialData(tour?: TourPackage): FormData {
         min_pax: String(tour?.min_pax ?? 1),
         max_pax: String(tour?.max_pax ?? ''),
         booking_cutoff_hours: String(tour?.booking_cutoff_hours ?? 24),
+        booking_opens_days: String(tour?.booking_opens_days ?? ''),
+        expected_when: tour?.expected_when ?? '',
         decision_days: String(tour?.decision_days ?? 7),
         seo_title: tour?.seo_title ?? '',
         seo_description: tour?.seo_description ?? '',
@@ -777,6 +781,14 @@ export function PackageForm({ tour, labels, countries, companyFees, affectedBook
                         <Input {...text('max_pax')} type="number" min={1} required />
                     </Field>
                     <Field
+                        id="booking_opens_days"
+                        label="Booking opens"
+                        hint="Days before departure when guests can start to book, such as 30. Leave it empty for at once."
+                        error={errors.booking_opens_days}
+                    >
+                        <Input {...text('booking_opens_days')} type="number" min={1} max={365} />
+                    </Field>
+                    <Field
                         id="booking_cutoff_hours"
                         label="Booking cutoff"
                         hint="Hours before departure when bookings close."
@@ -793,6 +805,14 @@ export function PackageForm({ tour, labels, countries, companyFees, affectedBook
                         <Input {...text('decision_days')} type="number" min={0} required />
                     </Field>
                 </Pair>
+                <Field
+                    id="expected_when"
+                    label="No date yet?"
+                    hint="Say when you plan it, such as March 2027. Your first page then shows the trip under Coming later, and people can ask to hear the date."
+                    error={errors.expected_when}
+                >
+                    <Input {...text('expected_when')} maxLength={60} className="max-w-sm" />
+                </Field>
             </Section>
 
             <Section title="Search engines">

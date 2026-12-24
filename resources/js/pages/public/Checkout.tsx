@@ -78,7 +78,7 @@ export default function Checkout(props: Props) {
                 <div className="mx-auto grid max-w-7xl gap-4 px-5 pt-12 text-lg sm:px-8">
                     <p>
                         {can_book
-                            ? `You can't book this date: ${seatsText(date.availability, 0).toLowerCase()}.`
+                            ? `You can't book this date now. ${seatsText(date)}.`
                             : "We don't take bookings on this site yet. Contact us to book."}
                     </p>
                     {can_book && date.availability === 'full' && (

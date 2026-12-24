@@ -8,8 +8,8 @@ use laravel::testing::prelude::*;
 use crate::actions::two_step;
 use crate::models::{
     AffiliateCode, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage, DateChange,
-    DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest, EmailAccount, Guest, GuestEmail,
-    MoveRequest, OnlinePayment, PackagePhoto, Payment, PaymentWay, PlaceText, Post, Question, Review, Room,
+    DateChangeAnswer, DateWish, Departure, DepartureSchedule, DepartureStatus, DiscountRequest, EmailAccount, Guest,
+    GuestEmail, MoveRequest, OnlinePayment, PackagePhoto, Payment, PaymentWay, PlaceText, Post, Question, Review, Room,
     TourPackage, TripReport, User, Vehicle, WaitingListEntry, Waiver,
 };
 use crate::models::{Newsletter, Subscriber};
@@ -170,6 +170,12 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         let waiting = create!(WaitingListEntry::factory() {
             departure: &departure,
             email: "waiting@isla-verde.test",
+        })
+        .await?;
+
+        create!(DateWish::factory() {
+            tour_package: &package,
+            email: "wishing@isla-verde.test",
         })
         .await?;
 

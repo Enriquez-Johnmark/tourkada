@@ -404,7 +404,7 @@ test('a place and its trips', async ({ page }) => {
 
 test('a trip without open dates says so on its place', async ({ page }) => {
     await rewrite(page, /"dates":\[\{.*?\}\]/, '"dates":[]');
-    await page.goto(`${COMPANY}/places/siquijor`);
+    await page.goto(`${COMPANY}/places/panglao`);
     await expect(page.getByText('No open dates right now.')).toBeVisible();
     await expect(page.getByRole('list', { name: 'In short' })).not.toContainText(/Next trip|per guest/);
     await check(page);
@@ -479,6 +479,22 @@ test('what the company does for the places it goes to', async ({ page }, { proje
         .click();
     await expect(page.getByRole('heading', { level: 1, name: 'Our impact' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'On the water' })).toBeVisible();
+    await check(page);
+});
+
+test('a date says when booking opens', async ({ page }) => {
+    await page.goto(`${COMPANY}/tours/siquijor-long-weekend`);
+    const later = page.getByRole('button', { name: /Later$/ });
+    const next = page.getByRole('button', { name: /^Later dates/ });
+
+    while (!(await later.isVisible())) {
+        await next.click();
+    }
+
+    await later.click();
+    const card = page.getByRole('complementary', { name: 'Book this trip' });
+    await expect(card).toContainText(/Booking opens on \w+, \w+ \d+, \d{4}\./);
+    await expect(card.getByRole('link', { name: /^Book/ })).toHaveCount(0);
     await check(page);
 });
 

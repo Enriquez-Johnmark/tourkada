@@ -17,6 +17,7 @@ interface Props {
 const reasons: Record<Exclude<Availability, 'open'>, string> = {
     full: 'Full',
     closed: 'Closed',
+    not_yet: 'Later',
     paused: 'Paused',
     cancelled: 'No trip',
 };

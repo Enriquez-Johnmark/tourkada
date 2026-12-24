@@ -108,7 +108,7 @@ export default function WaitingList({ tour, date, max_guests }: Props) {
                     </form>
                 ) : (
                     <div className="grid gap-5 text-lg">
-                        <p>{seatsText(date.availability, 0)}.</p>
+                        <p>{seatsText(date)}.</p>
                         <Button asChild className="h-12 w-fit px-6 text-base">
                             <Link href={`/tours/${tour.slug}#dates`}>See other dates</Link>
                         </Button>

@@ -39,6 +39,20 @@ An honest "Not for" costs you a booking now and then, and saves you an unhappy g
 
 All of these are optional, and changing them sends no email to guests who already booked.
 
+## When guests can book
+
+**Booking opens** is how many days before the trip guests and agents can start to book, such as 30. Your site shows the day it opens. Your office can always book, and so can the group of a private departure.
+
+**Booking cutoff** is how many hours before the trip it stops.
+
+## A trip without a date yet
+
+Publish the package and write under **No date yet?** when you plan it, such as "March 2027". Your first page shows it under **Coming later**. People leave their email address there, and we write to them within minutes after you schedule a date. The package page shows how many are waiting.
+
+## A message for when they are back
+
+Write where everyone meets for dinner, or just a thank-you. Guests get it by email on the last day, at the return time or at 4 PM. Those who didn't show up don't get it. The next day we ask for a review, if your site shows reviews.
+
 ## The route map
 
 Add the stops of each day in the order you visit them. Type the name of a town, island or beach and choose it from the list. For a place that isn't there, open Google Maps, right-click the place (or hold it on a phone), copy the two numbers and paste them. You can change the name to what guests know.

@@ -87,6 +87,8 @@ pub enum Availability {
     Full,
     /// The booking cutoff has passed.
     Closed,
+    /// Guests can book from a later day.
+    NotYet,
     /// Its guests are asked to move to another date.
     Paused,
     Cancelled,
@@ -100,6 +102,8 @@ pub fn availability(departure: &Departure, left: i64) -> laravel::Result<Availab
         Availability::Paused
     } else if departure.booking_cutoff()? <= laravel::now().timestamp() {
         Availability::Closed
+    } else if departure.opens_on()?.is_some() {
+        Availability::NotYet
     } else if left <= 0 {
         Availability::Full
     } else {
@@ -152,6 +156,11 @@ pub async fn index(Query(mut filters): Query<TourFilters>) -> laravel::Result<Pa
     let choices = json!({ "countries": countries, "places": places, "kinds": kinds, "lengths": lengths });
     tours.retain(|(id, _)| filters.matches(packages[id]));
 
+    // Someone who chose a day wants to travel then...
+    let planned = match filters.date {
+        Some(_) => Vec::new(),
+        None => planned(&filters, &departures, &left, &tours).await?,
+    };
     let next_day = departures
         .iter()
         .find(|departure| tours.first().is_some_and(|(_, dates)| dates[0]["id"] == departure.id))
@@ -170,7 +179,7 @@ pub async fn index(Query(mut filters): Query<TourFilters>) -> laravel::Result<Pa
     }
 
     let ratings = reviews::ratings().await?;
-    let tours = cards(reach, tours, &packages, &photos, &ratings)?;
+    let tours = cards(reach, tours, &packages, &photos, &ratings, &HashMap::new())?;
     let of_choice: Vec<&Departure> = departures
         .iter()
         .filter(|departure| filters.matches(&departure.tour_package))
@@ -194,6 +203,7 @@ pub async fn index(Query(mut filters): Query<TourFilters>) -> laravel::Result<Pa
         props! {
             "first_page" => company.first_page(),
             "tours" => tours,
+            "planned" => planned,
             "week" => week,
             "places" => places::to_choose_from(reach).await?,
             "posts" => posts::newest(None).await?,
@@ -274,6 +284,7 @@ pub async fn bookable() -> laravel::Result<Vec<Value>> {
         &packages_of(&departures),
         &photos,
         &reviews::ratings().await?,
+        &HashMap::new(),
     )
 }
 
@@ -296,7 +307,14 @@ pub async fn at(packages: &[TourPackage]) -> laravel::Result<Vec<Value>> {
 
     let reach = tenancy::company().await?.reach();
 
-    cards(reach, tours, &by_id, &photos, &reviews::ratings().await?)
+    cards(
+        reach,
+        tours,
+        &by_id,
+        &photos,
+        &reviews::ratings().await?,
+        &openings(&departures, &left)?,
+    )
 }
 
 pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Result<Page> {
@@ -338,7 +356,7 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
 
     let mut photos = photos_of(others.iter().map(|(id, _)| *id).chain([package.id])).await?;
     let ratings = reviews::ratings().await?;
-    let others = cards(company.reach(), others, &packages, &photos, &ratings)?;
+    let others = cards(company.reach(), others, &packages, &photos, &ratings, &HashMap::new())?;
     let photos = photos.remove(&package.id).unwrap_or_default();
     let mut open_prices = Vec::new();
 
@@ -403,6 +421,7 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
                 "pickup_places": package.pickup_places.iter().map(|place| &place.name).collect::<Vec<_>>(),
                 "check_in_info": package.check_in_info,
                 "arrival_time": package.arrival_time,
+                "expected_when": package.expected_when,
                 "min_pax": package.min_pax,
                 "rates": rates_of(&package),
                 "extras": package.extras,
@@ -542,6 +561,7 @@ pub fn date(departure: &Departure, left: i64) -> laravel::Result<Value> {
         "price_centavos": departure.price_centavos(),
         "seats_left": left.max(0),
         "availability": availability(departure, left)?,
+        "opens_on": departure.opens_on()?,
     }))
 }
 
@@ -616,6 +636,54 @@ fn open_tours(
     Ok(tours)
 }
 
+/// When booking opens for each package whose dates nobody can book yet.
+fn openings(departures: &[Departure], left: &HashMap<u64, i64>) -> laravel::Result<HashMap<u64, Date>> {
+    let mut openings = HashMap::new();
+
+    for departure in departures {
+        if let Some(day) = departure.opens_on()?
+            && availability(departure, left[&departure.id])? == Availability::NotYet
+        {
+            // They come in order of date, and so do the days on which they open...
+            openings.entry(departure.tour_package_id).or_insert(day);
+        }
+    }
+
+    Ok(openings)
+}
+
+/// Trips that will run and that nobody can book yet: those that open soon first, then those without a date.
+async fn planned(
+    filters: &TourFilters,
+    departures: &[Departure],
+    left: &HashMap<u64, i64>,
+    open: &[(u64, Vec<Value>)],
+) -> laravel::Result<Vec<Value>> {
+    let opening = openings(departures, left)?;
+    let mut packages = TourPackage::query()
+        .filter(
+            TourPackage::status.eq(PackageStatus::Published)
+                & (TourPackage::expected_when.is_not_null() | TourPackage::id.is_in(opening.keys().copied())),
+        )
+        .order_by(TourPackage::title.asc())
+        .order_by(TourPackage::id.asc())
+        .get()
+        .await?;
+    packages.retain(|package| !open.iter().any(|(id, _)| *id == package.id) && filters.matches(package));
+    packages.sort_by_key(|package| opening.get(&package.id).copied().unwrap_or(Date::MAX));
+    let tours = packages.iter().map(|package| (package.id, Vec::new())).collect();
+    let photos = photos_of(packages.iter().map(|package| package.id)).await?;
+
+    cards(
+        tenancy::company().await?.reach(),
+        tours,
+        &packages.iter().map(|package| (package.id, package)).collect(),
+        &photos,
+        &reviews::ratings().await?,
+        &opening,
+    )
+}
+
 fn packages_of(departures: &[Departure]) -> HashMap<u64, &TourPackage> {
     departures
         .iter()
@@ -630,6 +698,7 @@ fn cards(
     packages: &HashMap<u64, &TourPackage>,
     photos: &BTreeMap<u64, Vec<PackagePhoto>>,
     ratings: &HashMap<u64, reviews::Ratings>,
+    opening: &HashMap<u64, Date>,
 ) -> laravel::Result<Vec<Value>> {
     tours
         .into_iter()
@@ -657,6 +726,8 @@ fn cards(
                 "activity_level": package.activity_level,
                 "place": package.place,
                 "country": country,
+                "expected_when": package.expected_when,
+                "opens_on": opening.get(&id),
                 "price_centavos": lowest,
                 "has_other_prices": prices.iter().any(|price| *price != lowest),
                 "photo": photos.get(&id).and_then(|photos| photos.first()),

@@ -5,6 +5,7 @@ import { type Labels, PackageForm } from '@/components/package-form';
 import { PackagePhotos } from '@/components/package-photos';
 import { PackageStatusBadge } from '@/components/package-status';
 import { PortalLayout } from '@/layouts/portal-layout';
+import { plural } from '@/lib/format';
 import type { FeeStep, PackagePhoto, SharedProps, TourPackage } from '@/types';
 
 interface Props {
@@ -16,6 +17,8 @@ interface Props {
     photos: PackagePhoto[];
     /** Bookings with a seat on a coming departure. */
     affected_bookings: number;
+    /** People who want to hear when it has a date. */
+    waiting_for_dates: number;
 }
 
 export default function Edit({
@@ -26,6 +29,7 @@ export default function Edit({
     labels,
     photos,
     affected_bookings,
+    waiting_for_dates,
 }: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const path = `/packages/${tour.id}`;
@@ -83,6 +87,12 @@ export default function Edit({
             {tour.status === 'draft' && missing.length > 0 && (
                 <p className="rounded-md border bg-card px-3 py-2 text-sm">
                     Before you can publish, add {missing.join(', ')}.
+                </p>
+            )}
+            {waiting_for_dates > 0 && (
+                <p className="rounded-md border bg-card px-3 py-2 text-sm">
+                    {plural(waiting_for_dates, 'person wants', 'people want')} to hear when this trip has a date. We
+                    write to them within minutes after you schedule one.
                 </p>
             )}
             <PackagePhotos packageId={tour.id} photos={photos} />

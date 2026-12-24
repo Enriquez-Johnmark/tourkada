@@ -8,6 +8,7 @@ pub mod conversations;
 pub mod costs;
 pub mod data_exports;
 pub mod date_changes;
+pub mod date_wishes;
 pub mod demonstrations;
 pub mod departure_alerts;
 pub mod departures;

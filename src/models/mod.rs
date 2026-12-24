@@ -6,6 +6,7 @@ mod cancellation_request;
 mod company;
 mod conversation;
 mod date_change;
+mod date_wish;
 mod demonstration_request;
 mod departure;
 mod departure_schedule;
@@ -47,6 +48,7 @@ pub use conversation::{
 pub use date_change::{
     Answer, DateChange, DateChangeAnswer, DateChangeAnswerFactory, DateChangeFactory, DateChangeStatus,
 };
+pub use date_wish::{DateWish, DateWishFactory};
 pub use demonstration_request::DemonstrationRequest;
 pub use departure::{CheckInPolicy, Cost, CostPer, Departure, DepartureFactory, DepartureStatus};
 pub use departure_schedule::{DepartureSchedule, DepartureScheduleFactory};

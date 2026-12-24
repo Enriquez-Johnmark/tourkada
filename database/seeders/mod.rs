@@ -220,6 +220,35 @@ pub async fn database() -> laravel::Result<()> {
             inclusions: vec!["Ferry".to_owned(), "Two nights in a twin room".into(), "Breakfast".into()],
             meeting_point: "Tagbilaran Pier",
             base_price_centavos: 890_000,
+            booking_opens_days: 60,
+        })
+        .await?;
+        create!(TourPackage::factory().published() {
+            title: "Batanes in Six Days",
+            slug: "batanes-in-six-days",
+            place: "Batanes",
+            kinds: vec!["For couples".to_owned()],
+            summary: "Stone houses, green hills and the wildest coast in the country, at a walking pace.",
+            activity_level: ActivityLevel::Moderate,
+            itinerary: [
+                ("To Basco", "A morning flight, then the lighthouse at sunset."),
+                ("Batan by jeepney", "The hills of Vayang, the boulder beach and coffee at the honesty shop."),
+                ("Over to Sabtang", "A wooden boat to the stone houses of Savidug and Chavayan."),
+                ("A walk in the hills", "Five hours over grass and along cliffs, with lunch on the way."),
+                ("A day of your own", "Sleep, swim or cycle. We know who rents good bikes."),
+                ("Home again", "Breakfast, the market and a flight before noon."),
+            ]
+            .map(|(title, description)| ItineraryDay {
+                title: title.to_owned(),
+                description: Some(description.to_owned()),
+                ..ItineraryDay::default()
+            })
+            .to_vec(),
+            inclusions: vec!["Five nights in a guesthouse".to_owned(), "Breakfast and dinner".into(), "Boats".into()],
+            exclusions: vec!["Flights".to_owned()],
+            meeting_point: "Basco Airport",
+            base_price_centavos: 2_450_000,
+            expected_when: "next April",
         })
         .await?;
 
@@ -342,6 +371,13 @@ pub async fn database() -> laravel::Result<()> {
         })
         .await?;
 
+        // Booking opens 60 days before it...
+        create!(Departure::factory().status(DepartureStatus::Scheduled) {
+            tour_package: &weekend,
+            departs_on: today + 75.days(),
+            decision_on: today + 68.days(),
+        })
+        .await?;
         let away = create!(Departure::factory().status(DepartureStatus::Confirmed) {
             tour_package: &weekend,
             departs_on: today + 47.days(),

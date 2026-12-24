@@ -47,18 +47,23 @@ pub async fn store(mut departure: Departure, input: ValidRequest<WaitingListForm
         invalid!(email => "We couldn't take this address. Call us and we'll help.");
     }
 
-    // Each entry ends in an email, so nobody may fill a stranger's inbox through us...
+    limit(&request, &form.email).await?;
+    context::add_hidden(audit::CUSTOMER, true);
+    waiting_list::join(departure.id, &form.email, form.guests).await?;
+
+    Ok(redirect!(create, &departure))
+}
+
+/// Each entry ends in an email, so nobody may fill a stranger's inbox through us. Lists of full dates and of trips
+/// without a date count together.
+pub async fn limit(request: &Request, email: &str) -> laravel::Result<()> {
     for (key, limit) in [
         (
-            format!("waiting-list:{}", connection::of(&request)),
+            format!("waiting-list:{}", connection::of(request)),
             Limit::per(10, 1.hour()),
         ),
         (
-            format!(
-                "waiting-list:{}:{}",
-                tenancy::company().await?.id,
-                form.email.to_lowercase()
-            ),
+            format!("waiting-list:{}:{}", tenancy::company().await?.id, email.to_lowercase()),
             Limit::per(10, 24.hours()),
         ),
     ] {
@@ -67,10 +72,7 @@ pub async fn store(mut departure: Departure, input: ValidRequest<WaitingListForm
         }
     }
 
-    context::add_hidden(audit::CUSTOMER, true);
-    waiting_list::join(departure.id, &form.email, form.guests).await?;
-
-    Ok(redirect!(create, &departure))
+    Ok(())
 }
 
 /// What the site doesn't show has no list either.

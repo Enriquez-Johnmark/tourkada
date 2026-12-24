@@ -148,6 +148,7 @@ fn public_site(route: &mut Router) {
             .get("/waiting-list/{departure}", public::waiting_list::create)
             .with_head(Head::new().title("Waiting list"));
         route.post("/waiting-list/{departure}", public::waiting_list::store);
+        route.post("/tours/{slug}/date-wishes", public::date_wishes::store);
         route
             .get("/booked", public::bookings::show)
             .with_head(Head::new().title("Your booking"));

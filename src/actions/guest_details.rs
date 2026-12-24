@@ -6,10 +6,10 @@ use laravel::time::civil::Date;
 use serde_json::json;
 
 use crate::actions::bookings::{guest_label, lock};
-use crate::actions::{audit, conversations, news, payments, reviews, trip_reports, waiting_list};
+use crate::actions::{audit, conversations, date_wishes, news, payments, reviews, trip_reports, waiting_list};
 use crate::http::handlers::public::my_bookings::tidy;
 use crate::models::{
-    AuditAction, BirthDate, Booking, CancellationRequest, Conversation, ConversationMessage, Departure,
+    AuditAction, BirthDate, Booking, CancellationRequest, Conversation, ConversationMessage, DateWish, Departure,
     DepartureStatus, DiscountRequest, Guest, GuestEmail, MessageKind, MoveRequest, Payment, PaymentKind, PaymentStatus,
     SeatState, Subscriber, User, WaitingListEntry, Waiver,
 };
@@ -26,6 +26,8 @@ pub struct Found {
     pub conversations: Vec<Conversation>,
     /// Lists they wait on, each with its departure and package. Only an address finds them.
     pub waiting: Vec<WaitingListEntry>,
+    /// Trips whose first date they want to hear about, each with its package. Only an address finds them.
+    pub wishes: Vec<DateWish>,
     /// Who gets the news. Only an address finds them.
     pub subscribers: Vec<Subscriber>,
 }
@@ -35,6 +37,7 @@ pub struct Deleted {
     pub bookings: usize,
     pub conversations: usize,
     pub waiting: usize,
+    pub wishes: usize,
     pub subscribers: usize,
     /// Bookings that still need their details, because the trip isn't over.
     pub kept: usize,
@@ -85,6 +88,17 @@ pub async fn find(search: &str) -> laravel::Result<Found> {
                     .with(WaitingListEntry::departure.with(Departure::tour_package))
                     .filter(WaitingListEntry::email.eq(&email))
                     .order_by(WaitingListEntry::id.asc())
+                    .get()
+                    .await?
+            }
+            None => Vec::new(),
+        },
+        wishes: match email_in(search) {
+            Some(email) => {
+                DateWish::query()
+                    .with(DateWish::tour_package)
+                    .filter(DateWish::email.eq(&email))
+                    .order_by(DateWish::id.asc())
                     .get()
                     .await?
             }
@@ -154,6 +168,11 @@ pub async fn delete(actor: &User, search: &str) -> laravel::Result<Deleted> {
     for entry in &found.waiting {
         waiting_list::remove(actor, entry.id).await?;
         deleted.waiting += 1;
+    }
+
+    for wish in &found.wishes {
+        date_wishes::remove(actor, wish.id).await?;
+        deleted.wishes += 1;
     }
 
     for subscriber in &found.subscribers {
@@ -428,6 +447,19 @@ pub async fn sheet(actor: &User, search: &str) -> laravel::Result<String> {
         add("Waiting list", "Date", Some(&departure.departs_on.to_string()));
         add("Waiting list", "Email", Some(&entry.email));
         add("Waiting list", "Guests", Some(&entry.guests.to_string()));
+    }
+
+    for wish in &found.wishes {
+        audit::changed(
+            Some(actor),
+            AuditAction::GuestDetailsExported,
+            &*wish.tour_package,
+            None,
+            json!({}),
+        )
+        .await?;
+        add("Wants to hear about a date", "Trip", Some(&wish.tour_package.title));
+        add("Wants to hear about a date", "Email", Some(&wish.email));
     }
 
     for subscriber in &found.subscribers {

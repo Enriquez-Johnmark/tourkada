@@ -7,6 +7,7 @@ pub mod conversation_codes;
 pub mod conversation_links;
 pub mod conversations;
 pub mod countries;
+pub mod date_wishes;
 pub mod destinations;
 pub mod impact;
 pub mod my_booking_codes;

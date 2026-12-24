@@ -444,6 +444,22 @@ test('a customer waits for seats on a full date', async ({ page }) => {
     await office.close();
 });
 
+test('someone asks to hear when a planned trip has a date', async ({ page }, { project }) => {
+    await page.goto(COMPANY);
+    const planned = page.getByRole('region', { name: 'Coming later' });
+    await expect(planned).toContainText('Planned for next April');
+    await check(page);
+    await planned.getByRole('link', { name: 'Batanes in Six Days' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Batanes in Six Days' })).toBeVisible();
+    await check(page);
+
+    const email = `planner.${project.name}@example.com`;
+    await type(page.getByLabel('Email address'), email);
+    await press(page.getByRole('button', { name: 'Tell me the date' }));
+    await expect(page.getByRole('status')).toContainText(`We'll write to ${email}`);
+    await check(page);
+});
+
 test('a group asks for a trip of its own and gets a link to book it', async ({ page, browser }) => {
     const group = `Reunion ${suffix()}`;
     await page.goto(`${COMPANY}/tours/panglao-island-hopping`);

@@ -874,3 +874,56 @@ async fn the_teams_own_site_has_no_trips(app: Application) -> laravel::Result<()
 
     Ok(())
 }
+
+#[laravel::test]
+async fn nobody_books_before_booking_opens(app: Application) -> laravel::Result<()> {
+    let mut site = site(&app).await?;
+    let offer = offer(&app, &site.trip).await;
+    // Ten days before the trip is today. With nine, booking opens tomorrow...
+    update!(site.package { booking_opens_days: 9 }).await?;
+
+    app.get("/tours/bohol-day-tour")
+        .await
+        .assert_inertia()
+        .equals("dates.0.availability", "not_yet")
+        .equals("dates.0.opens_on", "2027-01-02");
+    app.get("/")
+        .await
+        .assert_inertia()
+        .has_count("tours", 0)
+        .equals("planned.0.opens_on", "2027-01-02");
+    book(&app, &site.trip, json!({ "offer": offer }))
+        .await
+        .assert_invalid(&["status"]);
+    app.post(format!("/waiting-list/{}", site.trip.id))
+        .json(json!({ "email": "ana@example.com", "guests": 1 }))
+        .await
+        .assert_invalid(&["email"]);
+    assert_eq!(bookings().await?.len(), 0);
+
+    // The office can book at any time...
+    let manager = User::factory().create().await?;
+    app.post(format!("/departures/{}/bookings", site.trip.id))
+        .acting_as(&manager)
+        .json(json!({
+            "seats": [{ "rate_name": null, "count": 1 }],
+            "last_name": "Reyes",
+            "contact_number": "+63 917 555 0101",
+            "status": "confirmed",
+            "source": "phone",
+        }))
+        .await
+        .assert_valid(&[]);
+    assert_eq!(bookings().await?.len(), 1);
+
+    // It opens at midnight in the Philippines...
+    app.travel_to("2027-01-01T15:59:00Z".parse::<Timestamp>()?);
+    book(&app, &site.trip, json!({ "offer": offer }))
+        .await
+        .assert_invalid(&["status"]);
+    app.travel_to("2027-01-01T16:00:00Z".parse::<Timestamp>()?);
+    book(&app, &site.trip, json!({})).await.assert_valid(&[]);
+    assert_eq!(bookings().await?.len(), 2);
+
+    Ok(())
+}

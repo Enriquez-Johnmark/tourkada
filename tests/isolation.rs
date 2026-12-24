@@ -179,6 +179,11 @@ const ROUTES: &[(&str, &str, Access)] = &[
         Public("what the company wrote: the_pages_of_another_company_stay_there"),
     ),
     (
+        "POST",
+        "/tours/{slug}/date-wishes",
+        Public("trips on the site: only_a_trip_on_the_site_takes_wishes"),
+    ),
+    (
         "GET",
         "/questions",
         Public("what the company wrote: the_pages_of_another_company_stay_there"),
@@ -1023,7 +1028,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 38);
+    assert_eq!(before.len(), 39);
 
     for (method, uri, access) in private_routes() {
         // Help is the same at every company...

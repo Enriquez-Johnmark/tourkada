@@ -181,6 +181,8 @@ export interface TourPackage {
     min_pax: number;
     max_pax: number;
     booking_cutoff_hours: number;
+    booking_opens_days: number | null;
+    expected_when: string | null;
     decision_days: number;
     seo_title: string | null;
     seo_description: string | null;
@@ -277,7 +279,7 @@ export interface TripDate {
     departure_time: string;
 }
 
-export type Availability = 'open' | 'full' | 'closed' | 'paused' | 'cancelled';
+export type Availability = 'open' | 'full' | 'closed' | 'not_yet' | 'paused' | 'cancelled';
 
 /** A departure on the company's own site. */
 export interface SaleDate extends TripDate {
@@ -285,6 +287,8 @@ export interface SaleDate extends TripDate {
     seats_left: number;
     price_centavos: number;
     availability: Availability;
+    /** The day from which guests can book, while it is still to come. */
+    opens_on: string | null;
 }
 
 /** What a customer accepts before booking. */

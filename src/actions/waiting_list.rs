@@ -22,7 +22,7 @@ pub async fn join(departure_id: u64, email: &str, guests: i32) -> laravel::Resul
         let departure = departures::lock(departure_id).await?;
 
         if !is_on_sale(&departure)? {
-            invalid!(email => "This date doesn't take bookings any more. Choose another one.");
+            invalid!(email => "This date doesn't take bookings now. Choose another one.");
         }
 
         if guests > departure.capacity {
@@ -191,5 +191,7 @@ async fn seats_left(departure: &Departure) -> laravel::Result<i64> {
 
 /// Needs the package.
 fn is_on_sale(departure: &Departure) -> laravel::Result<bool> {
-    Ok(departure.takes_bookings()? && departure.booking_cutoff()? > laravel::now().timestamp())
+    Ok(departure.takes_bookings()?
+        && departure.opens_on()?.is_none()
+        && departure.booking_cutoff()? > laravel::now().timestamp())
 }

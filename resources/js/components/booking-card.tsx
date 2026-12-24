@@ -37,8 +37,7 @@ export function BookingCard({ rates, extras, dates, canBook, maxGuests }: Props)
                         </h2>
                         {dates.length === 1 && (
                             <p>
-                                Leaves at {formatTime(date.departure_time)}.{' '}
-                                {seatsText(date.availability, date.seats_left)}.
+                                Leaves at {formatTime(date.departure_time)}. {seatsText(date)}.
                             </p>
                         )}
                     </div>
@@ -58,9 +57,7 @@ export function BookingCard({ rates, extras, dates, canBook, maxGuests }: Props)
                                         onChange={() => setChosen(option.id)}
                                     />
                                     <span className="font-semibold">{formatTime(option.departure_time)}</span>
-                                    <span className="ml-auto text-right tabular-nums">
-                                        {seatsText(option.availability, option.seats_left)}
-                                    </span>
+                                    <span className="ml-auto text-right tabular-nums">{seatsText(option)}</span>
                                 </label>
                             ))}
                         </fieldset>
@@ -130,7 +127,13 @@ function Booking({ date, guests, most, hasOtherPrices, onGuests }: BookingProps)
     }
 
     if (date.availability !== 'open') {
-        return <p>Choose another day to book.</p>;
+        return (
+            <p>
+                {date.availability === 'not_yet'
+                    ? 'Come back then, or choose another day.'
+                    : 'Choose another day to book.'}
+            </p>
+        );
     }
 
     return (

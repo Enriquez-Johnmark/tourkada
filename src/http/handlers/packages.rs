@@ -9,8 +9,8 @@ use serde::Serialize;
 use crate::actions::{self, atomically, audit, guest_emails, package_photos};
 use crate::countries;
 use crate::models::{
-    ActivityLevel, AuditAction, Company, DownpaymentType, Extra, ExtraRate, FeeStep, ItineraryDay, PackageStatus,
-    PickupPlace, PortalPolicy, TourPackage, TripReach, User,
+    ActivityLevel, AuditAction, Company, DateWish, DownpaymentType, Extra, ExtraRate, FeeStep, ItineraryDay,
+    PackageStatus, PickupPlace, PortalPolicy, TourPackage, TripReach, User,
 };
 use crate::rules::{Country, FeeTable};
 use crate::tenancy;
@@ -110,6 +110,10 @@ pub struct PackageForm {
     max_pax: i32,
     #[validate(required, between(0, 2160), label = "booking cutoff")]
     booking_cutoff_hours: i32,
+    #[validate(between(1, 365), label = "number of days")]
+    booking_opens_days: Option<i32>,
+    #[validate(max_length(60), label = "expected time")]
+    expected_when: Option<String>,
     #[validate(required, between(0, 90), label = "decision date")]
     decision_days: i32,
     #[validate(max_length(70), label = "search title")]
@@ -269,6 +273,10 @@ pub async fn edit(package: TourPackage) -> laravel::Result<Page> {
     let company = tenancy::company().await?;
     let photos = package_photos::all(package.id).await?;
     let affected = guest_emails::affected_by(package.id).await?.len();
+    let wishes = DateWish::query()
+        .filter(DateWish::tour_package_id.eq(package.id))
+        .count()
+        .await?;
 
     Ok(inertia::render(
         "packages/Edit",
@@ -276,6 +284,7 @@ pub async fn edit(package: TourPackage) -> laravel::Result<Page> {
             "package" => package,
             "photos" => photos,
             "missing" => missing,
+            "waiting_for_dates" => wishes,
             "countries" => countries_of(&company),
             "company_fees" => company.cancellation_fees,
             "labels" => Labels::used().await?,

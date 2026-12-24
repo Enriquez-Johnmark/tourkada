@@ -24,6 +24,10 @@ export interface Tour {
     photo: PackagePhoto | null;
     dates: (TripDate & { seats_left: number })[];
     more_dates: number;
+    /** When it will run, in the company's own words, while it has no date. */
+    expected_when: string | null;
+    /** When booking opens, while no date takes bookings yet. */
+    opens_on: string | null;
 }
 
 interface Props {
@@ -54,6 +58,15 @@ export function TourList({ tours, canBook, guests }: ListProps) {
             ))}
         </ul>
     );
+}
+
+/** What to expect of a trip that nobody can book now. */
+function whenText({ opens_on, expected_when }: Tour): string {
+    if (opens_on) {
+        return `Booking opens on ${formatShortDay(opens_on)}`;
+    }
+
+    return expected_when ? `Planned for ${expected_when}` : 'No open dates right now.';
 }
 
 /** A trip in a list, with its photo, its price and the next dates. */
@@ -118,7 +131,9 @@ export function TourCard({ tour, canBook, guests = 1, isAlone = false }: Props) 
                     )}
                 </div>
                 {tour.dates.length === 0 ? (
-                    <p className="text-muted-foreground">No open dates right now.</p>
+                    <p className={tour.opens_on || tour.expected_when ? 'font-medium' : 'text-muted-foreground'}>
+                        {whenText(tour)}
+                    </p>
                 ) : (
                     <ul className="flex flex-wrap gap-2" aria-label={`Dates of ${tour.title}`}>
                         {tour.dates.map((date) => (

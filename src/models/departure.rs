@@ -214,6 +214,17 @@ impl Departure {
         Ok(leaves - i64::from(self.tour_package.booking_cutoff_hours).hours())
     }
 
+    /// The day from which guests can book, while it hasn't come. A private date is for a group that talked to the office
+    /// already, so it never waits. Needs the package.
+    pub fn opens_on(&self) -> laravel::Result<Option<Date>> {
+        let Some(days) = self.tour_package.booking_opens_days.filter(|_| !self.is_private) else {
+            return Ok(None);
+        };
+        let opens_on = self.departs_on - i64::from(days).days();
+
+        Ok((opens_on > philippine_time::today()?).then_some(opens_on))
+    }
+
     /// The day the trip ends, one day for each day of its itinerary. Needs the package.
     pub fn last_day(&self) -> Date {
         let days = i64::try_from(self.tour_package.itinerary.len()).unwrap_or(1).max(1);

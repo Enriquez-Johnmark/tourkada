@@ -15,6 +15,8 @@ import type { PostSummary, PublicReview, Score, SharedProps } from '@/types';
 interface Props {
     first_page: FirstPage;
     tours: Tour[];
+    /** Those that nobody can book yet. */
+    planned: Tour[];
     /** Seven days, with the chosen one in the middle where possible. Empty when there are no trips at all. */
     week: WeekDay[];
     /** Empty when there is only one. */
@@ -38,6 +40,7 @@ export default function Tours({
     posts,
     reviews,
     score,
+    planned,
     filters,
     choices,
     kinds,
@@ -78,6 +81,17 @@ export default function Tours({
                         <TourList tours={tours} canBook={can_book} guests={filters.guests} />
                     )}
                 </section>
+                {planned.length > 0 && (
+                    <section aria-labelledby="planned" className="grid gap-8 lg:gap-10">
+                        <h2
+                            id="planned"
+                            className="text-[clamp(1.875rem,4vw,3rem)] font-bold leading-tight tracking-[-0.03em]"
+                        >
+                            Coming later
+                        </h2>
+                        <TourList tours={planned} canBook={can_book} />
+                    </section>
+                )}
                 {kinds.length > 0 && (
                     <section aria-labelledby="kinds" className="grid gap-8 lg:gap-10">
                         <h2

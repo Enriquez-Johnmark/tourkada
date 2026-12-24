@@ -176,6 +176,10 @@ pub struct TourPackage {
     pub min_pax: i32,
     pub max_pax: i32,
     pub booking_cutoff_hours: i32,
+    /// How many days before a date guests can start to book it. Empty means as soon as it is on sale.
+    pub booking_opens_days: Option<i32>,
+    /// When it will run, in the company's own words, while it has no date yet.
+    pub expected_when: Option<String>,
     pub decision_days: i32,
     pub seo_title: Option<String>,
     pub seo_description: Option<String>,

@@ -1,11 +1,13 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use crate::actions::bookings::{NewBooking, Seats};
 use crate::actions::{self, discounts, seats};
 use crate::http::handlers::agent::bookings::{self, trip};
 use crate::http::handlers::departure_bookings::{SeatCount, rate_names};
+use crate::mail::long_day;
 use crate::models::{AffiliateCode, BookingSource, Departure, PortalPolicy, User};
 use crate::rules::PhoneNumber;
 
@@ -53,6 +55,7 @@ pub async fn create(Authenticated(agent): Authenticated<User>, mut departure: De
             "codes" => codes,
             "rates" => departure.rates(),
             "seats_left" => i64::from(departure.capacity) - seats::taken_on(&departure).await?.total(),
+            "opens_on" => departure.opens_on()?,
             "is_open" => departure.booking_cutoff()? > laravel::now().timestamp(),
             "departure" => trip(&departure),
         },
@@ -62,10 +65,16 @@ pub async fn create(Authenticated(agent): Authenticated<User>, mut departure: De
 /// An agent only ever holds seats. A Manager confirms them.
 pub async fn store(
     Authenticated(agent): Authenticated<User>,
-    departure: Departure,
+    mut departure: Departure,
     Valid(form): Valid<AgentBookingForm>,
 ) -> laravel::Result<Redirect> {
     laravel::abort_unless(!departure.is_private, 404)?;
+    departure.load(Departure::tour_package).await?;
+
+    if let Some(day) = departure.opens_on()? {
+        invalid!(status => format!("Booking for this date opens on {}.", long_day(day)));
+    }
+
     let booking = actions::bookings::create(
         Some(&agent),
         departure.id,

@@ -1,7 +1,7 @@
-import { formatDays, formatTime, plural } from '@/lib/format';
-import type { Availability } from '@/types';
+import { formatDay, formatDays, formatTime, plural } from '@/lib/format';
+import type { Availability, SaleDate } from '@/types';
 
-const reasons: Record<Exclude<Availability, 'open'>, string> = {
+const reasons: Record<Exclude<Availability, 'open' | 'not_yet'>, string> = {
     full: 'Full',
     closed: 'Booking has closed',
     paused: 'Not taking bookings now',
@@ -9,8 +9,19 @@ const reasons: Record<Exclude<Availability, 'open'>, string> = {
 };
 
 /** How many seats a date has, or why nobody can book it. */
-export function seatsText(availability: Availability, seatsLeft: number): string {
-    return availability === 'open' ? `${plural(seatsLeft, 'seat')} left` : reasons[availability];
+export function seatsText({
+    availability,
+    seats_left,
+    opens_on,
+}: Pick<SaleDate, 'availability' | 'seats_left' | 'opens_on'>): string {
+    switch (availability) {
+        case 'open':
+            return `${plural(seats_left, 'seat')} left`;
+        case 'not_yet':
+            return opens_on ? `Booking opens on ${formatDay(opens_on)}` : 'Booking opens later';
+        default:
+            return reasons[availability];
+    }
 }
 
 /** The page where a date is booked, for as many guests as someone chose. */

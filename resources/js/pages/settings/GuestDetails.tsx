@@ -35,14 +35,17 @@ interface Props {
     conversations: FoundConversation[];
     /** Trips whose waiting list has their address. */
     waiting: { id: number; title: string; departs_on: string }[];
+    /** Trips whose first date they want to hear about. */
+    wishes: { id: number; title: string }[];
     /** They asked for the news. */
     gets_news: boolean;
 }
 
-export default function GuestDetails({ months, search, bookings, conversations, waiting, gets_news }: Props) {
-    const hasFound = bookings.length + conversations.length + waiting.length > 0 || gets_news;
+export default function GuestDetails({ months, search, bookings, conversations, waiting, wishes, gets_news }: Props) {
+    const hasFound = bookings.length + conversations.length + waiting.length + wishes.length > 0 || gets_news;
     const canDelete =
         waiting.length > 0 ||
+        wishes.length > 0 ||
         gets_news ||
         conversations.length > 0 ||
         bookings.some((booking) => booking.has_review || (booking.is_over && !booking.is_deleted));
@@ -141,6 +144,9 @@ export default function GuestDetails({ months, search, bookings, conversations, 
                     </ul>
                 </section>
             )}
+            {wishes.map(({ id, title }) => (
+                <p key={id}>They want to hear when {title} has a date.</p>
+            ))}
             {gets_news && <p>They asked for your news by email.</p>}
             {hasFound && (
                 <div className="flex flex-wrap gap-3">

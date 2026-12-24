@@ -20,6 +20,7 @@ use crate::{philippine_time, tenancy};
 const INVITATION_HOURS: i64 = 72;
 const CONVERSATION_LINK_DAYS: i64 = 14;
 const REVIEW_LINK_DAYS: i64 = 60;
+const DATES_IN_EMAIL: usize = 5;
 
 /// Whose name an email carries: the person's company, or Tourkada for its own team.
 pub struct Sender {
@@ -508,6 +509,50 @@ impl Mailable for SeatsFree {
                 url => self.url,
                 later_url => self.later_url,
             },
+        ))
+    }
+}
+
+/// Tells someone who asked that a trip has a date now.
+pub struct DatesSet {
+    sender: Sender,
+    trip: String,
+    /// Each with the day on which booking opens, if that is still to come.
+    dates: Vec<(String, Option<String>)>,
+    more: usize,
+    pub url: String,
+}
+
+impl DatesSet {
+    /// Needs the package of each date.
+    pub async fn of(package: &TourPackage, departures: &[Departure]) -> laravel::Result<Self> {
+        let sender = Sender::company().await?;
+        let mut dates = Vec::new();
+
+        for departure in departures.iter().take(DATES_IN_EMAIL) {
+            dates.push((leaves(departure)?, departure.opens_on()?.map(long_day)));
+        }
+
+        Ok(Self {
+            trip: package.title.clone(),
+            more: departures.len() - dates.len(),
+            dates,
+            url: format!(
+                "{}{}#dates",
+                tenancy::company_url(&sender.label),
+                public::tours::path(package)
+            ),
+            sender,
+        })
+    }
+}
+
+impl Mailable for DatesSet {
+    fn build(&self) -> laravel::Result<Message> {
+        Ok(self.sender.message(
+            format!("{} has a date", self.trip),
+            "mail.dates-set",
+            data! { trip => self.trip, dates => self.dates, more => self.more, url => self.url },
         ))
     }
 }
