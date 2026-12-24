@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 153 work items: 113 done, 6 partly done, 32 pending and 2 on hold.
-**Next:** where a company runs trips (W6.23). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
+**Now:** 154 work items: 114 done, 6 partly done, 32 pending and 2 on hold.
+**Next:** what Red Carabao still needs (W11.10, W11.11, W6.24, W4.8, W4.9, W11.12). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -237,8 +237,9 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.20](#w620-links-to-the-parts-of-a-trip) | Links to the parts of a trip | W6.2 | Done |
 | [W6.21](#w621-kinds-of-trips-with-photos) | Kinds of trips with photos | W3.6, W6.1 | Done |
 | [W6.22](#w622-a-trip-on-paper) | A trip on paper | W6.2 | Done |
-| [W6.23](#w623-where-a-company-runs-trips) | Where a company runs trips | W3.6, W6.16 | Pending |
+| [W6.23](#w623-where-a-company-runs-trips) | Where a company runs trips | W3.6, W6.16 | Done |
 | [W6.24](#w624-our-impact) | Our impact | W12.6 | Pending |
+| [W6.25](#w625-local-times-and-a-map-for-trips-abroad) | Local times and a map for trips abroad | W6.23, W6.15 | Pending |
 
 **Stage 7: Manage My Booking**
 
@@ -1178,14 +1179,16 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W6.23 Where a company runs trips
 
-**Status:** Pending · **Depends on:** W3.6, W6.16 · **Rules:** D-116
+**Status:** Done · **Depends on:** W3.6, W6.16 · **Rules:** D-116, D-120
 
 **Scope:** One area, one country or several countries. The site's menu and search follow from it.
 
-- [ ] One area: trips come first, and no menu of places.
-- [ ] One country: a menu of places, with a page for each.
-- [ ] Several countries: a country, then its places, then their trips.
-- [ ] A company can change it at any time and loses nothing.
+- [x] Setup asks it once, and the answer is in the settings under **Where you run trips** (`an_admin_changes_it_at_any_time_and_loses_nothing`).
+- [x] One area: trips come first, and no menu of places (`a_company_in_one_area_shows_its_trips_first`).
+- [x] One country: a menu of places, with a page for each. One place alone is no choice, so then there is no menu (`a_company_in_one_country_has_a_menu_of_places`).
+- [x] Several countries: a country, then its places, then their trips (`a_company_in_several_countries_shows_those_first`). A package asks for its country, and guests search by it (`guests_search_by_country`).
+- [x] A company can change it at any time and loses nothing.
+- [x] Times are Philippine time and prices are in pesos everywhere. A trip abroad says so to its guests, and has no map until W6.25.
 
 #### W6.24 Our impact
 
@@ -1194,6 +1197,15 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 **Scope:** A page about what the company does for the place and its people.
 
 - [ ] It is in the menu only once the company wrote it.
+
+#### W6.25 Local times and a map for trips abroad
+
+**Status:** Pending · **Depends on:** W6.23, W6.15 · **Rules:** D-120
+
+**Scope:** A trip in another country leaves at the time on the clock there, and has a map.
+
+- [ ] Every time of such a trip is local time, and says whose. Deadlines and reminders follow it.
+- [ ] Its stops are on a map of that country.
 
 ### Stage 7: Manage My Booking
 

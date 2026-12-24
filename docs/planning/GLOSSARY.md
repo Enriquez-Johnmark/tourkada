@@ -45,7 +45,9 @@ _Avoid_: personal data, PII
 _Avoid_: tour (on its own), product
 
 **Place** and **kinds**: Where a package goes, such as Bohol, and what sort of trip it is, such as Diving. Guests search by them.
-_Avoid_: destination, category, tag (a blog post has those)
+_Avoid_: destination (except for the menu of the booking site, which has places or countries), category, tag (a blog post has those)
+
+**Where a company runs trips**: One area, one country or several countries. The menu and the search of its site follow from it. In code: `trip_reach`.
 
 **Activity level**: How much of their body a package asks of guests, in five steps: easy, light, moderate, active and hard.
 _Avoid_: difficulty, fitness, grade
