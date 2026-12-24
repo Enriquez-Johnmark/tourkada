@@ -415,7 +415,8 @@ async fn a_customer_books_without_an_account(app: Application) -> laravel::Resul
     );
     assert_eq!(booking.total(), 550_000);
 
-    let guests = booking.guests.iter().collect::<Vec<&Guest>>();
+    let mut guests = booking.guests.iter().collect::<Vec<&Guest>>();
+    guests.sort_by_key(|guest| guest.id);
     assert_eq!(guests.len(), 2);
     assert!(guests[0].is_lead);
     assert_eq!(guests[0].email.as_deref(), Some("maya@example.com"));

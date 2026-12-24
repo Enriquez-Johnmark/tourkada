@@ -187,7 +187,7 @@ async fn a_code_takes_its_discount_off_each_price_and_keeps_it(app: Application)
     );
 
     // The cancellation fee is a share of what the guest pays, not of the list price...
-    let mut guest = booking.guests[0].clone();
+    let mut guest = booking.guests.iter().find(|guest| guest.is_lead).unwrap().clone();
     update!(guest {
         confirmed_at: laravel::now()
     })
