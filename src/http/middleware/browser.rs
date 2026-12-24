@@ -41,6 +41,8 @@ fn policy(nonce: &str) -> String {
         "worker-src 'self'",
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob:",
+        // Videos, once a guest presses play...
+        "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
         "object-src 'none'",
         "base-uri 'none'",
         "form-action 'self'",

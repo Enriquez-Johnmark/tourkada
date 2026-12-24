@@ -163,6 +163,7 @@ export interface TourPackage {
     highlights: string[];
     good_for: string[];
     not_for: string[];
+    videos: { title: string; url: string }[];
     itinerary: ItineraryDay[];
     inclusions: string[];
     exclusions: string[];
@@ -200,6 +201,14 @@ export interface Photo {
     width: number;
     height: number;
     description: string;
+}
+
+/** A video of a trip, for the page of the trip. */
+export interface Video {
+    title: string;
+    site: string;
+    /** The address of the player. */
+    src: string;
 }
 
 export interface PackagePhoto extends Photo {

@@ -20,6 +20,7 @@ import { Terms } from '@/components/terms';
 import { type Tour as OtherTour, TourCard } from '@/components/tour-card';
 import { LocalFees } from '@/components/local-fees';
 import { Button } from '@/components/ui/button';
+import { Videos } from '@/components/videos';
 import { SiteLayout } from '@/layouts/site-layout';
 import { type ActivityLevel, describeActivity } from '@/lib/activity';
 import { formatPrice, formatShortDay, formatTime, plural, zoneName } from '@/lib/format';
@@ -35,6 +36,7 @@ import type {
     Score,
     SharedProps,
     Terms as TermsShape,
+    Video,
 } from '@/types';
 
 /** A trip with more days than this shows their titles first. */
@@ -59,6 +61,7 @@ interface Props {
         highlights: string[];
         good_for: string[];
         not_for: string[];
+        videos: Video[];
         itinerary: ItineraryDay[];
         inclusions: string[];
         exclusions: string[];
@@ -249,6 +252,14 @@ export default function Tour(props: Props) {
                                 </ul>
                             </section>
                         )}
+                        {tour.videos.length > 0 && (
+                            <section aria-labelledby="videos" className="grid gap-5 print:hidden">
+                                <h2 id="videos" className={sectionTitle}>
+                                    See it for yourself
+                                </h2>
+                                <Videos videos={tour.videos} photos={photos} trip={tour.title} />
+                            </section>
+                        )}
                         <Suitability tour={tour} />
                         {tour.itinerary.length > 0 && <Itinerary country={tour.country_code} days={tour.itinerary} />}
                         <div id="included" className={`${linked} grid gap-10 sm:grid-cols-2`}>
@@ -323,6 +334,7 @@ function sections({ tour, is_offered, score, questions }: Props): SectionLink[] 
     const parts: [boolean, string, string][] = [
         [is_offered, 'dates', 'Dates'],
         [tour.highlights.length > 0, 'highlights', 'Highlights'],
+        [tour.videos.length > 0, 'videos', tour.videos.length > 1 ? 'Videos' : 'Video'],
         [suits, 'suitability', 'Right for you?'],
         [!suits && tour.activity_level !== null, 'activity', 'How active'],
         [tour.itinerary.length > 0, 'itinerary', tour.itinerary.length > 1 ? 'Day by day' : 'The day'],

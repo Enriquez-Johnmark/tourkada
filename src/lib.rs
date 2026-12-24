@@ -24,5 +24,6 @@ pub mod smtp;
 pub mod tenancy;
 pub mod testing;
 pub mod time_zones;
+pub mod videos;
 
 pub use app::{configure, create};

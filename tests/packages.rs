@@ -486,6 +486,65 @@ async fn a_manager_says_how_active_a_trip_is_and_names_its_highlights(app: Appli
 }
 
 #[laravel::test]
+async fn a_trip_has_videos_from_youtube_and_vimeo(app: Application) -> laravel::Result<()> {
+    app::testing::red_carabao().await?;
+    let manager = User::factory().create().await?;
+    let package = TourPackage::factory().published().create().await?;
+    let save = async |videos: Value| {
+        app.put(format!("/packages/{}", package.id))
+            .json(form(json!({ "videos": videos })))
+            .acting_as(&manager)
+            .await
+    };
+    let video = |url: &str| json!({ "title": "The river", "url": url });
+
+    for (videos, field) in [
+        (json!([video("https://example.com/river.mp4")]), "videos.0.url"),
+        (
+            json!([{ "title": "", "url": "https://youtu.be/aBcDe-_1234" }]),
+            "videos.0.title",
+        ),
+        (
+            json!(
+                (1..=5)
+                    .map(|n| video(&format!("https://vimeo.com/12345678{n}")))
+                    .collect::<Vec<_>>()
+            ),
+            "videos",
+        ),
+        // The same video twice.
+        (
+            json!([
+                video("https://youtu.be/aBcDe-_1234"),
+                video("https://www.youtube.com/watch?v=aBcDe-_1234")
+            ]),
+            "videos.1.url",
+        ),
+    ] {
+        save(videos).await.assert_invalid(&[field]);
+    }
+
+    save(json!([
+        video("https://youtu.be/aBcDe-_1234"),
+        video("https://vimeo.com/123456789")
+    ]))
+    .await
+    .assert_redirect();
+    let page = app.get("/tours/bohol-day-tour").await;
+    page.assert_inertia()
+        .has_count("tour.videos", 2)
+        .equals("tour.videos.0.site", "YouTube")
+        .equals(
+            "tour.videos.1.src",
+            "https://player.vimeo.com/video/123456789?autoplay=1&dnt=1",
+        );
+    let policy = page.header("content-security-policy").unwrap_or_default().to_owned();
+    assert!(policy.contains("frame-src https://www.youtube-nocookie.com https://player.vimeo.com;"));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_manager_says_who_a_trip_suits(app: Application) -> laravel::Result<()> {
     app::testing::red_carabao().await?;
     let manager = User::factory().create().await?;

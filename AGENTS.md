@@ -30,6 +30,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/gateways.rs`: the payment providers. `actions::online_payments` and `actions::online_refunds` use it, and nothing else does.
 - `src/smtp.rs`: sending through a company's own email service. `actions::email_accounts` uses it, and nothing else does.
 - `src/help.rs`: which help topic belongs to which page and role. The texts are in `resources/help/`.
+- `src/videos.rs`: the links of videos on YouTube and Vimeo.
 - `src/rules.rs`: validation rules used by several forms, such as phone numbers and countries.
 - `src/testing.rs`: the test application and the company most tests use.
 - `database/migrations/` and `database/seeders/`: tables, and sample data for local use.
@@ -81,7 +82,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Every public form that sends an email or takes a seat needs a limit, per connection and per booking or address.
 - A private note never reaches a customer. The customer's pages read only the kinds of message they may see, and only an answer is ever emailed.
 - A new public page needs a title, a description and a place in `public/search_engines.rs`. Any other page stays inside a route group with `Robots::None`.
-- Pages load nothing from another address, and an inline script never runs (`src/http/middleware/browser.rs`).
+- Pages load nothing from another address, except a video after a guest presses play (`src/videos.rs`), and an inline script never runs (`src/http/middleware/browser.rs`).
 - Draw text that someone wrote in Markdown only with `components/post-text.tsx`.
 - Customers without an account change a booking only behind `require_verified_booking`, and handlers there take the booking from `my_bookings::verified`, never from the address. Pass no actor, and the audit log says "The customer".
 - Keep guests' birthdays, addresses, emails and phone numbers out of logs, errors and the audit log. The audit log only names the details that changed.

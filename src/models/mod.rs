@@ -74,7 +74,7 @@ pub use review::{HiddenBecause, Review, ReviewFactory};
 pub use room::{Room, RoomFactory};
 pub use tour_package::{
     ActivityLevel, DownpaymentType, Extra, ExtraPer, ExtraRate, FeePaid, ItineraryDay, LocalFee, Meal, PackageStatus,
-    PickupPlace, Stop, TourPackage, TourPackageFactory,
+    PickupPlace, Stop, TourPackage, TourPackageFactory, VideoLink,
 };
 pub use trip_report::{ReportPhoto, TripReport, TripReportFactory, TripReportKind};
 pub use user::{PortalPolicy, Role, User, UserFactory};

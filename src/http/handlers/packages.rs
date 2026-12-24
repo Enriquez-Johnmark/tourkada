@@ -9,9 +9,10 @@ use serde::Serialize;
 use crate::actions::{self, atomically, audit, guest_emails, package_photos};
 use crate::models::{
     ActivityLevel, AuditAction, Company, DateWish, DownpaymentType, Extra, ExtraRate, FeePaid, FeeStep, ItineraryDay,
-    LocalFee, PackageStatus, PickupPlace, PortalPolicy, TourPackage, TripReach, User,
+    LocalFee, PackageStatus, PickupPlace, PortalPolicy, TourPackage, TripReach, User, VideoLink,
 };
 use crate::rules::{Country, FeeTable};
+use crate::videos::Video;
 use crate::{countries, philippine_time, tenancy, time_zones};
 
 #[laravel::query]
@@ -52,6 +53,9 @@ pub struct PackageForm {
     #[serde(default)]
     #[validate(max_items(6), each(required, max_length(120)))]
     not_for: Vec<String>,
+    #[serde(default)]
+    #[validate(max_items(4))]
+    videos: Vec<VideoLink>,
     #[serde(default)]
     #[validate(max_items(30))]
     itinerary: Vec<ItineraryDay>,
@@ -167,6 +171,18 @@ impl PackageForm {
 
         if !outside.is_empty() {
             return Err(outside.into());
+        }
+
+        let mut videos = HashSet::new();
+
+        for (index, link) in self.videos.iter().enumerate() {
+            let Some(video) = Video::read(&link.url) else {
+                invalid!(format!("videos.{index}.url") => "Copy the link of one video on YouTube or Vimeo.");
+            };
+
+            if !videos.insert(video) {
+                invalid!(format!("videos.{index}.url") => "This video is already on the list.");
+            }
         }
 
         // A booking finds its extras by name...

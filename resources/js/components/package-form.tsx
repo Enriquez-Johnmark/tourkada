@@ -24,6 +24,7 @@ type ListItem<T> = T & { key: string };
 type DayItem = ListItem<{ title: string; description: string; stops: StopItem[]; meals: Meal[]; stay: string }>;
 type PickupItem = ListItem<{ name: string; minutes_before: string }>;
 type FeeItem = ListItem<{ name: string; price_centavos: number | null; paid: LocalFee['paid'] }>;
+type VideoItem = ListItem<{ title: string; url: string }>;
 type ExtraItem = ListItem<{ name: string; price_centavos: number | null; per: Extra['per'] }>;
 
 interface FormData {
@@ -39,6 +40,7 @@ interface FormData {
     highlights: string;
     good_for: string;
     not_for: string;
+    videos: VideoItem[];
     itinerary: DayItem[];
     inclusions: string;
     exclusions: string;
@@ -126,6 +128,7 @@ function initialData(tour?: TourPackage): FormData {
         after_trip_message: tour?.after_trip_message ?? '',
         base_price_centavos: tour?.base_price_centavos ?? null,
         extra_rates: (tour?.extra_rates ?? []).map(withKey),
+        videos: (tour?.videos ?? []).map(withKey),
         extras: (tour?.extras ?? []).map(withKey),
         local_fees: (tour?.local_fees ?? []).map(withKey),
         downpayment_type: tour?.downpayment_type ?? 'percent',
@@ -225,6 +228,7 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
         pickup_places: data.pickup_places.map(({ name, minutes_before }) => ({ name, minutes_before })),
         // Left out until someone chooses, because most countries have one clock...
         time_zone: data.time_zone || undefined,
+        videos: data.videos.map(({ title, url }) => ({ title, url })),
         extras: data.extras.map(({ name, price_centavos, per }) => ({ name, price_centavos, per })),
         local_fees: data.local_fees.map(({ name, price_centavos, paid }) => ({ name, price_centavos, paid })),
         inclusions: toLines(data.inclusions),
@@ -413,6 +417,14 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
                         aria-invalid={listError('highlights') ? true : undefined}
                     />
                 </Field>
+                <VideoFields
+                    videos={data.videos}
+                    errors={errors}
+                    onChange={(videos) => setData('videos', videos)}
+                    onAdd={() =>
+                        setData('videos', [...data.videos, withKey<Omit<VideoItem, 'key'>>({ title: '', url: '' })])
+                    }
+                />
                 <Pair>
                     <Field
                         id="good_for"
@@ -1008,6 +1020,75 @@ interface ExtrasProps {
     errors: Record<string, string | undefined>;
     onChange: (extras: ExtraItem[]) => void;
     onAdd: () => void;
+}
+
+interface VideoProps {
+    videos: VideoItem[];
+    errors: Record<string, string | undefined>;
+    onChange: (videos: VideoItem[]) => void;
+    onAdd: () => void;
+}
+
+function VideoFields({ videos, errors, onChange, onAdd }: VideoProps) {
+    const change = (key: string, changes: Partial<VideoItem>) =>
+        onChange(videos.map((item) => (item.key === key ? { ...item, ...changes } : item)));
+
+    return (
+        <div className="grid gap-3">
+            <div>
+                <p className="text-sm font-medium">Videos (optional)</p>
+                <p className="text-xs text-muted-foreground">
+                    Up to 4, from YouTube or Vimeo. A video starts only when a guest presses it.
+                </p>
+            </div>
+            {videos.map(({ key, title, url }, index) => {
+                const error = (field: string) => errors[`videos.${index}.${field}`];
+
+                return (
+                    <div key={key} className="grid gap-1">
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
+                            <div className="col-span-2 grid gap-2 sm:col-span-1">
+                                <Label htmlFor={`${key}-url`}>Link of the video</Label>
+                                <Input
+                                    id={`${key}-url`}
+                                    inputMode="url"
+                                    autoComplete="off"
+                                    aria-invalid={error('url') ? true : undefined}
+                                    required
+                                    maxLength={300}
+                                    value={url}
+                                    onChange={(event) => change(key, { url: event.target.value })}
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor={`${key}-title`}>Title of the video</Label>
+                                <Input
+                                    id={`${key}-title`}
+                                    aria-invalid={error('title') ? true : undefined}
+                                    required
+                                    maxLength={80}
+                                    value={title}
+                                    onChange={(event) => change(key, { title: event.target.value })}
+                                />
+                            </div>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Remove video ${index + 1}`}
+                                onClick={() => onChange(videos.filter((item) => item.key !== key))}
+                            >
+                                <X />
+                            </Button>
+                        </div>
+                        <FieldError message={error('url') ?? error('title')} />
+                    </div>
+                );
+            })}
+            <FieldError message={errors.videos} />
+            {videos.length < 4 && <AddButton label="Add a video" onClick={onAdd} />}
+        </div>
+    );
 }
 
 /** What guests can add to the trip for a price. */

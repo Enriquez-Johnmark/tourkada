@@ -5,6 +5,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::models::FeeStep;
+use crate::videos::{Player, Video};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -90,6 +91,16 @@ pub enum ActivityLevel {
     Moderate,
     Active,
     Hard,
+}
+
+/// A video on YouTube or Vimeo. `videos.rs` reads its address.
+#[laravel::input]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct VideoLink {
+    #[validate(required, max_length(80), label = "title")]
+    pub title: String,
+    #[validate(required, max_length(300), label = "link")]
+    pub url: String,
 }
 
 /// A price other than the standard one, such as child or senior.
@@ -185,6 +196,8 @@ pub struct TourPackage {
     /// Who should choose another trip, a short line each.
     #[default]
     pub not_for: Json<Vec<String>>,
+    #[default]
+    pub videos: Json<Vec<VideoLink>>,
     pub itinerary: Json<Vec<ItineraryDay>>,
     pub inclusions: Json<Vec<String>>,
     pub exclusions: Json<Vec<String>>,
@@ -231,6 +244,13 @@ impl TourPackage {
     /// What the price of one guest has in it for someone else.
     pub fn fees_in_price(&self) -> i64 {
         self.fees_paid(FeePaid::InPrice).map(|fee| fee.price_centavos).sum()
+    }
+
+    pub fn players(&self) -> Vec<Player> {
+        self.videos
+            .iter()
+            .filter_map(|link| Some(Video::read(&link.url)?.player(&link.title)))
+            .collect()
     }
 
     pub fn fees_paid(&self, paid: FeePaid) -> impl Iterator<Item = &LocalFee> {

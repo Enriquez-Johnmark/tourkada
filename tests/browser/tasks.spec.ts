@@ -1115,6 +1115,51 @@ test('an Admin says where they run trips, and the site gets the menu that fits',
     await context.close();
 });
 
+test('a video of a trip plays only when a guest presses it', async ({ page, browser }) => {
+    const context = await browser.newContext({ storageState: session('manager') });
+    const office = await context.newPage();
+    const trip = `Filmed ${suffix()}`;
+    await office.goto(`${COMPANY}/packages`);
+    await press(office.getByRole('link', { name: 'Siquijor Long Weekend' }).first());
+    await confirm(office.getByRole('button', { name: 'Copy', exact: true }), 'Copy');
+    await expect(office.getByText('This is a copy of')).toBeVisible();
+    await office.locator('#title').fill(trip);
+    await office.getByRole('button', { name: 'Add a video' }).click();
+    await office.getByLabel('Link of the video').fill('https://example.com/video');
+    await office.getByLabel('Title of the video').fill('The falls in the morning');
+    await press(office.getByRole('button', { name: 'Save changes' }));
+    await expect(office.getByText('Copy the link of one video on YouTube or Vimeo.')).toBeVisible();
+    await check(office);
+    await office.getByLabel('Link of the video').fill('https://youtu.be/aBcDe-_1234');
+    await press(office.getByRole('button', { name: 'Save changes' }));
+    await expect(office.getByText('Changes saved.')).toBeVisible();
+    await confirm(office.getByRole('button', { name: 'Publish', exact: true }), 'Publish');
+    await expect(office.getByRole('button', { name: 'Unpublish' })).toBeVisible();
+
+    const elsewhere: string[] = [];
+    page.on('request', (request) => {
+        if (!request.url().startsWith(COMPANY) && request.url().startsWith('http')) {
+            elsewhere.push(request.url());
+        }
+    });
+    await page.route('https://www.youtube-nocookie.com/**', (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<title>Player</title><p>The video plays</p>' }),
+    );
+    await page.goto(`${COMPANY}/tours/${await office.getByLabel('Web address').inputValue()}`);
+    await expect(page.getByRole('heading', { level: 1, name: trip })).toBeVisible();
+    const play = page.getByRole('button', { name: 'Play the video: The falls in the morning' });
+    await play.scrollIntoViewIfNeeded();
+    await check(page);
+    expect(elsewhere).toEqual([]);
+
+    await play.click();
+    await expect(
+        page.frameLocator('iframe[title="The falls in the morning"]').getByText('The video plays'),
+    ).toBeVisible();
+    expect(elsewhere).toEqual(['https://www.youtube-nocookie.com/embed/aBcDe-_1234?autoplay=1&rel=0']);
+    await context.close();
+});
+
 test('a button on another website opens the booking site', async ({ browser }) => {
     const context = await browser.newContext({ storageState: session('admin') });
     const page = await context.newPage();

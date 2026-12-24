@@ -415,6 +415,7 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
                 "highlights": package.highlights,
                 "good_for": package.good_for,
                 "not_for": package.not_for,
+                "videos": package.players(),
                 "itinerary": package.itinerary,
                 "inclusions": package.inclusions,
                 "exclusions": package.exclusions,

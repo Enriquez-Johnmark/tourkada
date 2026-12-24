@@ -21,6 +21,10 @@ Write where the trip goes under Place, such as Bohol. Each place gets its own pa
 
 Do you go to several countries? Then choose the country too. Prices stay in pesos. Write the times of the trip as a clock there shows them. Your guests read whose time it is, such as "8:00 AM Tokyo time", and deadlines follow it. A large country has several clocks, so there you choose one.
 
+## Videos
+
+Put the video on your own YouTube or Vimeo channel first. Then copy its link here, and give it a title. Guests see a photo of the trip with a play button, and the video starts when they press it. A private video doesn't play, so choose "Unlisted" on YouTube if you don't want it on your channel.
+
 ## Help guests choose
 
 **Activity level** says how much the trip asks of guests, in five steps:
