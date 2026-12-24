@@ -24,7 +24,7 @@ pub struct Period {
 }
 
 impl Period {
-    fn days(&self) -> laravel::Result<(Date, Date)> {
+    pub fn days(&self) -> laravel::Result<(Date, Date)> {
         let from = match self.from {
             Some(day) => day,
             None => philippine_time::today()?.first_of_month(),
@@ -100,7 +100,7 @@ pub async fn show(Query(period): Query<Period>) -> laravel::Result<Page> {
     let ids: Vec<u64> = running.iter().map(|row| row.id).collect();
 
     Ok(inertia::render(
-        "Reports",
+        "reports/Trips",
         props! {
             "from" => from,
             "to" => to,
@@ -154,7 +154,7 @@ pub async fn export(Query(period): Query<Period>) -> laravel::Result<Download> {
 }
 
 /// Without the sign of the peso, so that a spreadsheet can add it up.
-fn amount(centavos: i64) -> String {
+pub fn amount(centavos: i64) -> String {
     format!(
         "{}{}.{:02}",
         if centavos < 0 { "-" } else { "" },

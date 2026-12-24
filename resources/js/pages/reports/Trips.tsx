@@ -1,8 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { DepartureStatusBadge } from '@/components/departure-status';
+import { ReportPeriod, ReportTabs } from '@/components/report-period';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay, formatDays, formatPrice, plural, sourceNames } from '@/lib/format';
@@ -39,7 +38,7 @@ interface Props {
     departures: Row[];
 }
 
-export default function Reports({ from, to, today, totals, money, visits, sources, agents, departures }: Props) {
+export default function TripReport({ from, to, today, totals, money, visits, sources, agents, departures }: Props) {
     const filled = totals.capacity === 0 ? 0 : Math.round((totals.confirmed / totals.capacity) * 100);
     const facts: [string, string, string][] = [
         [
@@ -64,7 +63,8 @@ export default function Reports({ from, to, today, totals, money, visits, source
                 )
             }
         >
-            <Period key={`${from}${to}`} from={from} to={to} today={today} />
+            <ReportTabs current="/reports" from={from} to={to} />
+            <ReportPeriod key={`${from}${to}`} path="/reports" label="Leaving from" from={from} to={to} today={today} />
             <section className="grid gap-4">
                 <h2 className="text-lg font-semibold">{formatDays(from, to)}</h2>
                 {departures.length === 0 ? (
@@ -99,7 +99,7 @@ export default function Reports({ from, to, today, totals, money, visits, source
                         </div>
                     </dl>
                     <p className="max-w-prose text-sm text-muted-foreground">
-                        This counts every departure below, also those called off. It doesn't say who has paid.
+                        This counts every departure below, also those called off. What they paid is under Money.
                         {uncounted > 0 && ` ${plural(uncounted, 'departure')} still without costs.`}
                     </p>
                 </section>
@@ -267,50 +267,5 @@ export default function Reports({ from, to, today, totals, money, visits, source
                 </section>
             )}
         </PortalLayout>
-    );
-}
-
-function Period({ from, to, today }: Pick<Props, 'from' | 'to' | 'today'>) {
-    const form = useForm({ from, to });
-    const year = today.slice(0, 4);
-
-    return (
-        <form
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={(event) => {
-                event.preventDefault();
-                form.get('/reports');
-            }}
-        >
-            <div className="grid gap-2">
-                <Label htmlFor="from">Leaving from</Label>
-                <Input
-                    id="from"
-                    type="date"
-                    required
-                    value={form.data.from}
-                    onChange={(event) => form.setData('from', event.target.value)}
-                />
-            </div>
-            <div className="grid gap-2">
-                <Label htmlFor="to">Until</Label>
-                <Input
-                    id="to"
-                    type="date"
-                    required
-                    value={form.data.to}
-                    onChange={(event) => form.setData('to', event.target.value)}
-                />
-            </div>
-            <Button type="submit" variant="outline">
-                Show
-            </Button>
-            <Button variant="ghost" asChild>
-                <Link href="/reports">This month</Link>
-            </Button>
-            <Button variant="ghost" asChild>
-                <Link href={`/reports?from=${year}-01-01&to=${year}-12-31`}>This year</Link>
-            </Button>
-        </form>
     );
 }

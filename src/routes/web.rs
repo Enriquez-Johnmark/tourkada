@@ -16,15 +16,15 @@ use crate::http::handlers::{
     departure_staff, departure_vehicles, departures, discount_approvals, discount_refusals, email_accounts,
     email_tests, first_pages, front_door, guest_cancellations, guest_details, guest_details_periods,
     guest_email_retries, guest_emails, guest_extras, guest_lists, help, home, imports, invitations, lead_guests,
-    move_approvals, move_refusals, newsletter_sendings, newsletter_tests, newsletters, no_show_overrides, notices,
-    package_archives, package_copies, package_photo_positions, package_photos, package_publications, packages,
-    passwords, payment_acceptances, payment_accounts, payment_refusals, payment_tries, payment_way_retirements,
-    payment_ways, payments, pictures, place_texts, post_covers, post_publications, posts, public, recovery_codes,
-    refunds, reports, review_hidings, reviews, room_guests, rooms, schedules, sessions, settings, setup, site_features,
-    site_looks, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions,
-    staff_two_step, support_access, support_visits, ticket_checks, trip_reaches, trip_report_photos,
-    trip_report_resolutions, trip_reports, two_step, two_step_challenges, vehicle_retirements, vehicles,
-    waiting_list_entries, welcome,
+    money_reports, move_approvals, move_refusals, newsletter_sendings, newsletter_tests, newsletters,
+    no_show_overrides, notices, package_archives, package_copies, package_photo_positions, package_photos,
+    package_publications, packages, passwords, payment_acceptances, payment_accounts, payment_refusals, payment_tries,
+    payment_way_retirements, payment_ways, payments, pictures, place_texts, post_covers, post_publications, posts,
+    public, recovery_codes, refunds, reports, review_hidings, reviews, room_guests, rooms, schedules, sessions,
+    settings, setup, site_features, site_looks, site_pages, staff, staff_invitations, staff_password_resets,
+    staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits, ticket_checks, trip_reaches,
+    trip_report_photos, trip_report_resolutions, trip_reports, two_step, two_step_challenges, vehicle_retirements,
+    vehicles, waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -385,6 +385,10 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/reports", reports::show)
                 .with_head(Head::new().title("Reports"));
             route.get("/reports/export", reports::export);
+            route
+                .get("/reports/money", money_reports::show)
+                .with_head(Head::new().title("Money report"));
+            route.get("/reports/money/export", money_reports::export);
             route
                 .get("/departures/{departure}/guests", guest_lists::show)
                 .with_head(Head::new().title("Guest list"));

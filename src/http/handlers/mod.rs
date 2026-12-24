@@ -68,6 +68,7 @@ pub mod home;
 pub mod imports;
 pub mod invitations;
 pub mod lead_guests;
+pub mod money_reports;
 pub mod move_approvals;
 pub mod move_refusals;
 pub mod newsletter_sendings;
