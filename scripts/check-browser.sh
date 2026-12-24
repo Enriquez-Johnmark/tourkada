@@ -23,6 +23,8 @@ admin -c "CREATE DATABASE $DATABASE"
 DATABASE_URL="${ADMIN_URL%/*}/$DATABASE"
 APP_KEY="base64:$(head -c 32 /dev/urandom | base64)"
 export DATABASE_URL APP_KEY APP_ENV=local APP_URL="http://localhost:$PORT" MAIL_MAILER=log QUEUE_CONNECTION=sync
+# As on a live server, because long forms do not fit in a cookie...
+export SESSION_DRIVER=database CACHE_STORE=database
 export BROWSER_URL="http://red-carabao.localhost:$PORT"
 
 rm -rf test-results && mkdir test-results
