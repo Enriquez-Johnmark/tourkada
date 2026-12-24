@@ -74,7 +74,7 @@ export default function Ticket({
                     <div className="grid content-start gap-5 p-6 text-lg">
                         <div>
                             <h2 className="text-2xl font-bold tracking-tight">{trip.title}</h2>
-                            <p>{tripTimes(trip)}</p>
+                            <p>{tripTimes(trip, ride ? 'pick-up at' : undefined)}</p>
                         </div>
                         {ride?.pickup_address && <RideStops ride={ride} />}
                         {!ride?.pickup_address && (pickup ?? trip.meeting_point) && (

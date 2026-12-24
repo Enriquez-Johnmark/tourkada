@@ -148,7 +148,7 @@ export default function Booked({
                     <h2 id="trip" className="text-2xl font-bold tracking-tight">
                         {tour.title}
                     </h2>
-                    <p>{tripTimes(date)}</p>
+                    <p>{tripTimes(date, ride ? 'pick-up at' : undefined)}</p>
                     {ride ? (
                         <RideStops ride={ride} />
                     ) : pickup ? (

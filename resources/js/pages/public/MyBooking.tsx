@@ -137,7 +137,7 @@ export default function MyBooking(props: Props) {
                         <h2 id="trip" className="text-3xl font-bold tracking-tight">
                             {trip.status === 'cancelled' ? 'This trip is cancelled' : stateNames[state]}
                         </h2>
-                        <p>{tripTimes(trip)}</p>
+                        <p>{tripTimes(trip, trip.is_ride ? 'pick-up at' : undefined)}</p>
                         {props.is_verified && props.details.ride?.pickup_address ? (
                             <RideStops ride={props.details.ride} />
                         ) : props.is_verified && props.details.pickup ? (

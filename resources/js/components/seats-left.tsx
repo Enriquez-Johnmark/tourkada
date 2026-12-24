@@ -1,10 +1,20 @@
+import { plural } from '@/lib/format';
 import type { Departure, Taken } from '@/types';
 
-/** How full a departure is, in words. */
-export function SeatsLeft({ seats, capacity }: { seats: Taken; capacity: number }) {
+interface Props {
+    seats: Taken;
+    departure: Departure;
+}
+
+/** How full a departure is, in words. Nobody else can take a seat beside a group that has the boat or van to itself. */
+export function SeatsLeft({ seats, departure: { capacity, boat_id } }: Props) {
+    const taken = seats.confirmed + seats.held;
+
     return (
         <p className="tabular-nums">
-            <strong className="font-semibold">{leftText(capacity - seats.confirmed - seats.held)}</strong>
+            <strong className="font-semibold">
+                {boat_id === null || taken > capacity ? leftText(capacity - taken) : plural(taken, 'guest')}
+            </strong>
             <span className="block text-sm text-muted-foreground">
                 {seats.confirmed} confirmed, {seats.held} held, {capacity} in all
             </span>

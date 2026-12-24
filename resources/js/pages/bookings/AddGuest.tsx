@@ -56,7 +56,7 @@ export default function AddGuest({ booking, departure, state, seats, is_open, ca
                         {zoneName(departure.time_zone)}
                     </span>
                 </p>
-                <SeatsLeft seats={seats} capacity={departure.capacity} />
+                <SeatsLeft seats={seats} departure={departure} />
             </div>
             {!is_open || state === 'cancelled' ? (
                 <p>

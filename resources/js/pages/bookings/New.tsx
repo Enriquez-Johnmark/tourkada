@@ -78,7 +78,7 @@ export default function New({ departure, rates, seats, included_guests, is_open,
                         {zoneName(departure.time_zone)}
                     </span>
                 </p>
-                <SeatsLeft seats={seats} capacity={departure.capacity} />
+                <SeatsLeft seats={seats} departure={departure} />
             </div>
             {!is_open ? (
                 <p>This departure takes no bookings. It isn't on sale, or it has already left.</p>

@@ -158,7 +158,7 @@ export default function Edit(props: Props) {
             </p>
             {status !== 'draft' && (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border bg-card px-4 py-3">
-                    <SeatsLeft seats={seats} capacity={departure.capacity} />
+                    <SeatsLeft seats={seats} departure={departure} />
                     <div className="flex flex-wrap gap-2 sm:ml-auto">
                         <Button variant="outline" asChild>
                             <Link href={`${path}/guests`}>Guest list</Link>

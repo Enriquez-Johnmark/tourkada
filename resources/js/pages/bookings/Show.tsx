@@ -239,7 +239,7 @@ export default function Show({
                         {zoneName(departure.time_zone)}. Booking cutoff {formatDateTime(cutoff)}
                     </span>
                 </p>
-                <SeatsLeft seats={seats} capacity={departure.capacity} />
+                <SeatsLeft seats={seats} departure={departure} />
             </div>
             {cancellation_requests.length > 0 && (
                 <CancellationRequests
