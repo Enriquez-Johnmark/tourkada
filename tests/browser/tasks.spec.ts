@@ -523,6 +523,8 @@ test('a guest books a private van and the way back, and the driver knows where t
 
     // A day shows its free times, and the time that someone chooses is the time they get...
     const choice = page.getByRole('complementary', { name: 'Book this ride' });
+    // Two months on, so that these rides never come between the sample dates of other tests...
+    await press(page.getByRole('button', { name: 'Later days' }));
     await press(page.getByRole('button', { name: 'Later days' }));
     const days = page.getByRole('table', { name: /^Free days in/ }).getByRole('button');
     const day = days.nth(suffix() === 'phone' ? 6 : 3);
@@ -560,6 +562,7 @@ test('a guest books a private van and the way back, and the driver knows where t
     // The way back turns the two places around...
     await press(page.getByRole('link', { name: 'Book the way back' }));
     await expect(page.getByRole('heading', { level: 1, name: 'Anda to Panglao Airport' })).toBeVisible();
+    await press(page.getByRole('button', { name: 'Later days' }));
     await press(page.getByRole('button', { name: 'Later days' }));
     await press(days.nth(suffix() === 'phone' ? 10 : 8));
     await page.getByRole('radio', { name: '1:00 PM', exact: true }).focus();
