@@ -1,8 +1,7 @@
-import { Link } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/confirm-button';
+import { LongForm } from '@/components/form-index';
 import { PhotoSection } from '@/components/photo-section';
-import { type OfficeRide, RideForm, type RideOptions } from '@/components/ride-form';
-import { Button } from '@/components/ui/button';
+import { type OfficeRide, RideForm, type RideOptions, rideParts } from '@/components/ride-form';
 import { PortalLayout } from '@/layouts/portal-layout';
 import type { PackagePhoto } from '@/types';
 
@@ -18,6 +17,7 @@ export default function Edit({ ride, title, package_id, photos, url, vans, count
     return (
         <PortalLayout
             title={title}
+            back={{ href: '/rides', label: 'private vans' }}
             actions={
                 <>
                     <ConfirmButton
@@ -27,14 +27,13 @@ export default function Edit({ ride, title, package_id, photos, url, vans, count
                         href={`/rides/${ride.id}`}
                         method="delete"
                     />
-                    <Button variant="outline" asChild>
-                        <Link href="/rides">Back to private vans</Link>
-                    </Button>
                 </>
             }
         >
-            <RideForm ride={ride} url={url} vans={vans} countries={countries} time_zones={time_zones} />
-            <PhotoSection photos={photos} addTo={`/packages/${package_id}/photos`} base="/package-photos" />
+            <LongForm parts={['Photos', ...rideParts]}>
+                <PhotoSection photos={photos} addTo={`/packages/${package_id}/photos`} base="/package-photos" />
+                <RideForm ride={ride} url={url} vans={vans} countries={countries} time_zones={time_zones} />
+            </LongForm>
         </PortalLayout>
     );
 }

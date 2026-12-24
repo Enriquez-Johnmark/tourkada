@@ -1,11 +1,13 @@
 import { Link, useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
+import { CheckChoice } from '@/components/choice';
+import { LongForm } from '@/components/form-index';
+import { PageLink } from '@/components/page-link';
 import { Field, FieldError } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
 import { PhotoSection } from '@/components/photo-section';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -73,13 +75,11 @@ export default function Offer({ vehicle, photos, trips, packages, url }: Props) 
     return (
         <PortalLayout
             title={`Whole boat: ${vehicle.name}`}
+            back={{ href: '/vehicles', label: 'vans and boats' }}
             actions={
                 <>
                     <Button variant="outline" asChild>
                         <Link href={`/vehicles/${vehicle.id}/days`}>Days</Link>
-                    </Button>
-                    <Button variant="outline" asChild>
-                        <Link href="/vehicles">Back to vans and boats</Link>
                     </Button>
                 </>
             }
@@ -88,128 +88,117 @@ export default function Offer({ vehicle, photos, trips, packages, url }: Props) 
                 One group books this boat for only themselves: they choose a trip and a free day, and pay the deposit.
                 Your cancellation rules, emails and tickets work as for every trip.
             </p>
-            <form
-                className="grid gap-10"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    form.transform((values) => ({
-                        ...values,
-                        videos: videoLinks(values.videos),
-                        trips: values.trips.map(
-                            ({ tour_package_id, price_centavos, included_guests, extra_guest_centavos }) => ({
-                                tour_package_id,
-                                price_centavos,
-                                included_guests,
-                                extra_guest_centavos,
-                            }),
-                        ),
-                    }));
-                    form.put(`/vehicles/${vehicle.id}/offer`, { preserveScroll: true, onError: focusFirstError });
-                }}
-            >
-                <Section title="On your site">
-                    <label className="flex min-h-11 max-w-prose items-start gap-3 text-sm">
-                        <Checkbox
-                            className="mt-0.5"
+            <LongForm parts={['Photos', 'On your site', 'Trips and prices', 'About the boat']}>
+                <PhotoSection photos={photos} addTo={`/vehicles/${vehicle.id}/photos`} base="/boat-photos" />
+                <form
+                    className="grid gap-5"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.transform((values) => ({
+                            ...values,
+                            videos: videoLinks(values.videos),
+                            trips: values.trips.map(
+                                ({ tour_package_id, price_centavos, included_guests, extra_guest_centavos }) => ({
+                                    tour_package_id,
+                                    price_centavos,
+                                    included_guests,
+                                    extra_guest_centavos,
+                                }),
+                            ),
+                        }));
+                        form.put(`/vehicles/${vehicle.id}/offer`, { preserveScroll: true, onError: focusFirstError });
+                    }}
+                >
+                    <Section title="On your site">
+                        <CheckChoice
+                            title="Guests can book this boat on your site"
                             checked={data.is_offered}
-                            onCheckedChange={(checked) => setData('is_offered', checked === true)}
-                        />
-                        <span className="grid gap-0.5">
-                            <span className="font-medium">Guests can book this boat on your site</span>
-                            <span className="text-muted-foreground">
-                                {url ? (
-                                    <>
-                                        Its page is{' '}
-                                        <a href={url} className="wrap-break-word underline underline-offset-4">
-                                            {url}
-                                        </a>
-                                    </>
-                                ) : (
-                                    'Turn it on when the prices and photos are ready.'
-                                )}
-                            </span>
-                        </span>
-                    </label>
-                </Section>
-                <Section title="Trips and prices">
-                    <TripFields
-                        trips={data.trips}
-                        packages={packages}
-                        seats={vehicle.seats}
-                        errors={errors}
-                        onChange={(items) => setData('trips', items)}
-                    />
-                </Section>
-                <Section title="About the boat">
-                    <Pair>
-                        <Field
-                            id="overnight_guests"
-                            label="Guests who can sleep on board (optional)"
-                            hint={`For trips of more than one day. On a day trip, all ${vehicle.seats} can come.`}
-                            error={errors.overnight_guests}
+                            onChange={(checked) => setData('is_offered', checked)}
                         >
-                            <Input
+                            {url ? undefined : 'Turn it on when the prices and photos are ready.'}
+                        </CheckChoice>
+                        {url && <PageLink url={url} />}
+                    </Section>
+                    <Section title="Trips and prices">
+                        <TripFields
+                            trips={data.trips}
+                            packages={packages}
+                            seats={vehicle.seats}
+                            errors={errors}
+                            onChange={(items) => setData('trips', items)}
+                        />
+                    </Section>
+                    <Section title="About the boat">
+                        <Pair>
+                            <Field
                                 id="overnight_guests"
-                                type="number"
-                                inputMode="numeric"
-                                min={1}
-                                max={1000}
-                                aria-invalid={errors.overnight_guests ? true : undefined}
-                                value={data.overnight_guests}
-                                onChange={(event) => setData('overnight_guests', event.target.value)}
-                            />
-                        </Field>
-                        <Field id="cabins" label="Cabins (optional)" error={errors.cabins}>
+                                label="Guests who can sleep on board (optional)"
+                                hint={`For trips of more than one day. On a day trip, all ${vehicle.seats} can come.`}
+                                error={errors.overnight_guests}
+                            >
+                                <Input
+                                    id="overnight_guests"
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={1}
+                                    max={1000}
+                                    aria-invalid={errors.overnight_guests ? true : undefined}
+                                    value={data.overnight_guests}
+                                    onChange={(event) => setData('overnight_guests', event.target.value)}
+                                />
+                            </Field>
+                            <Field id="cabins" label="Cabins (optional)" error={errors.cabins}>
+                                <Input
+                                    id="cabins"
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={0}
+                                    max={100}
+                                    aria-invalid={errors.cabins ? true : undefined}
+                                    value={data.cabins}
+                                    onChange={(event) => setData('cabins', event.target.value)}
+                                />
+                            </Field>
+                        </Pair>
+                        <Field id="length" label="Length (optional)" hint="Such as 18 meters." error={errors.length}>
                             <Input
-                                id="cabins"
-                                type="number"
-                                inputMode="numeric"
-                                min={0}
-                                max={100}
-                                aria-invalid={errors.cabins ? true : undefined}
-                                value={data.cabins}
-                                onChange={(event) => setData('cabins', event.target.value)}
+                                id="length"
+                                maxLength={40}
+                                className="sm:max-w-64"
+                                aria-invalid={errors.length ? true : undefined}
+                                value={data.length}
+                                onChange={(event) => setData('length', event.target.value)}
                             />
                         </Field>
-                    </Pair>
-                    <Field id="length" label="Length (optional)" hint="Such as 18 meters." error={errors.length}>
-                        <Input
-                            id="length"
-                            maxLength={40}
-                            className="sm:max-w-64"
-                            aria-invalid={errors.length ? true : undefined}
-                            value={data.length}
-                            onChange={(event) => setData('length', event.target.value)}
-                        />
-                    </Field>
-                    <Field
-                        id="description"
-                        label="Description (optional)"
-                        hint="What guests find on board, such as a sun deck, a toilet, a kitchen and the crew."
-                        error={errors.description}
-                    >
-                        <Textarea
+                        <Field
                             id="description"
-                            rows={6}
-                            maxLength={5000}
-                            aria-invalid={errors.description ? true : undefined}
-                            value={data.description}
-                            onChange={(event) => setData('description', event.target.value)}
+                            label="Description (optional)"
+                            hint="What guests find on board, such as a sun deck, a toilet, a kitchen and the crew."
+                            error={errors.description}
+                        >
+                            <Textarea
+                                id="description"
+                                rows={6}
+                                maxLength={5000}
+                                aria-invalid={errors.description ? true : undefined}
+                                value={data.description}
+                                onChange={(event) => setData('description', event.target.value)}
+                            />
+                        </Field>
+                        <VideoFields
+                            videos={data.videos}
+                            errors={errors}
+                            onChange={(videos) => setData('videos', videos)}
                         />
-                    </Field>
-                    <VideoFields
-                        videos={data.videos}
-                        errors={errors}
-                        onChange={(videos) => setData('videos', videos)}
+                    </Section>
+                    <SaveBar
+                        label="Save"
+                        processing={form.processing}
+                        isDirty={form.isDirty}
+                        error={form.hasErrors ? 'Check the marked fields.' : null}
                     />
-                </Section>
-                <SaveBar
-                    label="Save"
-                    processing={form.processing}
-                    error={form.hasErrors ? 'Check the marked fields.' : null}
-                />
-            </form>
-            <PhotoSection photos={photos} addTo={`/vehicles/${vehicle.id}/photos`} base="/boat-photos" />
+                </form>
+            </LongForm>
         </PortalLayout>
     );
 }
@@ -247,7 +236,7 @@ function TripFields({ trips, packages, seats, errors, onChange }: TripFieldsProp
                 const id = (field: string) => `trips.${index}.${field}`;
 
                 return (
-                    <fieldset key={trip.key} className="grid gap-4 rounded-lg border bg-card p-4">
+                    <fieldset key={trip.key} className="grid min-w-0 gap-5 border-b pb-5">
                         <legend className="sr-only">Trip {index + 1}</legend>
                         <div className="flex items-start gap-2">
                             <div className="min-w-0 flex-1">

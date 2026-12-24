@@ -21,14 +21,7 @@ export default function Index({ vehicles, rents_boats, rents_vans }: Props) {
     const form = useForm<VehicleData>({ name: '', kind: 'road', seats: '' });
 
     return (
-        <PortalLayout
-            title="Vans and boats"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/departures">Back to departures</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Vans and boats" back={{ href: '/departures', label: 'departures' }}>
             <p className="max-w-prose text-muted-foreground">
                 What carries your guests. Choose them on each departure, and we warn you when one is needed twice or has
                 too few seats.

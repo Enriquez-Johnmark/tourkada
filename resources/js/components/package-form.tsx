@@ -4,13 +4,14 @@ import { useMemo, useState } from 'react';
 import { FeeList, FeeTable, feeError } from '@/components/fee-table';
 import { CountryFields } from '@/components/country-fields';
 import { Field, FieldError } from '@/components/field';
+import { CheckChip, CheckChoice } from '@/components/choice';
+import { Fold, FoldList } from '@/components/fold';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
 import { hasRoute, RouteMap } from '@/components/route-map';
 import { type StopItem, StopList } from '@/components/stop-list';
 import { Button } from '@/components/ui/button';
 import { VideoFields, type VideoItem, videoItems, videoLinks } from '@/components/video-fields';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -200,6 +201,19 @@ interface Props {
     affectedBookings?: number;
 }
 
+/** The parts of the form, for the list beside it. */
+export const packageParts = [
+    'About the trip',
+    'Help guests choose',
+    'Itinerary',
+    'What is included',
+    'On the day',
+    'What you tell guests',
+    'Price and payment',
+    'Guests and booking dates',
+    'Web address and search',
+];
+
 export function PackageForm({ tour, labels, countries, timeZones, companyFees, affectedBookings = 0 }: Props) {
     const form = useForm<FormData>(() => initialData(tour));
     const [slugEdited, setSlugEdited] = useState(tour !== undefined);
@@ -256,9 +270,11 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
     const listError = (name: string) =>
         errors[name] ?? Object.entries(errors).find(([key]) => key.startsWith(`${name}.`))?.[1];
 
+    const hasErrorIn = (name: string) => Object.keys(errors).some((key) => key === name || key.startsWith(`${name}.`));
+
     return (
         <form
-            className="grid gap-10"
+            className="grid gap-5"
             onSubmit={(event) => {
                 event.preventDefault();
 
@@ -281,21 +297,6 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
                         onChange={(event) => {
                             const title = event.target.value;
                             setData({ ...data, title, slug: slugEdited ? data.slug : toSlug(title) });
-                        }}
-                    />
-                </Field>
-                <Field
-                    id="slug"
-                    label="Web address"
-                    hint="The last part of the page's link, such as bohol-day-tour. Use small letters, numbers and dashes."
-                    error={errors.slug}
-                >
-                    <Input
-                        {...text('slug')}
-                        required
-                        onChange={(event) => {
-                            setSlugEdited(true);
-                            setData('slug', event.target.value);
                         }}
                     />
                 </Field>
@@ -337,136 +338,154 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
                         <Input {...text('kinds')} aria-invalid={listError('kinds') ? true : undefined} />
                     </Field>
                 </Pair>
-                <Field
-                    id="activity_level"
-                    label="Activity level (optional)"
-                    hint={
-                        data.activity_level
-                            ? `Guests read: ${describeActivity(data.activity_level).description}`
-                            : 'How much the trip asks of guests, in five steps. It shows on your site.'
-                    }
-                    error={errors.activity_level}
-                >
-                    <Select
-                        value={data.activity_level ?? 'none'}
-                        onValueChange={(level) =>
-                            setData('activity_level', level === 'none' ? null : (level as ActivityLevel))
-                        }
-                    >
-                        <SelectTrigger id="activity_level" className="w-full sm:max-w-80">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="none">Don't show one</SelectItem>
-                            {activityLevels.map(({ id, name }, index) => (
-                                <SelectItem key={id} value={id}>
-                                    {index + 1}. {name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </Field>
-                <Field
-                    id="highlights"
-                    label="Highlights (optional)"
-                    hint="The best moments of the trip, up to 6. One per line, and short."
-                    error={listError('highlights')}
-                >
-                    <Textarea
-                        {...text('highlights')}
-                        rows={4}
-                        aria-invalid={listError('highlights') ? true : undefined}
-                    />
-                </Field>
-                <VideoFields videos={data.videos} errors={errors} onChange={(videos) => setData('videos', videos)} />
-                <Pair>
-                    <Field
-                        id="good_for"
-                        label="Good for (optional)"
-                        hint="Who enjoys this trip, up to 6. One per line."
-                        error={listError('good_for')}
-                    >
-                        <Textarea
-                            {...text('good_for')}
-                            rows={4}
-                            aria-invalid={listError('good_for') ? true : undefined}
-                        />
-                    </Field>
-                    <Field
-                        id="not_for"
-                        label="Not for (optional)"
-                        hint="Who should choose another trip, up to 6. One per line, such as Children under 7."
-                        error={listError('not_for')}
-                    >
-                        <Textarea
-                            {...text('not_for')}
-                            rows={4}
-                            aria-invalid={listError('not_for') ? true : undefined}
-                        />
-                    </Field>
-                </Pair>
             </Section>
 
-            <Section title="Itinerary">
-                {data.itinerary.map((day, index) => (
-                    <fieldset key={day.key} className="grid gap-3 rounded-lg border bg-card p-4">
-                        <legend className="sr-only">Day {index + 1}</legend>
-                        <div className="flex items-center justify-between">
-                            <span className="text-sm font-medium">Day {index + 1}</span>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={`Remove day ${index + 1}`}
-                                onClick={() =>
-                                    setData(
-                                        'itinerary',
-                                        data.itinerary.filter((item) => item.key !== day.key),
-                                    )
-                                }
-                            >
-                                <X />
-                            </Button>
-                        </div>
-                        <Field id={`${day.key}-title`} label="Title" error={errors[`itinerary.${index}.title`]}>
-                            <Input
-                                id={`${day.key}-title`}
-                                aria-invalid={errors[`itinerary.${index}.title`] ? true : undefined}
-                                required
-                                value={day.title}
-                                onChange={(event) => setDay(day.key, { title: event.target.value })}
-                            />
-                        </Field>
+            <Section
+                title="Help guests choose"
+                hint="All of this is optional. Open what you need, and it shows on the trip's page."
+            >
+                <FoldList>
+                    <Fold
+                        title="Highlights"
+                        summary={countOf(toLines(data.highlights).length, 'line')}
+                        hasError={Boolean(listError('highlights'))}
+                    >
                         <Field
-                            id={`${day.key}-description`}
-                            label="What happens"
-                            error={errors[`itinerary.${index}.description`]}
+                            id="highlights"
+                            label="Highlights (optional)"
+                            hint="The best moments of the trip, up to 6. One per line, and short."
+                            error={listError('highlights')}
                         >
                             <Textarea
-                                id={`${day.key}-description`}
-                                rows={3}
-                                value={day.description}
-                                onChange={(event) => setDay(day.key, { description: event.target.value })}
+                                {...text('highlights')}
+                                rows={4}
+                                aria-invalid={listError('highlights') ? true : undefined}
                             />
                         </Field>
-                        <StopList
-                            country={data.country}
-                            day={index + 1}
-                            firstNumber={numbers[index] ?? 1}
-                            stops={day.stops}
-                            onChange={(stops) => setDay(day.key, { stops })}
-                            withKey={withKey}
-                            errorOf={(field) => errors[`itinerary.${index}.${field}`]}
+                    </Fold>
+                    <Fold title="Videos" summary={countOf(data.videos.length, 'video')} hasError={hasErrorIn('videos')}>
+                        <VideoFields
+                            videos={data.videos}
+                            errors={errors}
+                            onChange={(videos) => setData('videos', videos)}
                         />
+                    </Fold>
+                    <Fold
+                        title="Who it suits"
+                        summary={suits(data)}
+                        hasError={['activity_level', 'good_for', 'not_for'].some(hasErrorIn)}
+                    >
+                        <Field
+                            id="activity_level"
+                            label="Activity level (optional)"
+                            hint={
+                                data.activity_level
+                                    ? `Guests read: ${describeActivity(data.activity_level).description}`
+                                    : 'How much the trip asks of guests, in five steps. It shows on your site.'
+                            }
+                            error={errors.activity_level}
+                        >
+                            <Select
+                                value={data.activity_level ?? 'none'}
+                                onValueChange={(level) =>
+                                    setData('activity_level', level === 'none' ? null : (level as ActivityLevel))
+                                }
+                            >
+                                <SelectTrigger id="activity_level" className="w-full sm:max-w-80">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">Don't show one</SelectItem>
+                                    {activityLevels.map(({ id, name }, index) => (
+                                        <SelectItem key={id} value={id}>
+                                            {index + 1}. {name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
                         <Pair>
-                            <fieldset className="grid content-start gap-2">
-                                <legend className="mb-2 text-sm leading-none font-medium">Meals in the price</legend>
-                                <div className="flex min-h-9 flex-wrap items-center gap-x-5 gap-y-2">
-                                    {(Object.keys(mealNames) as Meal[]).map((meal) => (
-                                        <Label key={meal} className="font-normal">
-                                            <Checkbox
+                            <Field
+                                id="good_for"
+                                label="Good for (optional)"
+                                hint="Who enjoys this trip, up to 6. One per line."
+                                error={listError('good_for')}
+                            >
+                                <Textarea
+                                    {...text('good_for')}
+                                    rows={4}
+                                    aria-invalid={listError('good_for') ? true : undefined}
+                                />
+                            </Field>
+                            <Field
+                                id="not_for"
+                                label="Not for (optional)"
+                                hint="Who should choose another trip, up to 6. One per line, such as Children under 7."
+                                error={listError('not_for')}
+                            >
+                                <Textarea
+                                    {...text('not_for')}
+                                    rows={4}
+                                    aria-invalid={listError('not_for') ? true : undefined}
+                                />
+                            </Field>
+                        </Pair>
+                    </Fold>
+                </FoldList>
+            </Section>
+
+            <Section title="Itinerary" hint="What happens on each day. Press a day to open it.">
+                <FoldList>
+                    {data.itinerary.map((day, index) => (
+                        <Fold
+                            key={day.key}
+                            title={`Day ${index + 1}`}
+                            summary={day.title || 'Not filled in yet'}
+                            startsOpen={day.title === ''}
+                            hasError={hasErrorIn(`itinerary.${index}`)}
+                        >
+                            <Field id={`${day.key}-title`} label="Title" error={errors[`itinerary.${index}.title`]}>
+                                <Input
+                                    id={`${day.key}-title`}
+                                    aria-invalid={errors[`itinerary.${index}.title`] ? true : undefined}
+                                    required
+                                    value={day.title}
+                                    onChange={(event) => setDay(day.key, { title: event.target.value })}
+                                />
+                            </Field>
+                            <Field
+                                id={`${day.key}-description`}
+                                label="What happens"
+                                error={errors[`itinerary.${index}.description`]}
+                            >
+                                <Textarea
+                                    id={`${day.key}-description`}
+                                    rows={3}
+                                    value={day.description}
+                                    onChange={(event) => setDay(day.key, { description: event.target.value })}
+                                />
+                            </Field>
+                            <StopList
+                                country={data.country}
+                                day={index + 1}
+                                firstNumber={numbers[index] ?? 1}
+                                stops={day.stops}
+                                onChange={(stops) => setDay(day.key, { stops })}
+                                withKey={withKey}
+                                errorOf={(field) => errors[`itinerary.${index}.${field}`]}
+                            />
+                            <Pair>
+                                <fieldset className="grid content-start gap-2">
+                                    <legend className="mb-2 text-sm leading-none font-medium">
+                                        Meals in the price
+                                    </legend>
+                                    <div className="flex flex-wrap gap-2">
+                                        {(Object.keys(mealNames) as Meal[]).map((meal) => (
+                                            <CheckChip
+                                                key={meal}
+                                                title={mealNames[meal]}
                                                 checked={day.meals.includes(meal)}
-                                                onCheckedChange={(isChecked) =>
+                                                onChange={(isChecked) =>
                                                     setDay(day.key, {
                                                         meals: (Object.keys(mealNames) as Meal[]).filter((other) =>
                                                             other === meal ? isChecked : day.meals.includes(other),
@@ -474,30 +493,43 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
                                                     })
                                                 }
                                             />
-                                            {mealNames[meal]}
-                                        </Label>
-                                    ))}
-                                </div>
-                            </fieldset>
-                            <Field
-                                id={`${day.key}-stay`}
-                                label="Where guests sleep (optional)"
-                                hint="Such as Beach inn in Anda. Leave it empty when they go home that day."
-                                error={errors[`itinerary.${index}.stay`]}
-                            >
-                                <Input
+                                        ))}
+                                    </div>
+                                </fieldset>
+                                <Field
                                     id={`${day.key}-stay`}
-                                    aria-invalid={errors[`itinerary.${index}.stay`] ? true : undefined}
-                                    maxLength={100}
-                                    list="stays"
-                                    autoComplete="off"
-                                    value={day.stay}
-                                    onChange={(event) => setDay(day.key, { stay: event.target.value })}
-                                />
-                            </Field>
-                        </Pair>
-                    </fieldset>
-                ))}
+                                    label="Where guests sleep (optional)"
+                                    hint="Such as Beach inn in Anda. Leave it empty when they go home that day."
+                                    error={errors[`itinerary.${index}.stay`]}
+                                >
+                                    <Input
+                                        id={`${day.key}-stay`}
+                                        aria-invalid={errors[`itinerary.${index}.stay`] ? true : undefined}
+                                        maxLength={100}
+                                        list="stays"
+                                        autoComplete="off"
+                                        value={day.stay}
+                                        onChange={(event) => setDay(day.key, { stay: event.target.value })}
+                                    />
+                                </Field>
+                            </Pair>
+                            <div>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        setData(
+                                            'itinerary',
+                                            data.itinerary.filter((item) => item.key !== day.key),
+                                        )
+                                    }
+                                >
+                                    Remove day {index + 1}
+                                </Button>
+                            </div>
+                        </Fold>
+                    ))}
+                </FoldList>
                 <datalist id="stays">
                     {[...new Set(data.itinerary.map(({ stay }) => stay.trim()).filter(Boolean))].map((stay) => (
                         <option key={stay} value={stay} />
@@ -521,6 +553,9 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
                         </div>
                     </div>
                 )}
+            </Section>
+
+            <Section title="What is included">
                 <Pair>
                     <Field id="inclusions" label="Included" hint="One per line." error={listError('inclusions')}>
                         <Textarea {...text('inclusions')} rows={5} />
@@ -552,22 +587,30 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
                         setData('pickup_places', [...data.pickup_places, withKey({ name: '', minutes_before: '' })])
                     }
                 />
-                <div>
-                    <Label className="min-h-11 gap-3 font-normal">
-                        <Checkbox
-                            checked={data.needs_waiver}
-                            onCheckedChange={(checked) => setData('needs_waiver', checked === true)}
-                        />
-                        Every guest signs our waiver before the trip
-                    </Label>
-                    <p className="max-w-prose text-xs text-muted-foreground">
-                        The words are in Settings, under Terms and cancellation fees. Guests sign on their phone.
-                    </p>
-                </div>
-                <Field id="check_in_info" label="Check-in information" error={errors.check_in_info}>
+                <CheckChoice
+                    title="Every guest signs our waiver before the trip"
+                    checked={data.needs_waiver}
+                    onChange={(checked) => setData('needs_waiver', checked)}
+                >
+                    The words are in Settings, under Terms and cancellation fees. Guests sign on their phone.
+                </CheckChoice>
+            </Section>
+
+            <Section title="What you tell guests">
+                <Field
+                    id="check_in_info"
+                    label="Check-in information"
+                    hint="Guests get it with their booking, such as what to bring."
+                    error={errors.check_in_info}
+                >
                     <Textarea {...text('check_in_info')} rows={3} />
                 </Field>
-                <Field id="briefing_info" label="Briefing information" error={errors.briefing_info}>
+                <Field
+                    id="briefing_info"
+                    label="Briefing information"
+                    hint="Your guide reads it at check-in, to tell everyone before you leave."
+                    error={errors.briefing_info}
+                >
                     <Textarea {...text('briefing_info')} rows={3} />
                 </Field>
                 <Field
@@ -643,127 +686,158 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
                         </Field>
                     )}
                 </Pair>
-                <div className="grid gap-3">
-                    <div>
-                        <p className="text-sm font-medium">Extra rates</p>
-                        <p className="text-xs text-muted-foreground">
-                            Optional. Everyone pays the price above unless you add a rate, such as child or senior.
-                        </p>
-                    </div>
-                    {data.extra_rates.map((rate, index) => (
-                        <div key={rate.key} className="grid gap-1">
-                            <div className="flex items-end gap-2">
-                                <div className="grid flex-1 gap-2">
-                                    <Label htmlFor={`${rate.key}-name`}>Rate name</Label>
-                                    <Input
-                                        id={`${rate.key}-name`}
-                                        aria-invalid={errors[`extra_rates.${index}.name`] ? true : undefined}
-                                        required
-                                        value={rate.name}
-                                        onChange={(event) =>
-                                            setData(
-                                                'extra_rates',
-                                                data.extra_rates.map((item) =>
-                                                    item.key === rate.key
-                                                        ? { ...item, name: event.target.value }
-                                                        : item,
-                                                ),
-                                            )
+                <FoldList>
+                    <Fold
+                        title="Extra rates"
+                        summary={namesOf(data.extra_rates) ?? 'Such as child or senior'}
+                        hasError={hasErrorIn('extra_rates')}
+                    >
+                        <div className="grid gap-3">
+                            <p className="max-w-prose text-sm text-muted-foreground">
+                                Everyone pays the price above unless you add a rate, such as child or senior.
+                            </p>
+                            {data.extra_rates.map((rate, index) => (
+                                <div key={rate.key} className="grid gap-1">
+                                    <div className="flex items-end gap-2">
+                                        <div className="grid flex-1 gap-2">
+                                            <Label htmlFor={`${rate.key}-name`}>Rate name</Label>
+                                            <Input
+                                                id={`${rate.key}-name`}
+                                                aria-invalid={errors[`extra_rates.${index}.name`] ? true : undefined}
+                                                required
+                                                value={rate.name}
+                                                onChange={(event) =>
+                                                    setData(
+                                                        'extra_rates',
+                                                        data.extra_rates.map((item) =>
+                                                            item.key === rate.key
+                                                                ? { ...item, name: event.target.value }
+                                                                : item,
+                                                        ),
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                        <div className="grid flex-1 gap-2">
+                                            <Label htmlFor={`${rate.key}-price`}>Price per person</Label>
+                                            <MoneyInput
+                                                id={`${rate.key}-price`}
+                                                aria-invalid={
+                                                    errors[`extra_rates.${index}.price_centavos`] ? true : undefined
+                                                }
+                                                required
+                                                centavos={rate.price_centavos}
+                                                onCentavosChange={(price_centavos) =>
+                                                    setData(
+                                                        'extra_rates',
+                                                        data.extra_rates.map((item) =>
+                                                            item.key === rate.key ? { ...item, price_centavos } : item,
+                                                        ),
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label={`Remove rate ${index + 1}`}
+                                            onClick={() =>
+                                                setData(
+                                                    'extra_rates',
+                                                    data.extra_rates.filter((item) => item.key !== rate.key),
+                                                )
+                                            }
+                                        >
+                                            <X />
+                                        </Button>
+                                    </div>
+                                    <FieldError
+                                        message={
+                                            errors[`extra_rates.${index}.name`] ??
+                                            errors[`extra_rates.${index}.price_centavos`]
                                         }
                                     />
                                 </div>
-                                <div className="grid flex-1 gap-2">
-                                    <Label htmlFor={`${rate.key}-price`}>Price per person</Label>
-                                    <MoneyInput
-                                        id={`${rate.key}-price`}
-                                        aria-invalid={errors[`extra_rates.${index}.price_centavos`] ? true : undefined}
-                                        required
-                                        centavos={rate.price_centavos}
-                                        onCentavosChange={(price_centavos) =>
-                                            setData(
-                                                'extra_rates',
-                                                data.extra_rates.map((item) =>
-                                                    item.key === rate.key ? { ...item, price_centavos } : item,
-                                                ),
-                                            )
-                                        }
-                                    />
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={`Remove rate ${index + 1}`}
-                                    onClick={() =>
-                                        setData(
-                                            'extra_rates',
-                                            data.extra_rates.filter((item) => item.key !== rate.key),
-                                        )
-                                    }
-                                >
-                                    <X />
-                                </Button>
-                            </div>
-                            <FieldError
-                                message={
-                                    errors[`extra_rates.${index}.name`] ?? errors[`extra_rates.${index}.price_centavos`]
+                            ))}
+                            <FieldError message={errors.extra_rates} />
+                            <AddButton
+                                label="Add a rate"
+                                onClick={() =>
+                                    setData('extra_rates', [
+                                        ...data.extra_rates,
+                                        withKey({ name: '', price_centavos: null }),
+                                    ])
                                 }
                             />
                         </div>
-                    ))}
-                    <FieldError message={errors.extra_rates} />
-                    <AddButton
-                        label="Add a rate"
-                        onClick={() =>
-                            setData('extra_rates', [...data.extra_rates, withKey({ name: '', price_centavos: null })])
-                        }
-                    />
-                </div>
-                <ExtrasFields
-                    extras={data.extras}
-                    errors={errors}
-                    onChange={(extras) => setData('extras', extras)}
-                    onAdd={() =>
-                        setData('extras', [
-                            ...data.extras,
-                            withKey<Omit<ExtraItem, 'key'>>({ name: '', price_centavos: null, per: 'guest' }),
-                        ])
-                    }
-                />
-                <LocalFeesFields
-                    fees={data.local_fees}
-                    errors={errors}
-                    onChange={(fees) => setData('local_fees', fees)}
-                    onAdd={() =>
-                        setData('local_fees', [
-                            ...data.local_fees,
-                            withKey<Omit<FeeItem, 'key'>>({ name: '', price_centavos: null, paid: 'in_price' }),
-                        ])
-                    }
-                />
-                <Field id="fee_source" label="Cancellation fees">
-                    <Select
-                        value={data.cancellation_fees ? 'own' : 'company'}
-                        onValueChange={(source) => setData('cancellation_fees', source === 'own' ? companyFees : null)}
+                    </Fold>
+                    <Fold
+                        title="Extras"
+                        summary={namesOf(data.extras) ?? 'Such as a kayak'}
+                        hasError={hasErrorIn('extras')}
                     >
-                        <SelectTrigger id="fee_source" className="w-full sm:max-w-80">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="company">The company's, from Settings</SelectItem>
-                            <SelectItem value="own">This package has its own</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </Field>
-                {data.cancellation_fees ? (
-                    <FeeTable
-                        steps={data.cancellation_fees}
-                        onChange={(steps) => setData('cancellation_fees', steps)}
-                        error={feeError(errors)}
-                    />
-                ) : (
-                    <FeeList steps={companyFees} />
-                )}
+                        <ExtrasFields
+                            extras={data.extras}
+                            errors={errors}
+                            onChange={(extras) => setData('extras', extras)}
+                            onAdd={() =>
+                                setData('extras', [
+                                    ...data.extras,
+                                    withKey<Omit<ExtraItem, 'key'>>({ name: '', price_centavos: null, per: 'guest' }),
+                                ])
+                            }
+                        />
+                    </Fold>
+                    <Fold
+                        title="Government and port fees"
+                        summary={namesOf(data.local_fees) ?? 'None'}
+                        hasError={hasErrorIn('local_fees')}
+                    >
+                        <LocalFeesFields
+                            fees={data.local_fees}
+                            errors={errors}
+                            onChange={(fees) => setData('local_fees', fees)}
+                            onAdd={() =>
+                                setData('local_fees', [
+                                    ...data.local_fees,
+                                    withKey<Omit<FeeItem, 'key'>>({ name: '', price_centavos: null, paid: 'in_price' }),
+                                ])
+                            }
+                        />
+                    </Fold>
+                    <Fold
+                        title="Cancellation fees"
+                        summary={data.cancellation_fees ? 'This package has its own' : "The company's, from Settings"}
+                        hasError={Boolean(feeError(errors))}
+                    >
+                        <Field id="fee_source" label="Cancellation fees">
+                            <Select
+                                value={data.cancellation_fees ? 'own' : 'company'}
+                                onValueChange={(source) =>
+                                    setData('cancellation_fees', source === 'own' ? companyFees : null)
+                                }
+                            >
+                                <SelectTrigger id="fee_source" className="w-full sm:max-w-80">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="company">The company's, from Settings</SelectItem>
+                                    <SelectItem value="own">This package has its own</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        {data.cancellation_fees ? (
+                            <FeeTable
+                                steps={data.cancellation_fees}
+                                onChange={(steps) => setData('cancellation_fees', steps)}
+                                error={feeError(errors)}
+                            />
+                        ) : (
+                            <FeeList steps={companyFees} />
+                        )}
+                    </Fold>
+                </FoldList>
             </Section>
 
             <Section title="Guests and booking dates">
@@ -814,7 +888,22 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
                 </Field>
             </Section>
 
-            <Section title="Search engines">
+            <Section title="Web address and search">
+                <Field
+                    id="slug"
+                    label="Web address"
+                    hint="The last part of the page's link, such as bohol-day-tour. Use small letters, numbers and dashes."
+                    error={errors.slug}
+                >
+                    <Input
+                        {...text('slug')}
+                        required
+                        onChange={(event) => {
+                            setSlugEdited(true);
+                            setData('slug', event.target.value);
+                        }}
+                    />
+                </Field>
                 <Field
                     id="seo_title"
                     label="Search title"
@@ -845,29 +934,46 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
                             <Textarea {...text('change_note')} rows={4} maxLength={2000} required />
                         </Field>
                     )}
-                    <Label className="min-h-11 gap-3 font-normal">
-                        <Checkbox
-                            checked={data.is_wording_only}
-                            onCheckedChange={(checked) => setData('is_wording_only', checked === true)}
-                        />
-                        I only fixed the wording, so don&apos;t email anyone
-                    </Label>
+                    <CheckChoice
+                        title="I only fixed the wording"
+                        checked={data.is_wording_only}
+                        onChange={(checked) => setData('is_wording_only', checked)}
+                    >
+                        Nobody gets an email.
+                    </CheckChoice>
                 </Section>
             )}
 
             <SaveBar
                 label={tour ? 'Save changes' : 'Save as draft'}
                 processing={form.processing}
+                isDirty={form.isDirty}
                 error={form.hasErrors ? (errors.status ?? 'Not saved. Please fix the fields marked in red.') : null}
             />
         </form>
     );
 }
 
+/** What a closed part says about what is in it. */
+const countOf = (count: number, word: string) => (count > 0 ? plural(count, word) : 'None yet');
+const namesOf = (items: { name: string }[]) =>
+    items
+        .map(({ name }) => name)
+        .filter(Boolean)
+        .join(', ') || null;
+const suits = ({ activity_level, good_for, not_for }: FormData) =>
+    [
+        activity_level && `Activity: ${describeActivity(activity_level).name}`,
+        good_for && `good for ${toLines(good_for).length}`,
+        not_for && `not for ${toLines(not_for).length}`,
+    ]
+        .filter(Boolean)
+        .join(', ') || 'None yet';
+
 function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
     return (
         <div>
-            <Button type="button" variant="outline" size="sm" onClick={onClick}>
+            <Button type="button" variant="outline" onClick={onClick}>
                 <Plus />
                 {label}
             </Button>
@@ -983,13 +1089,9 @@ function ExtrasFields({ extras, errors, onChange, onAdd }: ExtrasProps) {
 
     return (
         <div className="grid gap-3">
-            <div>
-                <p className="text-sm font-medium">Extras</p>
-                <p className="text-xs text-muted-foreground">
-                    Optional. What guests can add for a price, such as a kayak or a private boat. Discounts don't apply
-                    to these.
-                </p>
-            </div>
+            <p className="max-w-prose text-sm text-muted-foreground">
+                What guests can add for a price, such as a kayak or a private boat. Discounts don't apply to these.
+            </p>
             {extras.map(({ key, name, price_centavos, per }, index) => {
                 const error = (field: string) => errors[`extras.${index}.${field}`];
 
@@ -1062,13 +1164,10 @@ function LocalFeesFields({ fees, errors, onChange, onAdd }: LocalFeesProps) {
 
     return (
         <div className="grid gap-3">
-            <div>
-                <p className="text-sm font-medium">Government and port fees</p>
-                <p className="text-xs text-muted-foreground">
-                    Optional. What each guest pays to someone else, such as an environmental or terminal fee. Guests see
-                    it before they book, and your reports keep it apart from what you earn.
-                </p>
-            </div>
+            <p className="max-w-prose text-sm text-muted-foreground">
+                What each guest pays to someone else, such as an environmental or terminal fee. Guests see it before
+                they book, and your reports keep it apart from what you earn.
+            </p>
             {fees.map(({ key, name, price_centavos, paid }, index) => {
                 const error = (field: string) => errors[`local_fees.${index}.${field}`];
 

@@ -1,4 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
+import { cn } from 'cn';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/confirm-button';
@@ -20,7 +21,7 @@ interface Props {
 /** The photos of a package or a boat, in the order that guests see them. */
 export function PhotoSection({ photos, addTo, base }: Props) {
     return (
-        <Section title="Photos">
+        <Section title="Photos" hint="Each photo is saved as soon as you add it.">
             {photos.length > 0 && (
                 <ul className="grid gap-5 sm:grid-cols-2">
                     {photos.map((photo, index) => (
@@ -48,7 +49,7 @@ function Photo({ base, photo, index, count }: { base: string; photo: PackagePhot
         );
 
     return (
-        <li className="grid content-start gap-3 rounded-lg border bg-card p-3">
+        <li className="grid content-start gap-3">
             <img
                 {...photoSources(photo)}
                 sizes="(min-width: 640px) 24rem, 90vw"
@@ -122,7 +123,7 @@ function NewPhoto({ addTo, isFirst }: { addTo: string; isFirst: boolean }) {
 
     return (
         <form
-            className="grid gap-4 rounded-lg border border-dashed border-input p-4"
+            className={cn('grid gap-5', !isFirst && 'border-t pt-5')}
             onSubmit={(event) => {
                 event.preventDefault();
                 form.post(addTo, {

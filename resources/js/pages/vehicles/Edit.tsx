@@ -1,6 +1,5 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { SaveBar, Section } from '@/components/form-section';
-import { Button } from '@/components/ui/button';
 import { type VehicleData, VehicleFields } from '@/components/vehicle-fields';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { focusFirstError } from '@/lib/forms';
@@ -14,16 +13,9 @@ export default function Edit({ vehicle }: { vehicle: Vehicle }) {
     });
 
     return (
-        <PortalLayout
-            title={vehicle.name}
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/vehicles">Back to vans and boats</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title={vehicle.name} back={{ href: '/vehicles', label: 'vans and boats' }}>
             <form
-                className="grid gap-10"
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.put(`/vehicles/${vehicle.id}`, { onError: focusFirstError });
@@ -39,6 +31,7 @@ export default function Edit({ vehicle }: { vehicle: Vehicle }) {
                 <SaveBar
                     label="Save"
                     processing={form.processing}
+                    isDirty={form.isDirty}
                     error={form.hasErrors ? 'Check the marked fields.' : null}
                 />
             </form>

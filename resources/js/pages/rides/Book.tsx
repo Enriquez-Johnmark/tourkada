@@ -5,7 +5,6 @@ import { Field, FieldError } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { RideDetailsFields } from '@/components/ride-details';
 import { SeatFields } from '@/components/seat-fields';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PortalLayout } from '@/layouts/portal-layout';
@@ -55,14 +54,7 @@ export default function Book({ rides, today }: { rides: Choice[]; today: string 
     });
 
     return (
-        <PortalLayout
-            title="Book a van"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/rides">Back to private vans</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Book a van" back={{ href: '/rides', label: 'private vans' }}>
             {rides.length === 0 ? (
                 <p>
                     <Link href="/rides" className="underline underline-offset-4">
@@ -72,7 +64,7 @@ export default function Book({ rides, today }: { rides: Choice[]; today: string 
                 </p>
             ) : (
                 <form
-                    className="grid gap-10"
+                    className="grid gap-5"
                     onSubmit={(event) => {
                         event.preventDefault();
                         form.post('/ride-bookings', { preserveScroll: true, onError: focusFirstError });
@@ -186,6 +178,7 @@ export default function Book({ rides, today }: { rides: Choice[]; today: string 
                     <SaveBar
                         label="Save booking"
                         processing={form.processing}
+                        isDirty={form.isDirty}
                         error={form.hasErrors ? 'Check the marked fields.' : null}
                     />
                 </form>

@@ -47,7 +47,9 @@ export default function Days({ vehicle, today, busy, closures, trips }: Props) {
 
     return (
         <PortalLayout
+            isForm
             title={`Days of ${vehicle.name}`}
+            back={{ href: '/vehicles', label: 'vans and boats' }}
             actions={
                 <>
                     <Button variant="outline" asChild>
@@ -56,9 +58,6 @@ export default function Days({ vehicle, today, busy, closures, trips }: Props) {
                         ) : (
                             <Link href="/rides">Private vans</Link>
                         )}
-                    </Button>
-                    <Button variant="outline" asChild>
-                        <Link href="/vehicles">Back to vans and boats</Link>
                     </Button>
                 </>
             }

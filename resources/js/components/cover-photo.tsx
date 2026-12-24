@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/confirm-button';
@@ -23,7 +24,7 @@ export function CoverPhoto({ path, cover, hint }: Props) {
     const [round, setRound] = useState(0);
 
     return (
-        <Section title="Photo">
+        <Section title="Photo" hint="It is saved on its own, as soon as you press Save photo.">
             {cover && (
                 <div className="grid max-w-sm gap-3">
                     <img
@@ -45,7 +46,7 @@ export function CoverPhoto({ path, cover, hint }: Props) {
                 </div>
             )}
             <form
-                className="grid gap-4 rounded-lg border border-dashed border-input p-4"
+                className={cn('grid gap-5', cover && 'border-t pt-5')}
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.post(path, {

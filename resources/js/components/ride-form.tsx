@@ -4,10 +4,9 @@ import { CountryFields, selectBox } from '@/components/country-fields';
 import { Field, FieldError } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
-import { RadioChoice } from '@/components/radio-choice';
-import { Checkbox } from '@/components/ui/checkbox';
+import { CheckChip, CheckChoice, ChoiceList, RadioChoice } from '@/components/choice';
+import { PageLink } from '@/components/page-link';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { formatMinutes, HOME, plural } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
@@ -58,6 +57,9 @@ interface Props extends RideOptions {
     /** The page of the ride, while guests can book it. */
     url?: string | null;
 }
+
+/** The parts of the form, for the list beside it. */
+export const rideParts = ['The ride', 'Price', 'Vans', 'Time', 'Rules', 'On your site'];
 
 export function RideForm({ ride, url, vans, countries, time_zones }: Props) {
     const form = useForm({
@@ -120,7 +122,7 @@ export function RideForm({ ride, url, vans, countries, time_zones }: Props) {
 
     return (
         <form
-            className="grid gap-10"
+            className="grid gap-5"
             onSubmit={(event) => {
                 event.preventDefault();
                 form.transform(({ by_hours, ...values }) => ({ ...values, goes_to: by_hours ? null : values.goes_to }));
@@ -135,8 +137,7 @@ export function RideForm({ ride, url, vans, countries, time_zones }: Props) {
             }}
         >
             <Section title="The ride">
-                <fieldset>
-                    <legend className="mb-1 text-sm font-medium">What do guests book?</legend>
+                <ChoiceList title="What do guests book?">
                     <RadioChoice
                         name="by_hours"
                         checked={!data.by_hours}
@@ -153,7 +154,7 @@ export function RideForm({ ride, url, vans, countries, time_zones }: Props) {
                     >
                         They go where they like, and the van stays with them.
                     </RadioChoice>
-                </fieldset>
+                </ChoiceList>
                 <Pair>
                     <Field
                         id="starts_from"
@@ -214,21 +215,18 @@ export function RideForm({ ride, url, vans, countries, time_zones }: Props) {
                     />
                 </Field>
                 <fieldset>
-                    <legend className="mb-1 text-sm font-medium">What is in the price?</legend>
-                    <ul className="flex flex-wrap gap-x-6">
+                    <legend className="mb-2 text-sm font-medium">What is in the price?</legend>
+                    <div className="flex flex-wrap gap-2">
                         {costs.map((cost) => (
-                            <li key={cost}>
-                                <Label className="min-h-11 gap-3 font-normal">
-                                    <Checkbox
-                                        checked={data.included.includes(cost)}
-                                        onCheckedChange={(checked) => list('included', cost, checked === true)}
-                                    />
-                                    {cost}
-                                </Label>
-                            </li>
+                            <CheckChip
+                                key={cost}
+                                title={cost}
+                                checked={data.included.includes(cost)}
+                                onChange={(checked) => list('included', cost, checked)}
+                            />
                         ))}
-                    </ul>
-                    <p className="text-xs text-muted-foreground">Guests read what isn't included too.</p>
+                    </div>
+                    <p className="pt-2 text-sm text-muted-foreground">Guests read what isn't included too.</p>
                 </fieldset>
                 <Field
                     id="waiting"
@@ -248,37 +246,31 @@ export function RideForm({ ride, url, vans, countries, time_zones }: Props) {
                         first, with their seats for guests.
                     </p>
                 ) : (
-                    <fieldset>
-                        <legend className="mb-1 text-sm font-medium">Which vans can do this ride?</legend>
-                        <ul className="grid">
-                            {vans.map(({ id, name, seats }) => (
-                                <li key={id}>
-                                    <Label className="min-h-11 gap-3 font-normal">
-                                        <Checkbox
-                                            checked={data.vehicle_ids.includes(id)}
-                                            onCheckedChange={(checked) =>
-                                                setData(
-                                                    'vehicle_ids',
-                                                    checked === true
-                                                        ? [...data.vehicle_ids, id]
-                                                        : data.vehicle_ids.filter((other) => other !== id),
-                                                )
-                                            }
-                                        />
-                                        <span className="font-medium">{name}</span>
-                                        <span className="text-muted-foreground">{plural(seats, 'seat')}</span>
-                                    </Label>
-                                </li>
-                            ))}
-                        </ul>
-                        <p className="text-xs text-muted-foreground">
-                            Guests never choose the van. They get the smallest free one that fits.
-                        </p>
-                    </fieldset>
+                    <ChoiceList
+                        title="Which vans can do this ride?"
+                        hint="Guests never choose the van. They get the smallest free one that fits."
+                    >
+                        {vans.map(({ id, name, seats }) => (
+                            <CheckChoice
+                                key={id}
+                                title={name}
+                                detail={plural(seats, 'seat')}
+                                checked={data.vehicle_ids.includes(id)}
+                                onChange={(checked) =>
+                                    setData(
+                                        'vehicle_ids',
+                                        checked
+                                            ? [...data.vehicle_ids, id]
+                                            : data.vehicle_ids.filter((other) => other !== id),
+                                    )
+                                }
+                            />
+                        ))}
+                    </ChoiceList>
                 )}
                 <FieldError message={errors.vehicle_ids} />
             </Section>
-            <Section title="Time">
+            <Section title="Time" hint="When the van drives, and how long it needs before the next guests.">
                 <Pair>
                     <Field id="first_pickup" label="First pick-up of a day" error={errors.first_pickup}>
                         <Input {...text('first_pickup')} type="time" required className="sm:max-w-40" />
@@ -311,7 +303,7 @@ export function RideForm({ ride, url, vans, countries, time_zones }: Props) {
                     </p>
                 )}
             </Section>
-            <Section title="Rules">
+            <Section title="Rules" hint="These are common choices. Change them if yours are different.">
                 <Field
                     id="downpayment_percent"
                     label="Deposit, in percent of the price"
@@ -338,28 +330,14 @@ export function RideForm({ ride, url, vans, countries, time_zones }: Props) {
                 </Field>
             </Section>
             <Section title="On your site">
-                <label className="flex min-h-11 max-w-prose items-start gap-3 text-sm">
-                    <Checkbox
-                        className="mt-0.5"
-                        checked={data.is_offered}
-                        onCheckedChange={(checked) => setData('is_offered', checked === true)}
-                    />
-                    <span className="grid gap-0.5">
-                        <span className="font-medium">Guests can book this ride on your site</span>
-                        <span className="text-muted-foreground">
-                            {url ? (
-                                <>
-                                    Its page is{' '}
-                                    <a href={url} className="wrap-break-word underline underline-offset-4">
-                                        {url}
-                                    </a>
-                                </>
-                            ) : (
-                                'Turn it on when the price is right.'
-                            )}
-                        </span>
-                    </span>
-                </label>
+                <CheckChoice
+                    title="Guests can book this ride on your site"
+                    checked={data.is_offered}
+                    onChange={(checked) => setData('is_offered', checked)}
+                >
+                    {url ? undefined : 'Turn it on when the price is right.'}
+                </CheckChoice>
+                {url && <PageLink url={url} />}
                 <p className="max-w-prose text-sm text-muted-foreground">
                     In the Philippines, a van that carries paying passengers needs a franchise from the LTFRB. Check
                     with them what your vans need.
@@ -368,6 +346,7 @@ export function RideForm({ ride, url, vans, countries, time_zones }: Props) {
             <SaveBar
                 label={ride ? 'Save' : 'Add ride'}
                 processing={form.processing}
+                isDirty={form.isDirty}
                 error={form.hasErrors ? 'Check the marked fields.' : null}
             />
         </form>

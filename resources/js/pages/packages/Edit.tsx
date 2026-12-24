@@ -1,7 +1,8 @@
 import { usePage } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/confirm-button';
 import { FieldError } from '@/components/field';
-import { type Labels, PackageForm } from '@/components/package-form';
+import { LongForm } from '@/components/form-index';
+import { type Labels, PackageForm, packageParts } from '@/components/package-form';
 import { PhotoSection } from '@/components/photo-section';
 import { PackageStatusBadge } from '@/components/package-status';
 import { PortalLayout } from '@/layouts/portal-layout';
@@ -39,9 +40,10 @@ export default function Edit({
     return (
         <PortalLayout
             title={tour.title}
+            back={{ href: '/packages', label: 'packages' }}
+            badges={<PackageStatusBadge status={tour.status} />}
             actions={
                 <>
-                    <PackageStatusBadge status={tour.status} />
                     {tour.status === 'draft' && missing.length === 0 && (
                         <ConfirmButton
                             label="Publish"
@@ -97,16 +99,18 @@ export default function Edit({
                     write to them within minutes after you schedule one.
                 </p>
             )}
-            <PhotoSection photos={photos} addTo={`/packages/${tour.id}/photos`} base="/package-photos" />
-            <PackageForm
-                key={tour.id}
-                tour={tour}
-                labels={labels}
-                countries={countries}
-                timeZones={time_zones}
-                companyFees={company_fees}
-                affectedBookings={affected_bookings}
-            />
+            <LongForm parts={['Photos', ...packageParts]}>
+                <PhotoSection photos={photos} addTo={`/packages/${tour.id}/photos`} base="/package-photos" />
+                <PackageForm
+                    key={tour.id}
+                    tour={tour}
+                    labels={labels}
+                    countries={countries}
+                    timeZones={time_zones}
+                    companyFees={company_fees}
+                    affectedBookings={affected_bookings}
+                />
+            </LongForm>
         </PortalLayout>
     );
 }
