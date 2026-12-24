@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FeeList, FeeTable, feeError } from '@/components/fee-table';
+import { CountryFields } from '@/components/country-fields';
 import { Field, FieldError } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
@@ -15,7 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { type ActivityLevel, activityLevels, describeActivity } from '@/lib/activity';
-import { formatTime, HOME, inOrder, plural, zoneName } from '@/lib/format';
+import { formatTime, HOME, plural, zoneName } from '@/lib/format';
 import { focusFirstError, splitWords, toSlug } from '@/lib/forms';
 import { firstNumbers, mealNames } from '@/lib/route';
 import type { DownpaymentType, Extra, FeeStep, LocalFee, Meal, TourPackage } from '@/types';
@@ -148,12 +149,6 @@ function initialData(tour?: TourPackage): FormData {
         is_wording_only: false,
     };
 }
-
-const selectBox =
-    'h-9 w-full rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive sm:max-w-80 md:text-sm';
-
-const clockNow = (zone: string) =>
-    new Intl.DateTimeFormat('en-PH', { timeStyle: 'short', timeZone: zone }).format(new Date());
 
 /** Whether guests who already booked would notice the difference on the day. */
 function changesTheTrip(data: FormData, before: FormData): boolean {
@@ -307,48 +302,14 @@ export function PackageForm({ tour, labels, countries, timeZones, companyFees, a
                 <Field id="summary" label="Summary" error={errors.summary}>
                     <Textarea {...text('summary')} rows={3} />
                 </Field>
-                {countries.length > 0 && (
-                    <Field id="country" label="Country" error={errors.country}>
-                        <select
-                            id="country"
-                            required
-                            aria-invalid={errors.country ? true : undefined}
-                            value={data.country}
-                            onChange={(event) => setData({ ...data, country: event.target.value, time_zone: '' })}
-                            className={selectBox}
-                        >
-                            {inOrder(countries).map(({ code, name }) => (
-                                <option key={code} value={code}>
-                                    {name}
-                                </option>
-                            ))}
-                        </select>
-                    </Field>
-                )}
-                {zones.length > 1 && (
-                    <Field
-                        id="time_zone"
-                        label="Whose time the trip uses"
-                        hint="This country has several clocks. Guests read the times of the trip on this one."
-                        error={errors.time_zone}
-                    >
-                        <select
-                            id="time_zone"
-                            required
-                            aria-invalid={errors.time_zone ? true : undefined}
-                            value={data.time_zone}
-                            onChange={(event) => setData('time_zone', event.target.value)}
-                            className={selectBox}
-                        >
-                            <option value="">Choose a city with the same time</option>
-                            {zones.map((zone) => (
-                                <option key={zone} value={zone}>
-                                    {zoneName(zone)}, now {clockNow(zone)}
-                                </option>
-                            ))}
-                        </select>
-                    </Field>
-                )}
+                <CountryFields
+                    countries={countries}
+                    timeZones={timeZones}
+                    data={data}
+                    onChange={(changes) => setData({ ...data, ...changes })}
+                    errors={errors}
+                    label="Whose time the trip uses"
+                />
                 <Pair>
                     <Field
                         id="place"

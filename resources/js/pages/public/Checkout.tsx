@@ -1,6 +1,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { AcceptTerms, type CheckedCode, discountOn, HiddenField, PromoCode, Row } from '@/components/checkout';
 import { ExtraChoices, priceOfExtras } from '@/components/extra-choices';
 import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
@@ -8,39 +9,22 @@ import { emptyGuest, GuestFields, type GuestFieldsData } from '@/components/gues
 import { GuestRequest } from '@/components/guest-request';
 import { CurrencyNote, GuidePrice } from '@/components/guide-price';
 import { BackLink } from '@/components/site-page';
-import { Terms } from '@/components/terms';
 import { seatsText, tripTimes } from '@/components/tour-dates';
 import { TourPicture } from '@/components/tour-picture';
 import { PickupChoice, pickupText } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SiteLayout } from '@/layouts/site-layout';
-import { formatDateTime, formatDiscount, formatPesos, plural, rateName } from '@/lib/format';
+import { formatDateTime, formatPesos, plural, rateName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import { FeesOnTheDay } from '@/components/local-fees';
-import type {
-    Discount,
-    Extra,
-    LocalFee,
-    PackagePhoto,
-    Rate,
-    SaleDate,
-    SharedProps,
-    Terms as TermsShape,
-    Pickup,
-} from '@/types';
+import type { Extra, LocalFee, PackagePhoto, Rate, SaleDate, SharedProps, Terms as TermsShape, Pickup } from '@/types';
 
 type CheckoutGuest = GuestFieldsData & { rate_name: string | null } & Chosen;
 
 interface Chosen {
     /** The names of the extras. The lead guest has those for the whole booking. */
     extras: string[];
-}
-
-interface CheckedCode {
-    text: string;
-    is_known: boolean;
-    discount: Discount | null;
 }
 
 interface Props {
@@ -381,54 +365,15 @@ function CheckoutForm({
                     />
                 </fieldset>
 
-                <section aria-labelledby="terms" className="grid gap-5">
-                    <h2 id="terms" className="text-2xl font-bold tracking-tight">
-                        Terms
-                    </h2>
-                    <Terms terms={terms} />
-                    <div className="grid gap-2">
-                        <label className="flex min-h-11 items-start gap-3 py-2 font-medium">
-                            <input
-                                type="checkbox"
-                                required
-                                className="mt-0.5 size-5 shrink-0 accent-primary"
-                                checked={data.accepts_terms}
-                                aria-invalid={errors.accepts_terms ? true : undefined}
-                                onChange={(event) => setData('accepts_terms', event.target.checked)}
-                            />
-                            I accept these terms and the fees for cancelling.
-                        </label>
-                        <FieldError message={errors.accepts_terms} />
-                        {offers_news && (
-                            <label className="flex min-h-11 items-start gap-3 py-2">
-                                <input
-                                    type="checkbox"
-                                    className="mt-0.5 size-5 shrink-0 accent-primary"
-                                    checked={data.wants_news}
-                                    onChange={(event) => setData('wants_news', event.target.checked)}
-                                />
-                                <span>
-                                    Email me new trips and offers too.
-                                    <span className="block text-muted-foreground">
-                                        You don't have to. We ask you once more by email first.
-                                    </span>
-                                </span>
-                            </label>
-                        )}
-                    </div>
-                </section>
-                {/* People never see this field, so whoever fills it in is a program... */}
-                <div aria-hidden="true" className="absolute -left-[999rem]">
-                    <label>
-                        Website
-                        <input
-                            tabIndex={-1}
-                            autoComplete="off"
-                            value={data.website}
-                            onChange={(event) => setData('website', event.target.value)}
-                        />
-                    </label>
-                </div>
+                <AcceptTerms
+                    terms={terms}
+                    accepts={data.accepts_terms}
+                    onAccept={(accepts) => setData('accepts_terms', accepts)}
+                    news={offers_news ? data.wants_news : null}
+                    onNews={(wants) => setData('wants_news', wants)}
+                    error={errors.accepts_terms}
+                />
+                <HiddenField value={data.website} onChange={(website) => setData('website', website)} />
             </div>
 
             <aside className="grid content-start gap-6 rounded-3xl border bg-white p-5 shadow-float sm:p-6 lg:sticky lg:top-24 lg:self-start">
@@ -446,24 +391,17 @@ function CheckoutForm({
                         tour.meeting_point && <p>{tour.meeting_point}</p>
                     )}
                 </div>
-                <Field id="affiliate_code" label="Promo code (optional)" error={errors.affiliate_code}>
-                    <Input
-                        id="affiliate_code"
-                        className="h-11 bg-white text-base uppercase"
-                        maxLength={20}
-                        autoComplete="off"
-                        autoCapitalize="characters"
-                        value={data.affiliate_code}
-                        onChange={(event) => {
-                            form.clearErrors('affiliate_code');
-                            setData('affiliate_code', event.target.value.toUpperCase());
-                        }}
-                        onBlur={checkCode}
-                    />
-                    <p role="status" className="text-sm">
-                        {isChecking ? 'Checking the code…' : usedCode ? codeText(usedCode) : null}
-                    </p>
-                </Field>
+                <PromoCode
+                    value={data.affiliate_code}
+                    onChange={(code) => {
+                        form.clearErrors('affiliate_code');
+                        setData('affiliate_code', code);
+                    }}
+                    onCheck={checkCode}
+                    isChecking={isChecking}
+                    used={usedCode}
+                    error={errors.affiliate_code}
+                />
                 <dl className="grid gap-2">
                     {boat ? (
                         <BoatRows boat={boat} rates={rates} guests={data.guests.length} />
@@ -533,30 +471,4 @@ function BoatRows({ boat, rates, guests }: BoatRowsProps) {
             )}
         </>
     );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="flex items-baseline justify-between gap-4">
-            <dt>{label}</dt>
-            <dd className="tabular-nums">{value}</dd>
-        </div>
-    );
-}
-
-function codeText({ is_known, discount }: CheckedCode): string {
-    if (!is_known) {
-        return "This code isn't valid, or its promotion has ended. Correct it, or book without it.";
-    }
-
-    return discount ? `${formatDiscount(discount)} for each guest.` : 'Thank you. This code gives no discount today.';
-}
-
-/** The same sum as `Discount::off` on the server, which checks the total. */
-function discountOn(price: number, discount: Discount | null | undefined): number {
-    if (!discount) {
-        return 0;
-    }
-
-    return discount.kind === 'percent' ? Math.floor((price * discount.amount) / 100) : Math.min(discount.amount, price);
 }
