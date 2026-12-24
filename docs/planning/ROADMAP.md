@@ -1894,7 +1894,7 @@ The owner decides how these work before anything is built. Acceptance boxes are 
 
 **Status:** Pending · **Depends on:** W16.1, W5.2, W13.6 · **Rules:** none
 
-**Scope:** A price for the boat with a number of guests, and a price for each extra guest.
+**Scope:** A price for the boat with a number of guests, and a price for each extra guest. A guest books it right away, and it is held while they pay the deposit (D-134).
 
 #### W16.3 Vans on their own
 
