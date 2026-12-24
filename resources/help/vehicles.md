@@ -34,3 +34,41 @@ Choose **Days** next to the boat to see when it is busy. There you can:
 To move a group to another day, open its departure. They keep their boat and their price. If they asked for it, say so: then moving to a later day doesn't make it cheaper to cancel.
 
 When you cancel their trip, they choose another free day or all their money back.
+
+## Rent out a van with a driver
+
+Guests can book a whole van with its driver on your site, for one price. An Admin turns this on under **Settings**, then **What your site offers**. After that, **Private vans** is in the menu.
+
+1. Add your vans under **Vans and boats**, with their seats for guests.
+2. Under **Private vans**, choose **Add a ride**. A ride goes from one place to another, or the van stays with the guests for some hours.
+3. Write the price of the whole van, and say if fuel, tolls and parking are in it.
+4. Choose the vans that can do it.
+5. Turn on **Guests can book this ride on your site**.
+
+For the way back, add a second ride with the two places turned around. Guests can then book it with one press, right after the first.
+
+## When a van is free
+
+A ride keeps its van from the drive to the pick-up until the van is home and the driver has rested. You say how long both take. In that time nobody else can book the van. A van on a shared trip is busy for the whole day.
+
+Guests only see times at which a van is free, and we give them the smallest one that fits. Two guests can never get the same van, even when they press the button at the same moment.
+
+We hold the van for 24 hours, or until booking closes if that is sooner. Without a payment, the time is free again.
+
+## Change a ride
+
+Choose **Book for a caller** under **Private vans** when someone calls you. You can choose any time at which a van is free.
+
+To change a booked ride, open its departure. There you can:
+
+- choose the driver under **Staff**;
+- move it to another day or time;
+- give it another van, such as when one breaks down. The price stays.
+
+To close days for repairs, choose **Days** next to the van under **Vans and boats**.
+
+## What the driver sees
+
+The driver needs an account as Field staff. From the day before, they see the time, both places, the flight, and the name and phone number of the guest. It also works on a phone without a signal.
+
+In the Philippines, a van that carries paying passengers needs a franchise from the LTFRB. Check with them what your vans need.

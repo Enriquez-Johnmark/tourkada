@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 155 work items: 133 done, 5 partly done, 15 pending and 2 on hold.
-**Next:** the owner decides how vans on their own work (W16.3), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
+**Now:** 155 work items: 134 done, 5 partly done, 14 pending and 2 on hold.
+**Next:** the owner tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -70,7 +70,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 13 | Payments | Guests pay in the app | 6 of 9 done |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
 | 15 | Growth | Companies sell in more places and languages | Pending |
-| 16 | Boats and vans | Companies rent out a whole boat or van | 2 of 3 done |
+| 16 | Boats and vans | Companies rent out a whole boat or van | Done |
 
 ```mermaid
 flowchart TD
@@ -358,7 +358,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | --- | --- | --- | --- |
 | [W16.1](#w161-boats) | Boats | W3.4, W6.1 | Done |
 | [W16.2](#w162-book-a-whole-boat) | Book a whole boat | W16.1, W5.2, W13.6 | Done |
-| [W16.3](#w163-vans-on-their-own) | Vans on their own | W4.7, W13.6 | Pending |
+| [W16.3](#w163-vans-on-their-own) | Vans on their own | W4.7, W13.6 | Done |
 
 ## 6. Work items
 
@@ -1882,7 +1882,7 @@ The owner reopened guests' payments (D-114). Money always goes to the company's 
 
 ### Stage 16: Boats and vans
 
-The owner decided how whole boats work (D-134 to D-140). Vans on their own still need that talk, and their acceptance boxes are written then.
+The owner decided how whole boats work (D-134 to D-140), and how private vans do (D-141 to D-148).
 
 #### W16.1 Boats
 
@@ -1909,9 +1909,19 @@ The owner decided how whole boats work (D-134 to D-140). Vans on their own still
 
 #### W16.3 Vans on their own
 
-**Status:** Pending · **Depends on:** W4.7, W13.6 · **Rules:** none
+**Status:** Done · **Depends on:** W4.7, W13.6 · **Rules:** BR-19 to BR-19g
 
-**Scope:** A van transfer that someone books without a trip.
+**Scope:** A van with its driver that someone books without a trip: from one place to another, or for some hours (D-141). Prices at night, extra stops, two vans in one booking and following flights live are for later. Vans with a price for each seat need nothing new, because they are packages with dates.
+
+- [x] An Admin turns it on, and until then nobody sees anything about private vans.
+- [x] The office adds a ride with its price, its time and the vans that can do it, and closes days of a van.
+- [x] A guest finds the rides in the menu and in search engines, and chooses a day, a time and how many are coming.
+- [x] A time without a free van can't be chosen, and two guests at the same moment never both get the last van.
+- [x] A shared trip and a ride never have the same van at the same time.
+- [x] After booking, the way back starts with the details filled in.
+- [x] The office books a ride for someone on the phone, gives it another van, and moves it to another time.
+- [x] The driver sees the time, the place, the name, the phone number and the flight on a phone.
+- [x] After a cancelled ride, the guest chooses another free day or a refund.
 
 ## 7. Quality track
 
