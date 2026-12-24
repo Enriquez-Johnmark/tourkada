@@ -17,6 +17,10 @@ With an account at PayMongo, Maya or Xendit, guests pay by card or e-wallet, and
 
 An online payment needs no check, because we ask the provider itself whether the money is there. You can give money back the same way. See below.
 
+## Send a link to pay
+
+Each booking with money left has a link to pay, under **Payments**. Choose **Copy**, and send it in WhatsApp or Messenger. The guest sees what is left and how to pay it. Send it only to them, because it shows their booking.
+
 ## Check a payment
 
 1. A guest sends a picture of the receipt or its number. You get an email, and it waits under **Payments**.

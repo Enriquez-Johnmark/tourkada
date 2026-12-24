@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ReasonButton } from '@/components/reason-button';
+import { CopyLink } from '@/components/copy-link';
 import { ConfirmButton } from '@/components/confirm-button';
 import { DepartureForm } from '@/components/departure-form';
 import { DepartureGroupChat } from '@/components/departure-group-chat';
@@ -11,7 +12,6 @@ import { FieldError } from '@/components/field';
 import { SeatsLeft } from '@/components/seats-left';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import type { PackageChoice } from '@/components/package-select';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay, formatTime, zoneName, plural } from '@/lib/format';
@@ -238,8 +238,6 @@ export default function Edit(props: Props) {
 
 /** Whoever has this link can book, so it goes only to the group. */
 function PrivateLink({ link }: { link: string }) {
-    const [isCopied, setIsCopied] = useState(false);
-
     return (
         <section aria-labelledby="link" className="grid gap-3 rounded-lg border bg-card px-4 py-4">
             <h2 id="link" className="font-semibold">
@@ -248,29 +246,7 @@ function PrivateLink({ link }: { link: string }) {
             <p className="max-w-prose text-sm">
                 Send it only to the group. They see the date, the price and your terms, and book their seats.
             </p>
-            <div className="flex flex-wrap gap-2">
-                <Input
-                    readOnly
-                    aria-label="Link"
-                    className="max-w-xl min-w-0 flex-1 basis-64"
-                    value={link}
-                    onFocus={(event) => event.target.select()}
-                />
-                <Button
-                    variant="outline"
-                    onClick={() =>
-                        void navigator.clipboard.writeText(link).then(
-                            () => setIsCopied(true),
-                            () => document.querySelector<HTMLInputElement>('input[aria-label="Link"]')?.focus(),
-                        )
-                    }
-                >
-                    {isCopied ? 'Copied' : 'Copy'}
-                </Button>
-            </div>
-            <p role="status" className="sr-only">
-                {isCopied && 'The link is copied.'}
-            </p>
+            <CopyLink link={link} label="Link" />
         </section>
     );
 }

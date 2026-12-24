@@ -423,6 +423,10 @@ test('a customer picks a day on the calendar and books for the group', async ({ 
     await check(manager);
     await press(manager.getByRole('button', { name: 'Send the money back' }));
     await expect(manager.getByText('Given back: ₱100.00')).toBeVisible();
+
+    // ...and sends the link for the rest in a chat.
+    await page.goto(await manager.getByLabel('Link to pay').inputValue());
+    await expect(page.getByRole('button', { name: /^Pay ₱[\d,.]+ online$/ })).toBeVisible();
     await office.close();
 });
 

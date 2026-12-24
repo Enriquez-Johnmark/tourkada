@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
+import { CopyLink } from '@/components/copy-link';
 import { ConfirmButton } from '@/components/confirm-button';
 import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
@@ -153,12 +154,15 @@ export function BookingPayments({ bookingId, payments }: { bookingId: number; pa
                 </ul>
             )}
             {link && (
-                <p className="text-sm text-muted-foreground">
-                    The guest's emails say how to pay.{' '}
-                    <a href={link} className="text-foreground underline underline-offset-4">
-                        See what the guest sees
-                    </a>
-                </p>
+                <div className="grid gap-2">
+                    <p className="text-sm text-muted-foreground">
+                        The guest's emails have this link to pay. Send it yourself in a chat too, only to them.{' '}
+                        <a href={link} className="text-foreground underline underline-offset-4">
+                            See what the guest sees
+                        </a>
+                    </p>
+                    <CopyLink link={link} label="Link to pay" />
+                </div>
             )}
         </section>
     );
