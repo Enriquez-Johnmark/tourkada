@@ -7,7 +7,7 @@ import { PortalLayout } from '@/layouts/portal-layout';
 import { focusFirstError, toSlug } from '@/lib/forms';
 
 export default function Create({ domain }: { domain: string }) {
-    const { data, setData, post, processing, errors, hasErrors } = useForm({
+    const { data, setData, post, processing, errors, hasErrors, isDirty } = useForm({
         name: '',
         slug: '',
         admin_name: '',
@@ -16,9 +16,9 @@ export default function Create({ domain }: { domain: string }) {
     const [slugFollowsName, setSlugFollowsName] = useState(true);
 
     return (
-        <PortalLayout title="Add a company">
+        <PortalLayout isForm title="Add a company" back={{ href: '/companies', label: 'companies' }}>
             <form
-                className="grid gap-10"
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     post('/companies', { preserveScroll: true, onError: focusFirstError });
@@ -98,6 +98,7 @@ export default function Create({ domain }: { domain: string }) {
                 <SaveBar
                     label="Add company and send invitation"
                     processing={processing}
+                    isDirty={isDirty}
                     error={hasErrors ? 'Not added. Please fix the fields marked in red.' : null}
                 />
             </form>

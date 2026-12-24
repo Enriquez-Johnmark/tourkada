@@ -24,10 +24,12 @@ export default function Edit({ post, missing, categories, is_live }: Props) {
 
     return (
         <PortalLayout
+            isForm
             title={post.title}
+            back={{ href: '/posts', label: 'blog' }}
+            badges={<PostStatusBadge publishedAt={post.published_at} />}
             actions={
                 <>
-                    <PostStatusBadge publishedAt={post.published_at} />
                     {is_live && (
                         <Button asChild variant="outline">
                             <a href={`/blog/${post.slug}`}>See it on the site</a>

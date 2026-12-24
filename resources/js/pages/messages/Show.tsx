@@ -59,6 +59,7 @@ export default function Show({ conversation, booking, messages, people }: Props)
     return (
         <PortalLayout
             title={conversation.subject}
+            back={{ href: '/messages', label: 'messages' }}
             actions={
                 <Button
                     variant="outline"

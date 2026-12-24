@@ -21,14 +21,9 @@ export default function TwoStep({ setup, is_required, codes_left }: Props) {
 
     return (
         <PortalLayout
+            isForm
             title="Two-step sign-in"
-            actions={
-                !(setup && is_required) && (
-                    <Button variant="outline" asChild>
-                        <Link href="/account">Back to your account</Link>
-                    </Button>
-                )
-            }
+            back={setup && is_required ? undefined : { href: '/account', label: 'your account' }}
         >
             {setup && <SetUp setup={setup} isRequired={is_required} />}
             {newCodes && <NewCodes codes={newCodes} />}

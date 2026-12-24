@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { SaveBar, Section } from '@/components/form-section';
 import { MarkdownField } from '@/components/markdown-field';
@@ -13,18 +13,15 @@ export default function Edit({ place }: { place: PlaceText }) {
 
     return (
         <PortalLayout
+            isForm
             title={`About ${place.name}`}
+            back={{ href: '/settings/site/places', label: 'places' }}
             actions={
-                <>
-                    {place.has_page && (
-                        <Button asChild variant="outline">
-                            <a href={`/places/${place.slug}`}>See the page</a>
-                        </Button>
-                    )}
+                place.has_page && (
                     <Button asChild variant="outline">
-                        <Link href="/settings/site/places">Back to places</Link>
+                        <a href={`/places/${place.slug}`}>See the page</a>
                     </Button>
-                </>
+                )
             }
         >
             <p className="max-w-prose">
@@ -33,7 +30,7 @@ export default function Edit({ place }: { place: PlaceText }) {
                     : `No published trip goes to ${place.name} now, so nobody can read this yet. It shows once you publish one.`}
             </p>
             <form
-                className="grid gap-10"
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.put(`/settings/site/places/${place.slug}`, {
@@ -57,7 +54,7 @@ export default function Edit({ place }: { place: PlaceText }) {
                         onPreview={setIsPreview}
                     />
                 </Section>
-                <SaveBar label="Save text" processing={form.processing} />
+                <SaveBar label="Save text" processing={form.processing} isDirty={form.isDirty} />
             </form>
         </PortalLayout>
     );

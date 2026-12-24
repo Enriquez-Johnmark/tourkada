@@ -34,7 +34,7 @@ export function PostForm({ post, categories }: { post?: Post; categories: string
 
     return (
         <form
-            className="grid gap-10"
+            className="grid gap-5"
             onSubmit={(event) => {
                 event.preventDefault();
                 const options = {
@@ -125,7 +125,12 @@ export function PostForm({ post, categories }: { post?: Post; categories: string
                     </Field>
                 </Pair>
             </Section>
-            <SaveBar label={post ? 'Save changes' : 'Save draft'} processing={form.processing} error={errors.status} />
+            <SaveBar
+                label={post ? 'Save changes' : 'Save draft'}
+                processing={form.processing}
+                isDirty={form.isDirty}
+                error={errors.status}
+            />
         </form>
     );
 }

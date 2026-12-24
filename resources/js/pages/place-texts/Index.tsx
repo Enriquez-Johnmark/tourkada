@@ -1,6 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { FieldError } from '@/components/field';
-import { RadioChoice } from '@/components/radio-choice';
+import { RadioChoice } from '@/components/choice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
@@ -16,14 +16,7 @@ interface Props {
 
 export default function Index({ reach, places }: Props) {
     return (
-        <PortalLayout
-            title="Where you run trips"
-            actions={
-                <Button asChild variant="outline">
-                    <Link href="/settings">Back to settings</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Where you run trips" back={{ href: '/settings', label: 'settings' }}>
             <ReachForm reach={reach} />
             <h2 className="pt-4 font-semibold">Your places</h2>
             <p className="max-w-prose">

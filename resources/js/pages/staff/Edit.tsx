@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/confirm-button';
 import { FieldError } from '@/components/field';
+import { Section } from '@/components/form-section';
 import { StaffForm } from '@/components/staff-form';
 import { StaffStatus } from '@/components/staff-status';
 import { PortalLayout } from '@/layouts/portal-layout';
@@ -12,10 +13,14 @@ export default function Edit({ member }: { member: StaffMember }) {
     const isSelf = auth?.user.id === member.id;
 
     return (
-        <PortalLayout title={member.name} actions={<StaffStatus member={member} />}>
+        <PortalLayout
+            isForm
+            title={member.name}
+            back={{ href: '/staff', label: 'staff' }}
+            badges={<StaffStatus member={member} />}
+        >
             <StaffForm key={member.id} member={member} />
-            <section className="grid gap-3 border-t pt-6">
-                <h2 className="font-semibold">Account access</h2>
+            <Section title="Account access">
                 <FieldError message={errors.staff} />
                 <p className="text-sm text-muted-foreground">
                     Two-step sign-in is {member.two_step_confirmed_at ? 'on' : 'off'}.
@@ -90,7 +95,7 @@ export default function Edit({ member }: { member: StaffMember }) {
                         />
                     </div>
                 )}
-            </section>
+            </Section>
         </PortalLayout>
     );
 }

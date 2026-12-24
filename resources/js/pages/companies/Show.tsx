@@ -25,8 +25,12 @@ export default function Show({ company, url, support_until, admins }: Props) {
     const working = admins.filter((admin) => admin.email_verified_at && !admin.suspended_at);
 
     return (
-        <PortalLayout title={company.name} actions={<CompanyStatusBadge status={company.status} />}>
-            <div className="grid gap-10">
+        <PortalLayout
+            title={company.name}
+            back={{ href: '/companies', label: 'companies' }}
+            badges={<CompanyStatusBadge status={company.status} />}
+        >
+            <div className="grid gap-5">
                 <Section title="Details">
                     <dl className="grid gap-3 text-sm sm:grid-cols-[10rem_1fr]">
                         <Detail label="Web address">

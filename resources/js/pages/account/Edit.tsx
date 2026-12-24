@@ -15,22 +15,20 @@ export default function Edit() {
     }
 
     return (
-        <PortalLayout title="Your account">
+        <PortalLayout isForm title="Your account">
             <NameForm user={auth.user} />
             <PasswordForm email={auth.user.email} />
-            <div className="border-t pt-6">
-                <Section title="Two-step sign-in">
-                    <p className="text-sm text-muted-foreground">
-                        A code from an app on your phone, asked for after your password. It keeps others out even when
-                        they know your password.
-                    </p>
-                    <div>
-                        <Button variant="outline" asChild>
-                            <Link href="/account/two-step">Two-step sign-in</Link>
-                        </Button>
-                    </div>
-                </Section>
-            </div>
+            <Section title="Two-step sign-in">
+                <p className="text-sm text-muted-foreground">
+                    A code from an app on your phone, asked for after your password. It keeps others out even when they
+                    know your password.
+                </p>
+                <div>
+                    <Button variant="outline" asChild>
+                        <Link href="/account/two-step">Two-step sign-in</Link>
+                    </Button>
+                </div>
+            </Section>
         </PortalLayout>
     );
 }
@@ -83,7 +81,6 @@ function PasswordForm({ email }: { email: string }) {
 
     return (
         <form
-            className="border-t pt-6"
             onSubmit={(event) => {
                 event.preventDefault();
                 form.put('/account/password', { preserveScroll: true, onFinish: () => form.reset() });

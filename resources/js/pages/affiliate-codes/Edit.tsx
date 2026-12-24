@@ -1,10 +1,9 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/confirm-button';
+import { CheckChoice } from '@/components/choice';
 import { DiscountFields, discountData, discountToSend } from '@/components/discount-fields';
 import { Field, FieldError } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { focusFirstError } from '@/lib/forms';
@@ -39,12 +38,11 @@ export default function Edit({ code, is_used, discounted }: Props) {
 
     return (
         <PortalLayout
+            isForm
             title={code.code}
+            back={{ href: '/affiliate-codes', label: 'codes' }}
             actions={
                 <>
-                    <Button variant="outline" asChild>
-                        <Link href="/affiliate-codes">Back to codes</Link>
-                    </Button>
                     {!is_used && (
                         <ConfirmButton
                             label="Delete"
@@ -63,7 +61,7 @@ export default function Edit({ code, is_used, discounted }: Props) {
                 used it keep the discount they got.
             </p>
             <form
-                className="grid gap-10"
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.put(`/affiliate-codes/${code.id}`, { preserveScroll: true, onError: focusFirstError });
@@ -132,21 +130,18 @@ export default function Edit({ code, is_used, discounted }: Props) {
                     )}
                 </Section>
                 <Section title="Use">
-                    <label className="flex min-h-11 items-start gap-3 py-2 text-sm">
-                        <Checkbox
-                            className="mt-0.5"
-                            checked={data.is_active}
-                            onCheckedChange={(checked) => setData('is_active', checked === true)}
-                        />
-                        <span>
-                            <span className="block font-medium">This code works</span>
-                            <span className="text-muted-foreground">Clear this to refuse it on new bookings.</span>
-                        </span>
-                    </label>
+                    <CheckChoice
+                        title="This code works"
+                        checked={data.is_active}
+                        onChange={(checked) => setData('is_active', checked)}
+                    >
+                        Clear this to refuse it on new bookings.
+                    </CheckChoice>
                 </Section>
                 <SaveBar
                     label="Save"
                     processing={form.processing}
+                    isDirty={form.isDirty}
                     error={form.hasErrors ? 'Check the marked fields.' : null}
                 />
             </form>

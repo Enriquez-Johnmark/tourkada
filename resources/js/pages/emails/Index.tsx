@@ -3,7 +3,6 @@ import { FieldError } from '@/components/field';
 import { FilterTabs } from '@/components/filter-tabs';
 import { GuestEmails } from '@/components/guest-emails';
 import { Pagination } from '@/components/pagination';
-import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
 import type { GuestEmail, Paginated, SharedProps } from '@/types';
 
@@ -19,14 +18,7 @@ export default function Index({ emails, show, failed }: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
 
     return (
-        <PortalLayout
-            title="Emails"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/bookings">Back to bookings</Link>
-                </Button>
-            }
-        >
+        <PortalLayout title="Emails" back={{ href: '/bookings', label: 'bookings' }}>
             <FilterTabs
                 label="Emails to show"
                 current={show}

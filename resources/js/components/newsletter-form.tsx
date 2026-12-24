@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
-import { Field, FieldError } from '@/components/field';
+import { CheckChoice, ChoiceList } from '@/components/choice';
+import { Field } from '@/components/field';
 import { SaveBar, Section } from '@/components/form-section';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { focusFirstError } from '@/lib/forms';
@@ -27,7 +27,7 @@ export function NewsletterForm({ newsletter, packages }: Props) {
 
     return (
         <form
-            className="grid gap-10"
+            className="grid gap-5"
             onSubmit={(event) => {
                 event.preventDefault();
                 const options = { preserveScroll: true, onError: focusFirstError };
@@ -69,36 +69,40 @@ export function NewsletterForm({ newsletter, packages }: Props) {
             </Section>
             {packages.length > 0 && (
                 <Section title="Trips to show">
-                    <p className="text-sm text-muted-foreground">
-                        Optional, {MOST_TRIPS} at most. Each appears under the text with its price and a link.
-                    </p>
-                    <div>
+                    <ChoiceList
+                        title={`Which trips? (optional, ${MOST_TRIPS} at most)`}
+                        hint="Each appears under the text with its price and a link."
+                        error={tripError}
+                    >
                         {packages.map(({ id, title }) => {
                             const isChosen = data.package_ids.includes(id);
 
                             return (
-                                <label key={id} className="flex min-h-11 items-center gap-3 text-sm">
-                                    <Checkbox
-                                        checked={isChosen}
-                                        disabled={!isChosen && data.package_ids.length >= MOST_TRIPS}
-                                        onCheckedChange={(checked) =>
-                                            setData(
-                                                'package_ids',
-                                                checked === true
-                                                    ? [...data.package_ids, id]
-                                                    : data.package_ids.filter((chosen) => chosen !== id),
-                                            )
-                                        }
-                                    />
-                                    {title}
-                                </label>
+                                <CheckChoice
+                                    key={id}
+                                    title={title}
+                                    checked={isChosen}
+                                    disabled={!isChosen && data.package_ids.length >= MOST_TRIPS}
+                                    onChange={(checked) =>
+                                        setData(
+                                            'package_ids',
+                                            checked
+                                                ? [...data.package_ids, id]
+                                                : data.package_ids.filter((chosen) => chosen !== id),
+                                        )
+                                    }
+                                />
                             );
                         })}
-                    </div>
-                    <FieldError message={tripError} />
+                    </ChoiceList>
                 </Section>
             )}
-            <SaveBar label={newsletter ? 'Save changes' : 'Save draft'} processing={form.processing} />
+            <SaveBar
+                label={newsletter ? 'Save changes' : 'Save draft'}
+                processing={form.processing}
+                isDirty={form.isDirty}
+                error={form.hasErrors ? 'Check the marked fields.' : null}
+            />
         </form>
     );
 }

@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/confirm-button';
 import { Field } from '@/components/field';
 import { Section } from '@/components/form-section';
@@ -14,14 +14,7 @@ export default function Notices({ shown }: { shown: Notice[] }) {
     const form = useForm({ body: '', shows_until: '' });
 
     return (
-        <PortalLayout
-            title="Notices"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/companies">Back to companies</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Notices" back={{ href: '/companies', label: 'companies' }}>
             <p className="max-w-prose">
                 Everyone at every company sees a notice at the top of each page, from now until the moment you choose.
             </p>

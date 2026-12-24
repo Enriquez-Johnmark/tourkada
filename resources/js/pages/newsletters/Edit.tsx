@@ -25,7 +25,7 @@ export default function Edit({ newsletter, packages, subscribers, is_on, my_emai
         const shown = packages.filter((tour) => package_ids.includes(tour.id));
 
         return (
-            <PortalLayout title={subject}>
+            <PortalLayout isForm title={subject} back={{ href: '/newsletters', label: 'news' }}>
                 <p className="text-muted-foreground">
                     Sent by {sent_by} to {plural(recipients ?? 0, 'person', 'people')}, {formatDateTime(sent_at)}
                 </p>
@@ -41,7 +41,9 @@ export default function Edit({ newsletter, packages, subscribers, is_on, my_emai
 
     return (
         <PortalLayout
+            isForm
             title={subject}
+            back={{ href: '/newsletters', label: 'news' }}
             actions={
                 <>
                     <Button variant="outline" asChild>

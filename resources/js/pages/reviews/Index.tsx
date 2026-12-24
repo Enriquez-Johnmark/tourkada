@@ -4,7 +4,7 @@ import { ConfirmButton } from '@/components/confirm-button';
 import { Field, FieldError } from '@/components/field';
 import { FilterTabs } from '@/components/filter-tabs';
 import { Pagination } from '@/components/pagination';
-import { RadioChoice } from '@/components/radio-choice';
+import { RadioChoice } from '@/components/choice';
 import { Stars } from '@/components/stars';
 import {
     AlertDialog,
