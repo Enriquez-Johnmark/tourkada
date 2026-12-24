@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 155 work items: 131 done, 5 partly done, 17 pending and 2 on hold.
-**Next:** the owner decides how whole boats and vans work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
+**Now:** 155 work items: 133 done, 5 partly done, 15 pending and 2 on hold.
+**Next:** the owner decides how vans on their own work (W16.3), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -70,7 +70,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 13 | Payments | Guests pay in the app | 6 of 9 done |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
 | 15 | Growth | Companies sell in more places and languages | Pending |
-| 16 | Boats and vans | Companies rent out a whole boat or van | Pending |
+| 16 | Boats and vans | Companies rent out a whole boat or van | 2 of 3 done |
 
 ```mermaid
 flowchart TD
@@ -356,8 +356,8 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 | ID | Work item | Depends on | Status |
 | --- | --- | --- | --- |
-| [W16.1](#w161-boats) | Boats | W3.4, W6.1 | Pending |
-| [W16.2](#w162-book-a-whole-boat) | Book a whole boat | W16.1, W5.2, W13.6 | Pending |
+| [W16.1](#w161-boats) | Boats | W3.4, W6.1 | Done |
+| [W16.2](#w162-book-a-whole-boat) | Book a whole boat | W16.1, W5.2, W13.6 | Done |
 | [W16.3](#w163-vans-on-their-own) | Vans on their own | W4.7, W13.6 | Pending |
 
 ## 6. Work items
@@ -1882,30 +1882,30 @@ The owner reopened guests' payments (D-114). Money always goes to the company's 
 
 ### Stage 16: Boats and vans
 
-The owner decides how these work before anything is built. Acceptance boxes are written then.
+The owner decided how whole boats work (D-134 to D-140). Vans on their own still need that talk, and their acceptance boxes are written then.
 
 #### W16.1 Boats
 
-**Status:** In progress · **Depends on:** W3.4, W6.1 · **Rules:** BR-18, BR-18b
+**Status:** Done · **Depends on:** W3.4, W6.1 · **Rules:** BR-18, BR-18b
 
 **Scope:** A page for each boat: photos, videos, cabins, length, and how many guests by day and overnight.
 
-- [ ] An Admin turns it on, and until then nobody sees anything about whole boats.
-- [ ] The office describes a boat, adds photos and videos, and chooses its trips and their prices.
-- [ ] Guests find the boats in the menu, on the page of each trip and in search engines.
+- [x] An Admin turns it on, and until then nobody sees anything about whole boats.
+- [x] The office describes a boat, adds photos and videos, and chooses its trips and their prices.
+- [x] Guests find the boats in the menu, on the page of each trip and in search engines.
 
 #### W16.2 Book a whole boat
 
-**Status:** In progress · **Depends on:** W16.1, W5.2, W13.6 · **Rules:** BR-18a to BR-18f
+**Status:** Done · **Depends on:** W16.1, W5.2, W13.6 · **Rules:** BR-18a to BR-18f
 
 **Scope:** A price for the boat with a number of guests, and a price for each extra guest. A guest books it right away, and it is held while they pay the deposit (D-134).
 
-- [ ] A guest chooses a trip, a free day and how many are coming, and sees the whole price before they book.
-- [ ] Two groups that book the same boat at the same moment never both get it.
-- [ ] A shared trip and a whole boat never have the same boat on the same day.
-- [ ] A hold that runs out frees the days, and money that comes late counts only while the boat is still free.
-- [ ] The office closes days of a boat, books it for someone on the phone, and moves a trip to another day.
-- [ ] After a cancelled trip, the group chooses another free day or a refund.
+- [x] A guest chooses a trip, a free day and how many are coming, and sees the whole price before they book.
+- [x] Two groups that book the same boat at the same moment never both get it.
+- [x] A shared trip and a whole boat never have the same boat on the same day.
+- [x] A hold that runs out frees the days, and money that comes late counts only while the boat is still free.
+- [x] The office closes days of a boat, books it for someone on the phone, and moves a trip to another day.
+- [x] After a cancelled trip, the group chooses another free day or a refund.
 
 #### W16.3 Vans on their own
 

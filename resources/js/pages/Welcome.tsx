@@ -54,6 +54,10 @@ const facts = [
         text: 'Download all your data whenever you like, in files that open in Excel.',
     },
     {
+        title: 'You can rent out a whole boat.',
+        text: 'A group picks a trip and a free day on your site. That boat is then closed to everyone else until it is back.',
+    },
+    {
         title: 'You can start with what you have.',
         text: 'Bring your trips, dates and bookings along from a spreadsheet.',
     },
