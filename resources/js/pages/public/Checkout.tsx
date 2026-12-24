@@ -47,6 +47,8 @@ interface Props {
     photo: PackagePhoto | null;
     pickups: Pickup[];
     tour: { slug: string; title: string; meeting_point: string | null };
+    /** The boat that the group books for itself. */
+    boat: { slug: string; name: string; included_guests: number } | null;
     date: SaleDate;
     /** How many places the form starts with. */
     guests: number;
@@ -68,20 +70,25 @@ interface Props {
 const newGuest = { ...emptyGuest, rate_name: null, extras: [] } as unknown as CheckoutGuest;
 
 export default function Checkout(props: Props) {
-    const { tour, date, can_book, is_private } = props;
+    const { tour, boat, date, can_book, is_private } = props;
 
     return (
         <SiteLayout>
             <div className="mx-auto grid max-w-7xl gap-3 px-5 pt-3 sm:px-8 sm:pt-6">
-                <BackLink
-                    href={`/tours/${tour.slug}`}
-                    label={is_private ? 'Read about the trip' : 'Back to the trip'}
-                />
+                {boat ? (
+                    <BackLink href={`/boats/${boat.slug}?trip=${tour.slug}`} label="Back to the boat" />
+                ) : (
+                    <BackLink
+                        href={`/tours/${tour.slug}`}
+                        label={is_private ? 'Read about the trip' : 'Back to the trip'}
+                    />
+                )}
                 <h1 className="max-w-[22ch] text-[clamp(2.25rem,5vw,3.5rem)] font-bold leading-[1.02] tracking-[-0.035em]">
-                    Book {tour.title}
+                    Book {boat ? boat.name : tour.title}
                 </h1>
                 <p className="text-lg text-muted-foreground sm:text-xl">
                     {is_private && 'A private trip for your group. '}
+                    {boat && `Only for your group. ${tour.title}. `}
                     {tripTimes(date)}
                 </p>
             </div>
@@ -91,7 +98,9 @@ export default function Checkout(props: Props) {
                 <div className="mx-auto grid max-w-7xl gap-4 px-5 pt-12 text-lg sm:px-8">
                     <p>
                         {can_book
-                            ? `You can't book this date now. ${seatsText(date)}.`
+                            ? boat
+                                ? "The boat isn't free on this day any more."
+                                : `You can't book this date now. ${seatsText(date)}.`
                             : "We don't take bookings on this site yet. Contact us to book."}
                     </p>
                     {can_book && date.availability === 'full' && (
@@ -100,10 +109,10 @@ export default function Checkout(props: Props) {
                         </Button>
                     )}
                     <Link
-                        href={`/tours/${tour.slug}`}
+                        href={boat ? `/boats/${boat.slug}?trip=${tour.slug}` : `/tours/${tour.slug}`}
                         className="flex min-h-11 w-fit items-center font-medium text-primary underline underline-offset-4"
                     >
-                        See the other dates
+                        {boat ? 'See the free days' : 'See the other dates'}
                     </Link>
                 </div>
             )}
@@ -114,6 +123,7 @@ export default function Checkout(props: Props) {
 function CheckoutForm({
     photo,
     tour,
+    boat,
     date,
     guests: places,
     pickups,
@@ -129,7 +139,7 @@ function CheckoutForm({
     countries,
 }: Props) {
     const { site } = usePage<SharedProps>().props;
-    const form = useForm(`checkout-${date.id}`, {
+    const form = useForm(boat ? `checkout-${boat.slug}-${tour.slug}-${date.departs_on}` : `checkout-${date.id}`, {
         guests: Array.from({ length: places }, () => newGuest),
         emergency_contact_name: '',
         emergency_contact_number: '',
@@ -146,8 +156,12 @@ function CheckoutForm({
     const pickup = pickups.find(({ place }) => place === data.pickup_place);
     const typedCode = data.affiliate_code.trim();
     const usedCode = code && code.text === typedCode ? code : null;
-    const lines = data.guests.map((guest) => {
-        const price = rates.find((rate) => rate.name === guest.rate_name)?.price_centavos ?? 0;
+    const lines = data.guests.map((guest, index) => {
+        // The first guest carries the price of the boat, as `Departure::boat_rate` does on the server...
+        const rate = boat
+            ? rates[index === 0 ? 0 : index < boat.included_guests ? 1 : 2]
+            : rates.find(({ name }) => name === guest.rate_name);
+        const price = rate?.price_centavos ?? 0;
 
         return { price, off: discountOn(price, usedCode?.discount) };
     });
@@ -195,7 +209,7 @@ function CheckoutForm({
                     offer,
                     total_centavos: total,
                 }));
-                form.post(`/book/${date.id}${window.location.search}`, {
+                form.post(`${boat ? `/boats/${boat.slug}/book` : `/book/${date.id}`}${window.location.search}`, {
                     preserveScroll: 'errors',
                     onError: focusFirstError,
                 });
@@ -216,7 +230,7 @@ function CheckoutForm({
                                 This is the lead guest, who travels too. We write to this person about the booking.
                             </p>
                         )}
-                        {rates.length > 1 && (
+                        {!boat && rates.length > 1 && (
                             <Field
                                 id={`guests.${index}.rate_name`}
                                 label="Price"
@@ -282,9 +296,11 @@ function CheckoutForm({
                         </Button>
                     ) : (
                         <p>
-                            {date.seats_left <= data.guests.length
-                                ? 'These are the last seats on this date.'
-                                : `You can book for ${max_guests} guests here.`}{' '}
+                            {boat
+                                ? `At most ${plural(max_guests, 'guest')} can come on this trip.`
+                                : date.seats_left <= data.guests.length
+                                  ? 'These are the last seats on this date.'
+                                  : `You can book for ${max_guests} guests here.`}{' '}
                             <a href="#contact" className="underline">
                                 Contact us
                             </a>{' '}
@@ -419,7 +435,10 @@ function CheckoutForm({
                 <TourPicture photo={photo} title={tour.title} sizes="22rem" className="aspect-[2/1] rounded-2xl" />
                 <div className="grid gap-1">
                     <h2 className="text-2xl font-bold tracking-tight">Your booking</h2>
-                    <p className="font-medium">{tour.title}</p>
+                    <p className="font-medium">
+                        {boat && `${boat.name}, `}
+                        {tour.title}
+                    </p>
                     <p>{tripTimes(date)}</p>
                     {pickup ? (
                         <p>Pick-up: {pickupText(pickup, date.departs_on)}</p>
@@ -446,7 +465,11 @@ function CheckoutForm({
                     </p>
                 </Field>
                 <dl className="grid gap-2">
-                    <Row label={plural(data.guests.length, 'guest')} value={formatPesos(seats)} />
+                    {boat ? (
+                        <BoatRows boat={boat} rates={rates} guests={data.guests.length} />
+                    ) : (
+                        <Row label={plural(data.guests.length, 'guest')} value={formatPesos(seats)} />
+                    )}
                     {discount > 0 && <Row label="Discount" value={`−${formatPesos(discount)}`} />}
                     {added > 0 && <Row label="Extras" value={formatPesos(added)} />}
                     <div className="flex items-baseline justify-between gap-4 border-t pt-3">
@@ -472,12 +495,14 @@ function CheckoutForm({
                     <FieldError
                         message={
                             errors.status ??
+                            errors.day ??
                             errors.extras ??
                             (form.hasErrors ? 'Not sent. Check the marked fields.' : undefined)
                         }
                     />
                     <p className="text-sm text-muted-foreground">
-                        You pay nothing on this page. We hold your seats until {formatDateTime(held_until)}
+                        You pay nothing on this page. We hold {boat ? 'the boat' : 'your seats'} until{' '}
+                        {formatDateTime(held_until)}
                         {site.has.payments
                             ? ', and show you how to pay next.'
                             : ' and write to you when your booking is confirmed, with how to pay.'}
@@ -485,6 +510,28 @@ function CheckoutForm({
                 </div>
             </aside>
         </form>
+    );
+}
+
+interface BoatRowsProps {
+    boat: NonNullable<Props['boat']>;
+    rates: Rate[];
+    guests: number;
+}
+
+function BoatRows({ boat, rates, guests }: BoatRowsProps) {
+    const extra = Math.max(guests - boat.included_guests, 0);
+
+    return (
+        <>
+            <Row
+                label={`The boat, for up to ${plural(boat.included_guests, 'guest')}`}
+                value={formatPesos(rates[0].price_centavos)}
+            />
+            {extra > 0 && (
+                <Row label={plural(extra, 'extra guest')} value={formatPesos(rates[2].price_centavos * extra)} />
+            )}
+        </>
     );
 }
 

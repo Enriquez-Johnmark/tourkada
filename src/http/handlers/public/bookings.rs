@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::time::ToSpan;
 use laravel::validation::{ValidRequest, invalid};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::actions::online_bookings::{self, GuestDetails, OnlineBooking, max_guests};
 use crate::actions::payments::{self, Money};
@@ -55,6 +55,29 @@ pub struct CheckoutForm {
     website: Option<String>,
 }
 
+impl CheckoutForm {
+    /// Who wants news too, if they do.
+    pub fn news_for(&self) -> Option<String> {
+        self.guests
+            .first()
+            .and_then(|lead| lead.email.clone())
+            .filter(|_| self.wants_news)
+    }
+
+    pub fn into_booking(self) -> OnlineBooking {
+        OnlineBooking {
+            guests: self.guests,
+            emergency_contact_name: self.emergency_contact_name,
+            emergency_contact_number: self.emergency_contact_number,
+            guest_request: self.guest_request,
+            pickup_place: self.pickup_place,
+            affiliate_code: self.affiliate_code,
+            offer: self.offer,
+            total_centavos: self.total_centavos,
+        }
+    }
+}
+
 pub async fn create(
     mut departure: Departure,
     Query(query): Query<CodeQuery>,
@@ -77,22 +100,6 @@ pub async fn create(
     }
 
     let left = i64::from(departure.capacity) - seats::taken_on(&departure).await?.total();
-    let code = match query.code.as_deref().map(str::trim).filter(|code| !code.is_empty()) {
-        Some(text) => {
-            let found = discounts::active_code(text).await?;
-            let discount = match &found {
-                Some(code) => discounts::of_code(code).await?,
-                None => None,
-            };
-
-            Some(json!({
-                "text": text,
-                "is_known": found.is_some(),
-                "discount": discount,
-            }))
-        }
-        None => None,
-    };
     let countries = countries::codes();
 
     Ok(inertia::render(
@@ -100,6 +107,7 @@ pub async fn create(
         props! {
             "photo" => tours::photos_of([package.id]).await?.remove(&package.id).and_then(|photos| photos.into_iter().next()),
             "tour" => json!({ "slug": package.slug, "title": package.title, "meeting_point": package.meeting_point }),
+            "boat" => None::<u64>,
             "date" => tours::date(&departure, left)?,
             "guests" => query.guests.unwrap_or(1).min(left).clamp(1, i64::try_from(max_guests(&departure)?)?),
             "can_book" => company.takes_online_bookings,
@@ -111,15 +119,9 @@ pub async fn create(
             "extras" => &package.extras,
             "local_fees" => &package.local_fees,
             "pickups" => pickups::offered(&departure)?,
-            "code" => code,
+            "code" => checked_code(query.code.as_deref()).await?,
             "offer" => online_bookings::offer(&company, &departure),
-            "terms" => json!({
-                "booking_terms": company.booking_terms,
-                "waiver": company.waiver.as_ref().filter(|_| package.needs_waiver),
-                "cancellation_policy": company.cancellation_policy,
-                "cancellation_fees": package.cancellation_fees.as_ref().unwrap_or(&company.cancellation_fees),
-                "non_refundable_centavos": package.non_refundable_centavos,
-            }),
+            "terms" => tours::terms(&company, package),
             "countries" => countries,
         },
     ))
@@ -134,7 +136,16 @@ pub async fn store(
     let (form, request) = input.into_parts();
     laravel::abort_unless(departure.opens_with(query.private.as_deref()), 404)?;
     let max_guests = max_guests(&departure)?;
-    let from = connection::of(&request);
+    let from = check(&request, &form, max_guests).await?;
+    let news_for = form.news_for();
+    let booking = online_bookings::create(departure.id, &from, form.into_booking()).await?;
+
+    thank(&session, &booking, news_for).await
+}
+
+/// Refuse a form that can't become a booking, whatever it books. Answers the connection it came from.
+pub async fn check(request: &Request, form: &CheckoutForm, max_guests: usize) -> laravel::Result<String> {
+    let from = connection::of(request);
 
     // An error page would lose everything they typed, so it is an error on the form...
     if rate_limit::attempt(&format!("online-bookings:{from}"), Limit::per(10, 1.hour()))
@@ -153,23 +164,12 @@ pub async fn store(
     };
 
     refuse_unreachable("guests.0", lead)?;
-    let news_for = lead.email.clone().filter(|_| form.wants_news);
 
-    let booking = online_bookings::create(
-        departure.id,
-        &from,
-        OnlineBooking {
-            guests: form.guests,
-            emergency_contact_name: form.emergency_contact_name,
-            emergency_contact_number: form.emergency_contact_number,
-            guest_request: form.guest_request,
-            pickup_place: form.pickup_place,
-            affiliate_code: form.affiliate_code,
-            offer: form.offer,
-            total_centavos: form.total_centavos,
-        },
-    )
-    .await?;
+    Ok(from)
+}
+
+/// Go to the page that says what they booked.
+pub async fn thank(session: &Session, booking: &Booking, news_for: Option<String>) -> laravel::Result<Redirect> {
     if let Some(email) = news_for
         && tenancy::company().await?.sends_news
     {
@@ -177,11 +177,29 @@ pub async fn store(
     }
 
     session.put(BOOKED, booking.id);
-    my_bookings::remember(&session, booking.id);
+    my_bookings::remember(session, booking.id);
     // On a shared computer, the back button must not bring the filled-in form back...
     inertia::clear_history()?;
 
     Ok(redirect!(show))
+}
+
+/// What a promo code gives, if someone typed one.
+pub async fn checked_code(typed: Option<&str>) -> laravel::Result<Option<Value>> {
+    let Some(text) = typed.map(str::trim).filter(|code| !code.is_empty()) else {
+        return Ok(None);
+    };
+    let found = discounts::active_code(text).await?;
+    let discount = match &found {
+        Some(code) => discounts::of_code(code).await?,
+        None => None,
+    };
+
+    Ok(Some(json!({
+        "text": text,
+        "is_known": found.is_some(),
+        "discount": discount,
+    })))
 }
 
 /// The lead guest hears about the booking, so we have to be able to reach them.

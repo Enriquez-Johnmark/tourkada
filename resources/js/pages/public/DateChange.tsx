@@ -69,7 +69,7 @@ export default function DateChange(props: Props) {
 }
 
 function AnswerForm({ action, offer, other_dates }: Props) {
-    const form = useForm<DateAnswer>({ choice: '', departure_id: '' });
+    const form = useForm<DateAnswer>({ choice: '', departure_id: '', day: '' });
     const errors = form.errors as Record<string, string | undefined>;
 
     return (

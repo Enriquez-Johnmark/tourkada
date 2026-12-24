@@ -3,6 +3,7 @@ import { BedDouble, CalendarDays, Check, Clock, Globe, MapPin, Plus, Route, User
 import { useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ActivityMeter, ShortActivity } from '@/components/activity-meter';
+import { BoatList } from '@/components/boat-list';
 import { BookingCard, type TourDate } from '@/components/booking-card';
 import { DateCalendar } from '@/components/date-calendar';
 import { DateWish } from '@/components/date-wish';
@@ -26,6 +27,7 @@ import { type ActivityLevel, describeActivity } from '@/lib/activity';
 import { formatPrice, formatShortDay, formatTime, plural, zoneName } from '@/lib/format';
 import { countRoute, describeMeals, firstNumbers } from '@/lib/route';
 import type {
+    BoatCard,
     Extra,
     ItineraryDay,
     LocalFee,
@@ -89,6 +91,8 @@ interface Props {
     can_book: boolean;
     max_guests: number;
     terms: TermsShape;
+    /** Those that one group can book for this trip. */
+    boats: BoatCard[];
 }
 
 export default function Tour(props: Props) {
@@ -260,6 +264,17 @@ export default function Tour(props: Props) {
                                 <Videos videos={tour.videos} photos={photos} trip={tour.title} />
                             </section>
                         )}
+                        {is_offered && props.boats.length > 0 && (
+                            <section aria-labelledby="boats" className="grid gap-5 print:hidden">
+                                <h2 id="boats" className={sectionTitle}>
+                                    Have a boat to yourselves
+                                </h2>
+                                <p className="max-w-prose text-lg">
+                                    The same trip for only your group, on a free day you choose.
+                                </p>
+                                <BoatList boats={props.boats} trip={tour.slug} heading="h3" />
+                            </section>
+                        )}
                         <Suitability tour={tour} />
                         {tour.itinerary.length > 0 && <Itinerary country={tour.country_code} days={tour.itinerary} />}
                         <div id="included" className={`${linked} grid gap-10 sm:grid-cols-2`}>
@@ -329,12 +344,13 @@ const linked = 'scroll-mt-36';
 const sectionTitle = `${linked} text-[clamp(1.75rem,3.5vw,2.5rem)] leading-tight font-bold tracking-[-0.03em]`;
 
 /** The parts that this trip's page has, in order. */
-function sections({ tour, is_offered, score, questions }: Props): SectionLink[] {
+function sections({ tour, is_offered, score, questions, boats }: Props): SectionLink[] {
     const suits = tour.good_for.length > 0 || tour.not_for.length > 0;
     const parts: [boolean, string, string][] = [
         [is_offered, 'dates', 'Dates'],
         [tour.highlights.length > 0, 'highlights', 'Highlights'],
         [tour.videos.length > 0, 'videos', tour.videos.length > 1 ? 'Videos' : 'Video'],
+        [is_offered && boats.length > 0, 'boats', 'Private boats'],
         [suits, 'suitability', 'Right for you?'],
         [!suits && tour.activity_level !== null, 'activity', 'How active'],
         [tour.itinerary.length > 0, 'itinerary', tour.itinerary.length > 1 ? 'Day by day' : 'The day'],

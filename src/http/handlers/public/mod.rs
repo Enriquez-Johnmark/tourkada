@@ -2,6 +2,8 @@
 //! what the office keeps to itself.
 
 pub mod about;
+pub mod boat_bookings;
+pub mod boats;
 pub mod bookings;
 pub mod conversation_codes;
 pub mod conversation_links;

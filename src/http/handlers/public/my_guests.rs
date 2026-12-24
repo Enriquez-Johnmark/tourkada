@@ -161,13 +161,17 @@ fn extras_for_guests(package: &TourPackage) -> Vec<&Extra> {
 
 fn page(booking: &Booking, guest: Option<&Guest>) -> Page {
     let countries = countries::codes();
+    // On a boat of their own, the group doesn't choose the price of the next guest...
+    let rates = match booking.departure.boat_rate(staying(booking).len()) {
+        Some(next) => vec![next],
+        None => booking.rates.to_vec(),
+    };
 
     inertia::render(
         "public/MyGuest",
         props! {
             "reference" => &booking.reference,
-            "rates" => booking
-                .rates
+            "rates" => rates
                 .iter()
                 .map(|rate| {
                     let discount = booking.discount_on(rate.price_centavos);

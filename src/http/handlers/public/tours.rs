@@ -15,7 +15,7 @@ use crate::actions::reviews::Score;
 use crate::actions::visits::{self, Step};
 use crate::actions::{reviews, seats};
 use crate::http::handlers::packages::distinct;
-use crate::http::handlers::public::{self, places, posts};
+use crate::http::handlers::public::{self, boats, places, posts};
 use crate::models::{
     Company, Departure, DepartureStatus, PackagePhoto, PackageStatus, TourPackage, TripReach, rates_of,
 };
@@ -394,13 +394,8 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
             "reviews" => public::reviews::newest(Some(&[package.id])).await?,
             "can_book" => company.takes_online_bookings,
             "max_guests" => MAX_GUESTS,
-            "terms" => json!({
-                "booking_terms": company.booking_terms,
-                "waiver": company.waiver.as_ref().filter(|_| package.needs_waiver),
-                "cancellation_policy": company.cancellation_policy,
-                "cancellation_fees": package.cancellation_fees.as_ref().unwrap_or(&company.cancellation_fees),
-                "non_refundable_centavos": package.non_refundable_centavos,
-            }),
+            "terms" => terms(&company, &package),
+            "boats" => boats::for_trip(&company, &package).await?,
             "tour" => json!({
                 "slug": package.slug,
                 "url": format!("{}{}", tenancy::company_url(&company.slug), path(&package)),
@@ -431,6 +426,17 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
             }),
         },
     ))
+}
+
+/// What guests of this trip accept before they book.
+pub fn terms(company: &Company, package: &TourPackage) -> Value {
+    json!({
+        "booking_terms": company.booking_terms,
+        "waiver": company.waiver.as_ref().filter(|_| package.needs_waiver),
+        "cancellation_policy": company.cancellation_policy,
+        "cancellation_fees": package.cancellation_fees.as_ref().unwrap_or(&company.cancellation_fees),
+        "non_refundable_centavos": package.non_refundable_centavos,
+    })
 }
 
 /// The address of a tour's page.

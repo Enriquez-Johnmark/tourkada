@@ -2,7 +2,8 @@ use laravel::prelude::*;
 use laravel::view::View;
 use serde_json::{Value, json};
 
-use crate::http::handlers::public::{places, posts, tours};
+use crate::actions;
+use crate::http::handlers::public::{self, places, posts, tours};
 use crate::models::{CompanyStatus, PackageStatus, PlaceText, Post, Review, TourPackage, TripReach};
 use crate::tenancy::{self, Site};
 
@@ -34,6 +35,11 @@ pub async fn sitemap() -> laravel::Result<View> {
         .order_by(Post::id.asc())
         .get()
         .await?;
+    let boats = if company.rents_boats {
+        actions::boats::on_offer().await?
+    } else {
+        Vec::new()
+    };
     let mut pages: Vec<Value> = vec![
         json!({ "url": format!("{site}/") }),
         json!({ "url": format!("{site}/contact") }),
@@ -43,6 +49,7 @@ pub async fn sitemap() -> laravel::Result<View> {
         ("about", company.about.is_some()),
         ("our-impact", company.impact.is_some()),
         ("private-trips", company.takes_private_trips),
+        ("boats", !boats.is_empty()),
         ("news", company.sends_news),
         ("questions", !company.questions.is_empty()),
         ("reviews", Review::query().filter(Review::is_shown()).exists().await?),
@@ -52,6 +59,11 @@ pub async fn sitemap() -> laravel::Result<View> {
         }
     }
 
+    pages.extend(boats.iter().filter_map(|boat| {
+        let path = public::boats::path(boat.slug.as_deref()?);
+
+        Some(json!({ "url": format!("{site}{path}"), "changed": boat.updated_at }))
+    }));
     pages.extend(
         packages
             .iter()
