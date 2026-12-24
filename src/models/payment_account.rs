@@ -64,7 +64,7 @@ impl PaymentAccountFactory {
         create!(PaymentAccount {
             provider: Provider::Paymongo,
             is_test: false,
-            secret_key: "sk_live_abcdefgh1234",
+            secret_key: "sk_live_1234",
             key_ending: "1234",
             methods: Json(vec!["card".to_owned(), "gcash".to_owned()]),
         })

@@ -138,7 +138,7 @@ async fn return_link(trip: &Trip) -> laravel::Result<String> {
 }
 
 fn paymongo() -> Value {
-    json!({ "provider": "paymongo", "is_test": false, "secret_key": "sk_live_secret_9876", "methods": ["card", "gcash"] })
+    json!({ "provider": "paymongo", "is_test": false, "secret_key": "sk_live_9876", "methods": ["card", "gcash"] })
 }
 
 /// What PayMongo says about a page, as in its documentation.
@@ -289,7 +289,7 @@ async fn a_wrong_key_is_never_saved_and_a_right_one_never_shown(app: Application
         kept[0].try_get::<String>("text")?,
         String::from_utf8_lossy(&export).into_owned(),
     ] {
-        assert!(!text.contains("sk_live_secret"));
+        assert!(!text.contains("sk_live_9876"));
     }
 
     // A wrong key later never takes the place of the one that works...
