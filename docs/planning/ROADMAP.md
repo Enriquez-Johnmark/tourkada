@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 155 work items: 126 done, 5 partly done, 22 pending and 2 on hold.
-**Next:** fees that go to someone else (W3.12). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
+**Now:** 155 work items: 127 done, 5 partly done, 21 pending and 2 on hold.
+**Next:** local times and a map for trips abroad (W6.25) and videos (W3.11). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -57,7 +57,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 0 | Foundation | The project runs, is checked and is written down | Done |
 | 1 | Companies | Many companies use one app without seeing each other | 14 of 18 done, 1 on hold |
 | 2 | Staff and security | The right people can get in, and every change is known | Done |
-| 3 | Packages | A company describes what it sells | 10 of 12 done |
+| 3 | Packages | A company describes what it sells | 11 of 12 done |
 | 4 | Departures | Tours get dates and seats | 8 of 10 done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
 | 6 | Public booking site | Guests find a tour and book it | 21 of 24 done |
@@ -177,7 +177,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W3.9](#w39-activity-level-and-highlights) | Activity level and highlights | W3.1, W6.2 | Done |
 | [W3.10](#w310-who-a-trip-suits) | Who a trip suits | W3.9 | Done |
 | [W3.11](#w311-videos) | Videos | W3.4 | Pending |
-| [W3.12](#w312-fees-that-go-to-someone-else) | Fees that go to someone else | W3.7 | Pending |
+| [W3.12](#w312-fees-that-go-to-someone-else) | Fees that go to someone else | W3.7 | Done |
 
 **Stage 4: Departures**
 
@@ -727,12 +727,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W3.12 Fees that go to someone else
 
-**Status:** Pending · **Depends on:** W3.7 · **Rules:** none
+**Status:** Done · **Depends on:** W3.7 · **Rules:** D-130
 
 **Scope:** Environmental, lagoon and terminal fees: in the price, or paid on the day.
 
-- [ ] A guest sees every fee before they book.
-- [ ] Reports keep these fees apart from what the company earns.
+- [x] A guest sees every fee before they book, and what to bring on the day (`guests_see_the_fees_before_they_book`).
+- [x] Reports keep these fees apart from what the company earns (`fees_in_the_price_are_not_what_the_company_earns`).
 
 ### Stage 4: Departures
 
