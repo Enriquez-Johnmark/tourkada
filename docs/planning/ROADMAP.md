@@ -331,7 +331,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W13.6](#w136-payment-history-and-balance) | Payment history and balance | W5.1 | Done |
 | [W13.7](#w137-receipts-invoices-and-vat) | Receipts, invoices and VAT | W13.6 | Pending |
 | [W13.8](#w138-disputes-and-matching) | Disputes and matching | W13.1 | Pending |
-| [W13.9](#w139-gift-vouchers) | Gift vouchers | W13.2 | Pending |
+| [W13.9](#w139-gift-vouchers) | Gift vouchers | W13.2 | In progress |
 
 **Stage 14: Launch**
 
@@ -1786,11 +1786,18 @@ The owner reopened guests' payments (D-114). Money always goes to the company's 
 
 #### W13.9 Gift vouchers
 
-**Status:** Pending · **Depends on:** W13.2 · **Rules:** D-080
+**Status:** In progress · **Depends on:** W13.2 · **Rules:** D-080, D-150 to D-155, BR-20
 
 **Scope:** Someone buys a trip for someone else.
 
-- [ ] A voucher is used once.
+- [ ] A visitor chooses an amount, pays online or by transfer, and gets the voucher by email, to forward or print.
+- [ ] A guest types the code where they pay for their booking. It confirms the seats like any other payment, and the rest stays on the voucher.
+- [ ] Every peso of a voucher is used once, also when two people use it at the same moment.
+- [ ] A voucher never expires.
+- [ ] The office sells a voucher itself, looks one up, uses it for a guest, sends it again and gives the money back.
+- [ ] A refund of a booking goes back onto the voucher that paid for it.
+- [ ] The money report counts a voucher once, and says how much is still to be used.
+- [ ] A company without vouchers never sees any of it.
 
 ### Stage 14: Launch
 

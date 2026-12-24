@@ -192,6 +192,9 @@ _Avoid_: add-on, upsell
 **Promo code**: A code of the company itself that gives a discount. In code: an `AffiliateCode` without an agent.
 _Avoid_: voucher, coupon
 
+**Gift voucher**: Money for a company's trips that someone buys, often as a present. Its _code_ pays, and its _number_, such as GV-ABCD2345, only names it.
+_Avoid_: gift card, gift check, coupon
+
 **Subscriber**: Someone who said yes to a company's news from their own inbox. They don't have to be a guest.
 _Avoid_: contact, lead
 

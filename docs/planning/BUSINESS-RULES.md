@@ -166,6 +166,17 @@ It is held for 24 hours (D-030). An accepted payment that covers the downpayment
 - **BR-5e.** Money for seats that someone else has by now is kept as paid, and never confirms those seats. The office then offers another date or gives it back (D-115).
 - **BR-5f.** An online payment counts when the provider itself says that the money is there (D-118).
 
+### Gift vouchers
+
+- **BR-20.** A gift voucher holds an amount in pesos. It pays for any trip, boat or van of the company that sold it, in as many parts as the holder likes (D-150).
+- **BR-20a.** Every peso on a voucher pays once. Using it locks the booking and then the voucher, and the database refuses more than the voucher holds.
+- **BR-20b.** A voucher never expires, and what is left on it stays usable. Whoever has the code can see how much that is (D-151).
+- **BR-20c.** It works once the company has the money: the provider says so, or a Manager or an Admin checked it. Before that, nobody sees its code (D-152).
+- **BR-20d.** Money that a voucher paid goes back onto the same voucher, and never out as cash (D-152).
+- **BR-20e.** The buyer can get the money back from the office while nothing is used. The voucher then stops working (D-153).
+- **BR-20f.** Whoever has the code can use it, so only the buyer and the office see it. It stays out of logs and the audit log.
+- **BR-20g.** Nothing is taken from a voucher when the seats of a booking are gone.
+
 ## Not decided
 
 Anything not listed here or in the decision log is undecided. See [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
