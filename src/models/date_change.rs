@@ -27,7 +27,7 @@ pub enum Answer {
     Refund,
     /// The booking was cancelled before anyone answered.
     Cancelled,
-    /// The original date came first, so it was cancelled with a full refund.
+    /// The time to answer was over, so it was cancelled with a full refund.
     NoAnswer,
     /// The company took the question back.
     Withdrawn,

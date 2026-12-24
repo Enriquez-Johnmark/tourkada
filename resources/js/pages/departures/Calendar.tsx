@@ -60,6 +60,9 @@ export default function Calendar(props: Props) {
                             Show as a list
                         </Link>
                     </Button>
+                    <Button variant="outline" asChild>
+                        <Link href="/cancelled-days/create">Cancel a day</Link>
+                    </Button>
                     <Button asChild>
                         <Link href="/departures/create">New departure</Link>
                     </Button>

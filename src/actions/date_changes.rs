@@ -20,6 +20,9 @@ pub const ANSWER_HOURS: i64 = 72;
 /// How long the seats of a booking nobody confirmed are held after it moved.
 const HOLD_HOURS: i64 = 24;
 
+/// How long the office has to call whoever didn't answer, when the trip was cancelled at the last moment.
+const CALL_HOURS: i64 = 24;
+
 /// What a guest wants after the company changed or cancelled their trip.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Choice {
@@ -135,18 +138,19 @@ pub async fn ask_after_cancellation(actor: &User, departure: &Departure, reason:
     }
 
     let leaves = philippine_time::moment(departure.departs_on, &departure.departure_time)?;
+    let answer_by = laravel::now().timestamp() + ANSWER_HOURS.hours();
     let change = create!(DateChange {
         departure_id: departure.id,
         reason: reason,
-        answer_by: (laravel::now().timestamp() + ANSWER_HOURS.hours()).min(leaves),
+        answer_by: answer_by,
         created_by: actor.id,
     })
     .await?;
     let message = format!(
         "We're sorry. Your trip on {} is cancelled.\n\nReason: {reason}\n\nYou can choose another date at no extra \
-         cost, or a full refund. If we don't hear from you before the original date, we cancel your booking with a \
-         full refund.",
+         cost, or a full refund. If we don't hear from you before {}, we cancel your booking with a full refund.",
         long_day(departure.departs_on),
+        long_moment(answer_by.max(leaves))?,
     );
     let subject = format!("Your trip on {} is cancelled", long_day(departure.departs_on));
     ask(
@@ -159,7 +163,17 @@ pub async fn ask_after_cancellation(actor: &User, departure: &Departure, reason:
     )
     .await?;
 
-    hold_until(&bookings, leaves).await
+    hold_until(&bookings, gives_up_at(answer_by, leaves)).await
+}
+
+/// When a booking without an answer is cancelled: when its trip would have left. After a late cancellation that is too
+/// soon, so then the guests get their time to answer, and the office a day to call them.
+pub fn gives_up_at(answer_by: Timestamp, leaves: Timestamp) -> Timestamp {
+    if answer_by > leaves {
+        answer_by + CALL_HOURS.hours()
+    } else {
+        leaves
+    }
 }
 
 /// This departure was offered to the guests of another one. They can still choose another date or a refund.
@@ -369,7 +383,7 @@ pub async fn settle(actor: Option<&User>, booking_id: u64) -> laravel::Result<()
     Ok(())
 }
 
-/// The original date has come, so everyone who never answered is cancelled with a full refund.
+/// The time is over (`gives_up_at`), so everyone who never answered is cancelled with a full refund.
 pub async fn give_up(id: u64) -> laravel::Result<()> {
     atomically(async || {
         let change = DateChange::query()

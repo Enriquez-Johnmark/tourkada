@@ -7,14 +7,14 @@ use crate::http::handlers::{
     about_photos, account_passwords, accounts, affiliate_codes, agent, answer_email_retries, audit_logs,
     balance_exceptions, blackout_dates, booking_buttons, booking_cancellations, booking_cash,
     booking_confirmation_emails, booking_confirmations, booking_guests, booking_holds, bookings,
-    cancellation_acceptances, cancellation_dismissals, check_ins, companies, company_admins, company_closures,
-    company_details, company_logos, company_suspensions, company_terms, conversation_answers, conversation_assignments,
-    conversation_notes, conversation_resolutions, conversations, customers, data_exports, date_change_answers,
-    date_changes, demonstrations, departure_bookings, departure_calendars, departure_cancellations,
-    departure_completions, departure_confirmation_emails, departure_confirmations, departure_costs,
-    departure_date_changes, departure_emails, departure_group_chats, departure_messages, departure_publications,
-    departure_staff, departure_vehicles, departures, discount_approvals, discount_refusals, email_accounts,
-    email_tests, first_pages, front_door, guest_cancellations, guest_details, guest_details_periods,
+    cancellation_acceptances, cancellation_dismissals, cancelled_days, check_ins, companies, company_admins,
+    company_closures, company_details, company_logos, company_suspensions, company_terms, conversation_answers,
+    conversation_assignments, conversation_notes, conversation_resolutions, conversations, customers, data_exports,
+    date_change_answers, date_changes, demonstrations, departure_bookings, departure_calendars,
+    departure_cancellations, departure_completions, departure_confirmation_emails, departure_confirmations,
+    departure_costs, departure_date_changes, departure_emails, departure_group_chats, departure_messages,
+    departure_publications, departure_staff, departure_vehicles, departures, discount_approvals, discount_refusals,
+    email_accounts, email_tests, first_pages, front_door, guest_cancellations, guest_details, guest_details_periods,
     guest_email_retries, guest_emails, guest_extras, guest_lists, help, home, imports, invitations, lead_guests,
     money_reports, move_approvals, move_refusals, newsletter_sendings, newsletter_tests, newsletters,
     no_show_overrides, notices, online_refunds, package_archives, package_copies, package_photo_positions,
@@ -343,6 +343,8 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.post("/departures/{departure}/confirmation", departure_confirmations::store);
             route.post("/departures/{departure}/completion", departure_completions::store);
             route.post("/departures/{departure}/cancellation", departure_cancellations::store);
+            route.get("/cancelled-days/create", cancelled_days::create);
+            route.post("/cancelled-days", cancelled_days::store);
             route.put("/departures/{departure}/staff", departure_staff::update);
             route.put("/departures/{departure}/vehicles", departure_vehicles::update);
             route

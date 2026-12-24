@@ -613,3 +613,94 @@ async fn a_schedule_never_removes_a_date_guests_were_offered(app: Application) -
 
     Ok(())
 }
+
+#[laravel::test]
+async fn bad_weather_cancels_every_trip_of_a_day_at_once(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    let day = office.trip.departs_on;
+    let second = trip(&office.package, day, 12).await?;
+    let runs = trip(&office.package, day, 12).await?;
+    let later = trip(&office.package, date(2027, 1, 20), 12).await?;
+    confirmed(&office.trip, Some("ana@example.com"), 2).await?;
+    confirmed(&second, Some("ben@example.com"), 1).await?;
+    confirmed(&runs, Some("cruz@example.com"), 1).await?;
+    let cancel = async |ids: &[u64]| {
+        app.post("/cancelled-days")
+            .json(json!({ "day": day, "reason": "The port is closed", "departure_ids": ids }))
+            .acting_as(&office.manager)
+            .await
+    };
+
+    app.get(format!("/cancelled-days/create?day={day}"))
+        .acting_as(&office.manager)
+        .await
+        .assert_inertia()
+        .has_count("trips", 3)
+        .equals("trips.0.guests", 2);
+
+    // All of them or none...
+    cancel(&[]).await.assert_invalid(&["departure_ids"]);
+    cancel(&[office.trip.id, later.id])
+        .await
+        .assert_invalid(&["departure_ids"]);
+    assert_eq!(status_of(&office.trip).await?, DepartureStatus::Confirmed);
+    assert!(office.subjects("ana@example.com").is_empty());
+
+    cancel(&[second.id, office.trip.id]).await.assert_redirect();
+
+    for (trip, status) in [
+        (&office.trip, DepartureStatus::Cancelled),
+        (&second, DepartureStatus::Cancelled),
+        (&runs, DepartureStatus::Confirmed),
+    ] {
+        assert_eq!(status_of(trip).await?, status);
+    }
+
+    for address in ["ana@example.com", "ben@example.com"] {
+        assert_eq!(
+            office.subjects(address),
+            ["Your trip on Monday, January 11, 2027 is cancelled"]
+        );
+    }
+
+    assert!(office.subjects("cruz@example.com").is_empty());
+    // Pressed twice...
+    cancel(&[second.id, office.trip.id]).await.assert_invalid(&["status"]);
+    assert_eq!(office.subjects("ana@example.com").len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn guests_have_three_days_to_choose_after_a_late_cancellation(app: Application) -> laravel::Result<()> {
+    let office = office(&app).await?;
+    let later = trip(&office.package, date(2027, 1, 20), 12).await?;
+    let ana = confirmed(&office.trip, Some("ana@example.com"), 1).await?;
+    let ben = confirmed(&office.trip, Some("ben@example.com"), 1).await?;
+
+    // An hour before it leaves...
+    let leaves: Timestamp = "2027-01-11T00:00:00Z".parse()?;
+    app.travel_to(leaves - 1.hour());
+    office.cancel_trip(&app, &office.trip).await.assert_redirect();
+    app.travel_to(leaves + 60.hours());
+    app.job(CheckDepartures).await.assert_succeeded();
+    assert_eq!(answer_of(&ana).await?.answer, Answer::Waiting);
+    app.post(office.link("ana@example.com"))
+        .json(json!({ "choice": "other_date", "departure_id": later.id }))
+        .await
+        .assert_redirect();
+    assert_eq!(reload(&ana).await?.departure_id, later.id);
+
+    // The office has a day to call the other one...
+    app.travel_to(leaves + 72.hours());
+    app.job(CheckDepartures).await.assert_succeeded();
+    assert_eq!(office.mail.queued::<StaffAlert>().len(), 1);
+    assert_eq!(answer_of(&ben).await?.answer, Answer::Waiting);
+
+    app.travel_to(leaves + 96.hours());
+    app.job(CheckDepartures).await.assert_succeeded();
+    let ben = reload(&ben).await?;
+    assert_eq!((ben.state(), fees(&ben)), (SeatState::Cancelled, vec![Some(0)]));
+
+    Ok(())
+}

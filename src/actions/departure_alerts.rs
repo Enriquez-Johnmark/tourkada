@@ -98,7 +98,8 @@ async fn report_silence() -> laravel::Result<()> {
     tell_managers(
         "Some guests haven't answered about their date",
         "The time to answer has passed. Call these guests and record what they choose.\n\nA booking that still has no \
-         answer by its original date is cancelled with a full refund.",
+         answer by its original date is cancelled with a full refund. If that date has passed, it is cancelled a day \
+         from now.",
         &silent,
     )
     .await?;
@@ -126,7 +127,10 @@ async fn give_up_on_departed() -> laravel::Result<()> {
         .await?;
 
     for change in changes {
-        if change.departure.has_left()? {
+        let departure = &change.departure;
+        let leaves = philippine_time::moment(departure.departs_on, &departure.departure_time)?;
+
+        if date_changes::gives_up_at(change.answer_by, leaves) <= laravel::now().timestamp() {
             date_changes::give_up(change.id).await?;
         }
     }

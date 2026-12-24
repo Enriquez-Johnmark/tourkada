@@ -559,6 +559,8 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/schedules/{departure_schedule}/edit", Manager),
     ("PUT", "/schedules/{departure_schedule}", Manager),
     ("DELETE", "/schedules/{departure_schedule}", Manager),
+    ("GET", "/cancelled-days/create", Manager),
+    ("POST", "/cancelled-days", Manager),
     ("GET", "/blackout-dates", Manager),
     ("POST", "/blackout-dates", Manager),
     ("DELETE", "/blackout-dates/{blackout_date}", Manager),

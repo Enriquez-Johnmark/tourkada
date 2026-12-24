@@ -70,7 +70,13 @@ pub const TOPICS: &[Topic] = &[
         "departures",
         "Departures",
         OFFICE,
-        ["/departures", "/schedules", "/blackout-dates", "/trip-reports"]
+        [
+            "/departures",
+            "/schedules",
+            "/blackout-dates",
+            "/cancelled-days",
+            "/trip-reports"
+        ]
     ),
     topic!("trip-office", "Checking guests in", OFFICE, ["/ticket-checks"]),
     topic!("vehicles", "Vans and boats", OFFICE, ["/vehicles"]),

@@ -57,6 +57,25 @@ pub async fn cancel(actor: &User, id: u64, reason: &str) -> laravel::Result<Depa
     .await
 }
 
+/// Cancel several trips of one day, such as when the port is closed: all of them, or none.
+pub async fn cancel_day(actor: &User, day: Date, ids: &[u64], reason: &str) -> laravel::Result<usize> {
+    atomically(async || {
+        // From the lowest ID up, as everywhere, so two people who do this never wait for each other...
+        let departures = date_changes::lock(&ids.iter().copied().map(Some).collect::<Vec<_>>()).await?;
+
+        if departures.len() != ids.len() || departures.iter().any(|departure| departure.departs_on != day) {
+            invalid!(departure_ids => "These trips changed. Open this page again.");
+        }
+
+        for departure in &departures {
+            cancel(actor, departure.id, reason).await?;
+        }
+
+        Ok(departures.len())
+    })
+    .await
+}
+
 /// Remove a draft, which nobody outside the company has seen. Every other departure is kept.
 pub async fn delete_draft(actor: &User, id: u64) -> laravel::Result<()> {
     atomically(async || {

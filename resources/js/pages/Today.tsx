@@ -125,6 +125,11 @@ export default function Today({ today, now, coming, undecided, crowded, unfinish
                         ))}
                     </List>
                 )}
+                {now.some((trip) => trip.departs_on === today) && (
+                    <Link href="/cancelled-days/create" className="w-fit py-1 text-sm underline underline-offset-4">
+                        Bad weather? Cancel the trips of a day
+                    </Link>
+                )}
             </Part>
             <Part title="Waiting for you">
                 {tasks.length === 0 ? (
