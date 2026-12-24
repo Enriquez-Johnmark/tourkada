@@ -1,6 +1,7 @@
 use laravel::config::Config;
 use laravel::config::app::Environment;
 use laravel::config::filesystems::DiskConfig;
+use laravel::config::session::Driver;
 use laravel::console::{Console, command};
 use laravel::db;
 
@@ -65,6 +66,10 @@ fn problems(config: &Config) -> Vec<&'static str> {
             "Leave SESSION_DOMAIN empty, or a sign-in at one company is sent to the others.",
         ),
         (
+            config.session.driver != Driver::Database,
+            "Set SESSION_DRIVER to database. A cookie is too small for a long form, and then nobody can save it.",
+        ),
+        (
             config.queue.default != "database",
             "Set QUEUE_CONNECTION to database, and run queue:work.",
         ),
@@ -88,9 +93,10 @@ mod tests {
 
     use super::problems;
 
-    const SAFE: [(&str, &str); 6] = [
+    const SAFE: [(&str, &str); 7] = [
         ("APP_KEY", "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
         ("APP_URL", "https://tourkada.test"),
+        ("SESSION_DRIVER", "database"),
         ("QUEUE_CONNECTION", "database"),
         ("CACHE_STORE", "database"),
         ("LARAVEL_CLOUD", "1"),
@@ -120,6 +126,7 @@ mod tests {
             (("APP_KEY", ""), "APP_KEY"),
             (("APP_URL", "http://tourkada.test"), "APP_URL"),
             (("SESSION_DOMAIN", ".tourkada.test"), "SESSION_DOMAIN"),
+            (("SESSION_DRIVER", "cookie"), "SESSION_DRIVER"),
             (("QUEUE_CONNECTION", "sync"), "QUEUE_CONNECTION"),
             (("CACHE_STORE", "memory"), "CACHE_STORE"),
             (("LARAVEL_CLOUD_DISK_CONFIG", "[]"), "bucket"),
