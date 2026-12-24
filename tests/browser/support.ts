@@ -26,7 +26,9 @@ export const test = base.extend<{ page: Page }>({
             // This answer is how Inertia sends someone to another website, such as a payment provider...
             const isLeaving =
                 message.text().includes('status of 409') &&
-                /\/(my-payment\/\d+\/online|practice-payment\/[\w-]+)$/.test(new URL(message.location().url).pathname);
+                /\/(my-(?:payment|gift-voucher)\/\d+\/online|practice-payment\/[\w-]+)$/.test(
+                    new URL(message.location().url).pathname,
+                );
 
             if (message.type() === 'error' && !isExpected && !isLeaving) {
                 problems.push(message.text());

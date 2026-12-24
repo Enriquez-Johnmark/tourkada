@@ -845,6 +845,118 @@ test('a guest pays, and the office accepts it', async ({ page, browser }) => {
     await expect(admin.getByText(`Guests don't see ${wallet} any more.`)).toBeVisible();
 });
 
+test('someone buys a gift voucher, and a guest pays with it', async ({ page, browser }) => {
+    const buyer = `Ben ${suffix()}`;
+    await page.goto(COMPANY);
+    await press(page.getByRole('link', { name: 'Gift vouchers' }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Give a trip' })).toBeVisible();
+    await tabTo(page.getByRole('radio', { name: '₱2,500' }));
+
+    while (!(await page.getByRole('radio', { name: 'Another amount' }).isChecked())) {
+        await page.keyboard.press('ArrowRight');
+    }
+
+    await type(page.getByLabel('Amount', { exact: true }), '100');
+    await type(page.getByLabel('Their name (optional)'), 'Lola Ines');
+    await type(page.getByLabel('A few words from you (optional)'), 'Happy birthday!');
+    await type(page.getByLabel('Your name'), buyer);
+    await type(page.getByLabel('Your email address'), `ben-${suffix()}@example.com`);
+    await press(page.getByRole('button', { name: 'Go on to pay' }));
+    await expect(page.getByText('Choose an amount from ₱500 to ₱100,000.')).toBeVisible();
+    const amount = page.getByLabel('Amount', { exact: true });
+    await expect(amount).toBeFocused();
+    await check(page);
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.insertText('6000');
+    await press(page.getByRole('button', { name: 'Go on to pay' }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Pay ₱6,000' })).toBeVisible();
+    await check(page);
+
+    // They change their mind about paying online...
+    await press(page.getByRole('button', { name: /^Pay ₱[\d,.]+ online$/ }));
+    await press(page.getByRole('button', { name: 'Go back without paying' }));
+    await expect(page.getByText('We haven’t received a payment yet.', { exact: false })).toBeVisible();
+    await press(page.getByRole('button', { name: 'Send the money yourself instead' }));
+    const number = `GIFT ${suffix()} 1`;
+    await type(page.getByLabel('Or its number'), number);
+    await check(page);
+    await press(page.getByRole('button', { name: 'I have paid' }));
+    await expect(page.getByRole('heading', { level: 1, name: 'We’re checking your payment' })).toBeVisible();
+    await check(page);
+
+    const desk = await (await browser.newContext({ storageState: session('manager') })).newPage();
+    await desk.goto(`${COMPANY}/payments`);
+    const row = desk.getByRole('listitem').filter({ hasText: number });
+    await check(desk);
+    await confirm(row.getByRole('button', { name: 'Accept' }), 'Accept');
+    await expect(row).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Your gift voucher' })).toBeVisible();
+    const code = (await page.getByText(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/).textContent())!;
+    await check(page);
+
+    // Lola Ines has a booking already...
+    await desk.goto(`${COMPANY}/bookings/create`);
+    await press(desk.getByRole('link', { name: /Bohol Countryside Day Tour/ }).first());
+    await type(desk.getByLabel('Last name'), `Ines ${suffix()}`);
+    await type(desk.getByLabel('Contact number'), '+63 917 555 0144');
+    await choose(desk.getByLabel('Where it came from'), 'Phone call');
+    await press(desk.getByRole('button', { name: 'Hold seats' }));
+    await expect(desk.getByRole('heading', { name: /^Booking [A-Z0-9]{8}$/ })).toBeVisible();
+    await page.goto(await desk.getByLabel('Link to pay').inputValue());
+    await type(page.getByLabel('Code on the voucher'), 'ABCD-EFGH-JKLM');
+    await press(page.getByRole('button', { name: 'Use this voucher' }));
+    await expect(page.getByLabel('Code on the voucher')).toBeFocused();
+    await check(page);
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.insertText(code.toLowerCase());
+    await press(page.getByRole('button', { name: 'Use this voucher' }));
+    await expect(page.getByText(/^Thank you! Your gift voucher paid ₱[\d,.]+\.$/)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Everything is paid' })).toBeVisible();
+    await check(page);
+
+    // Some of it goes back onto the voucher, and there is no way to hand it out as cash...
+    await desk.reload();
+    await press(desk.getByRole('button', { name: 'Add a refund' }));
+    await expect(desk.getByText('Put it back on the gift voucher.', { exact: false })).toBeVisible();
+    await type(desk.getByLabel('Amount', { exact: true }), '500');
+    await check(desk);
+    await press(desk.getByRole('button', { name: 'Put it back' }));
+    await expect(desk.getByText('Given back: ₱500.00')).toBeVisible();
+
+    // The office finds the voucher by its code, which stays out of the address...
+    await desk.goto(`${COMPANY}/vouchers`);
+    await check(desk);
+    await type(desk.getByLabel('Name, email, number or code'), code);
+    await desk.keyboard.press('Enter');
+    await expect(desk.getByRole('heading', { level: 1, name: /^Voucher GV-/ })).toBeVisible();
+    expect(desk.url()).toMatch(/\/vouchers\/\d+$/);
+    await expect(desk.getByRole('heading', { name: 'What it paid for' })).toBeVisible();
+    await check(desk);
+
+    await page.goto(`${COMPANY}/gift-vouchers`);
+    await type(page.getByLabel('Code on the voucher'), code);
+    await press(page.getByRole('button', { name: 'See what is left' }));
+    await expect(page.getByText(/^₱[\d,.]+ is left on this voucher\. It never expires\.$/)).toBeVisible();
+});
+
+test('the office sells a gift voucher and gives the money back', async ({ browser }) => {
+    const desk = await (await browser.newContext({ storageState: session('manager') })).newPage();
+    await desk.goto(`${COMPANY}/vouchers`);
+    await press(desk.getByRole('link', { name: 'Sell a voucher' }));
+    await type(desk.getByLabel('Amount'), suffix() === 'phone' ? '1200' : '1300');
+    await type(desk.getByLabel('Name (optional)', { exact: true }), `Counter ${suffix()}`);
+    await press(desk.getByRole('button', { name: 'Sell this voucher' }));
+    await expect(desk.getByText('Sold. Open the voucher to print it.')).toBeVisible();
+    await press(desk.getByRole('button', { name: 'Give the money back' }));
+    await expect(desk.getByLabel('Sent by')).toHaveText('Cash');
+    await check(desk);
+    await press(desk.getByRole('button', { name: 'I sent it back' }));
+    await expect(desk.getByText("Written down. The voucher doesn't work any more.")).toBeVisible();
+    await expect(desk.getByText('Money returned').first()).toBeVisible();
+    await check(desk);
+});
+
 test("guests' emails come from the company's own address", async ({ browser }) => {
     const service = createServer((visitor) => {
         let isEmail = false;

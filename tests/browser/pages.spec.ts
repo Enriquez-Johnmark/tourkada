@@ -32,6 +32,7 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
             ['/schedules', 'a[href$="/edit"]'],
             '/blackout-dates',
             '/cancelled-days/create',
+            '/vouchers/create',
             '/customers',
             ['/customers', 'a[href^="/customers/"]'],
             '/vehicles',
@@ -195,7 +196,14 @@ for (const { id, name, colors } of themes) {
             `"brand_color":"${color}","theme":"${id}"`,
         );
 
-        for (const path of ['/', '/tours/panglao-island-hopping', '/places/bohol', '/reviews', '/contact']) {
+        for (const path of [
+            '/',
+            '/tours/panglao-island-hopping',
+            '/places/bohol',
+            '/reviews',
+            '/contact',
+            '/gift-vouchers',
+        ]) {
             await page.goto(COMPANY + path);
             await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
             await expect(page.locator('.site')).toHaveAttribute('data-theme', id);
