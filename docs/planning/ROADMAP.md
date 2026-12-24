@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 155 work items: 129 done, 5 partly done, 19 pending and 2 on hold.
+**Now:** 155 work items: 130 done, 5 partly done, 18 pending and 2 on hold.
 **Next:** vans on their own (W16.3). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -60,7 +60,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 3 | Packages | A company describes what it sells | 12 of 12 done |
 | 4 | Departures | Tours get dates and seats | 8 of 10 done |
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | Done |
-| 6 | Public booking site | Guests find a tour and book it | 22 of 24 done |
+| 6 | Public booking site | Guests find a tour and book it | 23 of 24 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | Done |
 | 9 | Field staff | The day itself runs from a phone | Done |
@@ -227,7 +227,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W6.9](#w69-waiting-list) | Waiting list | W6.4, W5.2 | Done |
 | [W6.10](#w610-promo-codes) | Promo codes | W10.3 | Done |
 | [W6.11](#w611-booking-button-for-another-website) | Booking button for another website | W6.5 | Done |
-| [W6.12](#w612-prices-in-other-currencies) | Prices in other currencies | W6.3 | Pending |
+| [W6.12](#w612-prices-in-other-currencies) | Prices in other currencies | W6.3 | Done |
 | [W6.13](#w613-calendar-with-prices-and-seats) | Calendar with prices and seats | W6.4 | Done |
 | [W6.14](#w614-fuller-trip-page) | Fuller trip page | W6.3, W12.6 | Done |
 | [W6.15](#w615-route-map-and-what-each-day-includes) | Route map and what each day includes | W6.14 | Done |
@@ -1077,11 +1077,12 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W6.12 Prices in other currencies
 
-**Status:** Pending · **Depends on:** W6.3 · **Rules:** D-080, BR-12, D-007
+**Status:** Done · **Depends on:** W6.3 · **Rules:** D-133, BR-12, D-007
 
-**Scope:** A guide price in the guest's own currency. Depends on where daily rates come from.
+**Scope:** A guide price in the guest's own currency, with the daily rates of the European Central Bank.
 
-- [ ] The page says that the price in pesos counts.
+- [x] The page says that the price in pesos counts (`a guest also sees prices in their own currency`).
+- [x] A failure keeps the last rates for a week at most, and then only pesos show (`a_failure_keeps_the_rates_until_they_are_too_old`).
 
 #### W6.13 Calendar with prices and seats
 
