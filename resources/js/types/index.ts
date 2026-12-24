@@ -15,6 +15,8 @@ export interface Auth {
     };
     /** The company rents out vans with a driver, and this person looks after them. */
     rents_vans: boolean;
+    /** Whether the company sells gift vouchers, or ever did. */
+    has_vouchers: boolean;
     needs_setup: boolean;
     /** Customers who wait for an answer. */
     messages_waiting: number;
@@ -53,6 +55,8 @@ export interface SharedProps {
             destinations: boolean;
             /** Whether guests can book a whole boat. */
             boats: boolean;
+            /** Whether someone can buy a gift voucher here, or has one to use. */
+            gift_vouchers: boolean;
             /** Whether guests can book a van with its driver. */
             rides: boolean;
             /** Whether some trips follow a clock of another country. */
@@ -653,6 +657,33 @@ export interface PaymentAccount {
 }
 
 /** Where guests send money themselves, such as a GCash number. */
+export type VoucherStatus = 'unpaid' | 'waiting' | 'active' | 'returned';
+
+/** A gift voucher as the office sees it, without its code. */
+export interface GiftVoucher {
+    id: number;
+    reference: string;
+    status: VoucherStatus;
+    amount_centavos: number;
+    left_centavos: number;
+    for_name: string | null;
+    message: string | null;
+    buyer_name: string | null;
+    buyer_email: string | null;
+    way: string | null;
+    paid_on: string | null;
+    payment_number: string | null;
+    has_proof: boolean;
+    /** Empty when someone bought it on the site. */
+    added_by: string | null;
+    checked_by: string | null;
+    refusal_reason: string | null;
+    returned_way: string | null;
+    returned_on: string | null;
+    returned_by: string | null;
+    created_at: string;
+}
+
 export interface PaymentWay {
     id: number;
     name: string;

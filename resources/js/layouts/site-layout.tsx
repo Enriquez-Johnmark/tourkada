@@ -186,6 +186,14 @@ function Footer() {
                         News by email
                     </Link>
                 )}
+                {site.has.gift_vouchers && (
+                    <Link
+                        href="/gift-vouchers"
+                        className={`${focus} inline-flex min-h-11 items-center rounded-sm underline underline-offset-4`}
+                    >
+                        Gift vouchers
+                    </Link>
+                )}
                 {site.has.private_trips && (
                     <Link
                         href="/private-trips"

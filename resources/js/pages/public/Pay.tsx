@@ -1,15 +1,13 @@
-import { router, useForm, usePage } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
-import { Field, FieldError } from '@/components/field';
-import { Pair } from '@/components/form-section';
-import { MoneyInput } from '@/components/money-input';
+import { Field } from '@/components/field';
+import { type Online, PayOnline, SendMoney } from '@/components/pay-forms';
 import { SitePage } from '@/components/site-page';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { VoucherCodeInput } from '@/components/voucher-card';
 import { formatDateTime, formatDay, formatPesos, formatPrice } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
-import { pictureTypes } from '@/lib/pictures';
 import type { MyTrip } from '@/pages/public/MyBooking';
 import type { Money, PaymentStatus, PaymentWay, SeatState } from '@/types';
 
@@ -23,14 +21,6 @@ interface Sent {
     refusal_reason: string | null;
 }
 
-interface Online {
-    /** The signed address that opens the provider's page. */
-    action: string;
-    provider: string;
-    methods: string[];
-    least_centavos: number;
-}
-
 interface Props {
     /** The signed address of this page, which also takes the receipt. */
     action: string;
@@ -42,6 +32,8 @@ interface Props {
     payments: Sent[];
     online: Online | null;
     ways: PaymentWay[];
+    /** The signed address that takes the code of a gift voucher. Empty while nobody has one. */
+    voucher_action: string | null;
     today: string;
 }
 
@@ -55,6 +47,7 @@ export default function Pay({
     payments,
     online,
     ways,
+    voucher_action,
     today,
 }: Props) {
     const [paysMore, setPaysMore] = useState(false);
@@ -86,7 +79,7 @@ export default function Pay({
                     )}
                     {showsForm && ways.length > 0 && (!paysOnline || transfers) && (
                         // The form starts again after each receipt...
-                        <Send
+                        <SendMoney
                             key={payments.length}
                             action={action}
                             reference={reference}
@@ -96,6 +89,7 @@ export default function Pay({
                             left={left}
                         />
                     )}
+                    {showsForm && voucher_action && <UseVoucher action={voucher_action} />}
                     {isOpen && isChecking && !paysMore && (ways.length > 0 || paysOnline) && (
                         <Button
                             variant="outline"
@@ -166,7 +160,7 @@ export default function Pay({
             return 'You don’t have to do anything. We email you as soon as we see the money.';
         }
 
-        if (ways.length === 0 && !paysOnline) {
+        if (ways.length === 0 && !paysOnline && !voucher_action) {
             return 'Contact us, and we tell you how to pay.';
         }
 
@@ -190,50 +184,38 @@ export default function Pay({
     }
 }
 
-function PayOnline({ online, amount, left }: { online: Online; amount: number; left: number }) {
-    const { errors } = usePage().props;
-    const [isLeaving, setLeaving] = useState(false);
-    const pay = (pays_all: boolean) =>
-        router.post(
-            online.action,
-            { pays_all },
-            { onStart: () => setLeaving(true), onFinish: () => setLeaving(false) },
-        );
-    const methods =
-        online.methods.length > 0
-            ? new Intl.ListFormat('en', { type: 'disjunction' }).format(online.methods)
-            : 'card or e-wallet';
+/** A code pays at once, without anyone checking it. */
+function UseVoucher({ action }: { action: string }) {
+    const form = useForm({ code: '' });
+    const { errors } = form;
 
     return (
-        <section aria-label="Pay online" className="grid gap-4">
-            <div className="flex flex-wrap gap-3">
-                <Button
-                    type="button"
-                    className="h-14 px-7 text-base font-semibold"
-                    disabled={isLeaving}
-                    onClick={() => pay(false)}
-                >
-                    {isLeaving ? 'One moment…' : `Pay ${formatPesos(amount)} online`}
-                </Button>
-                {amount < left && (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="h-14 px-7 text-base"
-                        disabled={isLeaving}
-                        onClick={() => pay(true)}
-                    >
-                        Pay all of it: {formatPesos(left)}
-                    </Button>
-                )}
-            </div>
-            <p className="max-w-prose text-base text-muted-foreground">
-                {online.provider === 'Practice'
-                    ? 'This only pretends, and no money moves.'
-                    : `By ${methods}, on the page of ${online.provider}. We never see your card number.`}
-            </p>
-            <FieldError message={errors?.status} />
-        </section>
+        <form
+            className="grid gap-4 border-t pt-8"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.post(action, { onError: focusFirstError });
+            }}
+        >
+            <h2 className="text-2xl font-bold tracking-tight">Have a gift voucher?</h2>
+            <Field
+                id="code"
+                label="Code on the voucher"
+                hint="It pays as much as it can. What is left on it stays yours for another trip."
+                error={errors.code}
+            >
+                <VoucherCodeInput
+                    id="code"
+                    required
+                    aria-invalid={errors.code ? true : undefined}
+                    value={form.data.code}
+                    onChange={(event) => form.setData('code', event.target.value)}
+                />
+            </Field>
+            <Button type="submit" variant="outline" className="h-12 w-fit px-5 text-base" disabled={form.processing}>
+                {form.processing ? 'One moment…' : 'Use this voucher'}
+            </Button>
+        </form>
     );
 }
 
@@ -255,172 +237,5 @@ function Row({ label, amount }: { label: string; amount: number }) {
             <dt>{label}</dt>
             <dd>{formatPesos(amount)}</dd>
         </div>
-    );
-}
-
-interface SendProps {
-    action: string;
-    reference: string;
-    ways: PaymentWay[];
-    today: string;
-    amount: number;
-    left: number;
-}
-
-function Send({ action, reference, ways, today, amount, left }: SendProps) {
-    const form = useForm<{
-        way: string;
-        amount_centavos: number | null;
-        paid_on: string;
-        reference: string;
-        proof: File | null;
-    }>({ way: ways[0].name, amount_centavos: amount, paid_on: today, reference: '', proof: null });
-    const { data, setData } = form;
-    const errors = form.errors as Record<string, string | undefined>;
-    const way = ways.find((way) => way.name === data.way) ?? ways[0];
-
-    return (
-        <form
-            className="grid gap-12"
-            onSubmit={(event) => {
-                event.preventDefault();
-                form.post(action, { onError: focusFirstError });
-            }}
-        >
-            <section aria-labelledby="send" className="grid gap-5">
-                <h2 id="send" className="text-2xl font-bold tracking-tight">
-                    1. Send the money
-                </h2>
-                {ways.length > 1 && (
-                    <fieldset className="flex flex-wrap gap-2">
-                        <legend className="sr-only">How do you want to pay?</legend>
-                        {ways.map(({ id, name }) => (
-                            <label
-                                key={id}
-                                className="flex min-h-12 cursor-pointer items-center rounded-pill border border-input px-5 text-base font-semibold has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring"
-                            >
-                                <input
-                                    type="radio"
-                                    name="way"
-                                    className="sr-only"
-                                    checked={data.way === name}
-                                    onChange={() => setData('way', name)}
-                                />
-                                {name}
-                            </label>
-                        ))}
-                    </fieldset>
-                )}
-                <FieldError message={errors.way} />
-                <div className="grid gap-5 rounded-3xl border border-(--brand-line) p-6 sm:grid-cols-[1fr_auto]">
-                    <div className="grid min-w-0 content-start gap-3">
-                        <p className="font-bold">{way.name}</p>
-                        {way.account_name && <p className="break-words">{way.account_name}</p>}
-                        {way.account_number && (
-                            <p className="flex flex-wrap items-center gap-3">
-                                <span className="text-2xl font-bold break-all tabular-nums">{way.account_number}</span>
-                                <Copy key={way.id} text={way.account_number} />
-                            </p>
-                        )}
-                        {way.instructions && <p className="break-words whitespace-pre-line">{way.instructions}</p>}
-                        <p className="text-base text-muted-foreground">
-                            Write {reference} in the message if you can, so we find it faster.
-                        </p>
-                    </div>
-                    {way.code && (
-                        <img
-                            src={`/pictures/${way.code}`}
-                            alt={`QR code to pay by ${way.name}`}
-                            className="max-h-72 w-full max-w-60 rounded-2xl bg-white object-contain"
-                        />
-                    )}
-                </div>
-            </section>
-            <section aria-labelledby="receipt" className="grid gap-5">
-                <h2 id="receipt" className="text-2xl font-bold tracking-tight">
-                    2. Show us the receipt
-                </h2>
-                <Field
-                    id="proof"
-                    label="Picture of the receipt"
-                    hint="A screenshot is fine. JPEG, PNG or WebP, up to 10 MB."
-                    error={errors.proof}
-                >
-                    <Input
-                        id="proof"
-                        type="file"
-                        accept={pictureTypes}
-                        className="h-12 py-2.5 text-base"
-                        aria-invalid={errors.proof ? true : undefined}
-                        onChange={(event) => setData('proof', event.target.files?.[0] ?? null)}
-                    />
-                </Field>
-                <Field id="reference" label="Or its number" error={errors.reference}>
-                    <Input
-                        id="reference"
-                        maxLength={60}
-                        autoComplete="off"
-                        className="h-12 text-base"
-                        aria-invalid={errors.reference ? true : undefined}
-                        value={data.reference}
-                        onChange={(event) => setData('reference', event.target.value)}
-                    />
-                </Field>
-                <Pair>
-                    <Field
-                        id="amount_centavos"
-                        label="How much you sent"
-                        hint={amount < left ? `You can also pay all of it: ${formatPesos(left)}.` : undefined}
-                        error={errors.amount_centavos}
-                    >
-                        <MoneyInput
-                            id="amount_centavos"
-                            required
-                            className="h-12 text-base"
-                            aria-invalid={errors.amount_centavos ? true : undefined}
-                            centavos={data.amount_centavos}
-                            onCentavosChange={(amount) => setData('amount_centavos', amount)}
-                        />
-                    </Field>
-                    <Field id="paid_on" label="Day you sent it" error={errors.paid_on}>
-                        <Input
-                            id="paid_on"
-                            type="date"
-                            required
-                            max={today}
-                            className="h-12 text-base"
-                            aria-invalid={errors.paid_on ? true : undefined}
-                            value={data.paid_on}
-                            onChange={(event) => setData('paid_on', event.target.value)}
-                        />
-                    </Field>
-                </Pair>
-                <FieldError message={errors.status} />
-                <Button type="submit" className="h-14 w-fit px-7 text-base font-semibold" disabled={form.processing}>
-                    {form.processing ? 'Sending…' : 'I have paid'}
-                </Button>
-            </section>
-        </form>
-    );
-}
-
-function Copy({ text }: { text: string }) {
-    const [isCopied, setCopied] = useState(false);
-
-    return (
-        <Button
-            type="button"
-            variant="outline"
-            className="h-11 px-4 text-base"
-            onClick={() =>
-                void navigator.clipboard.writeText(text).then(
-                    () => setCopied(true),
-                    // The number is on the screen, so they can still copy it by hand...
-                    () => undefined,
-                )
-            }
-        >
-            <span aria-live="polite">{isCopied ? 'Copied' : 'Copy'}</span>
-        </Button>
     );
 }

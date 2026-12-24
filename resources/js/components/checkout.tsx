@@ -1,8 +1,9 @@
+import { usePage } from '@inertiajs/react';
 import { Field, FieldError } from '@/components/field';
 import { Terms } from '@/components/terms';
 import { Input } from '@/components/ui/input';
 import { formatDiscount } from '@/lib/format';
-import type { Discount, Terms as TermsShape } from '@/types';
+import type { Discount, SharedProps, Terms as TermsShape } from '@/types';
 
 /** What the server said about a promo code. */
 export interface CheckedCode {
@@ -90,8 +91,17 @@ interface PromoCodeProps {
 }
 
 export function PromoCode({ value, onChange, onCheck, isChecking, used, error }: PromoCodeProps) {
+    const { site } = usePage<SharedProps>().props;
+
     return (
-        <Field id="affiliate_code" label="Promo code (optional)" error={error}>
+        <Field
+            id="affiliate_code"
+            label="Promo code (optional)"
+            hint={
+                site.has.gift_vouchers ? 'The code of a gift voucher goes on the next page, when you pay.' : undefined
+            }
+            error={error}
+        >
             <Input
                 id="affiliate_code"
                 className="h-11 bg-white text-base uppercase"
