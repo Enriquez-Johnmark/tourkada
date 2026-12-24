@@ -62,6 +62,10 @@ const facts = [
         text: 'A guest picks a ride, a day and a time, and pays one price for the whole van. We only offer times at which a van is free.',
     },
     {
+        title: 'You can sell gift vouchers.',
+        text: 'Someone pays now, and a friend books a trip with the code later. What the trip doesn’t use stays on the voucher.',
+    },
+    {
         title: 'You can start with what you have.',
         text: 'Bring your trips, dates and bookings along from a spreadsheet.',
     },
