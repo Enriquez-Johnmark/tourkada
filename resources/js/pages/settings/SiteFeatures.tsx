@@ -11,6 +11,7 @@ interface Features {
     asks_for_reviews: boolean;
     takes_private_trips: boolean;
     rents_boats: boolean;
+    rents_vans: boolean;
     sends_news: boolean;
 }
 
@@ -45,6 +46,12 @@ const choices: { id: keyof Features; title: string; description: string }[] = [
         title: 'Rent out whole boats',
         description:
             'One group books a boat for only themselves, on a free day they choose. After you save, choose Whole boat next to a boat under Vans and boats to add its trips and prices.',
+    },
+    {
+        id: 'rents_vans',
+        title: 'Rent out vans with a driver',
+        description:
+            'Guests book a whole van for a ride, such as from the airport to their hotel. After you save, choose Private vans in the menu to add your rides and prices.',
     },
     {
         id: 'sends_news',

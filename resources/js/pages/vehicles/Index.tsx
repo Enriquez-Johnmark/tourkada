@@ -9,7 +9,13 @@ import { plural } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type { Vehicle } from '@/types';
 
-export default function Index({ vehicles, rents_boats }: { vehicles: Vehicle[]; rents_boats: boolean }) {
+interface Props {
+    vehicles: Vehicle[];
+    rents_boats: boolean;
+    rents_vans: boolean;
+}
+
+export default function Index({ vehicles, rents_boats, rents_vans }: Props) {
     const inUse = vehicles.filter((vehicle) => vehicle.retired_at === null);
     const retired = vehicles.filter((vehicle) => vehicle.retired_at !== null);
     const form = useForm<VehicleData>({ name: '', kind: 'road', seats: '' });
@@ -46,18 +52,18 @@ export default function Index({ vehicles, rents_boats }: { vehicles: Vehicle[]; 
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 {rents_boats && kind === 'boat' && (
-                                    <>
-                                        <Button variant="outline" asChild>
-                                            <Link href={`/vehicles/${id}/offer`} aria-label={`Whole boat ${name}`}>
-                                                Whole boat
-                                            </Link>
-                                        </Button>
-                                        <Button variant="outline" asChild>
-                                            <Link href={`/vehicles/${id}/days`} aria-label={`Days of ${name}`}>
-                                                Days
-                                            </Link>
-                                        </Button>
-                                    </>
+                                    <Button variant="outline" asChild>
+                                        <Link href={`/vehicles/${id}/offer`} aria-label={`Whole boat ${name}`}>
+                                            Whole boat
+                                        </Link>
+                                    </Button>
+                                )}
+                                {(kind === 'boat' ? rents_boats : rents_vans) && (
+                                    <Button variant="outline" asChild>
+                                        <Link href={`/vehicles/${id}/days`} aria-label={`Days of ${name}`}>
+                                            Days
+                                        </Link>
+                                    </Button>
                                 )}
                                 <Button variant="outline" asChild>
                                     <Link href={`/vehicles/${id}/edit`} aria-label={`Edit ${name}`}>

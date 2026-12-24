@@ -10,6 +10,8 @@ import { DepartureStaff, type StaffChoice } from '@/components/departure-staff';
 import { DepartureStatusBadge } from '@/components/departure-status';
 import { DepartureVehicles, type VehicleChoice } from '@/components/departure-vehicles';
 import { FieldError } from '@/components/field';
+import { RideTime, RideVan } from '@/components/ride-changes';
+import type { Van } from '@/components/ride-form';
 import { SeatsLeft } from '@/components/seats-left';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +38,8 @@ interface Props {
     group_chat_url: string | null;
     /** The boat that its group has to itself. */
     boat: string | null;
+    /** The free vans that a ride can change to. */
+    other_vans: Van[];
     /** How many things its guides reported. */
     reports: number;
 }
@@ -56,10 +60,12 @@ export default function Edit(props: Props) {
         private_link,
         group_chat_url,
         boat,
+        other_vans,
         reports,
     } = props;
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const { status, tour_package: tour } = departure;
+    const isRide = departure.busy_from !== null;
     const path = `/departures/${departure.id}`;
     const day = formatDay(departure.departs_on);
     const taken = seats.confirmed + seats.held;
@@ -70,7 +76,9 @@ export default function Edit(props: Props) {
             title={tour.title}
             actions={
                 <>
-                    {departure.is_private && <Badge variant="outline">{boat ? 'Whole boat' : 'Private'}</Badge>}
+                    {departure.is_private && (
+                        <Badge variant="outline">{isRide ? 'Private van' : boat ? 'Whole boat' : 'Private'}</Badge>
+                    )}
                     <DepartureStatusBadge status={status} />
                     {status === 'draft' && (
                         <>
@@ -212,7 +220,19 @@ export default function Edit(props: Props) {
             {status === 'cancelled' && <Notice>Cancelled. Reason: {departure.cancellation_reason}</Notice>}
             {status === 'draft' || isOpen ? (
                 <>
-                    {boat ? (
+                    {boat && isRide ? (
+                        takes_bookings &&
+                        taken > 0 && (
+                            <>
+                                <RideTime
+                                    key={`${departure.departs_on} ${departure.departure_time}`}
+                                    departure={departure}
+                                    today={today}
+                                />
+                                <RideVan id={departure.id} van={boat} others={other_vans} />
+                            </>
+                        )
+                    ) : boat ? (
                         takes_bookings &&
                         taken > 0 && (
                             <BoatDay
@@ -232,8 +252,12 @@ export default function Edit(props: Props) {
                         />
                     )}
                     <DepartureStaff id={departure.id} staff={staff} />
-                    <DepartureVehicles id={departure.id} vehicles={vehicles} guests={taken} />
-                    <DepartureGroupChat id={departure.id} link={group_chat_url} />
+                    {!isRide && (
+                        <>
+                            <DepartureVehicles id={departure.id} vehicles={vehicles} guests={taken} />
+                            <DepartureGroupChat id={departure.id} link={group_chat_url} />
+                        </>
+                    )}
                 </>
             ) : (
                 <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-[12rem_1fr]">

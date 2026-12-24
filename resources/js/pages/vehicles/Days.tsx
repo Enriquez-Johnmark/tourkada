@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDays, plural } from '@/lib/format';
+import { formatDays, formatTime, plural } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type { Vehicle } from '@/types';
 
@@ -16,6 +16,10 @@ interface Trip {
     title: string;
     departs_on: string;
     last_day: string;
+    departure_time: string;
+    time_zone: string;
+    /** A ride keeps its van for some hours, and any other trip for whole days. */
+    is_ride: boolean;
     /** One group has the boat to itself. */
     is_whole: boolean;
     guests: number;
@@ -31,7 +35,7 @@ interface Closure {
 interface Props {
     vehicle: Vehicle;
     today: string;
-    /** The trips that use the boat. */
+    /** The trips that use it. */
     busy: Trip[];
     closures: Closure[];
     /** What a group can book on it. */
@@ -39,13 +43,19 @@ interface Props {
 }
 
 export default function Days({ vehicle, today, busy, closures, trips }: Props) {
+    const isBoat = vehicle.kind === 'boat';
+
     return (
         <PortalLayout
             title={`Days of ${vehicle.name}`}
             actions={
                 <>
                     <Button variant="outline" asChild>
-                        <Link href={`/vehicles/${vehicle.id}/offer`}>Whole boat</Link>
+                        {isBoat ? (
+                            <Link href={`/vehicles/${vehicle.id}/offer`}>Whole boat</Link>
+                        ) : (
+                            <Link href="/rides">Private vans</Link>
+                        )}
                     </Button>
                     <Button variant="outline" asChild>
                         <Link href="/vehicles">Back to vans and boats</Link>
@@ -54,12 +64,13 @@ export default function Days({ vehicle, today, busy, closures, trips }: Props) {
             }
         >
             <p className="max-w-prose text-muted-foreground">
-                A group can book this boat on every day that has no trip and isn't closed. A shared trip keeps the boat
-                too, as soon as you choose the boat on its departure.
+                {isBoat
+                    ? "A group can book this boat on every day that has no trip and isn't closed. A shared trip keeps the boat too, as soon as you choose the boat on its departure."
+                    : 'A ride keeps this van until it is back and rested, and a shared trip keeps it for the whole day. Guests can book it at any other time, except on closed days.'}
             </p>
             <Section title="Trips ahead">
                 {busy.length === 0 ? (
-                    <p>No trip uses this boat yet.</p>
+                    <p>Nothing uses it yet.</p>
                 ) : (
                     <ul className="divide-y rounded-lg border bg-card">
                         {busy.map((trip) => (
@@ -70,19 +81,22 @@ export default function Days({ vehicle, today, busy, closures, trips }: Props) {
                                 >
                                     {formatDays(trip.departs_on, trip.last_day)}
                                 </Link>
-                                <span className="min-w-0 break-words">{trip.title}</span>
+                                <span className="min-w-0 break-words">
+                                    {trip.is_ride && `${formatTime(trip.departure_time, trip.time_zone)}, `}
+                                    {trip.title}
+                                </span>
                                 <span className="text-sm text-muted-foreground tabular-nums sm:ml-auto">
                                     {plural(trip.guests, 'guest')}
                                 </span>
                                 <Badge variant={trip.is_whole ? 'default' : 'outline'}>
-                                    {trip.is_whole ? 'Whole boat' : 'Shared trip'}
+                                    {trip.is_ride ? 'Private van' : trip.is_whole ? 'Whole boat' : 'Shared trip'}
                                 </Badge>
                             </li>
                         ))}
                     </ul>
                 )}
             </Section>
-            <PhoneBooking vehicle={vehicle} today={today} trips={trips} />
+            {isBoat && <PhoneBooking vehicle={vehicle} today={today} trips={trips} />}
             <Section title="Closed days">
                 {closures.length > 0 && (
                     <ul className="divide-y rounded-lg border bg-card">
@@ -98,7 +112,7 @@ export default function Days({ vehicle, today, busy, closures, trips }: Props) {
                                 <ConfirmButton
                                     label="Open again"
                                     title={`Open ${formatDays(starts_on, ends_on)} again?`}
-                                    description="Groups can book the boat on these days again."
+                                    description="Guests can book it on these days again."
                                     href={`/boat-closures/${id}`}
                                     method="delete"
                                 />

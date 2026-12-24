@@ -2,12 +2,13 @@ import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useSyncExternalStore } from 'react';
 import { CheckInBooking, type ListedBooking } from '@/components/check-in-booking';
 import { PickupList, type PickupStops } from '@/components/pickups';
+import { RideStops } from '@/components/ride-stops';
 import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDateTime, formatDay, formatPesos, formatTime, zoneName, plural } from '@/lib/format';
 import { keepPage } from '@/lib/kept-pages';
 import { useMarks } from '@/lib/marks';
-import type { DepartureStatus, Mark, SharedProps } from '@/types';
+import type { DepartureStatus, Mark, RideDetails, SharedProps } from '@/types';
 
 interface Props {
     trip: {
@@ -26,6 +27,8 @@ interface Props {
     /** Who took how much at the meeting point. */
     cash: { name: string; amount_centavos: number }[];
     pickups: PickupStops | null;
+    /** Where a van picks its guests up and drops them off. */
+    ride: RideDetails | null;
     /** Marks can change now. */
     is_open: boolean;
     is_manager: boolean;
@@ -38,7 +41,8 @@ interface Props {
 }
 
 export default function CheckIn(props: Props) {
-    const { trip, bookings, cash, pickups, is_open, is_manager, needs_passenger_list, kept_until, taken_at } = props;
+    const { trip, bookings, cash, pickups, ride, is_open, is_manager, needs_passenger_list, kept_until, taken_at } =
+        props;
     const userId = usePage<SharedProps>().props.auth?.user.id ?? 0;
     const marks = useMarks(userId);
     const path = `/departures/${trip.id}/check-in`;
@@ -68,8 +72,13 @@ export default function CheckIn(props: Props) {
                 <p>
                     {formatDay(trip.departs_on)}, {formatTime(trip.departure_time)} {zoneName(trip.time_zone)}
                 </p>
-                {trip.meeting_point && <p>Meet at {trip.meeting_point}</p>}
+                {!ride?.pickup_address && trip.meeting_point && <p>Meet at {trip.meeting_point}</p>}
                 {trip.vehicles.length > 0 && <p>With {trip.vehicles.join(' and ')}</p>}
+                {ride && (
+                    <div className="pt-3 text-lg">
+                        <RideStops ride={ride} />
+                    </div>
+                )}
             </div>
             {(trip.check_in_info || trip.briefing_info) && (
                 <div className="grid gap-1">

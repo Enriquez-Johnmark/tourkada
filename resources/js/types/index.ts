@@ -13,6 +13,8 @@ export interface Auth {
         manage_packages: boolean;
         book_as_agent: boolean;
     };
+    /** The company rents out vans with a driver, and this person looks after them. */
+    rents_vans: boolean;
     needs_setup: boolean;
     /** Customers who wait for an answer. */
     messages_waiting: number;
@@ -51,6 +53,8 @@ export interface SharedProps {
             destinations: boolean;
             /** Whether guests can book a whole boat. */
             boats: boolean;
+            /** Whether guests can book a van with its driver. */
+            rides: boolean;
             /** Whether some trips follow a clock of another country. */
             trips_abroad: boolean;
         };
@@ -290,13 +294,40 @@ export interface Departure {
     /** Only people with its link can see and book it. */
     is_private: boolean;
     cancellation_reason: string | null;
-    /** The boat that its group has to itself. */
+    /** The boat or van that its group has to itself. */
     boat_id: number | null;
+    /** From when the van of a ride is needed. Nothing for any other trip. */
+    busy_from: string | null;
     /** How many guests the price of the boat covers. */
     included_guests: number | null;
     /** Its guests are being asked to move, so it takes no bookings. */
     is_moving: boolean;
     tour_package: TourPackage;
+}
+
+/** Where a van picks its guests up and drops them off. */
+export interface RideDetails {
+    pickup_address: string | null;
+    dropoff_address: string | null;
+    flight_number: string | null;
+}
+
+/** A ride as guests see it. */
+export interface Ride {
+    slug: string;
+    title: string;
+    description: string | null;
+    starts_from: string;
+    /** Nothing when the van stays with them for some hours. */
+    goes_to: string | null;
+    minutes: number;
+    waiting: string | null;
+    included: string[];
+    not_included: string[];
+    price_centavos: number;
+    /** How many guests fit in the largest van. */
+    most: number;
+    time_zone: string;
 }
 
 /** A departure as guests see it. */

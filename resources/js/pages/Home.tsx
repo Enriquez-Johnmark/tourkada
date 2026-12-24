@@ -3,7 +3,16 @@ import { ChevronRight } from 'lucide-react';
 import { useEffect } from 'react';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { keepPage } from '@/lib/kept-pages';
-import { formatDay, formatTime } from '@/lib/format';
+import { formatDay, formatTime, plural, telLink } from '@/lib/format';
+import { RideStops } from '@/components/ride-stops';
+import type { RideDetails } from '@/types';
+
+/** Who a driver picks up. */
+interface Pickup extends RideDetails {
+    name: string;
+    contact_number: string | null;
+    guests: number;
+}
 
 interface Trip {
     id: number;
@@ -13,6 +22,8 @@ interface Trip {
     last_day: string;
     departure_time: string;
     time_zone: string;
+    /** From the day before the ride. */
+    ride: Pickup | null;
 }
 
 interface Props {
@@ -55,12 +66,13 @@ export default function Home({ departures, today, kept_until }: Props) {
                                                 {formatDay(trip.departs_on)},{' '}
                                                 {formatTime(trip.departure_time, trip.time_zone)}
                                             </span>
-                                            {trip.meeting_point && (
+                                            {!trip.ride && trip.meeting_point && (
                                                 <span className="text-sm">{trip.meeting_point}</span>
                                             )}
                                         </span>
                                         <ChevronRight aria-hidden className="size-5 shrink-0" />
                                     </Link>
+                                    {trip.ride && <Pickup ride={trip.ride} />}
                                 </li>
                             ))}
                         </ul>
@@ -69,5 +81,24 @@ export default function Home({ departures, today, kept_until }: Props) {
             )}
             {groups.length > 0 && <p className="text-sm text-muted-foreground">Times are Philippine time.</p>}
         </PortalLayout>
+    );
+}
+
+function Pickup({ ride }: { ride: Pickup }) {
+    return (
+        <div className="grid gap-2 px-4 pb-4">
+            <p className="font-medium">
+                {ride.name}, {plural(ride.guests, 'guest')}
+            </p>
+            <RideStops ride={ride} />
+            {ride.contact_number && (
+                <a
+                    href={telLink(ride.contact_number)}
+                    className="flex min-h-11 w-fit items-center font-medium underline underline-offset-4"
+                >
+                    Call {ride.contact_number}
+                </a>
+            )}
+        </div>
     );
 }

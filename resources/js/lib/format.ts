@@ -186,3 +186,13 @@ export function telLink(number: string): string {
 export function formatMonth(month: string): string {
     return calendarMonth.format(new Date(`${month.slice(0, 7)}-01T00:00:00Z`));
 }
+
+/** How long something takes, such as "1 hour 30 minutes". */
+export function formatMinutes(minutes: number): string {
+    const parts = [
+        minutes >= 60 && plural(Math.floor(minutes / 60), 'hour'),
+        minutes % 60 > 0 && plural(minutes % 60, 'minute'),
+    ];
+
+    return parts.filter(Boolean).join(' ') || 'No time';
+}

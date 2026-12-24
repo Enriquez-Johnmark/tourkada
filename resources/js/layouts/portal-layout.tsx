@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { cn } from 'cn';
 import {
     Building2,
+    BusFront,
     CalendarDays,
     ChartNoAxesColumn,
     CircleCheck,
@@ -46,6 +47,7 @@ const sections: [RegExp, string][] = [
     [/^\/departures\/\d+\/bookings/, '/bookings'],
     [/^\/agent\/departures/, '/agent/bookings'],
     [/^\/ticket-checks/, '/departures'],
+    [/^\/ride-bookings/, '/rides'],
 ];
 
 /** Every page of the portal, in the groups that the menu shows. The first group is for the start of the day. */
@@ -95,6 +97,7 @@ const menu = ({ auth, site }: SharedProps) => {
             links: [
                 { href: '/departures', label: 'Departures', icon: CalendarDays, visible: can?.manage_packages },
                 { href: '/packages', label: 'Packages', icon: Map, visible: can?.manage_packages },
+                { href: '/rides', label: 'Private vans', icon: BusFront, visible: auth?.rents_vans },
             ],
         },
         {

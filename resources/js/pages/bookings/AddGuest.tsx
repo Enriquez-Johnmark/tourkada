@@ -101,7 +101,9 @@ export default function AddGuest({ booking, departure, state, seats, is_open, ca
                                 />
                             </Field>
                         </Pair>
-                        {departure.boat_id === null ? (
+                        {departure.busy_from !== null ? (
+                            <p className="text-sm">Free. The price is for the whole van.</p>
+                        ) : departure.boat_id === null ? (
                             <RateSelect
                                 rates={booking.rates}
                                 value={data.rate_name}

@@ -21,6 +21,8 @@ import { SeatDialog } from '@/components/seat-dialog';
 import { SeatsLeft } from '@/components/seats-left';
 import { SoldWith } from '@/components/sold-with';
 import { PickupChoice, pickupText } from '@/components/pickups';
+import { RideDetailsFields } from '@/components/ride-details';
+import { RideStops } from '@/components/ride-stops';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -49,6 +51,7 @@ import type {
     SharedProps,
     Taken,
     Pickup,
+    RideDetails,
 } from '@/types';
 
 interface Entry {
@@ -74,6 +77,8 @@ interface Props extends CancellationFees {
     customer: { id: number; other_bookings: number } | null;
     pickup: Pickup | null;
     pickups: Pickup[];
+    /** Where a van picks its guests up and drops them off. Nothing for any other trip. */
+    ride: RideDetails | null;
     departure: Departure;
     guests: BookingGuest[];
     state: SeatState;
@@ -105,6 +110,7 @@ export default function Show({
     guests,
     pickup,
     pickups,
+    ride,
     customer,
     state,
     seats,
@@ -196,7 +202,12 @@ export default function Show({
                     </Link>
                 </Notice>
             )}
-            {pickup && <Notice>Pick-up: {pickupText(pickup, departure.departs_on)}</Notice>}
+            {ride && (
+                <div className="rounded-md border bg-card px-3 py-2 text-sm">
+                    <RideStops ride={ride} />
+                </div>
+            )}
+            {!ride && pickup && <Notice>Pick-up: {pickupText(pickup, departure.departs_on)}</Notice>}
             {booking.guest_request && (
                 <Notice>
                     <strong className="font-semibold">The guests ask:</strong>{' '}
@@ -317,7 +328,13 @@ export default function Show({
                     />
                 </Section>
             )}
-            <BookingDetails booking={booking} pickup={pickup} pickups={pickups} departsOn={departure.departs_on} />
+            <BookingDetails
+                booking={booking}
+                pickup={pickup}
+                pickups={pickups}
+                ride={ride}
+                departsOn={departure.departs_on}
+            />
             <SoldWith booking={booking} />
             {(waivers.length > 0 || waiver_url) && (
                 <section className="grid gap-3">
@@ -426,16 +443,20 @@ interface DetailsProps {
     booking: Booking;
     pickup: Pickup | null;
     pickups: Pickup[];
+    ride: RideDetails | null;
     departsOn: string;
 }
 
-function BookingDetails({ booking, pickup, pickups, departsOn }: DetailsProps) {
+function BookingDetails({ booking, pickup, pickups, ride, departsOn }: DetailsProps) {
     const form = useForm({
         source: booking.source,
         emergency_contact_name: booking.emergency_contact_name ?? '',
         emergency_contact_number: booking.emergency_contact_number ?? '',
         guest_request: booking.guest_request ?? '',
-        pickup_place: pickup?.place ?? '',
+        pickup_place: ride ? '' : (pickup?.place ?? ''),
+        pickup_address: ride?.pickup_address ?? '',
+        dropoff_address: ride?.dropoff_address ?? '',
+        flight_number: ride?.flight_number ?? '',
         office_note: booking.office_note ?? '',
     });
     const { data, setData } = form;
@@ -454,15 +475,24 @@ function BookingDetails({ booking, pickup, pickups, departsOn }: DetailsProps) {
                     onChange={(changes) => setData({ ...data, ...changes })}
                     errors={errors}
                 />
-                <PickupChoice
-                    pickups={pickups}
-                    current={pickup}
-                    departsOn={departsOn}
-                    value={data.pickup_place}
-                    onChange={(place) => setData('pickup_place', place)}
-                    error={errors.pickup_place}
-                    className="h-9 sm:max-w-96"
-                />
+                {ride ? (
+                    <RideDetailsFields
+                        data={data}
+                        onChange={(changes) => setData({ ...data, ...changes })}
+                        errors={errors}
+                        isOffice
+                    />
+                ) : (
+                    <PickupChoice
+                        pickups={pickups}
+                        current={pickup}
+                        departsOn={departsOn}
+                        value={data.pickup_place}
+                        onChange={(place) => setData('pickup_place', place)}
+                        error={errors.pickup_place}
+                        className="h-9 sm:max-w-96"
+                    />
+                )}
                 <GuestRequest
                     value={data.guest_request}
                     onChange={(text) => setData('guest_request', text)}
