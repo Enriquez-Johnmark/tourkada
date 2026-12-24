@@ -1,11 +1,11 @@
-//! W5.2, W13.2 and W13.6: a seat is never sold twice and a payment never counts twice, checked with requests that
+//! W5.2, W13.2, W13.6 and W16.2: a seat or a boat is never sold twice and a payment never counts twice, checked with requests that
 //! really run at the same time. Every other test runs in one
 //! transaction, where requests can only take turns, so these commit to a database of their own.
 
-use app::actions::{online_payments, seats};
+use app::actions::{boats, online_payments, seats};
 use app::models::{
-    AffiliateCode, Booking, Departure, DepartureStatus, Discount, DiscountKind, Guest, OnlinePayment, Payment,
-    PaymentStatus, User,
+    AffiliateCode, BoatTrip, Booking, Departure, DepartureStatus, Discount, DiscountKind, Guest, OnlinePayment,
+    Payment, PaymentStatus, User, Vehicle,
 };
 use app::philippine_time;
 use app::tenancy::{self, Tenant};
@@ -223,6 +223,66 @@ async fn many_people_taking_the_last_seat_never_sell_it_twice(app: Application) 
     })
     .await?;
     assert_eq!(discounted, 1);
+
+    a_boat_is_never_given_twice(&app, inside, &manager).await
+}
+
+/// Groups book the same boat for days that overlap, while the office gives it to a shared trip. A trip of a group
+/// doesn't exist before they book, so only the lock on the boat can help.
+async fn a_boat_is_never_given_twice(app: &Application, inside: Tenant, manager: &User) -> laravel::Result<()> {
+    let day = philippine_time::today()? + 60.days();
+
+    for round in 0..ROUNDS {
+        let (boat, package, shared) = tenancy::within(inside, async || {
+            db::query!("UPDATE companies SET rents_boats = true").update().await?;
+            let boat = Vehicle::factory().offered().create().await?;
+            let trip = create!(BoatTrip::factory() { vehicle: &boat }).await?;
+            let shared = create!(Departure::factory().status(DepartureStatus::Scheduled) {
+                departs_on: day,
+                decision_on: day
+            })
+            .await?;
+
+            Ok((boat, trip.tour_package_id, shared))
+        })
+        .await?;
+        let group = async |_| {
+            tenancy::within(inside, async || {
+                let trip = boats::plan(None, boat.id, package, day).await?;
+                let booking = create!(Booking::factory() { departure: &trip }).await?;
+                seats::reserve(&trip, 1, None).await?;
+                create!(Guest::factory().lead().confirmed() { booking: &booking }).await
+            })
+            .await
+            .is_ok()
+        };
+        let give_away = async {
+            if round % 2 == 0 {
+                return;
+            }
+
+            app.put(format!("/departures/{}/vehicles", shared.id))
+                .json(json!({ "vehicle_ids": [boat.id] }))
+                .acting_as(manager)
+                .await;
+        };
+        let groups = stream::iter((0..PEOPLE).map(group))
+            .buffer_unordered(PEOPLE)
+            .collect::<Vec<bool>>();
+        let (groups, ()) = task::join!(groups, give_away);
+        let is_shared = tenancy::within(inside, async || {
+            Departure::query()
+                .filter(Departure::id.eq(shared.id))
+                .has_where(Departure::vehicles, Vehicle::id.eq(boat.id))
+                .exists()
+                .await
+        })
+        .await?;
+        assert_eq!(
+            groups.into_iter().filter(|got| *got).count() + usize::from(is_shared),
+            1
+        );
+    }
 
     Ok(())
 }

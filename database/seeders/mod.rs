@@ -4,11 +4,11 @@ use laravel::time::ToSpan;
 use laravel::time::civil::date;
 
 use crate::models::{
-    ActivityLevel, AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage,
-    Departure, DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, FeePaid, Guest,
-    GuestEmail, GuestEmailKind, ItineraryDay, LocalFee, Meal, MessageKind, Payment, PaymentAccount, PaymentWay,
-    PickupPlace, PlaceText, Post, Provider, Question, Review, Role, Stop, Subscriber, TourPackage, TripReach,
-    TripRequest, User, Vehicle, VehicleKind, WaitingListEntry,
+    ActivityLevel, AffiliateCode, BirthDate, BoatClosure, BoatTrip, Booking, BookingSource, Company, Conversation,
+    ConversationMessage, Departure, DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer,
+    ExtraRate, FeePaid, Guest, GuestEmail, GuestEmailKind, ItineraryDay, LocalFee, Meal, MessageKind, Payment,
+    PaymentAccount, PaymentWay, PickupPlace, PlaceText, Post, Provider, Question, Review, Role, Stop, Subscriber,
+    TourPackage, TripReach, TripRequest, User, Vehicle, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -39,6 +39,7 @@ pub async fn database() -> laravel::Result<()> {
                 takes_online_bookings: true,
                 asks_for_reviews: true,
                 takes_private_trips: true,
+                rents_boats: true,
                 sends_news: true,
                 about: "We are a small team from Tagbilaran, and most of our guides grew up in the towns we visit.\n\n\
                     ## How we travel\n\n\
@@ -475,7 +476,38 @@ pub async fn database() -> laravel::Result<()> {
         .await?;
 
         let van = create!(Vehicle::factory() { name: "White van", seats: 12 }).await?;
-        create!(Vehicle::factory() { name: "MB Amihan", kind: VehicleKind::Boat, seats: 20 }).await?;
+        let boat = create!(Vehicle::factory().offered() {
+            name: "MB Amihan",
+            slug: "mb-amihan",
+            seats: 20,
+            length: "22 m",
+            cabins: 3,
+            overnight_guests: 6,
+            description: "A wooden boat with a shaded deck, three cabins and a cook. The captain knows every quiet \
+                          beach between Panglao and Siquijor.\n\nSnorkels, towels and drinking water are on board.",
+        })
+        .await?;
+
+        for (package, price_centavos, extra_guest_centavos) in
+            [(&island, 1_800_000, 120_000), (&weekend, 9_600_000, 850_000)]
+        {
+            create!(BoatTrip {
+                vehicle: &boat,
+                tour_package: package,
+                price_centavos: price_centavos,
+                included_guests: 4,
+                extra_guest_centavos: extra_guest_centavos,
+            })
+            .await?;
+        }
+
+        create!(BoatClosure {
+            vehicle: &boat,
+            starts_on: today + 40.days(),
+            ends_on: today + 43.days(),
+            reason: "New paint",
+        })
+        .await?;
 
         for (days, status) in [
             (-7, DepartureStatus::Confirmed),

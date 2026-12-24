@@ -430,6 +430,89 @@ test('a customer picks a day on the calendar and books for the group', async ({ 
     await office.close();
 });
 
+test('a group books a whole boat, and the office moves it to another day', async ({ page, browser }) => {
+    await page.goto(`${COMPANY}/boats`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await check(page);
+    await press(page.getByRole('link', { name: 'MB Amihan' }).first());
+    await expect(page.getByRole('heading', { level: 1, name: 'MB Amihan' })).toBeVisible();
+
+    // The price follows the trip and the number of guests...
+    const choice = page.getByRole('complementary', { name: 'Book this boat' });
+    await expect(choice).toContainText('₱18,000');
+    await page.getByRole('radio', { name: /Siquijor Long Weekend/ }).focus();
+    await page.keyboard.press('Space');
+    await expect(choice).toContainText('₱96,000');
+    await press(page.getByRole('button', { name: 'Later days' }));
+    const days = page.getByRole('table', { name: /^Free days in/ }).getByRole('button');
+    const day = (await days.nth(4).getAttribute('aria-label'))!;
+    await press(days.nth(4));
+    await expect(days.nth(4)).toHaveAttribute('aria-pressed', 'true');
+    await press(choice.getByRole('button', { name: /^One more/ }));
+    await expect(choice).toContainText('₱104,500');
+    await check(page);
+    await press(choice.getByRole('link', { name: 'Book this boat' }));
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Book MB Amihan' })).toBeVisible();
+    await expect(page.getByText('₱104,500').last()).toBeVisible();
+
+    for (let left = 3; left > 0; left--) {
+        await press(page.getByRole('button', { name: /^Remove/ }).last());
+    }
+
+    await type(page.getByLabel('Last name').first(), 'Vogel');
+    await type(page.getByLabel('First name').first(), 'Lena');
+    await tabTo(page.getByLabel('Birthday').first());
+    await page.keyboard.type('05041990');
+    await tabTo(page.getByLabel('Nationality').first());
+    await page.keyboard.type('Germany');
+    await type(page.getByLabel('Email', { exact: true }), `lena-${suffix()}@example.com`);
+    await type(page.getByLabel('Contact number', { exact: true }).first(), '+63 917 555 0101');
+    await type(page.getByLabel('Address').first(), '12 Mabini Street, Cebu City');
+    const second = page.getByRole('group', { name: 'Guest 2' });
+    await type(second.getByLabel('Last name'), 'Vogel');
+    await tabTo(second.getByLabel('Birthday'));
+    await page.keyboard.type('05041992');
+    await tabTo(second.getByLabel('Nationality'));
+    await page.keyboard.type('Germany');
+    const contact = page.getByRole('group', { name: 'Emergency contact' });
+    await type(contact.getByLabel('Name'), 'Rosa Santos');
+    await type(contact.getByLabel('Contact number'), '+63 917 555 0144');
+    await tabTo(page.getByRole('checkbox', { name: /accept these terms/ }));
+    await page.keyboard.press('Space');
+    // The price is for the boat, so it stays when fewer people come...
+    await expect(page.getByText('₱96,000').last()).toBeVisible();
+    await check(page);
+    await press(page.getByRole('button', { name: 'Send booking' }));
+    await expect(page.getByRole('heading', { name: 'We have your booking' })).toBeInViewport();
+    const reference = (await page.getByText(/^[A-Z0-9]{8}$/).textContent())!;
+
+    // Nobody else can choose those days now...
+    await page.goto(`${COMPANY}/boats/mb-amihan?trip=siquijor-long-weekend`);
+    await press(page.getByRole('button', { name: 'Later days' }));
+    await expect(page.getByRole('button', { name: day, exact: true })).toHaveCount(0);
+
+    const office = await browser.newPage({ storageState: session('manager') });
+    await office.goto(`${COMPANY}/bookings?search=${reference}`);
+    await press(office.locator('main table a').first());
+    await expect(office.getByText('Whole boat').first()).toBeVisible();
+    await check(office);
+    await office.goto(COMPANY + (await office.locator('main a[href*="/departures/"]').first().getAttribute('href')));
+    await expect(office.getByRole('heading', { name: 'Move to another day' })).toBeVisible();
+    await check(office);
+    await office.getByLabel('New day').fill(dayFromNow(suffix() === 'phone' ? 100 : 110));
+    await press(office.getByRole('button', { name: 'Move the trip' }));
+    await expect(office.getByText('The trip is on its new day.')).toBeVisible();
+
+    // The office closes days, and opens them again...
+    await office.goto(`${COMPANY}/vehicles`);
+    await press(office.getByRole('link', { name: /^Days/ }).first());
+    await expect(office.getByRole('heading', { level: 1, name: 'Days of MB Amihan' })).toBeVisible();
+    await expect(office.getByText('New paint')).toBeVisible();
+    await check(office);
+    await office.close();
+});
+
 test('a customer waits for seats on a full date', async ({ page }) => {
     await page.goto(`${COMPANY}/tours/panglao-island-hopping`);
     const full = page.getByRole('button', { name: /, Full$/ });

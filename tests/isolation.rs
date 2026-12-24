@@ -6,17 +6,17 @@ use std::collections::BTreeSet;
 use app::actions::audit;
 use app::help;
 use app::models::{
-    AffiliateCode, AuditAction, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage,
-    ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule, DepartureStatus, DiscountRequest,
-    Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice, OnlinePayment, PackagePhoto, Payment,
-    PaymentAccount, PaymentWay, PlaceText, Post, ReportPhoto, Review, Role, Room, TourPackage, TripReport, User,
-    Vehicle, WaitingListEntry,
+    AffiliateCode, AuditAction, BlackoutDate, BoatClosure, BoatPhoto, Booking, CancellationRequest, Company,
+    Conversation, ConversationMessage, ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule,
+    DepartureStatus, DiscountRequest, Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice, OnlinePayment,
+    PackagePhoto, Payment, PaymentAccount, PaymentWay, PlaceText, Post, ReportPhoto, Review, Role, Room, TourPackage,
+    TripReport, User, Vehicle, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
 use laravel::db::Json;
 use laravel::http::client;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::{db, mail, storage};
@@ -216,6 +216,14 @@ const ROUTES: &[(&str, &str, Access)] = &[
         Public("asks an address for this company only: nobody_gets_news_without_having_said_yes"),
     ),
     ("GET", "/private-trips", Public("the form")),
+    ("GET", "/boats", Public("the company's boats that groups can book")),
+    ("GET", "/boats/{slug}", Public("one of those boats, with its free days")),
+    ("GET", "/boats/{slug}/book", Public("the form for booking a boat")),
+    (
+        "POST",
+        "/boats/{slug}/book",
+        Public("limited per connection and per address, and the database allows one group per boat and day"),
+    ),
     (
         "POST",
         "/private-trips",
@@ -575,6 +583,17 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/vehicles/{vehicle}/retirement", Manager),
     ("DELETE", "/vehicles/{vehicle}/retirement", Manager),
     ("PUT", "/departures/{departure}/vehicles", Manager),
+    ("GET", "/vehicles/{vehicle}/offer", Manager),
+    ("PUT", "/vehicles/{vehicle}/offer", Manager),
+    ("GET", "/vehicles/{vehicle}/days", Manager),
+    ("POST", "/vehicles/{vehicle}/departures", Manager),
+    ("PUT", "/departures/{departure}/boat-day", Manager),
+    ("POST", "/vehicles/{vehicle}/closures", Manager),
+    ("DELETE", "/boat-closures/{boat_closure}", Manager),
+    ("POST", "/vehicles/{vehicle}/photos", Manager),
+    ("PUT", "/boat-photos/{boat_photo}", Manager),
+    ("DELETE", "/boat-photos/{boat_photo}", Manager),
+    ("PUT", "/boat-photos/{boat_photo}/position", Manager),
     ("PUT", "/departures/{departure}/group-chat", Manager),
     ("GET", "/departures/{departure}/rooms", Manager),
     ("POST", "/departures/{departure}/rooms", Manager),
@@ -759,6 +778,8 @@ struct Records<'a> {
     schedule: &'a DepartureSchedule,
     blackout: &'a BlackoutDate,
     vehicle: &'a Vehicle,
+    boat_photo: &'a BoatPhoto,
+    boat_closure: &'a BoatClosure,
     report: &'a TripReport,
     newsletter: &'a Newsletter,
     room: &'a Room,
@@ -803,6 +824,8 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{newsletter}", &records.newsletter.id.to_string())
         .replace("{trip_report}", &records.report.id.to_string())
         .replace("{vehicle}", &records.vehicle.id.to_string())
+        .replace("{boat_photo}", &records.boat_photo.id.to_string())
+        .replace("{boat_closure}", &records.boat_closure.id.to_string())
         .replace("{room}", &records.room.id.to_string())
         .replace("{booking}", &records.booking.id.to_string())
         .replace("{guest}", &records.guest.id.to_string())
@@ -862,7 +885,9 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
             post: &Post::factory().create().await?,
             place: &PlaceText::factory().create().await?,
             blackout: &BlackoutDate::factory().create().await?,
-            vehicle: &Vehicle::factory().create().await?,
+            vehicle: &Vehicle::factory().offered().create().await?,
+            boat_photo: &BoatPhoto::factory().create().await?,
+            boat_closure: &BoatClosure::factory().create().await?,
             newsletter: &Newsletter::factory().create().await?,
             report: &create!(TripReport::factory() {
             departure: &blank,
@@ -1038,14 +1063,15 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let _http = client::fake();
     let _mail = mail::fake();
     let _disk = storage::fake("local")?;
-    let company = red_carabao().await?;
+    let mut company = red_carabao().await?;
+    update!(company { rents_boats: true }).await?;
     storage::put(&format!("companies/{}/railing-480.jpg", company.id), "A photo").await?;
     storage::put(&format!("companies/{}/receipt-480.jpg", company.id), "A photo").await?;
     let ana = User::factory().admin().create().await?;
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 42);
+    assert_eq!(before.len(), 45);
 
     for (method, uri, access) in private_routes() {
         // Help is the same at every company...
@@ -1066,6 +1092,8 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 schedule: &other.schedule,
                 blackout: &other.blackout,
                 vehicle: &other.vehicle,
+                boat_photo: &other.boat_photo,
+                boat_closure: &other.boat_closure,
                 report: &other.report,
                 newsletter: &other.newsletter,
                 room: &other.room,

@@ -36,6 +36,8 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
             ['/customers', 'a[href^="/customers/"]'],
             '/vehicles',
             ['/vehicles', 'a[href$="/edit"]'],
+            ['/vehicles', 'a[href$="/offer"]'],
+            ['/vehicles', 'a[href$="/days"]'],
             '/bookings',
             '/bookings?show=requests',
             '/bookings/create',
