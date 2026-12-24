@@ -175,6 +175,11 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ),
     (
         "GET",
+        "/our-impact",
+        Public("what the company wrote: the_pages_of_another_company_stay_there"),
+    ),
+    (
+        "GET",
         "/questions",
         Public("what the company wrote: the_pages_of_another_company_stay_there"),
     ),

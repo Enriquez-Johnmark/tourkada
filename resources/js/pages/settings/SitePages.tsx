@@ -14,21 +14,27 @@ import type { Photo, Question } from '@/types';
 
 interface Props {
     about: string | null;
+    impact: string | null;
     photo: Photo | null;
     questions: Question[];
 }
 
 const MAX_QUESTIONS = 30;
 
-export default function SitePages({ about, photo, questions }: Props) {
+export default function SitePages({ about, impact, photo, questions }: Props) {
     return (
         <PortalLayout
-            title="About and questions"
+            title="About, impact and questions"
             actions={
                 <>
                     {about && (
                         <Button asChild variant="outline">
                             <a href="/about">See About</a>
+                        </Button>
+                    )}
+                    {impact && (
+                        <Button asChild variant="outline">
+                            <a href="/our-impact">See Our impact</a>
                         </Button>
                     )}
                     {questions.length > 0 && (
@@ -51,7 +57,7 @@ export default function SitePages({ about, photo, questions }: Props) {
                 cover={photo}
                 hint="JPEG, PNG or WebP, up to 10 MB. It shows at the top of About. Your own team on a trip works best."
             />
-            <PagesForm about={about} questions={questions} />
+            <PagesForm about={about} impact={impact} questions={questions} />
         </PortalLayout>
     );
 }
@@ -59,9 +65,10 @@ export default function SitePages({ about, photo, questions }: Props) {
 let nextKey = 0;
 const withKey = (question: Question) => ({ ...question, key: `question-${nextKey++}` });
 
-function PagesForm({ about, questions }: Pick<Props, 'about' | 'questions'>) {
-    const form = useForm({ about: about ?? '', questions: questions.map(withKey) });
+function PagesForm({ about, impact, questions }: Pick<Props, 'about' | 'impact' | 'questions'>) {
+    const form = useForm({ about: about ?? '', impact: impact ?? '', questions: questions.map(withKey) });
     const [isPreview, setIsPreview] = useState(false);
+    const [isImpactPreview, setIsImpactPreview] = useState(false);
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
     const change = (key: string, changes: Partial<Question>) =>
@@ -84,6 +91,7 @@ function PagesForm({ about, questions }: Pick<Props, 'about' | 'questions'>) {
                     preserveScroll: true,
                     onError: () => {
                         setIsPreview(false);
+                        setIsImpactPreview(false);
                         focusFirstError();
                     },
                 });
@@ -100,6 +108,19 @@ function PagesForm({ about, questions }: Pick<Props, 'about' | 'questions'>) {
                     error={errors.about}
                     isPreview={isPreview}
                     onPreview={setIsPreview}
+                />
+            </Section>
+            <Section title="Our impact">
+                <MarkdownField
+                    id="impact"
+                    label="What you do for the places you go to"
+                    rows={8}
+                    maxLength={20_000}
+                    value={data.impact}
+                    onChange={(impact) => setData('impact', impact)}
+                    error={errors.impact}
+                    isPreview={isImpactPreview}
+                    onPreview={setIsImpactPreview}
                 />
             </Section>
             <Section title="Common questions">

@@ -466,6 +466,22 @@ test('what the company and its guests say', async ({ page }) => {
     await check(page);
 });
 
+test('what the company does for the places it goes to', async ({ page }, { project }) => {
+    const isPhone = project.name === 'phone';
+    await page.goto(COMPANY);
+
+    if (isPhone) {
+        await page.getByRole('button', { name: 'Menu' }).click();
+    }
+    await page
+        .getByRole('navigation', { name: isPhone ? 'Menu' : 'Main' })
+        .getByRole('link', { name: 'Our impact' })
+        .click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Our impact' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'On the water' })).toBeVisible();
+    await check(page);
+});
+
 test('signed-out pages', async ({ page }) => {
     for (const path of ['/login', '/forgot-password']) {
         await page.goto(COMPANY + path);

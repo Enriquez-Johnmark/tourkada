@@ -95,6 +95,8 @@ pub struct Company {
     pub sends_news: bool,
     /// Markdown for the company's own page. The site has that page once there is text.
     pub about: Option<String>,
+    /// What it does for the places it goes to and the people there.
+    pub impact: Option<String>,
     pub about_photo: Option<Json<Cover>>,
     /// The top of the site's first page. What is empty shows our own words, and the photo of the next trip.
     pub headline: Option<String>,

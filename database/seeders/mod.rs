@@ -46,6 +46,12 @@ pub async fn database() -> laravel::Result<()> {
                     - Lunch with families we have known for years\n\
                     - No rushing between photo stops\n\n\
                     Come and see Bohol the way we would show it to a friend.",
+                impact: "Every guide and driver we work with lives on the island, and we pay them above the usual day \
+                    rate.\n\n\
+                    ## On the water\n\n\
+                    We bring refill stations instead of plastic bottles, and nobody stands on the coral.\n\n\
+                    ## In the villages\n\n\
+                    Lunch is cooked by families along the way. What they earn stays with them.",
                 questions: [
                     (
                         "Do you pick us up at our hotel?",

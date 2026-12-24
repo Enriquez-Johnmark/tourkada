@@ -11,6 +11,8 @@ use crate::tenancy;
 pub struct SitePagesForm {
     #[validate(max_length(20_000), label = "text")]
     about: Option<String>,
+    #[validate(max_length(20_000), label = "text")]
+    impact: Option<String>,
     #[serde(default)]
     #[validate(max_items(30))]
     questions: Vec<Question>,
@@ -24,6 +26,7 @@ pub async fn edit() -> laravel::Result<Page> {
         "settings/SitePages",
         props! {
             "about" => company.about,
+            "impact" => company.impact,
             "photo" => company.about_photo,
             "questions" => company.questions,
         },

@@ -19,7 +19,7 @@ Further down, guests choose by kind and by place. Those photos come from your tr
 
 ## Pages about your company
 
-Write who you are and answer the questions people ask you most. Each page appears on your site once you write something in it.
+Write who you are, what you do for the places you go to, and answer the questions people ask you most. For **Our impact**, say only what you really do, such as who you hire and what you leave behind. Each page appears on your site once you write something in it.
 
 ## Where you run trips
 

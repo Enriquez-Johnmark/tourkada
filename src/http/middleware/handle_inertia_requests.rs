@@ -24,7 +24,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let is_platform = matches!(site, Some(Site::Platform));
         let mut support_until = None;
         let mut contact = json!(null);
-        let mut has = json!({ "posts": false, "reviews": false, "about": false, "questions": false, "payments": false, "destinations": false });
+        let mut has = json!({ "posts": false, "reviews": false, "about": false, "impact": false, "questions": false, "payments": false, "destinations": false });
         let mut is_answering = false;
         let (site_name, brand_color, theme, logo) = match site {
             Some(Site::Company(_)) => {
@@ -42,6 +42,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "posts": Box::pin(Post::query().filter(Post::is_live()).exists()).await?,
                     "reviews": Box::pin(Review::query().filter(Review::is_shown()).exists()).await?,
                     "about": company.about.is_some(),
+                    "impact": company.impact.is_some(),
                     "questions": !company.questions.is_empty(),
                     "private_trips": company.takes_private_trips,
                     "news": company.sends_news,

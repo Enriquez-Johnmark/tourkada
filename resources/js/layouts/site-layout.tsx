@@ -47,9 +47,12 @@ function Header() {
         ...(site.has.destinations ? [{ href: '/destinations', label: 'Destinations' }] : []),
         ...(site.has.reviews ? [{ href: '/reviews', label: 'Reviews' }] : []),
         ...(site.has.about ? [{ href: '/about', label: 'About us' }] : []),
+        ...(site.has.impact ? [{ href: '/our-impact', label: 'Our impact' }] : []),
         ...(site.has.posts ? [{ href: '/blog', label: 'Blog' }] : []),
         { href: '/contact', label: site.is_answering ? 'Chat with us' : 'Contact' },
     ];
+    // On a tablet, a long menu would leave no room for the company's name...
+    const isLong = links.length > 5;
 
     return (
         <header
@@ -73,7 +76,7 @@ function Header() {
                         <Link
                             key={href}
                             href={href}
-                            className={`${focus} hidden min-h-11 items-center rounded-pill px-4 font-medium transition-colors hover:bg-(--brand-tint) lg:flex`}
+                            className={`${focus} hidden min-h-11 items-center rounded-pill px-4 font-medium transition-colors hover:bg-(--brand-tint) ${isLong ? 'xl:flex' : 'lg:flex'}`}
                         >
                             {label}
                         </Link>
@@ -89,7 +92,7 @@ function Header() {
                         aria-expanded={isOpen}
                         aria-controls="menu"
                         aria-label="Menu"
-                        className={`${focus} -mr-2 grid size-11 place-items-center rounded-pill lg:hidden`}
+                        className={`${focus} -mr-2 grid size-11 place-items-center rounded-pill ${isLong ? 'xl:hidden' : 'lg:hidden'}`}
                         onClick={() => setIsOpen(!isOpen)}
                     >
                         {isOpen ? <X aria-hidden="true" /> : <MenuIcon aria-hidden="true" />}
@@ -100,7 +103,7 @@ function Header() {
                 id="menu"
                 aria-label="Menu"
                 hidden={!isOpen}
-                className="absolute inset-x-3 top-full rounded-3xl bg-white p-3 shadow-float lg:hidden"
+                className={`absolute inset-x-3 top-full rounded-3xl bg-white p-3 shadow-float ${isLong ? 'xl:hidden' : 'lg:hidden'}`}
             >
                 {links.map(({ href, label }) => (
                     <Link

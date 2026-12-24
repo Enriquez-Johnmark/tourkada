@@ -123,6 +123,7 @@ fn public_site(route: &mut Router) {
     route.get("/sitemap.xml", public::search_engines::sitemap);
     route.get("/contact", public::conversations::create);
     route.get("/about", public::about::show);
+    route.get("/our-impact", public::impact::show);
     route.get("/questions", public::questions::index);
     route.get("/reviews", public::reviews::index);
     route.get("/private-trips", public::private_trips::create);
@@ -617,7 +618,7 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.delete("/settings/logo", company_logos::destroy);
             route
                 .get("/settings/site", site_pages::edit)
-                .with_head(Head::new().title("About and questions"));
+                .with_head(Head::new().title("About, impact and questions"));
             route.put("/settings/site", site_pages::update);
             route.post("/settings/site/photo", about_photos::store);
             route.delete("/settings/site/photo", about_photos::destroy);

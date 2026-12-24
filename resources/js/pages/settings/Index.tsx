@@ -20,7 +20,7 @@ const groups: { name: string; pages: [href: string, title: string, description: 
             ['/settings/site/features', 'What your site offers', 'Booking, reviews, private trips and news'],
             ['/settings/site/look', 'Look', 'The theme and the color'],
             ['/settings/site/first-page', 'First page', 'The large photo and the words on it'],
-            ['/settings/site', 'About and questions', 'Who you are, and answers to what people ask'],
+            ['/settings/site', 'About, impact and questions', 'Who you are, what you do for the places, and answers'],
             [
                 '/settings/site/places',
                 'Where you run trips',

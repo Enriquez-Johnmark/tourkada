@@ -41,6 +41,7 @@ export interface SharedProps {
             posts: boolean;
             reviews: boolean;
             about: boolean;
+            impact: boolean;
             questions: boolean;
             private_trips: boolean;
             news: boolean;

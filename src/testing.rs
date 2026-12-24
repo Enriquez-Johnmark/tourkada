@@ -68,6 +68,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         name: "Isla Verde",
         slug: "isla-verde",
         about: "The Isla Verde Family",
+        impact: "Isla Verde plants mangroves",
         questions: vec![Question {
             question: "Where is Isla Verde?".to_owned(),
             answer: "South of Luzon".to_owned(),

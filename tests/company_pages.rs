@@ -18,21 +18,24 @@ async fn an_admin_writes_the_pages_that_visitors_read(app: Application) -> larav
     let admin = User::factory().admin().create().await?;
 
     // Without anything to read there is no page, and nothing links to one...
-    for page in ["/about", "/questions"] {
+    for page in ["/about", "/our-impact", "/questions"] {
         app.get(page).await.assert_not_found();
     }
     app.get("/")
         .await
         .assert_inertia()
+        .equals("site.has.impact", false)
         .equals("site.has.about", false)
         .equals("site.has.questions", false);
     let map = app.get("/sitemap.xml").await;
+    map.assert_dont_see("/our-impact<");
     map.assert_dont_see("/about<").assert_dont_see("/questions<");
 
     app.put(PAGE)
         .acting_as(&admin)
         .json(json!({
             "about": "We are a family from **Tagbilaran**.",
+            "impact": "Every guide lives on the island.",
             "questions": [
                 { "question": "Can we bring children?", "answer": "Yes, from 3 years." },
                 { "question": "What if it rains?", "answer": "We go, with ponchos." },
@@ -46,6 +49,11 @@ async fn an_admin_writes_the_pages_that_visitors_read(app: Application) -> larav
         .assert_inertia()
         .component("public/About")
         .equals("text", "We are a family from **Tagbilaran**.");
+    app.get("/our-impact")
+        .await
+        .assert_inertia()
+        .component("public/Impact")
+        .equals("text", "Every guide lives on the island.");
     app.get("/questions")
         .await
         .assert_inertia()
@@ -54,19 +62,21 @@ async fn an_admin_writes_the_pages_that_visitors_read(app: Application) -> larav
     app.get("/")
         .await
         .assert_inertia()
+        .equals("site.has.impact", true)
         .equals("site.has.about", true)
         .equals("site.has.questions", true);
     app.get("/sitemap.xml")
         .await
+        .assert_see("/our-impact<")
         .assert_see("/about<")
         .assert_see("/questions<");
 
     app.put(PAGE)
         .acting_as(&admin)
-        .json(json!({ "about": "", "questions": [] }))
+        .json(json!({ "about": "", "impact": "", "questions": [] }))
         .await
         .assert_valid(&[]);
-    for page in ["/about", "/questions"] {
+    for page in ["/about", "/our-impact", "/questions"] {
         app.get(page).await.assert_not_found();
     }
 
@@ -228,6 +238,10 @@ async fn the_pages_of_another_company_stay_there(app: Application) -> laravel::R
     app.get("http://isla-verde.tourkada.test/about")
         .await
         .assert_see("The Isla Verde Family");
+    app.get("/our-impact").await.assert_not_found();
+    app.get("http://isla-verde.tourkada.test/our-impact")
+        .await
+        .assert_see("Isla Verde plants mangroves");
     app.get("/questions").await.assert_not_found();
     app.get("http://isla-verde.tourkada.test/questions")
         .await
