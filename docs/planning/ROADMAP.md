@@ -2,7 +2,7 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 154 work items: 114 done, 6 partly done, 32 pending and 2 on hold.
+**Now:** 155 work items: 115 done, 6 partly done, 32 pending and 2 on hold.
 **Next:** what Red Carabao still needs (W11.10, W11.11, W6.24, W4.8, W4.9, W11.12). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
@@ -149,6 +149,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W1.16](#w116-tourkadas-own-website) | Tourkada's own website | W14.1 | Done |
 | [W1.17](#w117-bring-packages-and-bookings-along) | Bring packages and bookings along | W5.8 | Done |
 | [W1.18](#w118-help-and-news-for-companies) | Help and news for companies | W1.9 | Done |
+| [W1.19](#w119-a-menu-and-settings-that-are-easy-to-find) | A menu and settings that are easy to find | W1.4 | Done |
 
 **Stage 2: Staff and security**
 
@@ -552,6 +553,15 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 **Scope:** Short help pages for staff, and notices from the Tourkada team, such as planned maintenance.
 
 - [x] Every staff page links to help about it.
+
+#### W1.19 A menu and settings that are easy to find
+
+**Status:** Done · **Depends on:** W1.4 · **Rules:** D-121
+
+- [x] The menu shows its pages in a few named groups. On a phone, one button opens it, so a page starts at the top of the screen.
+- [x] Someone with four pages or fewer sees them all, without a button.
+- [x] Settings is one list of every setting with a line about each. Each setting has a page of its own with one thing to save.
+- [x] While customers book on the site, the terms, the policy and the office's email can't be emptied.
 
 ### Stage 2: Staff and security
 

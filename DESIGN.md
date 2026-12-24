@@ -124,6 +124,8 @@ Controls have a 0.375rem radius, and panels 0.5rem. Status badges are pills.
 - **Status badges:** the state in one word. Active and draft are neutral, published is primary, suspended is destructive, and archived, closed and invited are outlined. For a departure, draft and completed are neutral, confirmed is primary, cancelled is outlined in the destructive color, and scheduled and moved are outlined. For a booking or guest, confirmed is primary, held is outlined, expired is neutral and cancelled is as for a departure. A company's own color may be red, so a filled red badge must never be the only difference between confirmed and cancelled.
 - **Messages:** the result of an action appears once under the page title, in a bordered box with a check icon.
 - **Empty states:** say what is missing and how to add the first one. A search with no results says "No packages match."
+- **Menu:** the portal's pages in named groups. On a phone, one button opens it. Someone with four pages or fewer sees them without the button.
+- **Settings:** a list of links with a line about each, in named groups. A setting is a page of its own with one thing to save, never a longer form.
 - **Setup checklist:** a list of links with a circle or a check. It leaves the navigation when everything is done.
 
 ## Do's and Don'ts
