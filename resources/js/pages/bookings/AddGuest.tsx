@@ -101,12 +101,19 @@ export default function AddGuest({ booking, departure, state, seats, is_open, ca
                                 />
                             </Field>
                         </Pair>
-                        <RateSelect
-                            rates={booking.rates}
-                            value={data.rate_name}
-                            onChange={(name) => setData('rate_name', name)}
-                            error={errors.rate_name}
-                        />
+                        {departure.boat_id === null ? (
+                            <RateSelect
+                                rates={booking.rates}
+                                value={data.rate_name}
+                                onChange={(name) => setData('rate_name', name)}
+                                error={errors.rate_name}
+                            />
+                        ) : (
+                            <p className="text-sm">
+                                Free while the price of the boat covers this guest. After that, they pay the price for
+                                an extra guest.
+                            </p>
+                        )}
                     </Section>
                     <Section title="Booking">
                         <SeatFields

@@ -1,10 +1,11 @@
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::validation::{Rule, Rules};
+use laravel::validation::{Rule, Rules, invalid};
 
 use crate::actions::{atomically, audit};
 use crate::models::{AuditAction, PortalPolicy, User, Vehicle, VehicleKind};
+use crate::tenancy;
 
 #[laravel::input(fills = Vehicle)]
 #[validate(authorize(PortalPolicy::manage_packages), rules = Self::rules)]
@@ -37,7 +38,10 @@ pub async fn index() -> laravel::Result<Page> {
         .get()
         .await?;
 
-    Ok(inertia::render("vehicles/Index", props! { "vehicles" => vehicles }))
+    Ok(inertia::render(
+        "vehicles/Index",
+        props! { "vehicles" => vehicles, "rents_boats" => tenancy::company().await?.rents_boats },
+    ))
 }
 
 pub async fn store(
@@ -63,6 +67,10 @@ pub async fn update(
     before: Vehicle,
     Valid(form): Valid<VehicleForm>,
 ) -> laravel::Result<Redirect> {
+    if before.is_offered && form.kind != VehicleKind::Boat {
+        invalid!(kind => "Guests can book this boat on your site. Take it off there first.");
+    }
+
     atomically(async || {
         let mut after = before.clone();
         update!(after { ..&form }).await?;

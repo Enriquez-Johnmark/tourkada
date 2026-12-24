@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/confirm-button';
 import { FieldError } from '@/components/field';
 import { type Labels, PackageForm } from '@/components/package-form';
-import { PackagePhotos } from '@/components/package-photos';
+import { PhotoSection } from '@/components/photo-section';
 import { PackageStatusBadge } from '@/components/package-status';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { plural } from '@/lib/format';
@@ -97,7 +97,7 @@ export default function Edit({
                     write to them within minutes after you schedule one.
                 </p>
             )}
-            <PackagePhotos packageId={tour.id} photos={photos} />
+            <PhotoSection photos={photos} addTo={`/packages/${tour.id}/photos`} base="/package-photos" />
             <PackageForm
                 key={tour.id}
                 tour={tour}

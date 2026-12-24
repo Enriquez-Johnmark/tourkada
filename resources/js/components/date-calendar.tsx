@@ -22,7 +22,7 @@ const reasons: Record<Exclude<Availability, 'open'>, string> = {
     cancelled: 'No trip',
 };
 
-const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** A month at a time, with the price and the seats left on each day that the trip leaves. */
 export function DateCalendar({ dates, value, onChange }: Props) {
@@ -92,7 +92,7 @@ interface TurnProps {
     children: ReactNode;
 }
 
-function Turn({ label, to, onTurn, children }: TurnProps) {
+export function Turn({ label, to, onTurn, children }: TurnProps) {
     return (
         <Button
             type="button"
@@ -193,7 +193,7 @@ export function DaySeats({ count }: { count: number }) {
 }
 
 /** The days of a month in rows of seven, from Sunday, with gaps before the first day and after the last. */
-function weeksOf(month: string): (string | null)[][] {
+export function weeksOf(month: string): (string | null)[][] {
     const first = new Date(`${month}-01T00:00:00Z`);
     const length = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
     const cells = [

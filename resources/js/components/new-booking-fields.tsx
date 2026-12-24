@@ -79,6 +79,39 @@ export function GuestCounts({ rates, seats, onChange, isInvalid }: GuestCountsPr
     );
 }
 
+interface BoatGuestsProps {
+    /** For the boat, for a guest in its price, and for each one after them. */
+    rates: Rate[];
+    included: number;
+    count: number;
+    onChange: (count: number) => void;
+    isInvalid: boolean;
+}
+
+/** How many come on a boat that one group has to itself, and what that comes to. */
+export function BoatGuests({ rates, included, count, onChange, isInvalid }: BoatGuestsProps) {
+    const [boat, , extra] = rates;
+    const total = boat.price_centavos + Math.max(count - included, 0) * extra.price_centavos;
+
+    return (
+        <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <Label htmlFor="count" className="grid gap-0.5">
+                    Guests
+                    <span className="font-normal text-muted-foreground tabular-nums">
+                        {formatPesos(boat.price_centavos)} for up to {plural(included, 'guest')}, then{' '}
+                        {formatPesos(extra.price_centavos)} each
+                    </span>
+                </Label>
+                <CountInput id="count" name="guests" value={count} invalid={isInvalid} onChange={onChange} />
+            </div>
+            <p aria-live="polite" className="text-sm tabular-nums">
+                {plural(count, 'guest')}, {formatPesos(total)} in all
+            </p>
+        </>
+    );
+}
+
 interface LeadGuestProps {
     data: Lead;
     onChange: (changes: Partial<Lead>) => void;

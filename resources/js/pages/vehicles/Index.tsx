@@ -9,7 +9,7 @@ import { plural } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type { Vehicle } from '@/types';
 
-export default function Index({ vehicles }: { vehicles: Vehicle[] }) {
+export default function Index({ vehicles, rents_boats }: { vehicles: Vehicle[]; rents_boats: boolean }) {
     const inUse = vehicles.filter((vehicle) => vehicle.retired_at === null);
     const retired = vehicles.filter((vehicle) => vehicle.retired_at !== null);
     const form = useForm<VehicleData>({ name: '', kind: 'road', seats: '' });
@@ -30,18 +30,35 @@ export default function Index({ vehicles }: { vehicles: Vehicle[] }) {
 
             {[...inUse, ...retired].length > 0 && (
                 <ul className="divide-y rounded-lg border bg-card">
-                    {[...inUse, ...retired].map(({ id, name, kind, seats, retired_at }) => (
+                    {[...inUse, ...retired].map(({ id, name, kind, seats, retired_at, is_offered }) => (
                         <li key={id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
                             <div className="min-w-0">
                                 <p className="flex flex-wrap items-center gap-2 font-medium break-words">
                                     {name}
                                     {retired_at && <Badge variant="secondary">Out of use</Badge>}
+                                    {rents_boats && is_offered && !retired_at && (
+                                        <Badge variant="outline">On your site</Badge>
+                                    )}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
                                     {kindNames[kind]}, {plural(seats, 'seat')}
                                 </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
+                                {rents_boats && kind === 'boat' && (
+                                    <>
+                                        <Button variant="outline" asChild>
+                                            <Link href={`/vehicles/${id}/offer`} aria-label={`Whole boat ${name}`}>
+                                                Whole boat
+                                            </Link>
+                                        </Button>
+                                        <Button variant="outline" asChild>
+                                            <Link href={`/vehicles/${id}/days`} aria-label={`Days of ${name}`}>
+                                                Days
+                                            </Link>
+                                        </Button>
+                                    </>
+                                )}
                                 <Button variant="outline" asChild>
                                     <Link href={`/vehicles/${id}/edit`} aria-label={`Edit ${name}`}>
                                         Edit

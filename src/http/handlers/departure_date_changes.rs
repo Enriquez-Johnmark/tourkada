@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use crate::actions::date_changes::{self, active_guests};
 use crate::actions::{guest_emails, seats};
 use crate::http::handlers::bookings::philippine_moment;
-use crate::http::handlers::date_changes::when;
+use crate::http::handlers::date_changes::{other_days, when};
 use crate::models::{
     Booking, DateChange, DateChangeAnswer, DateChangeStatus, Departure, DepartureStatus, Guest, GuestEmail,
     GuestEmailKind, GuestEmailStatus, PortalPolicy, User,
@@ -60,7 +60,7 @@ pub async fn show(mut departure: Departure) -> laravel::Result<Page> {
                 })),
                 None => None,
             },
-            "can_ask" => departure.takes_bookings()? && taken.total() > 0,
+            "can_ask" => departure.boat_id.is_none() && departure.takes_bookings()? && taken.total() > 0,
             "seats" => taken,
             "unreachable" => unreachable(departure.id).await?,
             "departure" => departure,
@@ -95,6 +95,10 @@ async fn dates(departure: &Departure, change: Option<&DateChange>) -> laravel::R
     let offered = change
         .filter(|change| change.status == DateChangeStatus::Open)
         .and_then(|change| change.new_departure_id);
+
+    if departure.boat_id.is_some() {
+        return other_days(departure).await;
+    }
 
     Ok(date_changes::other_dates(departure, offered, 1)
         .await?

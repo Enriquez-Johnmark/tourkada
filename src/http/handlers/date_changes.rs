@@ -1,14 +1,18 @@
 use laravel::context;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::time::civil::Date;
 use laravel::validation::{ValidRequest, invalid};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::actions::audit;
 use crate::actions::date_changes::{self, Choice};
+use crate::actions::{audit, boats};
 use crate::models::{Answer, Booking, DateChangeAnswer, Departure};
 use crate::tenancy;
+
+/// How many free days of a boat someone chooses from.
+const DAYS_TO_CHOOSE_FROM: usize = 60;
 
 /// The three things a guest can choose, as the form sends them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -25,15 +29,18 @@ pub struct AnswerForm {
     #[validate(required)]
     choice: ChoiceName,
     departure_id: Option<u64>,
+    /// For a group on a boat, which has free days instead of departures.
+    day: Option<Date>,
 }
 
 impl AnswerForm {
     pub fn choice(&self) -> laravel::Result<Choice> {
-        Ok(match (self.choice, self.departure_id) {
-            (ChoiceName::Accept, _) => Choice::Accept,
-            (ChoiceName::Refund, _) => Choice::Refund,
-            (ChoiceName::OtherDate, Some(id)) => Choice::OtherDate(id),
-            (ChoiceName::OtherDate, None) => invalid!(departure_id => "Choose a date."),
+        Ok(match (self.choice, self.departure_id, self.day) {
+            (ChoiceName::Accept, ..) => Choice::Accept,
+            (ChoiceName::Refund, ..) => Choice::Refund,
+            (ChoiceName::OtherDate, Some(id), _) => Choice::OtherDate(id),
+            (ChoiceName::OtherDate, None, Some(day)) => Choice::OtherDay(day),
+            (ChoiceName::OtherDate, None, None) => invalid!(departure_id => "Choose a date."),
         })
     }
 }
@@ -87,7 +94,9 @@ pub async fn show(Params((_, id)): Params<(String, u64)>, request: Request) -> l
             "other_dates" => other_dates
                 .iter()
                 .filter(|(departure, _)| !departure.is_private)
-                .map(|(departure, _)| when(departure)).collect::<Vec<_>>(),
+                .map(|(departure, _)| when(departure))
+                .chain(if is_waiting { other_days(&booking.departure).await? } else { Vec::new() })
+                .collect::<Vec<_>>(),
         },
     ))
 }
@@ -104,6 +113,28 @@ pub async fn update(
 
 pub fn when(departure: &Departure) -> Value {
     json!({ "id": departure.id, "departs_on": departure.departs_on, "departure_time": departure.departure_time, "time_zone": departure.time_zone })
+}
+
+/// The next free days of a group's boat, as `when` shows a departure. Needs the package.
+pub async fn other_days(departure: &Departure) -> laravel::Result<Vec<Value>> {
+    let Some(boat_id) = departure.boat_id else {
+        return Ok(Vec::new());
+    };
+
+    Ok(boats::free_days(boat_id, &departure.tour_package)
+        .await?
+        .into_iter()
+        .filter(|day| *day != departure.departs_on)
+        .take(DAYS_TO_CHOOSE_FROM)
+        .map(|day| {
+            json!({
+                "id": null,
+                "departs_on": day,
+                "departure_time": departure.departure_time,
+                "time_zone": departure.time_zone,
+            })
+        })
+        .collect())
 }
 
 /// What a booking's own page says about the question it has to answer.

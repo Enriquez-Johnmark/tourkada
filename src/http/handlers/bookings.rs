@@ -186,6 +186,8 @@ pub async fn departures_on_sale(filters: DepartureFilters, for_office: bool) -> 
     let departures = Departure::query()
         .with(Departure::tour_package)
         .filter(Departure::is_private.is_in(if for_office { vec![false, true] } else { vec![false] }))
+        // A group has the whole boat, so nobody joins them...
+        .filter(Departure::boat_id.is_null())
         .filter(
             Departure::departs_on.ge(from)
                 // One that left this morning is gone...

@@ -146,7 +146,7 @@ export default function EditGuest({ booking, guest, countries, base, can_change_
                             <Input {...text('email')} type="email" className="sm:max-w-sm" maxLength={255} />
                         </Field>
                     </Section>
-                    {can_change_price && (
+                    {can_change_price && booking.rates.length > 0 && (
                         <Section title="Price">
                             <RateSelect
                                 rates={booking.rates}

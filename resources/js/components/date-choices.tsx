@@ -8,6 +8,8 @@ import type { TripDate } from '@/types';
 export interface DateAnswer {
     choice: '' | 'accept' | 'other_date' | 'refund';
     departure_id: string;
+    /** A free day, for a group that has a boat to itself. */
+    day: string;
 }
 
 interface Props {
@@ -24,6 +26,7 @@ interface Props {
 /** What a guest can do when the company changes their trip. */
 export function DateChoices({ data, onChange, errors, offer, otherDates, name }: Props) {
     const dateId = `${name}-date`;
+    const error = errors.departure_id ?? errors.day;
 
     return (
         <fieldset className="grid gap-1">
@@ -50,23 +53,22 @@ export function DateChoices({ data, onChange, errors, offer, otherDates, name }:
             {data.choice === 'other_date' && (
                 <div className="mb-2 ml-7 grid gap-2">
                     <Label htmlFor={dateId}>Date</Label>
-                    <Select value={data.departure_id} onValueChange={(id) => onChange({ departure_id: id })}>
-                        <SelectTrigger
-                            id={dateId}
-                            className="w-full"
-                            aria-invalid={errors.departure_id ? true : undefined}
-                        >
+                    <Select
+                        value={data.departure_id || data.day}
+                        onValueChange={(value) => onChange(chosenDate(value))}
+                    >
+                        <SelectTrigger id={dateId} className="w-full" aria-invalid={error ? true : undefined}>
                             <SelectValue placeholder="Choose a date" />
                         </SelectTrigger>
                         <SelectContent>
                             {otherDates.map((date) => (
-                                <SelectItem key={date.id} value={String(date.id)}>
+                                <SelectItem key={dateValue(date)} value={dateValue(date)}>
                                     {dateText(date)}
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
-                    <FieldError message={errors.departure_id} />
+                    <FieldError message={error} />
                 </div>
             )}
             <RadioChoice
@@ -80,6 +82,14 @@ export function DateChoices({ data, onChange, errors, offer, otherDates, name }:
             <FieldError message={errors.choice ?? errors.seats} />
         </fieldset>
     );
+}
+
+function dateValue({ id, departs_on }: TripDate): string {
+    return id === null ? departs_on : String(id);
+}
+
+function chosenDate(value: string): Pick<DateAnswer, 'departure_id' | 'day'> {
+    return value.includes('-') ? { departure_id: '', day: value } : { departure_id: value, day: '' };
 }
 
 export function dateText(date: TripDate): string {

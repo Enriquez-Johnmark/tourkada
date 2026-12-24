@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { BoatDay } from '@/components/boat-day';
 import { ReasonButton } from '@/components/reason-button';
 import { CopyLink } from '@/components/copy-link';
 import { ConfirmButton } from '@/components/confirm-button';
@@ -33,6 +34,8 @@ interface Props {
     /** Opens the booking page of a private trip. */
     private_link: string | null;
     group_chat_url: string | null;
+    /** The boat that its group has to itself. */
+    boat: string | null;
     /** How many things its guides reported. */
     reports: number;
 }
@@ -52,6 +55,7 @@ export default function Edit(props: Props) {
         unmarked,
         private_link,
         group_chat_url,
+        boat,
         reports,
     } = props;
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
@@ -66,7 +70,7 @@ export default function Edit(props: Props) {
             title={tour.title}
             actions={
                 <>
-                    {departure.is_private && <Badge variant="outline">Private</Badge>}
+                    {departure.is_private && <Badge variant="outline">{boat ? 'Whole boat' : 'Private'}</Badge>}
                     <DepartureStatusBadge status={status} />
                     {status === 'draft' && (
                         <>
@@ -88,7 +92,7 @@ export default function Edit(props: Props) {
                             />
                         </>
                     )}
-                    {status === 'scheduled' && !departure.is_moving && (
+                    {status === 'scheduled' && !departure.is_moving && !boat && (
                         <ConfirmButton
                             label="Confirm"
                             title={`Confirm the trip on ${day}?`}
@@ -97,19 +101,21 @@ export default function Edit(props: Props) {
                             variant="default"
                         />
                     )}
-                    {status === 'confirmed' && has_left && !departure.is_moving && (
-                        <ConfirmButton
-                            label="Complete"
-                            title={`Complete the trip on ${day}?`}
-                            description={
-                                unmarked > 0
-                                    ? `${plural(unmarked, "guest isn't", "guests aren't")} marked as arrived or no-show. Marks can't change after this.`
-                                    : 'Do this when the trip has run. Nothing about it can change after this.'
-                            }
-                            href={`${path}/completion`}
-                            variant="default"
-                        />
-                    )}
+                    {(status === 'confirmed' || (boat && status === 'scheduled')) &&
+                        has_left &&
+                        !departure.is_moving && (
+                            <ConfirmButton
+                                label="Complete"
+                                title={`Complete the trip on ${day}?`}
+                                description={
+                                    unmarked > 0
+                                        ? `${plural(unmarked, "guest isn't", "guests aren't")} marked as arrived or no-show. Marks can't change after this.`
+                                        : 'Do this when the trip has run. Nothing about it can change after this.'
+                                }
+                                href={`${path}/completion`}
+                                variant="default"
+                            />
+                        )}
                     {isOpen && (
                         <ReasonButton
                             label="Cancel departure"
@@ -129,6 +135,7 @@ export default function Edit(props: Props) {
         >
             <p className="text-muted-foreground">
                 {day}, {formatTime(departure.departure_time)} {zoneName(departure.time_zone)}
+                {boat && `. A group has ${boat} to itself`}
                 {departure.departure_schedule_id && (
                     <>
                         {'. Created by a '}
@@ -167,7 +174,7 @@ export default function Edit(props: Props) {
                         <Button variant="outline" asChild>
                             <Link href={`${path}/emails`}>Email guests</Link>
                         </Button>
-                        {(has_date_change || (takes_bookings && taken > 0)) && (
+                        {(has_date_change || (takes_bookings && taken > 0 && !boat)) && (
                             <Button variant="outline" asChild>
                                 <Link href={`${path}/date-change`}>
                                     {departure.is_moving || status === 'cancelled' || status === 'moved'
@@ -176,7 +183,7 @@ export default function Edit(props: Props) {
                                 </Link>
                             </Button>
                         )}
-                        {takes_bookings && (
+                        {takes_bookings && (!boat || taken === 0) && (
                             <Button variant="outline" asChild>
                                 <Link href={`${path}/bookings/create`}>New booking</Link>
                             </Button>
@@ -205,12 +212,25 @@ export default function Edit(props: Props) {
             {status === 'cancelled' && <Notice>Cancelled. Reason: {departure.cancellation_reason}</Notice>}
             {status === 'draft' || isOpen ? (
                 <>
-                    <DepartureForm
-                        key={`${departure.id}-${status}`}
-                        packages={packages}
-                        today={today}
-                        departure={departure}
-                    />
+                    {boat ? (
+                        takes_bookings &&
+                        taken > 0 && (
+                            <BoatDay
+                                key={departure.departs_on}
+                                id={departure.id}
+                                boat={boat}
+                                today={today}
+                                departsOn={departure.departs_on}
+                            />
+                        )
+                    ) : (
+                        <DepartureForm
+                            key={`${departure.id}-${status}`}
+                            packages={packages}
+                            today={today}
+                            departure={departure}
+                        />
+                    )}
                     <DepartureStaff id={departure.id} staff={staff} />
                     <DepartureVehicles id={departure.id} vehicles={vehicles} guests={taken} />
                     <DepartureGroupChat id={departure.id} link={group_chat_url} />

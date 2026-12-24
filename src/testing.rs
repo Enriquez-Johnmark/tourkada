@@ -7,10 +7,11 @@ use laravel::testing::prelude::*;
 
 use crate::actions::two_step;
 use crate::models::{
-    AffiliateCode, BlackoutDate, Booking, CancellationRequest, Company, Conversation, ConversationMessage, DateChange,
-    DateChangeAnswer, DateWish, Departure, DepartureSchedule, DepartureStatus, DiscountRequest, EmailAccount, Guest,
-    GuestEmail, MoveRequest, OnlinePayment, OnlineRefund, PackagePhoto, Payment, PaymentWay, PlaceText, Post, Question,
-    Review, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry, Waiver,
+    AffiliateCode, BlackoutDate, BoatClosure, BoatPhoto, BoatTrip, Booking, CancellationRequest, Company, Conversation,
+    ConversationMessage, DateChange, DateChangeAnswer, DateWish, Departure, DepartureSchedule, DepartureStatus,
+    DiscountRequest, EmailAccount, Guest, GuestEmail, MoveRequest, OnlinePayment, OnlineRefund, PackagePhoto, Payment,
+    PaymentWay, PlaceText, Post, Question, Review, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
+    Waiver,
 };
 use crate::models::{Newsletter, Subscriber};
 use crate::tenancy::{self, Tenant};
@@ -41,6 +42,8 @@ pub struct Neighbour {
     pub schedule: DepartureSchedule,
     pub blackout: BlackoutDate,
     pub vehicle: Vehicle,
+    pub boat_photo: BoatPhoto,
+    pub boat_closure: BoatClosure,
     pub report: TripReport,
     pub newsletter: Newsletter,
     pub waiver: Waiver,
@@ -102,6 +105,10 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         let blackout = create!(BlackoutDate::factory() { reason: "Isla Verde Fiesta" }).await?;
         let vehicle = create!(Vehicle::factory() { name: "Isla Verde Boat" }).await?;
         departure.vehicles().attach(&vehicle).await?;
+        create!(BoatTrip::factory() { vehicle: &vehicle, tour_package: &package }).await?;
+        let boat_photo =
+            create!(BoatPhoto::factory() { vehicle: &vehicle, description: "Isla Verde from the boat" }).await?;
+        let boat_closure = create!(BoatClosure::factory() { vehicle: &vehicle, reason: "Isla Verde Repairs" }).await?;
         let room = create!(Room::factory() { departure: &departure, name: "Isla Verde Suite" }).await?;
 
         let booking = create!(Booking::factory() {
@@ -200,6 +207,8 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             schedule,
             blackout,
             vehicle,
+            boat_photo,
+            boat_closure,
             report,
             newsletter,
             waiver,

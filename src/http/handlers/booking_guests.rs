@@ -120,11 +120,17 @@ pub async fn edit(mut booking: Booking, guest: Guest) -> laravel::Result<Page> {
 /// choose from, for someone who may change the price.
 pub fn edit_page(booking: &Booking, guest: &Guest, base: &str, extras: Option<Vec<Extra>>) -> Page {
     let countries = countries::codes();
+    // On a boat of their own, the prices of a group only change when someone leaves or joins...
+    let rates = if extras.is_some() && booking.departure.boat_id.is_some() {
+        Vec::new()
+    } else {
+        booking.rates.to_vec()
+    };
 
     inertia::render(
         "bookings/EditGuest",
         props! {
-            "booking" => json!({ "id": booking.id, "reference": booking.reference, "rates": booking.rates }),
+            "booking" => json!({ "id": booking.id, "reference": booking.reference, "rates": rates }),
             "guest" => json!({
                 "id": guest.id,
                 "is_lead": guest.is_lead,
@@ -167,7 +173,7 @@ pub async fn save(actor: Option<&User>, booking_id: u64, guest_id: u64, form: &G
     }
 
     atomically(async || {
-        let (_, booking) = actions::bookings::lock(booking_id).await?;
+        let (departure, booking) = actions::bookings::lock(booking_id).await?;
         let before = booking
             .guests
             .iter()
@@ -187,11 +193,17 @@ pub async fn save(actor: Option<&User>, booking_id: u64, guest_id: u64, form: &G
             invalid!(email => "The lead guest needs an email address or a contact number.");
         }
 
-        let Some(rate) = find_rate(&booking.rates, form.rate_name.as_deref()) else {
+        // The prices on a boat depend on each other, so they only change when someone leaves or joins...
+        let rate_name = match departure.boat_id {
+            Some(_) => &before.rate_name,
+            None => &form.rate_name,
+        };
+        let Some(rate) = find_rate(&booking.rates, rate_name.as_deref()) else {
             invalid!(rate_name => NO_RATE);
         };
         let mut after = before.clone();
         update!(after {
+            rate_name: rate.name.clone(),
             price_centavos: rate.price_centavos,
             ..form
         })

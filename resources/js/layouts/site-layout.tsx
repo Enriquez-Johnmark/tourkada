@@ -46,6 +46,7 @@ function Header() {
     const links = [
         { href: '/', label: 'Trips' },
         ...(site.has.destinations ? [{ href: '/destinations', label: 'Destinations' }] : []),
+        ...(site.has.boats ? [{ href: '/boats', label: 'Private boats' }] : []),
         ...(site.has.reviews ? [{ href: '/reviews', label: 'Reviews' }] : []),
         ...(site.has.about ? [{ href: '/about', label: 'About us' }] : []),
         ...(site.has.impact ? [{ href: '/our-impact', label: 'Our impact' }] : []),

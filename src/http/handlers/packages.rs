@@ -12,8 +12,7 @@ use crate::models::{
     LocalFee, PackageStatus, PickupPlace, PortalPolicy, TourPackage, TripReach, User, VideoLink,
 };
 use crate::rules::{Country, FeeTable};
-use crate::videos::Video;
-use crate::{countries, philippine_time, tenancy, time_zones};
+use crate::{countries, philippine_time, tenancy, time_zones, videos};
 
 #[laravel::query]
 pub struct PackageFilters {
@@ -173,17 +172,7 @@ impl PackageForm {
             return Err(outside.into());
         }
 
-        let mut videos = HashSet::new();
-
-        for (index, link) in self.videos.iter().enumerate() {
-            let Some(video) = Video::read(&link.url) else {
-                invalid!(format!("videos.{index}.url") => "Copy the link of one video on YouTube or Vimeo.");
-            };
-
-            if !videos.insert(video) {
-                invalid!(format!("videos.{index}.url") => "This video is already on the list.");
-            }
-        }
+        videos::check(&self.videos)?;
 
         // A booking finds its extras by name...
         if distinct(self.extras.iter().map(|extra| extra.name.clone())).len() < self.extras.len() {
@@ -384,6 +373,10 @@ pub async fn update(
                 "A published package needs {}. Unpublish it first to remove this.",
                 missing.join(", ")
             ));
+        }
+
+        if changed.itinerary.len() > before.itinerary.len() {
+            actions::boats::refuse_longer(&changed).await?;
         }
 
         audit::updated(&actor, AuditAction::PackageUpdated, &before, &changed).await?;

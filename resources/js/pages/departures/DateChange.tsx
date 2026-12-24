@@ -329,7 +329,7 @@ function result(answer: Answer): string {
 
 function RecordAnswer({ answer, offer, dates }: { answer: Answer; offer: TripDate | null; dates: OpenDate[] }) {
     const [open, setOpen] = useState(false);
-    const form = useForm<DateAnswer>({ choice: '', departure_id: '' });
+    const form = useForm<DateAnswer>({ choice: '', departure_id: '', day: '' });
     const errors = form.errors as Record<string, string | undefined>;
     const who = answer.lead_guest ?? answer.reference;
 

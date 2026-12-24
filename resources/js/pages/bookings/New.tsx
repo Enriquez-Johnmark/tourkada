@@ -1,7 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
 import { Field, FieldError } from '@/components/field';
 import { SaveBar, Section } from '@/components/form-section';
-import { emptyGuests, GuestCounts, LeadGuest, type NewGuests } from '@/components/new-booking-fields';
+import { BoatGuests, emptyGuests, GuestCounts, LeadGuest, type NewGuests } from '@/components/new-booking-fields';
 import { OverCapacityReason, SeatFields, type SeatData } from '@/components/seat-fields';
 import { SeatsLeft } from '@/components/seats-left';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,8 @@ interface Props {
     departure: Departure;
     rates: Rate[];
     seats: Taken;
+    /** How many guests the price of a whole boat covers. Nothing for a shared trip. */
+    included_guests: number | null;
     is_open: boolean;
     can_hold: boolean;
     customer: ReturningCustomer | null;
@@ -31,7 +33,7 @@ interface FormData extends SeatData, NewGuests {
 /** Bookings from the site and from agents are not made here. */
 const sources: BookingSource[] = ['walk_in', 'phone', 'social_media', 'email'];
 
-export default function New({ departure, rates, seats, is_open, can_hold, customer }: Props) {
+export default function New({ departure, rates, seats, included_guests, is_open, can_hold, customer }: Props) {
     const form = useForm<FormData>({
         source: '',
         affiliate_code: '',
@@ -92,12 +94,22 @@ export default function New({ departure, rates, seats, is_open, can_hold, custom
                     }}
                 >
                     <Section title="Guests">
-                        <GuestCounts
-                            rates={rates}
-                            seats={data.seats}
-                            onChange={(seats) => setData('seats', seats)}
-                            isInvalid={errors.seats !== undefined}
-                        />
+                        {included_guests === null ? (
+                            <GuestCounts
+                                rates={rates}
+                                seats={data.seats}
+                                onChange={(seats) => setData('seats', seats)}
+                                isInvalid={errors.seats !== undefined}
+                            />
+                        ) : (
+                            <BoatGuests
+                                rates={rates}
+                                included={included_guests}
+                                count={guests}
+                                onChange={(count) => setData('seats', [{ rate_name: rates[0].name, count }])}
+                                isInvalid={errors.seats !== undefined}
+                            />
+                        )}
                         <FieldError message={errors.seats} />
                         {(isTooMany || errors.seats) && guests > 0 && (
                             <OverCapacityReason

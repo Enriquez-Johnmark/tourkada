@@ -9,23 +9,32 @@ import { Input } from '@/components/ui/input';
 import { photoSources, pictureTypes } from '@/lib/pictures';
 import type { PackagePhoto } from '@/types';
 
-export function PackagePhotos({ packageId, photos }: { packageId: number; photos: PackagePhoto[] }) {
+interface Props {
+    photos: PackagePhoto[];
+    /** Where a new photo goes, such as `/packages/1/photos`. */
+    addTo: string;
+    /** The start of the address of each photo, such as `/package-photos`. */
+    base: string;
+}
+
+/** The photos of a package or a boat, in the order that guests see them. */
+export function PhotoSection({ photos, addTo, base }: Props) {
     return (
         <Section title="Photos">
             {photos.length > 0 && (
                 <ul className="grid gap-5 sm:grid-cols-2">
                     {photos.map((photo, index) => (
-                        <Photo key={photo.id} photo={photo} index={index} count={photos.length} />
+                        <Photo key={photo.id} base={base} photo={photo} index={index} count={photos.length} />
                     ))}
                 </ul>
             )}
-            <NewPhoto packageId={packageId} isFirst={photos.length === 0} />
+            <NewPhoto addTo={addTo} isFirst={photos.length === 0} />
         </Section>
     );
 }
 
-function Photo({ photo, index, count }: { photo: PackagePhoto; index: number; count: number }) {
-    const path = `/package-photos/${photo.id}`;
+function Photo({ base, photo, index, count }: { base: string; photo: PackagePhoto; index: number; count: number }) {
+    const path = `${base}/${photo.id}`;
     const form = useForm({ description: photo.description });
     const [isMoving, setIsMoving] = useState(false);
     const id = `photo-${photo.id}`;
@@ -106,7 +115,7 @@ function Photo({ photo, index, count }: { photo: PackagePhoto; index: number; co
     );
 }
 
-function NewPhoto({ packageId, isFirst }: { packageId: number; isFirst: boolean }) {
+function NewPhoto({ addTo, isFirst }: { addTo: string; isFirst: boolean }) {
     const form = useForm<{ photo: File | null; description: string }>({ photo: null, description: '' });
     // A file field can only be emptied by drawing it again...
     const [round, setRound] = useState(0);
@@ -116,7 +125,7 @@ function NewPhoto({ packageId, isFirst }: { packageId: number; isFirst: boolean 
             className="grid gap-4 rounded-lg border border-dashed border-input p-4"
             onSubmit={(event) => {
                 event.preventDefault();
-                form.post(`/packages/${packageId}/photos`, {
+                form.post(addTo, {
                     preserveScroll: true,
                     onSuccess: () => {
                         form.reset();

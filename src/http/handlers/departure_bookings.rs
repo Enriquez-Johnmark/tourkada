@@ -72,6 +72,7 @@ pub async fn create(mut departure: Departure, Query(returning): Query<Returning>
         "bookings/New",
         props! {
             "rates" => departure.rates(),
+            "included_guests" => departure.included_guests,
             "seats" => seats::taken_on(&departure).await?,
             "is_open" => departure.takes_bookings()?,
             "can_hold" => departure.booking_cutoff()? > laravel::now().timestamp(),

@@ -19,6 +19,8 @@ pub struct SiteFeaturesForm {
     #[serde(default)]
     takes_private_trips: bool,
     #[serde(default)]
+    rents_boats: bool,
+    #[serde(default)]
     sends_news: bool,
 }
 
@@ -46,6 +48,7 @@ pub async fn edit() -> laravel::Result<Page> {
                 "takes_online_bookings": company.takes_online_bookings,
                 "asks_for_reviews": company.asks_for_reviews,
                 "takes_private_trips": company.takes_private_trips,
+                "rents_boats": company.rents_boats,
                 "sends_news": company.sends_news,
             }),
         },

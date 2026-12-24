@@ -9,13 +9,10 @@ use serde_json::{Value, json};
 
 use crate::actions::{self, atomically, audit, check_ins, seats};
 use crate::models::{
-    AuditAction, Conversation, DateChange, Departure, DepartureStatus, PackageStatus, PortalPolicy, Role, TourPackage,
-    TripReport, User, Vehicle,
+    AuditAction, Conversation, DateChange, Departure, DepartureStatus, LONGEST_TRIP_DAYS, PackageStatus, PortalPolicy,
+    Role, TourPackage, TripReport, User, Vehicle,
 };
 use crate::{philippine_time, readable_code, tenancy, time_zones};
-
-/// An itinerary has at most this many days, so a trip that left earlier has ended.
-const LONGEST_TRIP_DAYS: i64 = 30;
 
 /// Too long to guess, because the link alone opens a private trip.
 const PRIVATE_CODE_LENGTH: usize = 16;
@@ -213,11 +210,15 @@ pub async fn edit(mut departure: Departure) -> laravel::Result<Page> {
             "unmarked" => check_ins::unmarked(&departure).await?,
             "group_chat_url" => departure.group_chat_url.clone(),
             "private_link" => match &departure.private_code {
-                Some(code) => Some(format!(
+                Some(code) if departure.boat_id.is_none() => Some(format!(
                     "{}/book/{}?private={code}",
                     tenancy::company_url(&tenancy::company().await?.slug),
                     departure.id
                 )),
+                _ => None,
+            },
+            "boat" => match departure.boat_id {
+                Some(id) => Vehicle::find(id).await?.map(|boat| boat.name),
                 None => None,
             },
             "departure" => departure,
@@ -235,6 +236,10 @@ pub async fn update(
 
         if before.status.is_final() {
             invalid!(status => format!("This departure is {}, so it can't be changed.", before.status.word()));
+        }
+
+        if before.boat_id.is_some() {
+            invalid!(status => "A group booked this boat for itself. You can only move its trip to another day.");
         }
 
         if form.moves(&before) {
@@ -265,6 +270,17 @@ pub async fn update(
         })
         .await?;
         changed.load(Departure::tour_package).await?;
+
+        if form.moves(&before) {
+            let ids = changed
+                .vehicles()
+                .get()
+                .await?
+                .iter()
+                .map(|vehicle| vehicle.id)
+                .collect();
+            actions::boats::refuse_booked(&changed, &ids).await?;
+        }
 
         audit::updated(&actor, AuditAction::DepartureUpdated, &before, &changed).await
     })

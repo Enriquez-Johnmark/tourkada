@@ -10,6 +10,7 @@ interface Features {
     takes_online_bookings: boolean;
     asks_for_reviews: boolean;
     takes_private_trips: boolean;
+    rents_boats: boolean;
     sends_news: boolean;
 }
 
@@ -38,6 +39,12 @@ const choices: { id: keyof Features; title: string; description: string }[] = [
         title: 'Let groups ask for a private trip',
         description:
             'Adds a page with a form to your site. Requests arrive in Messages, and you decide about each one.',
+    },
+    {
+        id: 'rents_boats',
+        title: 'Rent out whole boats',
+        description:
+            'One group books a boat for only themselves, on a free day they choose. After you save, choose Whole boat next to a boat under Vans and boats to add its trips and prices.',
     },
     {
         id: 'sends_news',

@@ -49,6 +49,8 @@ export interface SharedProps {
             payments: boolean;
             /** Whether there is more than one place to choose from, for a company that wants such a menu. */
             destinations: boolean;
+            /** Whether guests can book a whole boat. */
+            boats: boolean;
             /** Whether some trips follow a clock of another country. */
             trips_abroad: boolean;
         };
@@ -163,7 +165,7 @@ export interface TourPackage {
     highlights: string[];
     good_for: string[];
     not_for: string[];
-    videos: { title: string; url: string }[];
+    videos: VideoLink[];
     itinerary: ItineraryDay[];
     inclusions: string[];
     exclusions: string[];
@@ -201,6 +203,12 @@ export interface Photo {
     width: number;
     height: number;
     description: string;
+}
+
+/** A video on YouTube or Vimeo, as the company typed it. */
+export interface VideoLink {
+    title: string;
+    url: string;
 }
 
 /** A video of a trip, for the page of the trip. */
@@ -282,6 +290,10 @@ export interface Departure {
     /** Only people with its link can see and book it. */
     is_private: boolean;
     cancellation_reason: string | null;
+    /** The boat that its group has to itself. */
+    boat_id: number | null;
+    /** How many guests the price of the boat covers. */
+    included_guests: number | null;
     /** Its guests are being asked to move, so it takes no bookings. */
     is_moving: boolean;
     tour_package: TourPackage;
@@ -289,7 +301,8 @@ export interface Departure {
 
 /** A departure as guests see it. */
 export interface TripDate {
-    id: number;
+    /** Nothing for a free day of a boat, which isn't a departure yet. */
+    id: number | null;
     departs_on: string;
     departure_time: string;
     time_zone: string;
@@ -299,6 +312,7 @@ export type Availability = 'open' | 'full' | 'closed' | 'not_yet' | 'paused' | '
 
 /** A departure on the company's own site. */
 export interface SaleDate extends TripDate {
+    id: number;
     last_day: string;
     seats_left: number;
     price_centavos: number;
@@ -392,6 +406,35 @@ export interface Vehicle {
     kind: VehicleKind;
     seats: number;
     retired_at: string | null;
+    /** One group can book the whole boat on the company's site. */
+    is_offered: boolean;
+    description: string | null;
+    length: string | null;
+    cabins: number | null;
+    overnight_guests: number | null;
+    videos: VideoLink[];
+}
+
+/** What a whole boat costs for one trip. */
+export interface BoatPrice {
+    price_centavos: number;
+    /** How many guests the price covers. */
+    included_guests: number;
+    extra_guest_centavos: number;
+    /** How many guests can come on this trip. */
+    most: number;
+}
+
+/** A boat in a list on the company's site. */
+export interface BoatCard {
+    slug: string;
+    name: string;
+    description: string | null;
+    guests: number;
+    overnight_guests: number | null;
+    photo: PackagePhoto | null;
+    price: BoatPrice;
+    trips: string[];
 }
 
 /** Someone who booked before and books again. */

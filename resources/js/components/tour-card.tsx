@@ -23,7 +23,7 @@ export interface Tour {
     price_centavos: number;
     has_other_prices: boolean;
     photo: PackagePhoto | null;
-    dates: (TripDate & { seats_left: number })[];
+    dates: (TripDate & { id: number; seats_left: number })[];
     more_dates: number;
     /** When it will run, in the company's own words, while it has no date. */
     expected_when: string | null;

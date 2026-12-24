@@ -5,26 +5,26 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     about_photos, account_passwords, accounts, affiliate_codes, agent, answer_email_retries, audit_logs,
-    balance_exceptions, blackout_dates, booking_buttons, booking_cancellations, booking_cash,
-    booking_confirmation_emails, booking_confirmations, booking_guests, booking_holds, bookings,
-    cancellation_acceptances, cancellation_dismissals, cancelled_days, check_ins, companies, company_admins,
-    company_closures, company_details, company_logos, company_suspensions, company_terms, conversation_answers,
-    conversation_assignments, conversation_notes, conversation_resolutions, conversations, customers, data_exports,
-    date_change_answers, date_changes, demonstrations, departure_bookings, departure_calendars,
-    departure_cancellations, departure_completions, departure_confirmation_emails, departure_confirmations,
-    departure_costs, departure_date_changes, departure_emails, departure_group_chats, departure_messages,
-    departure_publications, departure_staff, departure_vehicles, departures, discount_approvals, discount_refusals,
-    email_accounts, email_tests, first_pages, front_door, guest_cancellations, guest_details, guest_details_periods,
-    guest_email_retries, guest_emails, guest_extras, guest_lists, help, home, imports, invitations, lead_guests,
-    money_reports, move_approvals, move_refusals, newsletter_sendings, newsletter_tests, newsletters,
-    no_show_overrides, notices, online_refunds, package_archives, package_copies, package_photo_positions,
+    balance_exceptions, blackout_dates, boat_closures, boat_departures, boat_photo_positions, boat_photos,
+    booking_buttons, booking_cancellations, booking_cash, booking_confirmation_emails, booking_confirmations,
+    booking_guests, booking_holds, bookings, cancellation_acceptances, cancellation_dismissals, cancelled_days,
+    check_ins, companies, company_admins, company_closures, company_details, company_logos, company_suspensions,
+    company_terms, conversation_answers, conversation_assignments, conversation_notes, conversation_resolutions,
+    conversations, customers, data_exports, date_change_answers, date_changes, demonstrations, departure_bookings,
+    departure_calendars, departure_cancellations, departure_completions, departure_confirmation_emails,
+    departure_confirmations, departure_costs, departure_date_changes, departure_emails, departure_group_chats,
+    departure_messages, departure_publications, departure_staff, departure_vehicles, departures, discount_approvals,
+    discount_refusals, email_accounts, email_tests, first_pages, front_door, guest_cancellations, guest_details,
+    guest_details_periods, guest_email_retries, guest_emails, guest_extras, guest_lists, help, home, imports,
+    invitations, lead_guests, money_reports, move_approvals, move_refusals, newsletter_sendings, newsletter_tests,
+    newsletters, no_show_overrides, notices, online_refunds, package_archives, package_copies, package_photo_positions,
     package_photos, package_publications, packages, passenger_lists, passwords, payment_acceptances, payment_accounts,
     payment_refusals, payment_tries, payment_way_retirements, payment_ways, payments, pictures, place_texts,
     post_covers, post_publications, posts, public, recovery_codes, refunds, reports, review_hidings, reviews,
     room_guests, rooms, schedules, sessions, settings, setup, site_features, site_looks, site_pages, staff,
     staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
     support_visits, ticket_checks, trip_reaches, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
-    two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries, welcome,
+    two_step_challenges, vehicle_days, vehicle_offers, vehicle_retirements, vehicles, waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -131,6 +131,8 @@ fn public_site(route: &mut Router) {
     route.get("/questions", public::questions::index);
     route.get("/reviews", public::reviews::index);
     route.get("/private-trips", public::private_trips::create);
+    route.get("/boats", public::boats::index);
+    route.get("/boats/{slug}", public::boats::show);
     route.get("/news", public::news::create);
     route.get("/blog", public::posts::index);
     route.get("/blog/{slug}", public::posts::show);
@@ -148,6 +150,11 @@ fn public_site(route: &mut Router) {
             .middleware(Throttle::per_minute(60).bucket("checkout"))
             .with_head(Head::new().title("Book your trip"));
         route.post("/book/{departure}", public::bookings::store);
+        route
+            .get("/boats/{slug}/book", public::boat_bookings::create)
+            .middleware(Throttle::per_minute(60).bucket("checkout"))
+            .with_head(Head::new().title("Book your boat"));
+        route.post("/boats/{slug}/book", public::boat_bookings::store);
         route
             .get("/waiting-list/{departure}", public::waiting_list::create)
             .with_head(Head::new().title("Waiting list"));
@@ -553,6 +560,21 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.put("/vehicles/{vehicle}", vehicles::update);
             route.post("/vehicles/{vehicle}/retirement", vehicle_retirements::store);
             route.delete("/vehicles/{vehicle}/retirement", vehicle_retirements::destroy);
+            route
+                .get("/vehicles/{vehicle}/offer", vehicle_offers::edit)
+                .with_head(Head::new().title("Whole boat"));
+            route.put("/vehicles/{vehicle}/offer", vehicle_offers::update);
+            route
+                .get("/vehicles/{vehicle}/days", vehicle_days::show)
+                .with_head(Head::new().title("Days of the boat"));
+            route.post("/vehicles/{vehicle}/departures", boat_departures::store);
+            route.put("/departures/{departure}/boat-day", boat_departures::update);
+            route.post("/vehicles/{vehicle}/closures", boat_closures::store);
+            route.delete("/boat-closures/{boat_closure}", boat_closures::destroy);
+            route.post("/vehicles/{vehicle}/photos", boat_photos::store);
+            route.put("/boat-photos/{boat_photo}", boat_photos::update);
+            route.delete("/boat-photos/{boat_photo}", boat_photos::destroy);
+            route.put("/boat-photos/{boat_photo}/position", boat_photo_positions::update);
 
             route
                 .get("/packages", packages::index)
