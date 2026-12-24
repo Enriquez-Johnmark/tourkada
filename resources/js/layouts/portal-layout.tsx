@@ -15,6 +15,7 @@ import {
     MessagesSquare,
     LogOut,
     Map,
+    Menu as MenuIcon,
     Newspaper,
     Presentation,
     Settings,
@@ -24,8 +25,9 @@ import {
     Ticket,
     Users,
     Wallet,
+    X,
 } from 'lucide-react';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Brand, SiteName } from '@/components/brand';
 import { Button } from '@/components/ui/button';
 import { forgetKeptPages, refreshKeptPages } from '@/lib/kept-pages';
@@ -46,77 +48,158 @@ const sections: [RegExp, string][] = [
     [/^\/ticket-checks/, '/departures'],
 ];
 
+/** Every page of the portal, in the groups that the menu shows. The first group is for the start of the day. */
+const menu = ({ auth, site }: SharedProps) => {
+    const { can } = auth ?? {};
+    const count = (label: string, number = 0) => (number > 0 ? `${label} (${number})` : label);
+
+    return [
+        {
+            name: null,
+            links: [
+                { href: '/portal', label: 'Today', icon: Sun, visible: can?.manage_packages },
+                { href: '/setup', label: 'Setup', icon: ListChecks, visible: auth?.needs_setup },
+                {
+                    href: '/messages',
+                    label: count('Messages', auth?.messages_waiting),
+                    icon: MessagesSquare,
+                    visible: can?.manage_packages,
+                },
+                { href: '/companies', label: 'Companies', icon: Building2, visible: can?.manage_companies },
+                {
+                    href: '/demonstrations',
+                    label: 'Demonstrations',
+                    icon: Presentation,
+                    visible: can?.manage_companies,
+                },
+                { href: '/notices', label: 'Notices', icon: Megaphone, visible: can?.manage_companies },
+                { href: '/agent/bookings', label: 'Bookings', icon: Ticket, visible: can?.book_as_agent },
+                { href: '/agent/referrals', label: 'Referrals', icon: Tag, visible: can?.book_as_agent },
+            ],
+        },
+        {
+            name: 'Guests',
+            links: [
+                { href: '/bookings', label: 'Bookings', icon: Ticket, visible: can?.manage_packages },
+                {
+                    href: '/payments',
+                    label: count('Payments', auth?.payments_waiting),
+                    icon: Wallet,
+                    visible: can?.manage_packages,
+                },
+                { href: '/customers', label: 'Customers', icon: ContactRound, visible: can?.manage_packages },
+            ],
+        },
+        {
+            name: 'Trips',
+            links: [
+                { href: '/departures', label: 'Departures', icon: CalendarDays, visible: can?.manage_packages },
+                { href: '/packages', label: 'Packages', icon: Map, visible: can?.manage_packages },
+            ],
+        },
+        {
+            name: 'Getting known',
+            links: [
+                { href: '/affiliate-codes', label: 'Codes', icon: Tag, visible: can?.manage_packages },
+                { href: '/guest-reviews', label: 'Reviews', icon: Star, visible: can?.manage_packages },
+                { href: '/posts', label: 'Blog', icon: Newspaper, visible: can?.manage_packages },
+                { href: '/newsletters', label: 'News', icon: Mail, visible: can?.manage_packages && site.has.news },
+            ],
+        },
+        {
+            name: 'Company',
+            links: [
+                { href: '/reports', label: 'Reports', icon: ChartNoAxesColumn, visible: can?.manage_packages },
+                { href: '/staff', label: 'Staff', icon: Users, visible: can?.manage_staff },
+                { href: '/audit-log', label: 'Audit log', icon: History, visible: can?.view_audit_log },
+                { href: '/settings', label: 'Settings', icon: Settings, visible: can?.manage_company },
+            ],
+        },
+    ];
+};
+
 export function PortalLayout({ title, actions, children }: Props) {
     const { props, url, flash } = usePage<SharedProps>();
     const { auth, site, support, help, notices } = props;
 
     useEffect(() => void refreshKeptPages(), []);
 
-    const links = [
-        { href: '/portal', label: 'Today', icon: Sun, visible: auth?.can.manage_packages },
-        { href: '/setup', label: 'Setup', icon: ListChecks, visible: auth?.needs_setup },
-        { href: '/companies', label: 'Companies', icon: Building2, visible: auth?.can.manage_companies },
-        { href: '/demonstrations', label: 'Demonstrations', icon: Presentation, visible: auth?.can.manage_companies },
-        { href: '/notices', label: 'Notices', icon: Megaphone, visible: auth?.can.manage_companies },
-        { href: '/agent/bookings', label: 'Bookings', icon: Ticket, visible: auth?.can.book_as_agent },
-        { href: '/agent/referrals', label: 'Referrals', icon: Tag, visible: auth?.can.book_as_agent },
-        { href: '/bookings', label: 'Bookings', icon: Ticket, visible: auth?.can.manage_packages },
-        { href: '/customers', label: 'Customers', icon: ContactRound, visible: auth?.can.manage_packages },
-        {
-            href: '/messages',
-            label: auth?.messages_waiting ? `Messages (${auth.messages_waiting})` : 'Messages',
-            icon: MessagesSquare,
-            visible: auth?.can.manage_packages,
-        },
-        {
-            href: '/payments',
-            label: auth?.payments_waiting ? `Payments (${auth.payments_waiting})` : 'Payments',
-            icon: Wallet,
-            visible: auth?.can.manage_packages,
-        },
-        { href: '/departures', label: 'Departures', icon: CalendarDays, visible: auth?.can.manage_packages },
-        { href: '/packages', label: 'Packages', icon: Map, visible: auth?.can.manage_packages },
-        { href: '/affiliate-codes', label: 'Codes', icon: Tag, visible: auth?.can.manage_packages },
-        { href: '/guest-reviews', label: 'Reviews', icon: Star, visible: auth?.can.manage_packages },
-        { href: '/posts', label: 'Blog', icon: Newspaper, visible: auth?.can.manage_packages },
-        { href: '/newsletters', label: 'News', icon: Mail, visible: auth?.can.manage_packages && site.has.news },
-        { href: '/reports', label: 'Reports', icon: ChartNoAxesColumn, visible: auth?.can.manage_packages },
-        { href: '/staff', label: 'Staff', icon: Users, visible: auth?.can.manage_staff },
-        { href: '/audit-log', label: 'Audit log', icon: History, visible: auth?.can.view_audit_log },
-        { href: '/settings', label: 'Settings', icon: Settings, visible: auth?.can.manage_company },
-    ].filter((link) => link.visible);
+    const waiting = (auth?.messages_waiting ?? 0) + (auth?.payments_waiting ?? 0);
+    const groups = menu(props)
+        .map(({ name, links }) => ({ name, links: links.filter(({ visible }) => visible) }))
+        .filter(({ links }) => links.length > 0);
+    // A few links fit under the name of the company, also on a phone...
+    const isShort = groups.reduce((count, { links }) => count + links.length, 0) <= 4;
+    const [isOpen, setIsOpen] = useState(false);
     const section = sections.find(([address]) => address.test(url))?.[1] ?? url;
 
     return (
         <div className="min-h-svh md:grid print:block md:grid-cols-[14rem_minmax(0,1fr)]">
             <Brand />
-            <aside className="flex min-w-0 print:hidden flex-wrap items-center gap-x-4 gap-y-2 border-b bg-card px-4 py-3 md:sticky md:top-0 md:h-svh md:flex-col md:items-stretch md:gap-6 md:border-r md:border-b-0 md:p-4">
+            <aside
+                onKeyDown={(event) => event.key === 'Escape' && setIsOpen(false)}
+                className="flex min-w-0 print:hidden flex-wrap items-center gap-x-4 gap-y-2 border-b bg-card px-4 py-3 md:sticky md:top-0 md:h-svh md:flex-col md:items-stretch md:gap-6 md:border-r md:border-b-0 md:p-4"
+            >
                 <Link href="/portal" className="min-w-0 font-semibold text-primary md:px-2">
                     <SiteName />
                 </Link>
-                {links.length > 0 && (
+                {groups.length > 0 && (
                     <nav
+                        id="menu"
                         aria-label="Main"
-                        className="order-last flex w-full flex-wrap gap-1 md:order-none md:w-auto md:flex-1 md:flex-col md:flex-nowrap"
+                        className={cn(
+                            'order-last w-full gap-x-4 gap-y-5 md:order-none md:-mx-2 md:flex md:w-auto md:flex-1 md:flex-col md:gap-4 md:overflow-y-auto md:px-2',
+                            isShort ? 'flex flex-wrap' : 'grid-cols-2 pt-3 pb-1',
+                            !isShort && (isOpen ? 'grid' : 'hidden'),
+                        )}
                     >
-                        {links.map(({ href, label, icon: Icon }) => (
-                            <Link
-                                key={href}
-                                href={href}
-                                aria-current={section.startsWith(href) ? 'page' : undefined}
-                                className={cn(
-                                    'flex items-center gap-2 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground',
-                                    section.startsWith(href) && 'bg-secondary font-medium text-foreground',
+                        {groups.map(({ name, links }) => (
+                            <div key={name ?? ''} className={cn(!name && !isShort && 'col-span-2')}>
+                                {name && (
+                                    <p id={`menu-${name}`} className="px-2 pb-1 text-xs text-muted-foreground">
+                                        {name}
+                                    </p>
                                 )}
-                            >
-                                <Icon aria-hidden className="size-4" />
-                                {label}
-                            </Link>
+                                <ul
+                                    aria-labelledby={name ? `menu-${name}` : undefined}
+                                    className={cn('md:grid', name ? 'grid' : 'flex flex-wrap gap-x-1')}
+                                >
+                                    {links.map(({ href, label, icon: Icon }) => (
+                                        <li key={href}>
+                                            <Link
+                                                href={href}
+                                                aria-current={section.startsWith(href) ? 'page' : undefined}
+                                                onClick={() => setIsOpen(false)}
+                                                className={cn(
+                                                    'flex min-h-11 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground md:min-h-9',
+                                                    section.startsWith(href) &&
+                                                        'bg-secondary font-medium text-foreground',
+                                                )}
+                                            >
+                                                <Icon aria-hidden className="size-4 shrink-0" />
+                                                {label}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
                         ))}
                     </nav>
                 )}
                 {auth && (
-                    <div className="ml-auto flex items-center gap-2 md:mt-auto md:ml-0">
+                    <div className="ml-auto flex items-center gap-1 md:mt-auto md:ml-0 md:gap-2">
+                        {groups.length > 0 && !isShort && (
+                            <Button
+                                variant="outline"
+                                aria-expanded={isOpen}
+                                aria-controls="menu"
+                                className="h-11 md:hidden"
+                                onClick={() => setIsOpen(!isOpen)}
+                            >
+                                {isOpen ? <X aria-hidden /> : <MenuIcon aria-hidden />}
+                                {waiting > 0 && !isOpen ? `Menu (${waiting})` : 'Menu'}
+                            </Button>
+                        )}
                         <Link
                             // A visiting team member has no account to edit here...
                             href={auth.user.role === 'support' ? '/portal' : '/account'}
