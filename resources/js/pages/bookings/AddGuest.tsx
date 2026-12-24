@@ -1,10 +1,9 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { Field, FieldError } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { RateSelect } from '@/components/rate-select';
 import { OverCapacityReason, SeatFields, type SeatData } from '@/components/seat-fields';
 import { SeatsLeft } from '@/components/seats-left';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay, formatTime, zoneName } from '@/lib/format';
@@ -40,14 +39,7 @@ export default function AddGuest({ booking, departure, state, seats, is_open, ca
     const isFull = seats.confirmed + seats.held >= departure.capacity;
 
     return (
-        <PortalLayout
-            title="Add a guest"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href={`/bookings/${booking.id}`}>Back to {booking.reference}</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Add a guest" back={{ href: `/bookings/${booking.id}`, label: booking.reference }}>
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border bg-card px-4 py-3">
                 <p>
                     <strong className="font-semibold">{departure.tour_package.title}</strong>
@@ -66,7 +58,7 @@ export default function AddGuest({ booking, departure, state, seats, is_open, ca
                 </p>
             ) : (
                 <form
-                    className="grid gap-10"
+                    className="grid gap-5"
                     onSubmit={(event) => {
                         event.preventDefault();
                         form.post(`/bookings/${booking.id}/guests`, {
@@ -136,6 +128,7 @@ export default function AddGuest({ booking, departure, state, seats, is_open, ca
                     <SaveBar
                         label="Add guest"
                         processing={form.processing}
+                        isDirty={form.isDirty}
                         error={errors.status ?? (form.hasErrors ? 'Check the marked fields.' : null)}
                     />
                 </form>

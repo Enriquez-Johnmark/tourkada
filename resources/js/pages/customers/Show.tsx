@@ -19,11 +19,9 @@ export default function Show({ customer, trips, bookings }: Props) {
     return (
         <PortalLayout
             title={name ?? 'No name yet'}
+            back={{ href: '/customers', label: 'customers' }}
             actions={
                 <>
-                    <Button variant="outline" asChild>
-                        <Link href="/customers">All customers</Link>
-                    </Button>
                     <Button asChild>
                         <Link href={`/bookings/create?customer=${id}`}>New booking</Link>
                     </Button>

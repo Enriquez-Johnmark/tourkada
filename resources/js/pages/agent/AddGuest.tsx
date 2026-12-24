@@ -1,9 +1,8 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { Field, FieldError } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { RateSelect } from '@/components/rate-select';
 import { TripCard } from '@/components/trip-card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { focusFirstError } from '@/lib/forms';
@@ -26,16 +25,13 @@ export default function AddGuest({ booking, rates, departure }: Props) {
 
     return (
         <PortalLayout
+            isForm
             title="Add a guest"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href={`/agent/bookings/${booking.id}`}>Back to {booking.reference}</Link>
-                </Button>
-            }
+            back={{ href: `/agent/bookings/${booking.id}`, label: booking.reference }}
         >
             <TripCard trip={departure} />
             <form
-                className="grid gap-10"
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.post(`/agent/bookings/${booking.id}/guests`, {
@@ -84,6 +80,7 @@ export default function AddGuest({ booking, rates, departure }: Props) {
                 <SaveBar
                     label="Add guest"
                     processing={form.processing}
+                    isDirty={form.isDirty}
                     error={errors.status ?? errors.hold_until ?? (form.hasErrors ? 'Check the marked fields.' : null)}
                 />
             </form>

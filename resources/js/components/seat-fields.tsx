@@ -1,5 +1,5 @@
 import { Field, FieldError } from '@/components/field';
-import { RadioChoice } from '@/components/radio-choice';
+import { RadioChoice } from '@/components/choice';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 

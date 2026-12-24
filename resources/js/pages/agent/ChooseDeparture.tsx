@@ -25,7 +25,7 @@ interface Props {
 
 export default function ChooseDeparture({ departures, from, today }: Props) {
     return (
-        <PortalLayout title="New booking">
+        <PortalLayout title="New booking" back={{ href: '/agent/bookings', label: 'bookings' }}>
             <Field id="from" label="Leaving on or after">
                 <Input
                     id="from"

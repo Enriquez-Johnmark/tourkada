@@ -11,6 +11,7 @@ import { DateQuestionNotice } from '@/components/date-question-notice';
 import { Discounts, GuestPrice } from '@/components/discounts';
 import { EmergencyContact } from '@/components/emergency-contact';
 import { GuestRequest } from '@/components/guest-request';
+import { ChangeButtons, ChangePanel } from '@/components/change-list';
 import { Field, FieldError } from '@/components/field';
 import { Section } from '@/components/form-section';
 import { Notice } from '@/components/notice';
@@ -18,7 +19,7 @@ import { ReasonButton } from '@/components/reason-button';
 import { SoldWith } from '@/components/sold-with';
 import { TripCard } from '@/components/trip-card';
 import { Badge } from '@/components/ui/badge';
-import { PickupChoice } from '@/components/pickups';
+import { PickupChoice, pickupText } from '@/components/pickups';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { PortalLayout } from '@/layouts/portal-layout';
@@ -98,9 +99,10 @@ export default function Booking({
     return (
         <PortalLayout
             title={`Booking ${booking.reference}`}
+            back={{ href: '/agent/bookings', label: 'bookings' }}
+            badges={<BookingStatusBadge state={state} />}
             actions={
                 <>
-                    <BookingStatusBadge state={state} />
                     {can_cancel && (
                         <ReasonButton
                             label="Cancel booking"
@@ -161,7 +163,7 @@ export default function Booking({
             <TripCard trip={departure} />
             <section className="grid gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="font-semibold tabular-nums">
+                    <h2 className="text-lg font-semibold tracking-tight tabular-nums">
                         {plural(staying.length, 'guest')}, {formatPesos(total)}
                     </h2>
                     {can_add && (
@@ -235,7 +237,7 @@ export default function Booking({
                 </Section>
             )}
             {can_edit && (
-                <DetailsForm booking={booking} pickup={pickup} pickups={pickups} departsOn={departure.departs_on} />
+                <BookingDetails booking={booking} pickup={pickup} pickups={pickups} departsOn={departure.departs_on} />
             )}
             <SoldWith booking={booking} />
         </PortalLayout>
@@ -249,7 +251,29 @@ interface DetailsProps {
     departsOn: string;
 }
 
-function DetailsForm({ booking, pickup, pickups, departsOn }: DetailsProps) {
+function BookingDetails(props: DetailsProps) {
+    const { booking, pickup, pickups, departsOn } = props;
+
+    return (
+        <ChangePanel
+            title="Booking details"
+            facts={[
+                [
+                    'Emergency contact',
+                    [booking.emergency_contact_name, booking.emergency_contact_number].filter(Boolean).join(', '),
+                ],
+                ...(pickups.length > 0 || pickup
+                    ? [['Pick-up', pickup ? pickupText(pickup, departsOn) : 'At the meeting point'] as [string, string]]
+                    : []),
+                ['Requests', booking.guest_request],
+            ]}
+        >
+            {(close) => <DetailsForm {...props} onClose={close} />}
+        </ChangePanel>
+    );
+}
+
+function DetailsForm({ booking, pickup, pickups, departsOn, onClose }: DetailsProps & { onClose: () => void }) {
     const form = useForm({
         emergency_contact_name: booking.emergency_contact_name ?? '',
         emergency_contact_number: booking.emergency_contact_number ?? '',
@@ -259,37 +283,36 @@ function DetailsForm({ booking, pickup, pickups, departsOn }: DetailsProps) {
 
     return (
         <form
+            className="grid gap-5"
             onSubmit={(event) => {
                 event.preventDefault();
-                form.put(`/agent/bookings/${booking.id}`, { preserveScroll: true, onError: focusFirstError });
+                form.put(`/agent/bookings/${booking.id}`, {
+                    preserveScroll: true,
+                    onError: focusFirstError,
+                    onSuccess: onClose,
+                });
             }}
         >
-            <Section title="Booking details">
-                <EmergencyContact
-                    data={form.data}
-                    onChange={(changes) => form.setData({ ...form.data, ...changes })}
-                    errors={form.errors}
-                />
-                <PickupChoice
-                    pickups={pickups}
-                    current={pickup}
-                    departsOn={departsOn}
-                    value={form.data.pickup_place}
-                    onChange={(place) => form.setData('pickup_place', place)}
-                    error={form.errors.pickup_place}
-                    className="h-9 sm:max-w-96"
-                />
-                <GuestRequest
-                    value={form.data.guest_request}
-                    onChange={(text) => form.setData('guest_request', text)}
-                    error={form.errors.guest_request}
-                />
-                <div>
-                    <Button type="submit" variant="outline" disabled={form.processing}>
-                        Save details
-                    </Button>
-                </div>
-            </Section>
+            <EmergencyContact
+                data={form.data}
+                onChange={(changes) => form.setData({ ...form.data, ...changes })}
+                errors={form.errors}
+            />
+            <PickupChoice
+                pickups={pickups}
+                current={pickup}
+                departsOn={departsOn}
+                value={form.data.pickup_place}
+                onChange={(place) => form.setData('pickup_place', place)}
+                error={form.errors.pickup_place}
+                className="h-11 sm:max-w-96 md:h-10"
+            />
+            <GuestRequest
+                value={form.data.guest_request}
+                onChange={(text) => form.setData('guest_request', text)}
+                error={form.errors.guest_request}
+            />
+            <ChangeButtons label="Save details" processing={form.processing} onCancel={onClose} />
         </form>
     );
 }

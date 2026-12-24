@@ -29,7 +29,9 @@ export default function NewBooking({ departure, rates, seats_left, is_open, open
 
     return (
         <PortalLayout
+            isForm
             title="New booking"
+            back={{ href: '/agent/bookings', label: 'bookings' }}
             actions={
                 <Button variant="outline" asChild>
                     <Link href="/agent/bookings/create">Choose another departure</Link>
@@ -49,7 +51,7 @@ export default function NewBooking({ departure, rates, seats_left, is_open, open
                 </p>
             ) : (
                 <form
-                    className="grid gap-10"
+                    className="grid gap-5"
                     onSubmit={(event) => {
                         event.preventDefault();
                         form.post(`/agent/departures/${departure.id}/bookings`, {
@@ -97,6 +99,7 @@ export default function NewBooking({ departure, rates, seats_left, is_open, open
                     <SaveBar
                         label="Hold seats"
                         processing={form.processing}
+                        isDirty={form.isDirty}
                         error={
                             errors.status ?? errors.hold_until ?? (form.hasErrors ? 'Check the marked fields.' : null)
                         }

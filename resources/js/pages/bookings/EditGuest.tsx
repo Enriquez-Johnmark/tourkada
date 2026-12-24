@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useMemo } from 'react';
 import { ExtraChoices } from '@/components/extra-choices';
 import { Field } from '@/components/field';
@@ -65,18 +65,15 @@ export default function EditGuest({ booking, guest, countries, base, can_change_
 
     return (
         <PortalLayout
+            isForm
             title={name || 'Guest without a name yet'}
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href={`${base}/${booking.id}`}>Back to {booking.reference}</Link>
-                </Button>
-            }
+            back={{ href: `${base}/${booking.id}`, label: booking.reference }}
         >
             {guest.cancelled_at ? (
                 <p>This guest is cancelled, so their details can't change.</p>
             ) : (
                 <form
-                    className="grid gap-10"
+                    className="grid gap-5"
                     onSubmit={(event) => {
                         event.preventDefault();
                         form.put(`${base}/${booking.id}/guests/${guest.id}`, {
@@ -159,6 +156,7 @@ export default function EditGuest({ booking, guest, countries, base, can_change_
                     <SaveBar
                         label="Save"
                         processing={form.processing}
+                        isDirty={form.isDirty}
                         error={errors.status ?? (form.hasErrors ? 'Check the marked fields.' : null)}
                     />
                 </form>

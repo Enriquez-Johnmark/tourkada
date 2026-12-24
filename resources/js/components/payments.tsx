@@ -5,7 +5,7 @@ import { ConfirmButton } from '@/components/confirm-button';
 import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
-import { RadioChoice } from '@/components/radio-choice';
+import { RadioChoice } from '@/components/choice';
 import { ReasonButton } from '@/components/reason-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -112,7 +112,7 @@ export function BookingPayments({ bookingId, payments }: { bookingId: number; pa
         <section aria-labelledby="payments" className="grid gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="grid gap-0.5">
-                    <h2 id="payments" className="font-semibold">
+                    <h2 id="payments" className="text-lg font-semibold tracking-tight">
                         Payments
                     </h2>
                     <p className="max-w-prose tabular-nums">{standing(money)}</p>

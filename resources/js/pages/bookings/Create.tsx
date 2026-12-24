@@ -17,7 +17,10 @@ interface Props {
 
 export default function Create({ departures, seats, from, today, customer }: Props) {
     return (
-        <PortalLayout title={customer ? `New booking for ${customer.name}` : 'New booking'}>
+        <PortalLayout
+            title={customer ? `New booking for ${customer.name}` : 'New booking'}
+            back={{ href: '/bookings', label: 'bookings' }}
+        >
             <Field id="from" label="Leaving on or after">
                 <Input
                     id="from"

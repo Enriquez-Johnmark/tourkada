@@ -9,6 +9,7 @@ import { ConfirmButton } from '@/components/confirm-button';
 import { DateQuestionNotice } from '@/components/date-question-notice';
 import { Discounts } from '@/components/discounts';
 import { EmergencyContact } from '@/components/emergency-contact';
+import { ChangeButtons, ChangePanel } from '@/components/change-list';
 import { Field, FieldError } from '@/components/field';
 import { Section } from '@/components/form-section';
 import { MoveRequests } from '@/components/move-requests';
@@ -22,7 +23,6 @@ import { SeatsLeft } from '@/components/seats-left';
 import { SoldWith } from '@/components/sold-with';
 import { PickupChoice, pickupText } from '@/components/pickups';
 import { RideDetailsFields } from '@/components/ride-details';
-import { RideStops } from '@/components/ride-stops';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -148,9 +148,10 @@ export default function Show({
     return (
         <PortalLayout
             title={`Booking ${booking.reference}`}
+            back={{ href: '/bookings', label: 'bookings' }}
+            badges={<BookingStatusBadge state={state} />}
             actions={
                 <>
-                    <BookingStatusBadge state={state} />
                     {is_open && isWaiting && (
                         <>
                             <SeatDialog action="confirm" {...dialog} />
@@ -202,12 +203,6 @@ export default function Show({
                     </Link>
                 </Notice>
             )}
-            {ride && (
-                <div className="rounded-md border bg-card px-3 py-2 text-sm">
-                    <RideStops ride={ride} />
-                </div>
-            )}
-            {!ride && pickup && <Notice>Pick-up: {pickupText(pickup, departure.departs_on)}</Notice>}
             {booking.guest_request && (
                 <Notice>
                     <strong className="font-semibold">The guests ask:</strong>{' '}
@@ -271,7 +266,7 @@ export default function Show({
             )}
             <section className="grid gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="font-semibold tabular-nums">
+                    <h2 className="text-lg font-semibold tracking-tight tabular-nums">
                         {plural(staying.length, 'guest')}, {formatPesos(total)}
                     </h2>
                     {is_open && state !== 'cancelled' && (
@@ -338,7 +333,7 @@ export default function Show({
             <SoldWith booking={booking} />
             {(waivers.length > 0 || waiver_url) && (
                 <section className="grid gap-3">
-                    <h2 className="font-semibold">Waiver</h2>
+                    <h2 className="text-lg font-semibold tracking-tight">Waiver</h2>
                     {waiver_url && (
                         <p className="max-w-prose text-sm">
                             Someone still has to sign. Guests get the link in their emails, or can{' '}
@@ -370,7 +365,7 @@ export default function Show({
             )}
             <section className="grid gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="font-semibold">Emails</h2>
+                    <h2 className="text-lg font-semibold tracking-tight">Emails</h2>
                     {state === 'confirmed' && is_open && recipient && (
                         <SendConfirmation
                             path={`/bookings/${booking.id}/confirmation-email`}
@@ -396,7 +391,7 @@ export default function Show({
                 )}
             </section>
             <section className="grid gap-3">
-                <h2 className="font-semibold">History</h2>
+                <h2 className="text-lg font-semibold tracking-tight">History</h2>
                 {history.length > 0 && (
                     <ol className="divide-y rounded-lg border bg-card">
                         {history.map((entry) => (
@@ -447,7 +442,38 @@ interface DetailsProps {
     departsOn: string;
 }
 
-function BookingDetails({ booking, pickup, pickups, ride, departsOn }: DetailsProps) {
+function BookingDetails(props: DetailsProps) {
+    const { booking, pickup, pickups, ride, departsOn } = props;
+    const rides = ride && [
+        ['Pick-up', ride.pickup_address],
+        ['Drop-off', ride.dropoff_address],
+        ['Flight number', ride.flight_number],
+    ];
+    const shared =
+        pickups.length > 0 || pickup
+            ? [['Pick-up', pickup ? pickupText(pickup, departsOn) : 'At the meeting point']]
+            : [];
+
+    return (
+        <ChangePanel
+            title="Booking details"
+            facts={[
+                [
+                    'Emergency contact',
+                    [booking.emergency_contact_name, booking.emergency_contact_number].filter(Boolean).join(', '),
+                ],
+                ...((rides ?? shared) as [string, string | null][]),
+                ['Requests', booking.guest_request],
+                ['Office note', booking.office_note],
+                ['Where it came from', sourceNames[booking.source]],
+            ]}
+        >
+            {(close) => <DetailsForm {...props} onClose={close} />}
+        </ChangePanel>
+    );
+}
+
+function DetailsForm({ booking, pickup, pickups, ride, departsOn, onClose }: DetailsProps & { onClose: () => void }) {
     const form = useForm({
         source: booking.source,
         emergency_contact_name: booking.emergency_contact_name ?? '',
@@ -464,74 +490,69 @@ function BookingDetails({ booking, pickup, pickups, ride, departsOn }: DetailsPr
 
     return (
         <form
+            className="grid gap-5"
             onSubmit={(event) => {
                 event.preventDefault();
-                form.put(`/bookings/${booking.id}`, { preserveScroll: true, onError: focusFirstError });
+                form.put(`/bookings/${booking.id}`, {
+                    preserveScroll: true,
+                    onError: focusFirstError,
+                    onSuccess: onClose,
+                });
             }}
         >
-            <Section title="Booking details">
-                <EmergencyContact
+            <EmergencyContact data={data} onChange={(changes) => setData({ ...data, ...changes })} errors={errors} />
+            {ride ? (
+                <RideDetailsFields
                     data={data}
                     onChange={(changes) => setData({ ...data, ...changes })}
                     errors={errors}
+                    isOffice
                 />
-                {ride ? (
-                    <RideDetailsFields
-                        data={data}
-                        onChange={(changes) => setData({ ...data, ...changes })}
-                        errors={errors}
-                        isOffice
-                    />
-                ) : (
-                    <PickupChoice
-                        pickups={pickups}
-                        current={pickup}
-                        departsOn={departsOn}
-                        value={data.pickup_place}
-                        onChange={(place) => setData('pickup_place', place)}
-                        error={errors.pickup_place}
-                        className="h-9 sm:max-w-96"
-                    />
-                )}
-                <GuestRequest
-                    value={data.guest_request}
-                    onChange={(text) => setData('guest_request', text)}
-                    error={errors.guest_request}
+            ) : (
+                <PickupChoice
+                    pickups={pickups}
+                    current={pickup}
+                    departsOn={departsOn}
+                    value={data.pickup_place}
+                    onChange={(place) => setData('pickup_place', place)}
+                    error={errors.pickup_place}
+                    className="h-11 sm:max-w-96 md:h-10"
                 />
-                <Field
+            )}
+            <GuestRequest
+                value={data.guest_request}
+                onChange={(text) => setData('guest_request', text)}
+                error={errors.guest_request}
+            />
+            <Field
+                id="office_note"
+                label="Office note"
+                hint="Only Managers and Admins read this. Guests, agents and field staff never do."
+                error={errors.office_note}
+            >
+                <Textarea
                     id="office_note"
-                    label="Office note"
-                    hint="Only Managers and Admins read this. Guests, agents and field staff never do."
-                    error={errors.office_note}
-                >
-                    <Textarea
-                        id="office_note"
-                        maxLength={2000}
-                        aria-invalid={errors.office_note ? true : undefined}
-                        value={data.office_note}
-                        onChange={(event) => setData('office_note', event.target.value)}
-                    />
-                </Field>
-                <Field id="source" label="Where it came from" error={errors.source}>
-                    <Select value={data.source} onValueChange={(source) => setData('source', source as BookingSource)}>
-                        <SelectTrigger id="source" className="w-full sm:max-w-64">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {Object.entries(sourceNames).map(([source, name]) => (
-                                <SelectItem key={source} value={source}>
-                                    {name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </Field>
-                <div>
-                    <Button type="submit" variant="outline" disabled={form.processing}>
-                        Save details
-                    </Button>
-                </div>
-            </Section>
+                    maxLength={2000}
+                    aria-invalid={errors.office_note ? true : undefined}
+                    value={data.office_note}
+                    onChange={(event) => setData('office_note', event.target.value)}
+                />
+            </Field>
+            <Field id="source" label="Where it came from" error={errors.source}>
+                <Select value={data.source} onValueChange={(source) => setData('source', source as BookingSource)}>
+                    <SelectTrigger id="source" className="w-full sm:max-w-64">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {Object.entries(sourceNames).map(([source, name]) => (
+                            <SelectItem key={source} value={source}>
+                                {name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </Field>
+            <ChangeButtons label="Save details" processing={form.processing} onCancel={onClose} />
         </form>
     );
 }

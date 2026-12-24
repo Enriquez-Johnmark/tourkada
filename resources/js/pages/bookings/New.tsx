@@ -56,7 +56,9 @@ export default function New({ departure, rates, seats, included_guests, is_open,
 
     return (
         <PortalLayout
+            isForm
             title="New booking"
+            back={{ href: '/bookings', label: 'bookings' }}
             actions={
                 <Button variant="outline" asChild>
                     <Link href={`/bookings/create${customer ? `?customer=${customer.id}` : ''}`}>
@@ -84,7 +86,7 @@ export default function New({ departure, rates, seats, included_guests, is_open,
                 <p>This departure takes no bookings. It isn't on sale, or it has already left.</p>
             ) : (
                 <form
-                    className="grid gap-10"
+                    className="grid gap-5"
                     onSubmit={(event) => {
                         event.preventDefault();
                         form.post(`/departures/${departure.id}/bookings`, {
@@ -175,6 +177,7 @@ export default function New({ departure, rates, seats, included_guests, is_open,
                     <SaveBar
                         label={data.status === 'held' ? 'Hold seats' : 'Confirm booking'}
                         processing={form.processing}
+                        isDirty={form.isDirty}
                         error={errors.status ?? (form.hasErrors ? 'Check the marked fields.' : null)}
                     />
                 </form>
