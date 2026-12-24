@@ -117,6 +117,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
         Public("the framework's own, signed. We have no workflows"),
     ),
     ("GET", "/{fallback}", Public("answers 404")),
+    ("GET", "/exchange-rates", Public("the same rates for everyone")),
     (
         "GET",
         "/",

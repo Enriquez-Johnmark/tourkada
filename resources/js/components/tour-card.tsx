@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { cn } from 'cn';
 import { ShortActivity } from '@/components/activity-meter';
+import { GuidePrice } from '@/components/guide-price';
 import { ShortScore } from '@/components/review-list';
 import { bookPath } from '@/components/tour-dates';
 import { TourPicture } from '@/components/tour-picture';
@@ -121,7 +122,8 @@ export function TourCard({ tour, canBook, guests = 1, isAlone = false }: Props) 
                     {tour.summary && <p className="line-clamp-2 text-muted-foreground">{tour.summary}</p>}
                     <p className="pt-1">
                         {tour.has_other_prices && 'From '}
-                        <span className="text-lg font-bold">{formatPrice(tour.price_centavos)}</span> per guest
+                        <span className="text-lg font-bold">{formatPrice(tour.price_centavos)}</span> per guest{' '}
+                        <GuidePrice centavos={tour.price_centavos} />
                     </p>
                     {(tour.score || tour.activity_level) && (
                         <p className="flex flex-wrap gap-x-5 gap-y-1">

@@ -19,6 +19,8 @@ Do guests pay an environmental, lagoon or terminal fee? Add it to the package wi
 
 Write where the trip goes under Place, such as Bohol. Each place gets its own page on your site, with its trips, next dates, photos, reviews and blog posts. The page starts when you publish the first trip there, and goes away with the last one. Write the name the same way each time.
 
+Guests can also choose to see prices in their own currency, such as US dollars, as a guide. They always pay in pesos.
+
 Do you go to several countries? Then choose the country too. Prices stay in pesos. Write the times of the trip as a clock there shows them. Your guests read whose time it is, such as "8:00 AM Tokyo time", and deadlines follow it. A large country has several clocks, so there you choose one.
 
 ## Videos

@@ -6,6 +6,7 @@ import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
 import { emptyGuest, GuestFields, type GuestFieldsData } from '@/components/guest-fields';
 import { GuestRequest } from '@/components/guest-request';
+import { CurrencyNote, GuidePrice } from '@/components/guide-price';
 import { BackLink } from '@/components/site-page';
 import { Terms } from '@/components/terms';
 import { seatsText, tripTimes } from '@/components/tour-dates';
@@ -450,11 +451,15 @@ function CheckoutForm({
                     {added > 0 && <Row label="Extras" value={formatPesos(added)} />}
                     <div className="flex items-baseline justify-between gap-4 border-t pt-3">
                         <dt className="font-medium">Total</dt>
-                        <dd className="font-display text-2xl font-bold tabular-nums" aria-live="polite">
-                            {formatPesos(total)}
+                        <dd className="grid justify-items-end" aria-live="polite">
+                            <span className="font-display text-2xl font-bold tabular-nums">{formatPesos(total)}</span>
+                            <GuidePrice centavos={total} />
                         </dd>
                     </div>
                 </dl>
+                <p className="text-sm text-muted-foreground empty:hidden">
+                    <CurrencyNote />
+                </p>
                 <FeesOnTheDay fees={local_fees} guests={data.guests.length} />
                 <div className="grid gap-3">
                     <Button

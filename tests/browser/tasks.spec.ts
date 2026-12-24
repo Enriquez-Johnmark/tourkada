@@ -1160,6 +1160,35 @@ test('a video of a trip plays only when a guest presses it', async ({ page, brow
     await context.close();
 });
 
+test('a guest also sees prices in their own currency', async ({ page }) => {
+    let asked = 0;
+    await page.route('**/exchange-rates', (route) => {
+        asked += 1;
+
+        return route.fulfill({ json: { day: '2026-12-23', per_peso: { JPY: 2.5, USD: 0.0156 } } });
+    });
+    await page.goto(`${COMPANY}/tours/siquijor-long-weekend`);
+    const card = page.getByRole('complementary', { name: 'Book this trip' });
+    await expect(card.getByText('This is the full price.')).toBeVisible();
+    // Nobody needs the rates before a guest asks...
+    expect(asked).toBe(0);
+    await card.getByLabel('Also show prices in').selectOption({ label: 'US dollars' });
+    await expect(card.getByText(/^about USD\s139$/)).toHaveCount(2);
+    await expect(card.getByText('You pay in pesos, and only the price in pesos counts.')).toBeVisible();
+    await check(page);
+
+    // The choice stays, also on the page where they book...
+    await press(card.getByRole('link', { name: /^Book / }));
+    await expect(page.getByRole('button', { name: 'Send booking' })).toBeVisible();
+    await expect(page.getByText(/^about USD\s139$/)).toBeVisible();
+    await expect(page.getByText('only the price in pesos counts')).toBeVisible();
+    await check(page);
+    await page.getByLabel('Also show prices in').selectOption({ label: 'Swiss francs' });
+    await expect(page.getByText('We have no rate for this currency today.')).toBeVisible();
+    await page.getByLabel('Also show prices in').selectOption({ label: 'Pesos only' });
+    await expect(page.getByText(/^about /)).toHaveCount(0);
+});
+
 test('a button on another website opens the booking site', async ({ browser }) => {
     const context = await browser.newContext({ storageState: session('admin') });
     const page = await context.newPage();

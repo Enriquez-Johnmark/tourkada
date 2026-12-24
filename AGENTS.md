@@ -27,6 +27,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/csv.rs`: spreadsheet files, safe from formulas typed by guests.
 - `src/pictures.rs`: uploaded pictures, redrawn and kept in a folder per company. Upload through it, never straight to storage.
 - `src/readable_code.rs`: random codes that people copy by hand, such as booking references.
+- `src/exchange_rates.rs`: guide rates for guests from abroad. Never charge or count anything with them.
 - `src/gateways.rs`: the payment providers. `actions::online_payments` and `actions::online_refunds` use it, and nothing else does.
 - `src/smtp.rs`: sending through a company's own email service. `actions::email_accounts` uses it, and nothing else does.
 - `src/help.rs`: which help topic belongs to which page and role. The texts are in `resources/help/`.

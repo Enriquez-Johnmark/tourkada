@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { ArrowUpRight, Menu as MenuIcon, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Brand } from '@/components/brand';
+import { CurrencyChoice } from '@/components/guide-price';
 import { IslandChart } from '@/components/island-chart';
 import { Button } from '@/components/ui/button';
 import { telLink } from '@/lib/format';
@@ -173,6 +174,7 @@ function Footer() {
                         ? 'Times are Philippine time, unless they say otherwise.'
                         : 'All times are Philippine time.'}
                 </p>
+                <CurrencyChoice />
                 {site.has.news && (
                     <Link
                         href="/news"

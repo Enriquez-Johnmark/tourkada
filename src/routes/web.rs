@@ -122,6 +122,9 @@ fn public_site(route: &mut Router) {
     route.get("/countries/{slug}", public::countries::show);
     route.get("/places/{slug}", public::places::show);
     route.get("/sitemap.xml", public::search_engines::sitemap);
+    route
+        .get("/exchange-rates", public::exchange_rates::index)
+        .middleware(CacheHeaders::new().private().max_age(1.hour()));
     route.get("/contact", public::conversations::create);
     route.get("/about", public::about::show);
     route.get("/our-impact", public::impact::show);

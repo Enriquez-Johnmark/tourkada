@@ -5,6 +5,7 @@ pub mod connection;
 mod console;
 pub mod countries;
 pub mod csv;
+pub mod exchange_rates;
 pub mod gateways;
 pub mod help;
 pub mod http;

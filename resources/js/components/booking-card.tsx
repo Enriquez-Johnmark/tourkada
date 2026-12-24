@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { CountInput } from '@/components/count-input';
+import { CurrencyChoice, CurrencyNote, GuidePrice } from '@/components/guide-price';
 import { bookPath, seatsText } from '@/components/tour-dates';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatDays, formatPrice, formatTime, plural, rateName } from '@/lib/format';
@@ -155,8 +156,11 @@ function Booking({ date, guests, most, hasOtherPrices, onGuests }: BookingProps)
                 <dt>
                     {formatPrice(date.price_centavos)} × {plural(guests, 'guest')}
                 </dt>
-                <dd className="text-2xl font-bold tracking-tight tabular-nums">
-                    {formatPrice(date.price_centavos * guests)}
+                <dd className="grid justify-items-end">
+                    <span className="text-2xl font-bold tracking-tight tabular-nums">
+                        {formatPrice(date.price_centavos * guests)}
+                    </span>
+                    <GuidePrice centavos={date.price_centavos * guests} />
                 </dd>
             </dl>
             <Button asChild className="h-12 text-base font-semibold">
@@ -184,13 +188,24 @@ function Prices({ rates }: { rates: Rate[] }) {
                 {rates.map((rate, index) => (
                     <div key={rate.name ?? ''} className="flex items-baseline justify-between gap-4">
                         <dt>{rateName(rate.name)}</dt>
-                        <dd className={`font-bold tracking-tight tabular-nums ${index === 0 ? 'text-3xl' : 'text-xl'}`}>
-                            {formatPrice(rate.price_centavos)}
+                        <dd className="grid justify-items-end">
+                            <span
+                                className={`font-bold tracking-tight tabular-nums ${index === 0 ? 'text-3xl' : 'text-xl'}`}
+                            >
+                                {formatPrice(rate.price_centavos)}
+                            </span>
+                            <GuidePrice centavos={rate.price_centavos} />
                         </dd>
                     </div>
                 ))}
             </dl>
             <p className="text-sm text-muted-foreground">In Philippine pesos. This is the full price.</p>
+            <div className="grid gap-1 pt-1 text-sm text-muted-foreground">
+                <CurrencyChoice />
+                <p role="status" className="empty:hidden">
+                    <CurrencyNote />
+                </p>
+            </div>
         </section>
     );
 }

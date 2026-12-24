@@ -9,6 +9,7 @@ pub mod conversations;
 pub mod countries;
 pub mod date_wishes;
 pub mod destinations;
+pub mod exchange_rates;
 pub mod impact;
 pub mod my_booking_codes;
 pub mod my_bookings;
