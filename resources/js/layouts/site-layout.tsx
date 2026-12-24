@@ -44,6 +44,7 @@ function Header() {
     const [isOpen, setIsOpen] = useState(false);
     const links = [
         { href: '/', label: 'Trips' },
+        ...(site.has.destinations ? [{ href: '/destinations', label: 'Destinations' }] : []),
         ...(site.has.reviews ? [{ href: '/reviews', label: 'Reviews' }] : []),
         ...(site.has.about ? [{ href: '/about', label: 'About us' }] : []),
         ...(site.has.posts ? [{ href: '/blog', label: 'Blog' }] : []),

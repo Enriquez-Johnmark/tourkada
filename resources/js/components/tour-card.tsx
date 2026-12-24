@@ -16,6 +16,8 @@ export interface Tour {
     days: number;
     activity_level: ActivityLevel | null;
     place: string | null;
+    /** Its name, on the site of a company that goes to several countries. */
+    country: string | null;
     /** The lowest one of the dates that take bookings. */
     price_centavos: number;
     has_other_prices: boolean;
@@ -56,6 +58,7 @@ export function TourList({ tours, canBook, guests }: ListProps) {
 
 /** A trip in a list, with its photo, its price and the next dates. */
 export function TourCard({ tour, canBook, guests = 1, isAlone = false }: Props) {
+    const where = [tour.place, tour.country].filter(Boolean).join(', ');
     const page = `/tours/${tour.slug}`;
 
     return (
@@ -87,7 +90,7 @@ export function TourCard({ tour, canBook, guests = 1, isAlone = false }: Props) 
                     className="absolute top-4 left-4 rounded-pill bg-white px-3.5 py-1.5 text-sm font-semibold"
                 >
                     {plural(Math.max(tour.days, 1), 'day')}
-                    {tour.place && ` in ${tour.place}`}
+                    {where && ` in ${where}`}
                 </span>
             </div>
             <div data-slot="tour-words" className="grid content-start gap-4">

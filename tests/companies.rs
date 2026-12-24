@@ -87,7 +87,7 @@ async fn a_new_company_starts_with_an_invited_admin_who_can_set_it_up(app: Appli
         .assert_inertia()
         .component("Setup")
         .equals("site.name", "Isla Verde Tours")
-        .has_count("missing", 5);
+        .has_count("missing", 6);
 
     // The company's history names Tourkada, while the platform keeps its own entry...
     let company = Company::first_where(Company::slug.eq("isla-verde")).await?.unwrap();

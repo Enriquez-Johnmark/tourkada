@@ -28,7 +28,7 @@ struct Subject {
 pub async fn index() -> laravel::Result<Page> {
     Ok(inertia::render(
         "place-texts/Index",
-        props! { "places" => subjects().await? },
+        props! { "reach" => tenancy::company().await?.trip_reach, "places" => subjects().await? },
     ))
 }
 

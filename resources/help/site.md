@@ -21,9 +21,19 @@ Further down, guests choose by kind and by place. Those photos come from your tr
 
 Write who you are and answer the questions people ask you most. Each page appears on your site once you write something in it.
 
+## Where you run trips
+
+Open **Where you run trips** and choose one:
+
+- **One area:** visitors see your trips first. There is no menu of places.
+- **One country:** your site has a **Destinations** menu with your places.
+- **Several countries:** the menu shows your countries, and each country shows its places. Your packages ask which country they go to.
+
+The menu shows once visitors have two places or more to choose from. You can change your answer at any time, and nothing gets lost.
+
 ## Texts about places
 
-Each place on your packages has its own page. Open **Places** and write a few sentences about it. They show above your trips there. A text stays with us when the last trip there ends, and shows again with the next one.
+Each place on your packages has its own page. Open **Where you run trips** and write a few sentences about it. They show above your trips there. A text stays with us when the last trip there ends, and shows again with the next one.
 
 ## A trip on paper
 

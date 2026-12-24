@@ -2,10 +2,16 @@ import { type Labels, PackageForm } from '@/components/package-form';
 import { PortalLayout } from '@/layouts/portal-layout';
 import type { FeeStep } from '@/types';
 
-export default function Create({ company_fees, labels }: { company_fees: FeeStep[]; labels: Labels }) {
+interface Props {
+    company_fees: FeeStep[];
+    countries: string[];
+    labels: Labels;
+}
+
+export default function Create({ company_fees, countries, labels }: Props) {
     return (
         <PortalLayout title="New package">
-            <PackageForm labels={labels} companyFees={company_fees} />
+            <PackageForm labels={labels} countries={countries} companyFees={company_fees} />
         </PortalLayout>
     );
 }

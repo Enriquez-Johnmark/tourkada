@@ -132,6 +132,9 @@ pub struct TourPackage {
     pub summary: Option<String>,
     /// Where the trip goes, such as Bohol. Guests search by it.
     pub place: Option<String>,
+    /// Two letters, such as PH.
+    #[default]
+    pub country: String,
     /// What sort of trip it is, such as Diving or For families.
     #[default]
     pub kinds: Json<Vec<String>>,

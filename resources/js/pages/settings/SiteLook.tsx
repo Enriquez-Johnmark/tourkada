@@ -21,7 +21,7 @@ interface Props {
     today: string;
 }
 
-const noFilters = { date: null, guests: 1, place: null, kind: null, length: null };
+const noFilters = { date: null, guests: 1, country: null, place: null, kind: null, length: null };
 const isColor = (text: string) => /^#[0-9a-f]{6}$/i.test(text);
 
 export default function SiteLook({ theme, color, first_page, tours, places, today }: Props) {

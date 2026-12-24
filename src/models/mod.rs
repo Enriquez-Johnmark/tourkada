@@ -39,7 +39,7 @@ pub use audit_log::{AuditAction, AuditArea, AuditLog};
 pub use blackout_date::{BlackoutDate, BlackoutDateFactory};
 pub use booking::{Booking, BookingFactory, BookingSource, Rate, rates_of};
 pub use cancellation_request::{CancellationRequest, CancellationRequestFactory, CancellationRequestStatus};
-pub use company::{Company, CompanyFactory, CompanyStatus, Question, SetupStep, Theme};
+pub use company::{Company, CompanyFactory, CompanyStatus, Question, SetupStep, Theme, TripReach};
 pub use conversation::{
     Conversation, ConversationFactory, ConversationMessage, ConversationMessageFactory, ConversationStatus,
     MessageKind, TripRequest,

@@ -3,9 +3,15 @@ import { cn } from 'cn';
 import { ChevronRight, Circle, CircleCheck } from 'lucide-react';
 import { PortalLayout } from '@/layouts/portal-layout';
 
-type Step = 'contact_details' | 'brand_color' | 'policies' | 'published_package' | 'ways_to_pay';
+type Step = 'trip_reach' | 'contact_details' | 'brand_color' | 'policies' | 'published_package' | 'ways_to_pay';
 
 const steps: { id: Step; title: string; description: string; href: string }[] = [
+    {
+        id: 'trip_reach',
+        title: 'Say where you run trips',
+        description: 'One area, one country or several countries. Your site gets the menu that fits.',
+        href: '/settings/site/places',
+    },
     {
         id: 'published_package',
         title: 'Publish your first tour package',

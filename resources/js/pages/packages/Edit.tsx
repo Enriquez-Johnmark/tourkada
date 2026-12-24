@@ -10,6 +10,7 @@ import type { FeeStep, PackagePhoto, SharedProps, TourPackage } from '@/types';
 interface Props {
     package: TourPackage;
     missing: string[];
+    countries: string[];
     labels: Labels;
     company_fees: FeeStep[];
     photos: PackagePhoto[];
@@ -17,7 +18,15 @@ interface Props {
     affected_bookings: number;
 }
 
-export default function Edit({ package: tour, missing, company_fees, labels, photos, affected_bookings }: Props) {
+export default function Edit({
+    package: tour,
+    missing,
+    company_fees,
+    countries,
+    labels,
+    photos,
+    affected_bookings,
+}: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
     const path = `/packages/${tour.id}`;
 
@@ -81,6 +90,7 @@ export default function Edit({ package: tour, missing, company_fees, labels, pho
                 key={tour.id}
                 tour={tour}
                 labels={labels}
+                countries={countries}
                 companyFees={company_fees}
                 affectedBookings={affected_bookings}
             />

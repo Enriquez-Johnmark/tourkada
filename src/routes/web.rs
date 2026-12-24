@@ -21,7 +21,7 @@ use crate::http::handlers::{
     place_texts, post_covers, post_publications, posts, public, recovery_codes, refunds, reports, review_hidings,
     reviews, room_guests, rooms, schedules, sessions, settings, setup, site_looks, site_pages, staff,
     staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
-    support_visits, ticket_checks, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
+    support_visits, ticket_checks, trip_reaches, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
     two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
@@ -116,6 +116,8 @@ pub fn routes(route: &mut Router, domain: &str) {
 fn public_site(route: &mut Router) {
     route.get("/", public::tours::index);
     route.get("/tours/{slug}", public::tours::show);
+    route.get("/destinations", public::destinations::index);
+    route.get("/countries/{slug}", public::countries::show);
     route.get("/places/{slug}", public::places::show);
     route.get("/sitemap.xml", public::search_engines::sitemap);
     route.get("/contact", public::conversations::create);
@@ -617,7 +619,8 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.put("/settings/site/look", site_looks::update);
             route
                 .get("/settings/site/places", place_texts::index)
-                .with_head(Head::new().title("Texts about places"));
+                .with_head(Head::new().title("Where you run trips"));
+            route.put("/settings/site/places", trip_reaches::update);
             route
                 .get("/settings/site/places/{slug}/edit", place_texts::edit)
                 .with_head(Head::new().title("Text about a place"));

@@ -46,6 +46,8 @@ export interface SharedProps {
             news: boolean;
             /** Whether guests can see how to pay. */
             payments: boolean;
+            /** Whether there is more than one place to choose from, for a company that wants such a menu. */
+            destinations: boolean;
         };
         /** Whether someone at the company has Messages open, so a question gets an answer at once. */
         is_answering: boolean;
@@ -149,6 +151,8 @@ export interface TourPackage {
     status: PackageStatus;
     summary: string | null;
     place: string | null;
+    /** Two letters, such as PH. */
+    country: string;
     kinds: string[];
     activity_level: ActivityLevel | null;
     highlights: string[];
@@ -604,6 +608,9 @@ export interface Newsletter {
     recipients: number | null;
     updated_at: string;
 }
+
+/** Where a company runs its trips. The menu and the search of its site follow from it. */
+export type TripReach = 'one_area' | 'one_country' | 'several_countries';
 
 /** A place the company goes to, and what it says about it. */
 export interface PlaceText {

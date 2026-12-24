@@ -925,7 +925,7 @@ test('an Admin writes about a place', async ({ page, browser }) => {
     const office = await context.newPage();
     const words = `White sand and slow mornings ${suffix()}`;
     await office.goto(`${COMPANY}/settings/site`);
-    await press(office.getByRole('link', { name: 'Places', exact: true }));
+    await press(office.getByRole('link', { name: 'Where you run trips' }));
     await press(office.getByRole('link', { name: /the text about Panglao$/ }));
     await type(office.getByLabel('Text', { exact: true }), `**${words}**`);
     await press(office.getByRole('button', { name: 'See how the text looks' }));
@@ -937,6 +937,70 @@ test('an Admin writes about a place', async ({ page, browser }) => {
     await page.goto(`${COMPANY}/places/panglao`);
     await expect(page.locator('strong', { hasText: words })).toBeVisible();
     await check(page);
+    await context.close();
+});
+
+test('an Admin says where they run trips, and the site gets the menu that fits', async ({ page, browser }) => {
+    const context = await browser.newContext({ storageState: session('admin') });
+    const office = await context.newPage();
+    const places = `${COMPANY}/settings/site/places`;
+    const menu = async () => {
+        await page.goto(COMPANY);
+
+        if (page.viewportSize()!.width < 1024) {
+            await press(page.getByRole('button', { name: 'Menu' }));
+        }
+
+        return page.getByRole('banner').getByRole('link', { name: 'Destinations' }).filter({ visible: true });
+    };
+    const choose = async (name: string) => {
+        await office.goto(places);
+        await office.getByRole('radio', { name }).check();
+        await press(office.getByRole('button', { name: 'Save', exact: true }));
+        await expect(office.getByText('Your site follows it from now on.')).toBeVisible();
+    };
+
+    await choose('One area');
+    await expect(await menu()).toHaveCount(0);
+
+    await choose('One country');
+    await (await menu()).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Where do you want to go?' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Panglao', exact: true })).toBeVisible();
+    await check(page);
+
+    await choose('Several countries');
+    await check(office);
+    // A copy, because a trip abroad loses the stops that other tests look for...
+    const trip = `Ha Long Bay ${suffix()}`;
+    await office.goto(`${COMPANY}/packages`);
+    await press(office.getByRole('link', { name: 'Siquijor Long Weekend' }).first());
+    await confirm(office.getByRole('button', { name: 'Copy', exact: true }), 'Copy');
+    await expect(office.getByText('This is a copy of')).toBeVisible();
+    await office.locator('#title').fill(trip);
+    await office.locator('#place').fill('Ha Long');
+    await office.getByLabel('Country').selectOption({ label: 'Vietnam' });
+    await check(office);
+    await press(office.getByRole('button', { name: 'Save changes' }));
+    await expect(office.getByText('Changes saved.')).toBeVisible();
+    await confirm(office.getByRole('button', { name: 'Publish', exact: true }), 'Publish');
+    await expect(office.getByRole('button', { name: 'Unpublish' })).toBeVisible();
+
+    await (await menu()).click();
+    await press(page.getByRole('link', { name: 'Vietnam' }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Vietnam' })).toBeVisible();
+    await expect(page.getByRole('link', { name: trip })).toBeVisible();
+    await check(page);
+    await page.getByRole('link', { name: 'Philippines' }).click();
+    await expect(page.getByRole('region', { name: 'Places in the Philippines' })).toContainText('Panglao');
+    await page.getByRole('link', { name: 'Choose by date and guests' }).click();
+    await expect(page.getByRole('combobox', { name: 'Country' })).toHaveValue('PH');
+    await page.getByRole('combobox', { name: 'Country' }).selectOption('');
+    await expect(page).not.toHaveURL(/country=/);
+
+    await confirm(office.getByRole('button', { name: 'Archive' }), 'Archive');
+    await expect(office.getByRole('button', { name: 'Restore' })).toBeVisible();
+    await choose('One country');
     await context.close();
 });
 

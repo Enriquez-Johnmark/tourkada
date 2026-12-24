@@ -12,6 +12,8 @@ Each package has one standard price for a guest. Add other rates, such as for a 
 
 Write where the trip goes under Place, such as Bohol. Each place gets its own page on your site, with its trips, next dates, photos, reviews and blog posts. The page starts when you publish the first trip there, and goes away with the last one. Write the name the same way each time.
 
+Do you go to several countries? Then choose the country too. Times stay Philippine time and prices stay in pesos, and your guests read that. A trip abroad has no map yet.
+
 ## Help guests choose
 
 **Activity level** says how much the trip asks of guests, in five steps:

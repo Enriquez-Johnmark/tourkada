@@ -16,8 +16,10 @@ use crate::actions::visits::{self, Step};
 use crate::actions::{reviews, seats};
 use crate::http::handlers::packages::distinct;
 use crate::http::handlers::public::{self, places, posts};
-use crate::models::{Company, Departure, DepartureStatus, PackagePhoto, PackageStatus, TourPackage, rates_of};
-use crate::{philippine_time, pictures, tenancy};
+use crate::models::{
+    Company, Departure, DepartureStatus, PackagePhoto, PackageStatus, TourPackage, TripReach, rates_of,
+};
+use crate::{countries, philippine_time, pictures, tenancy};
 
 /// How many of a tour's next dates a list shows.
 const DATES_IN_LIST: usize = 4;
@@ -33,6 +35,8 @@ pub struct TourFilters {
     /// Leaving on this day or later.
     date: Option<Date>,
     guests: Option<i64>,
+    /// Two letters. Only a company that goes to several countries has this choice.
+    country: Option<String>,
     place: Option<String>,
     kind: Option<String>,
     length: Option<Length>,
@@ -65,9 +69,11 @@ impl TourFilters {
                 .any(|label| label.to_lowercase() == wanted.trim().to_lowercase())
         };
 
-        self.place
-            .as_deref()
-            .is_none_or(|place| has(package.place.as_slice(), place))
+        self.country.as_deref().is_none_or(|country| country == package.country)
+            && self
+                .place
+                .as_deref()
+                .is_none_or(|place| has(package.place.as_slice(), place))
             && self.kind.as_deref().is_none_or(|kind| has(&package.kinds, kind))
             && self.length.is_none_or(|length| length == Length::of(package))
     }
@@ -101,8 +107,11 @@ pub fn availability(departure: &Departure, left: i64) -> laravel::Result<Availab
     })
 }
 
-pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> {
+pub async fn index(Query(mut filters): Query<TourFilters>) -> laravel::Result<Page> {
     let today = philippine_time::today()?;
+    let company = tenancy::company().await?;
+    let reach = company.reach();
+    filters.country = filters.country.take().filter(|_| reach == TripReach::SeveralCountries);
     let guests = filters.guests.filter(|guests| (1..=1000).contains(guests)).unwrap_or(1);
     let from = filters.date.unwrap_or(today).max(today);
     // The chosen day stands in the middle of its week, as long as no day is over...
@@ -113,7 +122,25 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
     let packages = packages_of(&departures);
     // Only what these dates offer can be chosen, before the choice itself takes any away...
     let offered = || tours.iter().map(|(id, _)| packages[id]);
-    let mut places = distinct(offered().filter_map(|package| package.place.clone()));
+    // A country narrows the places down, and choosing another one starts again...
+    let mut places = distinct(
+        offered()
+            .filter(|package| {
+                filters
+                    .country
+                    .as_ref()
+                    .is_none_or(|country| *country == package.country)
+            })
+            .filter_map(|package| package.place.clone()),
+    );
+    let mut countries: Vec<(&str, &str)> = match reach {
+        TripReach::SeveralCountries => offered()
+            .filter_map(|package| Some((countries::name_of(&package.country)?, package.country.as_str())))
+            .collect(),
+        _ => Vec::new(),
+    };
+    countries.sort_unstable();
+    countries.dedup();
     let mut kinds = distinct(offered().flat_map(|package| package.kinds.iter().cloned()));
     let mut lengths: Vec<Length> = offered().map(Length::of).collect();
     places.sort();
@@ -122,14 +149,13 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
     lengths.dedup();
     let photos = photos_of(tours.iter().map(|(id, _)| *id)).await?;
     let pictured = kinds_with_photos(&kinds, &offered().collect::<Vec<_>>(), &photos);
-    let choices = json!({ "places": places, "kinds": kinds, "lengths": lengths });
+    let choices = json!({ "countries": countries, "places": places, "kinds": kinds, "lengths": lengths });
     tours.retain(|(id, _)| filters.matches(packages[id]));
 
     let next_day = departures
         .iter()
         .find(|departure| tours.first().is_some_and(|(_, dates)| dates[0]["id"] == departure.id))
         .map(|departure| departure.departs_on);
-    let company = tenancy::company().await?;
     // The photo that fills the top of the page...
     let top = match &company.headline_photo {
         Some(photo) => Some((&photo.name, photo.width)),
@@ -144,7 +170,7 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
     }
 
     let ratings = reviews::ratings().await?;
-    let tours = cards(tours, &packages, &photos, &ratings)?;
+    let tours = cards(reach, tours, &packages, &photos, &ratings)?;
     let of_choice: Vec<&Departure> = departures
         .iter()
         .filter(|departure| filters.matches(&departure.tour_package))
@@ -169,7 +195,7 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
             "first_page" => company.first_page(),
             "tours" => tours,
             "week" => week,
-            "places" => places::to_choose_from().await?,
+            "places" => places::to_choose_from(reach).await?,
             "posts" => posts::newest(None).await?,
             "reviews" => public::reviews::newest(None).await?,
             "score" => reviews::score(&reviews::sum(ratings.values()))?,
@@ -178,6 +204,7 @@ pub async fn index(Query(filters): Query<TourFilters>) -> laravel::Result<Page> 
             "filters" => json!({
                 "date": filters.date.filter(|date| *date >= today),
                 "guests": guests,
+                "country": filters.country,
                 "place": filters.place,
                 "kind": filters.kind,
                 "length": filters.length,
@@ -239,7 +266,15 @@ pub async fn bookable() -> laravel::Result<Vec<Value>> {
     let tours = open_tours(&departures, &left, today, 1)?;
     let photos = photos_of(tours.iter().map(|(id, _)| *id)).await?;
 
-    cards(tours, &packages_of(&departures), &photos, &reviews::ratings().await?)
+    let reach = tenancy::company().await?.reach();
+
+    cards(
+        reach,
+        tours,
+        &packages_of(&departures),
+        &photos,
+        &reviews::ratings().await?,
+    )
 }
 
 /// These published trips, with the ones that someone can book now first.
@@ -259,7 +294,9 @@ pub async fn at(packages: &[TourPackage]) -> laravel::Result<Vec<Value>> {
 
     let photos = photos_of(by_id.keys().copied()).await?;
 
-    cards(tours, &by_id, &photos, &reviews::ratings().await?)
+    let reach = tenancy::company().await?.reach();
+
+    cards(reach, tours, &by_id, &photos, &reviews::ratings().await?)
 }
 
 pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Result<Page> {
@@ -301,7 +338,7 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
 
     let mut photos = photos_of(others.iter().map(|(id, _)| *id).chain([package.id])).await?;
     let ratings = reviews::ratings().await?;
-    let others = cards(others, &packages, &photos, &ratings)?;
+    let others = cards(company.reach(), others, &packages, &photos, &ratings)?;
     let photos = photos.remove(&package.id).unwrap_or_default();
     let mut open_prices = Vec::new();
 
@@ -352,6 +389,8 @@ pub async fn show(Params(slug): Params<String>, request: Request) -> laravel::Re
                 "title": package.title,
                 "summary": package.summary,
                 "place": package.place,
+                "country": places::country_link(company.reach(), &package.country),
+                "is_abroad": package.country != countries::HOME,
                 "place_slug": package.place.as_deref().map(places::slug_of).filter(|slug| !slug.is_empty()),
                 "activity_level": package.activity_level,
                 "highlights": package.highlights,
@@ -409,8 +448,12 @@ fn about_company(company: &Company) -> Head {
 
     head.title("Trips you can book")
         .description(format!(
-            "See the dates, prices and seats left on {} trips in the Philippines.",
-            company.name
+            "See the dates, prices and seats left on {} trips{}.",
+            company.name,
+            match company.reach() {
+                TripReach::SeveralCountries => "",
+                _ => " in the Philippines",
+            }
         ))
         .canonical()
         .og_type(OgType::Website)
@@ -472,6 +515,12 @@ fn about_tour(
     }
 
     let mut trail = Breadcrumbs::new().item("Trips", format!("{site}/"));
+
+    if let Some(country) = places::country_link(company.reach(), &package.country)
+        && let (Some(name), Some(href)) = (country["name"].as_str(), country["href"].as_str())
+    {
+        trail = trail.item(name, format!("{site}{href}"));
+    }
 
     if let Some(place) = &package.place
         && let slug = places::slug_of(place)
@@ -576,6 +625,7 @@ fn packages_of(departures: &[Departure]) -> HashMap<u64, &TourPackage> {
 
 /// Trips as a list shows them, from what `open_tours` found.
 fn cards(
+    reach: TripReach,
     tours: Vec<(u64, Vec<Value>)>,
     packages: &HashMap<u64, &TourPackage>,
     photos: &BTreeMap<u64, Vec<PackagePhoto>>,
@@ -589,6 +639,13 @@ fn cards(
                 .iter()
                 .filter_map(|date| date["price_centavos"].as_i64())
                 .collect();
+            // The country comes after the place, or alone in a sentence...
+            let country = countries::name_of(&package.country)
+                .filter(|_| reach == TripReach::SeveralCountries)
+                .map(|name| match package.place {
+                    Some(_) => name.to_owned(),
+                    None => countries::in_words(name),
+                });
             let lowest = prices.iter().min().copied().unwrap_or(package.base_price_centavos);
 
             Ok(json!({
@@ -599,6 +656,7 @@ fn cards(
                 "days": package.itinerary.len(),
                 "activity_level": package.activity_level,
                 "place": package.place,
+                "country": country,
                 "price_centavos": lowest,
                 "has_other_prices": prices.iter().any(|price| *price != lowest),
                 "photo": photos.get(&id).and_then(|photos| photos.first()),

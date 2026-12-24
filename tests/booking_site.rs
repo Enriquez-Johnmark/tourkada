@@ -617,7 +617,8 @@ async fn visitors_find_trips_by_place_kind_and_length(app: Application) -> larav
     create!(TourPackage::factory().published() { place: "Palawan", kinds: vec!["Trekking".to_owned()] }).await?;
 
     let everything = json!({
-        "places": ["Bohol", "Negros"],
+        "countries": [],
+                "places": ["Bohol", "Negros"],
         "kinds": ["Culture", "Diving", "For families"],
         "lengths": ["day", "long"],
     });

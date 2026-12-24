@@ -6,6 +6,8 @@ pub mod bookings;
 pub mod conversation_codes;
 pub mod conversation_links;
 pub mod conversations;
+pub mod countries;
+pub mod destinations;
 pub mod my_booking_codes;
 pub mod my_bookings;
 pub mod my_cancellations;

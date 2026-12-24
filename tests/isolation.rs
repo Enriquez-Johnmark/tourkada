@@ -317,6 +317,16 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ),
     (
         "GET",
+        "/destinations",
+        Public("where published trips go: destinations_show_only_their_own_company"),
+    ),
+    (
+        "GET",
+        "/countries/{slug}",
+        Public("a country and its published trips: destinations_show_only_their_own_company"),
+    ),
+    (
+        "GET",
         "/book/{departure}",
         Public("a date on sale: the_site_shows_only_its_own_company"),
     ),
@@ -628,6 +638,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/settings/site/look", Admin),
     ("PUT", "/settings/site/look", Admin),
     ("GET", "/settings/site/places", Admin),
+    ("PUT", "/settings/site/places", Admin),
     ("GET", "/settings/site/places/{slug}/edit", Admin),
     ("PUT", "/settings/site/places/{slug}", Admin),
     ("GET", "/settings/guest-details", Admin),

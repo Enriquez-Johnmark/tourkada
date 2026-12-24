@@ -7,11 +7,12 @@ use laravel::validation::{Rule, Rules, invalid};
 use serde::Serialize;
 
 use crate::actions::{self, atomically, audit, guest_emails, package_photos};
+use crate::countries;
 use crate::models::{
-    ActivityLevel, AuditAction, DownpaymentType, Extra, ExtraRate, FeeStep, ItineraryDay, PackageStatus, PickupPlace,
-    PortalPolicy, TourPackage, User,
+    ActivityLevel, AuditAction, Company, DownpaymentType, Extra, ExtraRate, FeeStep, ItineraryDay, PackageStatus,
+    PickupPlace, PortalPolicy, TourPackage, TripReach, User,
 };
-use crate::rules::FeeTable;
+use crate::rules::{Country, FeeTable};
 use crate::tenancy;
 
 #[laravel::query]
@@ -33,6 +34,9 @@ pub struct PackageForm {
     summary: Option<String>,
     #[validate(max_length(60))]
     place: Option<String>,
+    #[serde(default = "home")]
+    #[validate(Country)]
+    country: String,
     #[serde(default)]
     #[validate(max_items(5), each(required, max_length(30)))]
     kinds: Vec<String>,
@@ -143,6 +147,18 @@ impl PackageForm {
     }
 }
 
+fn home() -> String {
+    countries::HOME.to_owned()
+}
+
+/// The countries to choose from. A company in one country never sees the question.
+fn countries_of(company: &Company) -> Vec<&'static str> {
+    match company.reach() {
+        TripReach::SeveralCountries => countries::codes(),
+        _ => Vec::new(),
+    }
+}
+
 /// The places and kinds that the company's packages have.
 #[derive(Serialize)]
 struct Labels {
@@ -224,7 +240,7 @@ pub async fn create() -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "packages/Create",
-        props! { "company_fees" => company.cancellation_fees, "labels" => Labels::used().await? },
+        props! { "countries" => countries_of(&company), "company_fees" => company.cancellation_fees, "labels" => Labels::used().await? },
     ))
 }
 
@@ -258,6 +274,7 @@ pub async fn edit(package: TourPackage) -> laravel::Result<Page> {
             "package" => package,
             "photos" => photos,
             "missing" => missing,
+            "countries" => countries_of(&company),
             "company_fees" => company.cancellation_fees,
             "labels" => Labels::used().await?,
             "affected_bookings" => affected,

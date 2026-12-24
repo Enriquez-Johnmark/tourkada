@@ -26,7 +26,7 @@ export function KindList({ kinds, filters }: { kinds: Kind[]; filters: TripFilte
                         <h3 className="text-xl font-bold tracking-tight break-words">
                             <Link
                                 href="/#tours"
-                                data={toQuery({ ...filters, place: null, length: null, kind: name })}
+                                data={toQuery({ ...filters, country: null, place: null, length: null, kind: name })}
                                 className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-[3px] focus-visible:after:ring-ring focus-visible:after:ring-offset-4"
                             >
                                 {name}

@@ -112,6 +112,7 @@ pub mod support_access;
 pub mod support_visits;
 pub mod ticket_checks;
 pub mod today;
+pub mod trip_reaches;
 pub mod trip_report_photos;
 pub mod trip_report_resolutions;
 pub mod trip_reports;

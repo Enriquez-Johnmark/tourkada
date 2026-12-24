@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BedDouble, CalendarDays, Check, Clock, MapPin, Plus, Route, Users, Utensils, X } from 'lucide-react';
+import { BedDouble, CalendarDays, Check, Clock, Globe, MapPin, Plus, Route, Users, Utensils, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ActivityMeter, ShortActivity } from '@/components/activity-meter';
@@ -47,6 +47,9 @@ interface Props {
         place: string | null;
         /** The last part of the address of the place's page. */
         place_slug: string | null;
+        /** On the site of a company that goes to several countries. */
+        country: { name: string; in_words: string; href: string } | null;
+        is_abroad: boolean;
         activity_level: ActivityLevel | null;
         highlights: string[];
         good_for: string[];
@@ -116,7 +119,7 @@ export default function Tour(props: Props) {
                             <Fact icon={Clock}>
                                 {plural(days, 'day')}
                                 {nights > 0 && ` and ${plural(nights, 'night')}`}
-                                {tour.place && ' in '}
+                                {(tour.place || tour.country) && ' in '}
                                 {tour.place_slug ? (
                                     <Link
                                         href={`/places/${tour.place_slug}`}
@@ -127,7 +130,20 @@ export default function Tour(props: Props) {
                                 ) : (
                                     tour.place
                                 )}
+                                {tour.country && (
+                                    <>
+                                        {tour.place && ', '}
+                                        <Link
+                                            href={tour.country.href}
+                                            className="rounded-sm underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                                        >
+                                            {tour.place ? tour.country.name : tour.country.in_words}
+                                        </Link>
+                                    </>
+                                )}
                             </Fact>
+                            {/* Someone in another time zone would read a time without this as the time there. */}
+                            {tour.is_abroad && <Fact icon={Globe}>All times are Philippine time</Fact>}
                             {places > 1 && <Fact icon={Route}>{plural(places, 'place')}</Fact>}
                             {tour.activity_level && (
                                 <li className="flex">

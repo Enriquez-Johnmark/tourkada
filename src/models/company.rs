@@ -41,6 +41,16 @@ pub enum Theme {
     Heritage,
 }
 
+/// Where a company runs its trips. The menu and the search of its site follow from it, and nothing else does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum TripReach {
+    OneArea,
+    #[default]
+    OneCountry,
+    SeveralCountries,
+}
+
 /// A tour operator that uses Tourkada. The database keeps each company's records apart.
 #[model]
 pub struct Company {
@@ -57,6 +67,8 @@ pub struct Company {
     pub brand_color: Option<String>,
     #[default]
     pub theme: Theme,
+    /// None until the company says it. Read it with `reach`.
+    pub trip_reach: Option<TripReach>,
     pub email_sender_name: Option<String>,
     /// The file's name in the company's folder of pictures.
     pub logo: Option<String>,
@@ -103,6 +115,7 @@ pub struct Company {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SetupStep {
+    TripReach,
     ContactDetails,
     BrandColor,
     Policies,
@@ -114,6 +127,7 @@ impl Company {
     /// Steps still to do, in the order they're shown.
     pub fn missing_setup(&self, has_published_package: bool, has_ways_to_pay: bool) -> Vec<SetupStep> {
         [
+            (SetupStep::TripReach, self.trip_reach.is_some()),
             (
                 SetupStep::ContactDetails,
                 self.contact_email.is_some() && self.contact_phone.is_some(),
@@ -129,6 +143,10 @@ impl Company {
         .into_iter()
         .filter_map(|(step, done)| (!done).then_some(step))
         .collect()
+    }
+
+    pub fn reach(&self) -> TripReach {
+        self.trip_reach.unwrap_or_default()
     }
 
     /// What the company chose for the top of its site.

@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { type ActivityLevel, activityLevels, describeActivity } from '@/lib/activity';
-import { formatTime, plural } from '@/lib/format';
+import { formatTime, HOME, inOrder, plural } from '@/lib/format';
 import { focusFirstError, splitWords, toSlug } from '@/lib/forms';
 import { firstNumbers, mealNames } from '@/lib/route';
 import type { DownpaymentType, Extra, FeeStep, Meal, TourPackage } from '@/types';
@@ -30,6 +30,7 @@ interface FormData {
     slug: string;
     summary: string;
     place: string;
+    country: string;
     kinds: string;
     activity_level: ActivityLevel | null;
     highlights: string;
@@ -88,6 +89,7 @@ function initialData(tour?: TourPackage): FormData {
         slug: tour?.slug ?? '',
         summary: tour?.summary ?? '',
         place: tour?.place ?? '',
+        country: tour?.country ?? HOME,
         kinds: (tour?.kinds ?? []).join(', '),
         activity_level: tour?.activity_level ?? null,
         highlights: (tour?.highlights ?? []).join('\n'),
@@ -132,14 +134,25 @@ function initialData(tour?: TourPackage): FormData {
     };
 }
 
+/** The map has no other country yet, so a trip abroad has no stops. */
+const onMap = <T,>(country: string, stops: T[]): T[] => (country === HOME ? stops : []);
+
 /** Whether guests who already booked would notice the difference on the day. */
 function changesTheTrip(data: FormData, before: FormData): boolean {
-    const trip = ({ itinerary, inclusions, exclusions, meeting_point, pickup_places, check_in_info }: FormData) =>
+    const trip = ({
+        country,
+        itinerary,
+        inclusions,
+        exclusions,
+        meeting_point,
+        pickup_places,
+        check_in_info,
+    }: FormData) =>
         JSON.stringify([
             itinerary.map(({ title, description, stops, meals, stay }) => [
                 title.trim(),
                 description.trim(),
-                stops.map(({ name }) => name.trim()),
+                onMap(country, stops).map(({ name }) => name.trim()),
                 meals,
                 stay.trim(),
             ]),
@@ -162,12 +175,14 @@ export interface Labels {
 interface Props {
     tour?: TourPackage;
     labels: Labels;
+    /** Empty when the company runs all of its trips in one country. */
+    countries: string[];
     companyFees: FeeStep[];
     /** Bookings whose guests have to hear about a change to the trip. */
     affectedBookings?: number;
 }
 
-export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }: Props) {
+export function PackageForm({ tour, labels, countries, companyFees, affectedBookings = 0 }: Props) {
     const form = useForm<FormData>(() => initialData(tour));
     const [slugEdited, setSlugEdited] = useState(tour !== undefined);
     const { data, setData } = form;
@@ -182,7 +197,7 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
         itinerary: data.itinerary.map(({ title, description, stops, meals, stay }) => ({
             title,
             description,
-            stops: stops.map(({ name, latitude, longitude }) => ({ name, latitude, longitude })),
+            stops: onMap(data.country, stops).map(({ name, latitude, longitude }) => ({ name, latitude, longitude })),
             meals,
             stay,
         })),
@@ -209,7 +224,15 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
             'itinerary',
             data.itinerary.map((day) => (day.key === key ? { ...day, ...changes } : day)),
         );
-    const stops = useMemo(() => data.itinerary.flatMap((day) => day.stops), [data.itinerary]);
+    const isAtHome = data.country === HOME;
+    const stops = useMemo(
+        () =>
+            onMap(
+                data.country,
+                data.itinerary.flatMap((day) => day.stops),
+            ),
+        [data.itinerary, data.country],
+    );
     const numbers = firstNumbers(data.itinerary);
 
     const listError = (name: string) =>
@@ -261,6 +284,33 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
                 <Field id="summary" label="Summary" error={errors.summary}>
                     <Textarea {...text('summary')} rows={3} />
                 </Field>
+                {countries.length > 0 && (
+                    <Field
+                        id="country"
+                        label="Country"
+                        hint={
+                            isAtHome
+                                ? undefined
+                                : 'Write its times in Philippine time. Your guests read that too. The map covers only the Philippines, so this trip has none yet.'
+                        }
+                        error={errors.country}
+                    >
+                        <select
+                            id="country"
+                            required
+                            aria-invalid={errors.country ? true : undefined}
+                            value={data.country}
+                            onChange={(event) => setData('country', event.target.value)}
+                            className="h-9 w-full rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive sm:max-w-80 md:text-sm"
+                        >
+                            {inOrder(countries).map(({ code, name }) => (
+                                <option key={code} value={code}>
+                                    {name}
+                                </option>
+                            ))}
+                        </select>
+                    </Field>
+                )}
                 <Pair>
                     <Field
                         id="place"
@@ -399,14 +449,16 @@ export function PackageForm({ tour, labels, companyFees, affectedBookings = 0 }:
                                 onChange={(event) => setDay(day.key, { description: event.target.value })}
                             />
                         </Field>
-                        <StopList
-                            day={index + 1}
-                            firstNumber={numbers[index] ?? 1}
-                            stops={day.stops}
-                            onChange={(stops) => setDay(day.key, { stops })}
-                            withKey={withKey}
-                            errorOf={(field) => errors[`itinerary.${index}.${field}`]}
-                        />
+                        {isAtHome && (
+                            <StopList
+                                day={index + 1}
+                                firstNumber={numbers[index] ?? 1}
+                                stops={day.stops}
+                                onChange={(stops) => setDay(day.key, { stops })}
+                                withKey={withKey}
+                                errorOf={(field) => errors[`itinerary.${index}.${field}`]}
+                            />
+                        )}
                         <Pair>
                             <fieldset className="grid content-start gap-2">
                                 <legend className="mb-2 text-sm leading-none font-medium">Meals in the price</legend>

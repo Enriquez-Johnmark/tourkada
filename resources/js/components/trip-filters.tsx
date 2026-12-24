@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
+import { countryName } from '@/lib/format';
 
 const lengths = { day: '1 day', few: '2 or 3 days', long: '4 days or more' };
 
@@ -10,6 +11,8 @@ export type Length = keyof typeof lengths;
 export interface TripFilter {
     date: string | null;
     guests: number;
+    /** Two letters. Only on the site of a company that goes to several countries. */
+    country: string | null;
     place: string | null;
     kind: string | null;
     length: Length | null;
@@ -17,6 +20,8 @@ export interface TripFilter {
 
 /** What the trips with seats on these dates have. */
 export interface TripChoices {
+    /** Each with its two letters. */
+    countries: [name: string, code: string][];
     places: string[];
     kinds: string[];
     lengths: Length[];
@@ -26,29 +31,48 @@ const pill =
     'min-h-12 rounded-pill border px-5 text-base font-medium outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring';
 
 /** The query of the front page, without what isn't chosen. */
-export const toQuery = ({ date, guests, place, kind, length }: TripFilter) => ({
+export const toQuery = ({ date, guests, country, place, kind, length }: TripFilter) => ({
     ...(date && { date }),
     ...(guests > 1 && { guests }),
+    ...(country && { country }),
     ...(place && { place }),
     ...(kind && { kind }),
     ...(length && { length }),
 });
 
-/** Narrow the list by place, length and kind. Only shows what makes a difference. */
+/** Narrow the list by country, place, length and kind. Only shows what makes a difference. */
 export function TripFilters({ filters, choices }: { filters: TripFilter; choices: TripChoices }) {
     const change = (changes: Partial<TripFilter>) =>
         router.get('/', toQuery({ ...filters, ...changes }), { preserveScroll: true, preserveState: true });
-    const { place, kind, length } = filters;
+    const { country, place, kind, length } = filters;
+    const countries = choices.countries.map(([, code]) => code);
+    const nameOf = (code: string) => choices.countries.find(([, other]) => other === code)?.[0] ?? countryName(code);
+    const hasCountries = countries.length > 1 || country !== null;
     const kinds = withChosen(choices.kinds, kind);
     const hasPlaces = choices.places.length > 1 || place !== null;
     const hasLengths = choices.lengths.length > 1 || length !== null;
 
-    if (!hasPlaces && !hasLengths && kinds.length === 0) {
+    if (!hasCountries && !hasPlaces && !hasLengths && kinds.length === 0) {
         return null;
     }
 
     return (
         <div role="group" aria-label="Narrow the trips" className="flex flex-wrap gap-2">
+            {hasCountries && (
+                <PillSelect
+                    label="Country"
+                    value={country ?? ''}
+                    // A place of the last country is not in this one...
+                    onChange={(value) => change({ country: value || null, place: null })}
+                >
+                    <option value="">Any country</option>
+                    {withChosen(countries, country).map((code) => (
+                        <option key={code} value={code}>
+                            {nameOf(code)}
+                        </option>
+                    ))}
+                </PillSelect>
+            )}
             {hasPlaces && (
                 <PillSelect label="Place" value={place ?? ''} onChange={(value) => change({ place: value || null })}>
                     <option value="">Any place</option>

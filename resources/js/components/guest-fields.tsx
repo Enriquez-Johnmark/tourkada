@@ -3,7 +3,7 @@ import { Field } from '@/components/field';
 import { Pair } from '@/components/form-section';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { countryName } from '@/lib/format';
+import { inOrder } from '@/lib/format';
 
 export interface GuestFieldsData {
     [key: string]: string | null;
@@ -42,15 +42,7 @@ interface Props {
 
 /** Everything a company asks about a guest. The phone's own country list opens faster than one of ours. */
 export function GuestFields({ prefix, data, onChange, errors, countries, isLead, withoutEmail }: Props) {
-    const choices = useMemo(
-        () =>
-            countries
-                .map((code) => ({ code, name: countryName(code) }))
-                .sort(
-                    (a, b) => Number(b.code === 'PH') - Number(a.code === 'PH') || a.name.localeCompare(b.name, 'en'),
-                ),
-        [countries],
-    );
+    const choices = useMemo(() => inOrder(countries), [countries]);
     const bind = (name: keyof GuestFieldsData & string) => ({
         id: `${prefix}${name}`,
         className: 'h-11 text-base',

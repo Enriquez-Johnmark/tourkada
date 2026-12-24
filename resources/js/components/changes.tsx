@@ -1,5 +1,6 @@
 import { describeFees } from '@/components/fee-table';
 import {
+    countryName,
     formatDateTime,
     formatDay,
     formatDiscount,
@@ -7,10 +8,11 @@ import {
     formatTime,
     formatWeekdays,
     hiddenReasons,
+    reachNames,
     sourceNames,
 } from '@/lib/format';
 import { describeMeals } from '@/lib/route';
-import type { BookingSource, Discount, HiddenBecause, ItineraryDay } from '@/types';
+import type { BookingSource, Discount, HiddenBecause, ItineraryDay, TripReach } from '@/types';
 
 export type Fields = Record<string, unknown>;
 
@@ -196,6 +198,8 @@ const fieldNames: Record<string, string> = {
     decision_on: 'Decision date',
     max_bookings: 'Limit',
     place: 'Place',
+    country: 'Country',
+    trip_reach: 'Where it runs trips',
     pickup_place: 'Pick-up',
     kinds: 'Kinds',
     activity_level: 'Activity level',
@@ -313,6 +317,14 @@ function displayValue(field: string, value: unknown): string {
 
     if (field === 'hidden_because' && typeof value === 'string') {
         return hiddenReasons[value as HiddenBecause] ?? value;
+    }
+
+    if (field === 'trip_reach' && typeof value === 'string') {
+        return reachNames[value as TripReach] ?? value;
+    }
+
+    if (field === 'country' && typeof value === 'string') {
+        return countryName(value);
     }
 
     if (field === 'logo') {

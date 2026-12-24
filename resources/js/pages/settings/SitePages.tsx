@@ -33,7 +33,7 @@ export default function SitePages({ about, photo, questions }: Props) {
                         <Link href="/settings/site/first-page">First page</Link>
                     </Button>
                     <Button asChild variant="outline">
-                        <Link href="/settings/site/places">Places</Link>
+                        <Link href="/settings/site/places">Where you run trips</Link>
                     </Button>
                     {about && (
                         <Button asChild variant="outline">

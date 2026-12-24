@@ -1,4 +1,4 @@
-import type { BookingSource, Discount, HiddenBecause, Role } from '@/types';
+import type { BookingSource, Discount, HiddenBecause, Role, TripReach } from '@/types';
 
 const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 
@@ -32,6 +32,12 @@ export const hiddenReasons: Record<HiddenBecause, string> = {
     private_details: 'Private details of someone',
     other_subject: 'Not about the trip',
     guest_asked: 'The guest asked for it',
+};
+
+export const reachNames: Record<TripReach, string> = {
+    one_area: 'One area',
+    one_country: 'One country',
+    several_countries: 'Several countries',
 };
 
 /** The standard price has no name of its own. */
@@ -134,11 +140,26 @@ export function parsePesos(text: string): number | null {
     return match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : null;
 }
 
+/** Where a trip goes unless someone says otherwise. */
+export const HOME = 'PH';
+
+/** Shorter than the official names. `src/countries.rs` has the same ones. */
+const shortCountryNames: Record<string, string> = { HK: 'Hong Kong', MO: 'Macao', MM: 'Myanmar', PS: 'Palestine' };
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+
+/** The Philippines first, and then by name. */
+export function inOrder(codes: string[]): { code: string; name: string }[] {
+    return codes
+        .map((code) => ({ code, name: countryName(code) }))
+        .sort(
+            (one, other) =>
+                Number(other.code === HOME) - Number(one.code === HOME) || one.name.localeCompare(other.name, 'en'),
+        );
+}
 
 /** Show a country code such as "PH" as its name. */
 export function countryName(code: string): string {
-    return countryNames.of(code) ?? code;
+    return shortCountryNames[code] ?? countryNames.of(code) ?? code;
 }
 
 const birthday = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'UTC' });

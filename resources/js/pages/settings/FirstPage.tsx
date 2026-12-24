@@ -19,7 +19,7 @@ interface Props {
     today: string;
 }
 
-const noFilters = { date: null, guests: 1, place: null, kind: null, length: null };
+const noFilters = { date: null, guests: 1, country: null, place: null, kind: null, length: null };
 
 export default function FirstPage({ first_page, tours, today }: Props) {
     const { site } = usePage<SharedProps>().props;

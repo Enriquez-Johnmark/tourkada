@@ -4,15 +4,16 @@ import { TourPicture } from '@/components/tour-picture';
 import { plural } from '@/lib/format';
 import type { PackagePhoto } from '@/types';
 
+/** A place, or a whole country. */
 export interface Place {
     name: string;
-    slug: string;
+    href: string;
     trips: number;
     photo: PackagePhoto | null;
 }
 
 /** Places the company goes to, each with a photo of one of its trips. */
-export function PlaceList({ places }: { places: Place[] }) {
+export function PlaceList({ places, headingAs: Heading = 'h3' }: { places: Place[]; headingAs?: 'h2' | 'h3' }) {
     return (
         <ul
             className={cn(
@@ -22,7 +23,7 @@ export function PlaceList({ places }: { places: Place[] }) {
             )}
         >
             {places.map((place) => (
-                <li key={place.slug} data-slot="place" className="group relative grid content-start gap-3">
+                <li key={place.href} data-slot="place" className="group relative grid content-start gap-3">
                     <TourPicture
                         photo={place.photo}
                         title={place.name}
@@ -34,14 +35,14 @@ export function PlaceList({ places }: { places: Place[] }) {
                         className="aspect-square rounded-3xl md:aspect-[4/3] *:transition-transform *:duration-700 *:ease-out group-hover:*:scale-[1.04]"
                     />
                     <div data-slot="place-words" className="min-w-0">
-                        <h3 className="font-place text-xl font-bold tracking-[-0.02em] break-words sm:text-2xl">
+                        <Heading className="font-place text-xl font-bold tracking-[-0.02em] break-words sm:text-2xl">
                             <Link
-                                href={`/places/${place.slug}`}
+                                href={place.href}
                                 className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-[3px] focus-visible:after:ring-ring focus-visible:after:ring-offset-4"
                             >
                                 {place.name}
                             </Link>
-                        </h3>
+                        </Heading>
                         <p className="text-muted-foreground">{plural(place.trips, 'trip')}</p>
                     </div>
                 </li>

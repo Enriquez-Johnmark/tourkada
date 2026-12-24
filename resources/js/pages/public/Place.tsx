@@ -15,7 +15,12 @@ import { formatPrice, formatShortDay, plural } from '@/lib/format';
 import type { PackagePhoto, PostSummary, PublicReview, Score } from '@/types';
 
 interface Props {
-    place: { name: string; slug: string };
+    /** `in_words` is the name inside a sentence, such as "the Philippines". */
+    place: { name: string; in_words: string; slug: string };
+    /** The country of a place, on the site of a company that goes to several. */
+    country: { name: string; in_words: string; href: string } | null;
+    /** What the first page has to choose to show the same trips. */
+    filter: Record<string, string>;
     /** What the company says about it, in Markdown. */
     text: string | null;
     /** Those with open dates come first. */
@@ -25,11 +30,26 @@ interface Props {
     score: Score | null;
     reviews: PublicReview[];
     posts: PostSummary[];
+    /** The places of a country. Empty for a place. */
+    inside: OtherPlace[];
     others: OtherPlace[];
     can_book: boolean;
 }
 
-export default function Place({ place, text, tours, photos, score, reviews, posts, others, can_book }: Props) {
+export default function Place({
+    place,
+    country,
+    filter,
+    text,
+    tours,
+    photos,
+    score,
+    reviews,
+    posts,
+    inside,
+    others,
+    can_book,
+}: Props) {
     const open = tours.filter(({ dates }) => dates.length > 0);
     const lowest = Math.min(...open.map((tour) => tour.price_centavos));
     const isFrom = open.some((tour) => tour.has_other_prices || tour.price_centavos !== lowest);
@@ -40,8 +60,11 @@ export default function Place({ place, text, tours, photos, score, reviews, post
             <div className="mx-auto grid max-w-7xl gap-6 px-5 pt-3 sm:px-8 sm:pt-6 lg:gap-8">
                 <div className="grid gap-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <BackLink href="/" label="All trips" />
-                        <ShareButton title={`Trips in ${place.name}`} label="Share this place" />
+                        <BackLink
+                            href={country?.href ?? '/'}
+                            label={country ? `All of ${country.in_words}` : 'All trips'}
+                        />
+                        <ShareButton title={`Trips in ${place.in_words}`} label="Share this place" />
                     </div>
                     <h1 className="font-place max-w-[20ch] text-[clamp(2.75rem,8vw,6rem)] font-bold leading-[0.98] tracking-[-0.04em] break-words">
                         {place.name}
@@ -71,12 +94,17 @@ export default function Place({ place, text, tours, photos, score, reviews, post
                     </div>
                 )}
                 <div className="grid gap-24 pt-8 lg:gap-32 lg:pt-12">
+                    {inside.length > 1 && (
+                        <Part id="places" title={`Places in ${place.in_words}`}>
+                            <PlaceList places={inside} />
+                        </Part>
+                    )}
                     <Part
                         id="trips"
-                        title={`Trips in ${place.name}`}
+                        title={`Trips in ${place.in_words}`}
                         more={
                             open.length > 0 && (
-                                <MoreLink href={`/?${new URLSearchParams({ place: place.name })}#tours`}>
+                                <MoreLink href={`/?${new URLSearchParams(filter)}#tours`}>
                                     Choose by date and guests
                                 </MoreLink>
                             )
@@ -108,7 +136,7 @@ export default function Place({ place, text, tours, photos, score, reviews, post
                         </Part>
                     )}
                     {others.length > 0 && (
-                        <Part id="others" title="Other places we go">
+                        <Part id="others" title={country ? `More of ${country.in_words}` : 'Other places we go'}>
                             <PlaceList places={others} />
                         </Part>
                     )}

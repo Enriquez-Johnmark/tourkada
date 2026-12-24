@@ -7,8 +7,8 @@ use crate::models::{
     ActivityLevel, AffiliateCode, BirthDate, Booking, BookingSource, Company, Conversation, ConversationMessage,
     Departure, DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer, ExtraRate, Guest,
     GuestEmail, GuestEmailKind, ItineraryDay, Meal, MessageKind, Payment, PaymentAccount, PaymentWay, PickupPlace,
-    PlaceText, Post, Provider, Question, Review, Role, Stop, Subscriber, TourPackage, TripRequest, User, Vehicle,
-    VehicleKind, WaitingListEntry,
+    PlaceText, Post, Provider, Question, Review, Role, Stop, Subscriber, TourPackage, TripReach, TripRequest, User,
+    Vehicle, VehicleKind, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -26,6 +26,7 @@ pub async fn database() -> laravel::Result<()> {
                 name: "Red Carabao",
                 slug: "red-carabao",
                 brand_color: "#9b2c1f",
+                trip_reach: TripReach::OneCountry,
                 contact_email: "hello@red-carabao.example",
                 contact_phone: "+63 917 555 0100",
                 address: "12 Rizal Street\nTagbilaran City, Bohol",

@@ -21,6 +21,7 @@ pub struct SiteLookForm {
 /// How the booking site looks, with everything needed to show it before it is saved.
 pub async fn edit() -> laravel::Result<Page> {
     let company = tenancy::company().await?;
+    let places = places::to_choose_from(company.reach()).await?;
 
     Ok(inertia::render(
         "settings/SiteLook",
@@ -29,7 +30,7 @@ pub async fn edit() -> laravel::Result<Page> {
             "first_page" => company.first_page(),
             "color" => company.brand_color,
             "tours" => tours::bookable().await?,
-            "places" => places::to_choose_from().await?,
+            "places" => places,
             "today" => philippine_time::today()?,
         },
     ))
