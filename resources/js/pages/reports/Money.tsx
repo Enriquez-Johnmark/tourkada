@@ -37,6 +37,10 @@ interface Props {
     ways: Part[];
     packages: Part[];
     left_centavos: number;
+    /** What gift vouchers paid for bookings on these days. It was counted when they were sold. */
+    vouchers_used_centavos: number;
+    /** What people can still use, as of today. */
+    vouchers_left_centavos: number;
     owing_count: number;
     /** The first of them, by the day the trip leaves. */
     owing: Owing[];
@@ -46,6 +50,7 @@ const kept = ({ received_centavos, returned_centavos }: Sums) => received_centav
 
 export default function MoneyReport(props: Props) {
     const { from, to, today, days, sums, before, ways, packages, left_centavos, owing_count, owing } = props;
+    const { vouchers_used_centavos, vouchers_left_centavos } = props;
     const facts: [string, number, string][] = [
         ['Received', sums.received_centavos, 'From guests on these days'],
         ['Given back', sums.returned_centavos, 'Refunds on these days'],
@@ -87,11 +92,24 @@ export default function MoneyReport(props: Props) {
                 {ways.length === 0 && <p className="text-muted-foreground">No money came in or went out.</p>}
             </section>
             <Parts title="How it was paid" first="Way" parts={ways} />
-            <Parts title="What it was for" first="Package" parts={packages} />
+            <Parts title="What it was for" first="Package or voucher" parts={packages} />
             {ways.length > 0 && (
                 <p className="max-w-prose text-sm text-muted-foreground">
                     This counts what guests paid. An online payment provider takes its fee from that later.
                 </p>
+            )}
+            {(vouchers_used_centavos > 0 || vouchers_left_centavos > 0) && (
+                <section className="grid gap-3">
+                    <h2 className="font-semibold">Gift vouchers</h2>
+                    <p className="max-w-prose">
+                        Guests paid {formatPrice(vouchers_used_centavos)} with vouchers on these days, and{' '}
+                        <Link href="/vouchers" className="font-medium underline underline-offset-4">
+                            {formatPrice(vouchers_left_centavos)} is left
+                        </Link>{' '}
+                        for them to use, as of today. A voucher counts as money on the day you sell it, so what it pays
+                        for later isn't counted again.
+                    </p>
+                </section>
             )}
             {owing.length > 0 && (
                 <section className="grid gap-3">

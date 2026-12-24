@@ -5,7 +5,7 @@ import { SearchForm } from '@/components/search-form';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDateTime, formatDay, plural } from '@/lib/format';
+import { formatDateTime, formatDay, formatPesos, plural } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 
 interface FoundBooking {
@@ -37,17 +37,22 @@ interface Props {
     waiting: { id: number; title: string; departs_on: string }[];
     /** Trips whose first date they want to hear about. */
     wishes: { id: number; title: string }[];
+    /** Gift vouchers that they bought. */
+    vouchers: { id: number; reference: string; amount_centavos: number; is_waiting: boolean }[];
     /** They asked for the news. */
     gets_news: boolean;
 }
 
-export default function GuestDetails({ months, search, bookings, conversations, waiting, wishes, gets_news }: Props) {
-    const hasFound = bookings.length + conversations.length + waiting.length + wishes.length > 0 || gets_news;
+export default function GuestDetails(props: Props) {
+    const { months, search, bookings, conversations, waiting, wishes, vouchers, gets_news } = props;
+    const hasFound =
+        bookings.length + conversations.length + waiting.length + wishes.length + vouchers.length > 0 || gets_news;
     const canDelete =
         waiting.length > 0 ||
         wishes.length > 0 ||
         gets_news ||
         conversations.length > 0 ||
+        vouchers.some((voucher) => !voucher.is_waiting) ||
         bookings.some((booking) => booking.has_review || (booking.is_over && !booking.is_deleted));
 
     return (
@@ -119,6 +124,31 @@ export default function GuestDetails({ months, search, bookings, conversations, 
                                 <p className="text-sm text-muted-foreground tabular-nums">
                                     {conversation.reference}, last message{' '}
                                     {formatDateTime(conversation.last_message_at)}
+                                </p>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+            {vouchers.length > 0 && (
+                <section className="grid gap-3">
+                    <h2 className="font-semibold">Gift vouchers they bought</h2>
+                    <ul className="divide-y rounded-lg border bg-card">
+                        {vouchers.map(({ id, reference, amount_centavos, is_waiting }) => (
+                            <li key={id} className="grid gap-1 px-4 py-3">
+                                <p>
+                                    <Link
+                                        href={`/vouchers/${id}`}
+                                        className="font-semibold tabular-nums underline-offset-4 hover:underline"
+                                    >
+                                        {reference}
+                                    </Link>
+                                    , {formatPesos(amount_centavos)}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    {is_waiting
+                                        ? 'Check its payment first. Until then, the details stay.'
+                                        : 'The voucher still works after its details are deleted.'}
                                 </p>
                             </li>
                         ))}

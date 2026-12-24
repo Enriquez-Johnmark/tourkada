@@ -11,6 +11,7 @@ interface Features {
     takes_private_trips: boolean;
     rents_boats: boolean;
     rents_vans: boolean;
+    sells_gift_vouchers: boolean;
     sends_news: boolean;
 }
 
@@ -18,6 +19,8 @@ interface Props {
     url: string;
     /** What the company still has to fill in before customers can book. */
     missing: string[];
+    /** Whether guests can see how to pay. */
+    takes_payments: boolean;
     features: Features;
 }
 
@@ -53,6 +56,12 @@ const choices: { id: keyof Features; title: string; description: string }[] = [
             'Guests book a whole van for a ride, such as from the airport to their hotel. After you save, choose Private vans in the menu to add your rides and prices.',
     },
     {
+        id: 'sells_gift_vouchers',
+        title: 'Sell gift vouchers',
+        description:
+            'Someone pays now, and a friend or relative books with a code later. A voucher never expires, because the law in the Philippines says so. You find them in the menu under Gift vouchers.',
+    },
+    {
         id: 'sends_news',
         title: 'Send news by email',
         description:
@@ -60,7 +69,7 @@ const choices: { id: keyof Features; title: string; description: string }[] = [
     },
 ];
 
-export default function SiteFeatures({ url, missing, features }: Props) {
+export default function SiteFeatures({ url, missing, takes_payments, features }: Props) {
     const { data, setData, put, processing, errors, isDirty } = useForm({ ...features });
 
     return (
@@ -103,6 +112,15 @@ export default function SiteFeatures({ url, missing, features }: Props) {
                                 >
                                     {description}
                                 </CheckChoice>
+                                {id === 'sells_gift_vouchers' && data[id] && !takes_payments && (
+                                    <p className="px-3 text-sm">
+                                        Nobody can buy one yet. First say{' '}
+                                        <Link href="/settings/payments" className="underline underline-offset-4">
+                                            how guests pay
+                                        </Link>
+                                        .
+                                    </p>
+                                )}
                                 <FieldError message={errors[id]} />
                             </div>
                         ))}

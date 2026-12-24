@@ -1,15 +1,24 @@
 import { Link, usePage } from '@inertiajs/react';
 import { FieldError } from '@/components/field';
 import { PaymentRow } from '@/components/payments';
+import { VoucherToCheck } from '@/components/voucher-to-check';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay } from '@/lib/format';
-import type { Payment, SharedProps } from '@/types';
+import type { GiftVoucher, Payment, SharedProps } from '@/types';
 
 interface Row extends Payment {
     booking: { id: number; reference: string; lead_guest: string | null; package: string; departs_on: string };
 }
 
-export default function Index({ waiting, recent, has_ways }: { waiting: Row[]; recent: Row[]; has_ways: boolean }) {
+interface Props {
+    waiting: Row[];
+    recent: Row[];
+    has_ways: boolean;
+    /** Gift vouchers whose buyer sent a receipt. */
+    vouchers: GiftVoucher[];
+}
+
+export default function Index({ waiting, recent, has_ways, vouchers }: Props) {
     const { auth, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
 
     return (
@@ -29,9 +38,15 @@ export default function Index({ waiting, recent, has_ways }: { waiting: Row[]; r
             )}
             <section className="grid gap-3">
                 <h2 className="font-semibold">To check</h2>
-                {waiting.length > 0 ? (
-                    <Rows rows={waiting} />
-                ) : (
+                {vouchers.length > 0 && (
+                    <ul className="divide-y rounded-lg border bg-card">
+                        {vouchers.map((voucher) => (
+                            <VoucherToCheck key={voucher.id} voucher={voucher} />
+                        ))}
+                    </ul>
+                )}
+                {waiting.length > 0 && <Rows rows={waiting} />}
+                {waiting.length + vouchers.length === 0 && (
                     <p className="text-muted-foreground">
                         Nothing to check. When a guest shows you a receipt, it appears here.
                     </p>

@@ -7,6 +7,7 @@ import { Pair } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
 import { RadioChoice } from '@/components/choice';
 import { ReasonButton } from '@/components/reason-button';
+import { VoucherCodeInput } from '@/components/voucher-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +28,12 @@ export interface BookingMoney {
     /** What can go back through the provider that took it. */
     online_refund: { most_centavos: number; provider: string } | null;
     leaving: OnlineRefund[];
+    /** Whether anyone has a gift voucher to pay with. */
+    takes_vouchers: boolean;
+    /** What can go back onto the gift vouchers that paid. */
+    voucher_refund_centavos: number;
+    /** What can go back in any other way. */
+    refund_centavos: number;
 }
 
 /** One payment, with the receipt to compare and the two answers while it waits. */
@@ -122,7 +129,7 @@ export function BookingPayments({ bookingId, payments }: { bookingId: number; pa
                         <Button type="button" variant="outline" onClick={() => setAdding('payments')}>
                             Add a payment
                         </Button>
-                        {money.paid_centavos > 0 && (
+                        {payments.refund_centavos + payments.voucher_refund_centavos > 0 && (
                             <Button type="button" variant="outline" onClick={() => setAdding('refunds')}>
                                 Add a refund
                             </Button>
@@ -132,7 +139,8 @@ export function BookingPayments({ bookingId, payments }: { bookingId: number; pa
             </div>
             {adding && (
                 <AddMoney
-                    key={adding}
+                    // Money can move while the form is open, such as with a voucher...
+                    key={`${adding}${money.paid_centavos}`}
                     kind={adding}
                     bookingId={bookingId}
                     payments={payments}
@@ -215,15 +223,100 @@ interface AddProps {
     onClose: () => void;
 }
 
-function AddMoney({ kind, bookingId, payments: { money, ways, today, online_refund }, onClose }: AddProps) {
+/** The ways that money moves. Each is an address of its own under the booking. */
+type Route = 'payments' | 'voucher-payments' | 'refunds' | 'online-refunds' | 'voucher-refunds';
+
+interface RouteChoice {
+    path: Route;
+    title: string;
+    text: string;
+    submit: string;
+    /** What the form starts with. */
+    most?: number;
+}
+
+function routesOf(kind: AddProps['kind'], payments: BookingMoney): RouteChoice[] {
+    const { online_refund, voucher_refund_centavos, refund_centavos, takes_vouchers } = payments;
+    const payment: RouteChoice = {
+        path: 'payments',
+        title: 'Money you already have',
+        text: 'Cash, or money in your account. The guest gets an email about it.',
+        submit: 'Save payment',
+    };
+
+    if (kind === 'payments') {
+        return takes_vouchers
+            ? [
+                  payment,
+                  {
+                      path: 'voucher-payments',
+                      title: 'A gift voucher',
+                      text: 'Type its code. It pays as much as it can, and keeps the rest.',
+                      submit: 'Use this voucher',
+                  },
+              ]
+            : [payment];
+    }
+
+    return [
+        ...(online_refund
+            ? [
+                  {
+                      path: 'online-refunds' as const,
+                      title: `Send it back with ${online_refund.provider}`,
+                      text: `It goes back the way they paid, up to ${formatPesos(online_refund.most_centavos)} at once.`,
+                      submit: 'Send the money back',
+                      most: online_refund.most_centavos,
+                  },
+              ]
+            : []),
+        ...(voucher_refund_centavos > 0
+            ? [
+                  {
+                      path: 'voucher-refunds' as const,
+                      title: 'Put it back on the gift voucher',
+                      text: `Up to ${formatPesos(voucher_refund_centavos)}. They can use it for another trip.`,
+                      submit: 'Put it back',
+                      most: voucher_refund_centavos,
+                  },
+              ]
+            : []),
+        ...(refund_centavos > 0
+            ? [
+                  {
+                      path: 'refunds' as const,
+                      title: 'I sent it back myself',
+                      text: 'By bank or e-wallet, or in cash. Send it first, then write it down here.',
+                      submit: 'Save refund',
+                      most: refund_centavos,
+                  },
+              ]
+            : []),
+    ];
+}
+
+function AddMoney({ kind, bookingId, payments, onClose }: AddProps) {
+    const { money, ways, today } = payments;
     const isRefund = kind === 'refunds';
-    const expected = isRefund ? Math.max(-money.left_centavos, 0) : money.due_now_centavos || money.left_centavos;
-    const [isOnline, setIsOnline] = useState(isRefund && online_refund !== null);
-    const form = useForm<{ way: string; amount_centavos: number | null; paid_on: string; reference: string }>({
+    const routes = routesOf(kind, payments);
+    const [path, setPath] = useState(routes[0].path);
+    const route = routes.find((choice) => choice.path === path) ?? routes[0];
+    const isByHand = path === 'payments' || path === 'refunds';
+    const expected = isRefund
+        ? Math.min(Math.max(-money.left_centavos, 0), routes[0].most ?? 0)
+        : money.due_now_centavos || money.left_centavos;
+    const form = useForm<{
+        way: string;
+        amount_centavos: number | null;
+        paid_on: string;
+        reference: string;
+        code: string;
+    }>({
         way: ways[0],
         amount_centavos: expected > 0 ? expected : null,
         paid_on: today,
         reference: '',
+        code: '',
     });
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
@@ -233,100 +326,120 @@ function AddMoney({ kind, bookingId, payments: { money, ways, today, online_refu
             className="grid gap-5 rounded-lg border bg-card p-4"
             onSubmit={(event) => {
                 event.preventDefault();
-                form.post(`/bookings/${bookingId}/${isOnline ? 'online-refunds' : kind}`, {
+                form.post(`/bookings/${bookingId}/${path}`, {
                     preserveScroll: true,
                     onError: focusFirstError,
                     onSuccess: onClose,
                 });
             }}
         >
-            {isRefund && online_refund && (
-                <div role="radiogroup" aria-label="How the money goes back">
-                    <RadioChoice
-                        name="route"
-                        title={`Send it back with ${online_refund.provider}`}
-                        checked={isOnline}
-                        onSelect={() => setIsOnline(true)}
-                    >
-                        It goes back the way they paid, up to {formatPesos(online_refund.most_centavos)} at once.
-                    </RadioChoice>
-                    <RadioChoice
-                        name="route"
-                        title="I sent it back myself"
-                        checked={!isOnline}
-                        onSelect={() => setIsOnline(false)}
-                    >
-                        By bank or e-wallet, or in cash. Send it first, then write it down here.
-                    </RadioChoice>
+            {routes.length > 1 ? (
+                <div
+                    role="radiogroup"
+                    aria-label={isRefund ? 'How the money goes back' : 'How they pay'}
+                    className="grid gap-2"
+                >
+                    {routes.map(({ path: choice, title, text }) => (
+                        <RadioChoice
+                            key={choice}
+                            name="route"
+                            title={title}
+                            checked={choice === path}
+                            onSelect={() => {
+                                setPath(choice);
+                                form.clearErrors();
+                            }}
+                        >
+                            {text}
+                        </RadioChoice>
+                    ))}
                 </div>
-            )}
-            {!(isRefund && online_refund) && (
+            ) : (
                 <p className="max-w-prose text-sm">
                     {isRefund
-                        ? 'Send the money back yourself first. Then write it down here, and the guest gets an email.'
+                        ? route.path === 'refunds'
+                            ? 'Send the money back yourself first. Then write it down here, and the guest gets an email.'
+                            : `${route.title}. ${route.text}`
                         : 'For money you already have. The guest gets an email about it.'}
                 </p>
             )}
-            <Pair>
-                <Field id="amount_centavos" label="Amount" error={errors.amount_centavos}>
-                    <MoneyInput
-                        id="amount_centavos"
+            {path === 'voucher-payments' ? (
+                <Field id="code" label="Code on the voucher" error={errors.code}>
+                    <VoucherCodeInput
+                        id="code"
                         required
-                        aria-invalid={errors.amount_centavos ? true : undefined}
-                        centavos={data.amount_centavos}
-                        onCentavosChange={(amount) => setData('amount_centavos', amount)}
+                        className="h-11 md:h-10 md:text-[0.9375rem]"
+                        aria-invalid={errors.code ? true : undefined}
+                        value={data.code}
+                        onChange={(event) => setData('code', event.target.value)}
                     />
                 </Field>
-                {!isOnline && (
-                    <>
-                        <Field id="way" label={isRefund ? 'Sent by' : 'Paid by'} error={errors.way}>
-                            <Select value={data.way} onValueChange={(way) => setData('way', way)}>
-                                <SelectTrigger id="way" className="w-full">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {ways.map((way) => (
-                                        <SelectItem key={way} value={way}>
-                                            {way}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </Field>
-                        <Field id="paid_on" label="Day" error={errors.paid_on}>
-                            <Input
-                                id="paid_on"
-                                type="date"
-                                required
-                                max={today}
-                                aria-invalid={errors.paid_on ? true : undefined}
-                                value={data.paid_on}
-                                onChange={(event) => setData('paid_on', event.target.value)}
-                            />
-                        </Field>
-                        <Field id="reference" label="Receipt number (optional)" error={errors.reference}>
-                            <Input
-                                id="reference"
-                                maxLength={60}
-                                aria-invalid={errors.reference ? true : undefined}
-                                value={data.reference}
-                                onChange={(event) => setData('reference', event.target.value)}
-                            />
-                        </Field>
-                    </>
-                )}
-            </Pair>
+            ) : (
+                <Pair>
+                    <Field id="amount_centavos" label="Amount" error={errors.amount_centavos}>
+                        <MoneyInput
+                            id="amount_centavos"
+                            required
+                            aria-invalid={errors.amount_centavos ? true : undefined}
+                            centavos={data.amount_centavos}
+                            onCentavosChange={(amount) => setData('amount_centavos', amount)}
+                        />
+                    </Field>
+                    {isByHand && (
+                        <>
+                            <Field id="way" label={isRefund ? 'Sent by' : 'Paid by'} error={errors.way}>
+                                <Select value={data.way} onValueChange={(way) => setData('way', way)}>
+                                    <SelectTrigger id="way" className="w-full">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {ways.map((way) => (
+                                            <SelectItem key={way} value={way}>
+                                                {way}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </Field>
+                            <Field id="paid_on" label="Day" error={errors.paid_on}>
+                                <Input
+                                    id="paid_on"
+                                    type="date"
+                                    required
+                                    max={today}
+                                    aria-invalid={errors.paid_on ? true : undefined}
+                                    value={data.paid_on}
+                                    onChange={(event) => setData('paid_on', event.target.value)}
+                                />
+                            </Field>
+                            <Field id="reference" label="Receipt number (optional)" error={errors.reference}>
+                                <Input
+                                    id="reference"
+                                    maxLength={60}
+                                    aria-invalid={errors.reference ? true : undefined}
+                                    value={data.reference}
+                                    onChange={(event) => setData('reference', event.target.value)}
+                                />
+                            </Field>
+                        </>
+                    )}
+                </Pair>
+            )}
             <FieldError message={errors.status} />
             <div className="flex flex-wrap items-center gap-2">
                 <Button type="submit" disabled={form.processing}>
-                    {isOnline ? 'Send the money back' : isRefund ? 'Save refund' : 'Save payment'}
+                    {route.submit}
                 </Button>
                 <Button type="button" variant="outline" onClick={onClose}>
                     Cancel
                 </Button>
-                <p className="text-sm text-muted-foreground">
-                    {isOnline ? "Check it first. It can't be stopped." : "Check it first. It can't be changed later."}
-                </p>
+                {path !== 'voucher-payments' && (
+                    <p className="text-sm text-muted-foreground">
+                        {path === 'online-refunds'
+                            ? "Check it first. It can't be stopped."
+                            : "Check it first. It can't be changed later."}
+                    </p>
+                )}
             </div>
         </form>
     );
