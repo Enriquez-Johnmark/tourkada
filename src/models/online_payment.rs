@@ -20,8 +20,9 @@ pub enum OnlinePaymentStatus {
 pub struct OnlinePayment {
     pub id: u64,
     pub payment_account_id: u64,
-    /// Nothing when an Admin tries the provider.
+    /// What it pays for: a booking, a gift voucher, or nothing when an Admin tries the provider.
     pub booking_id: Option<u64>,
+    pub gift_voucher_id: Option<u64>,
     /// Ours, and the provider keeps it with the payment.
     pub reference: String,
     pub provider_reference: String,

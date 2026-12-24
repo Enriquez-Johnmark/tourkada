@@ -8,9 +8,9 @@ use app::help;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, BoatClosure, BoatPhoto, Booking, CancellationRequest, Company,
     Conversation, ConversationMessage, ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule,
-    DepartureStatus, DiscountRequest, Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice, OnlinePayment,
-    PackagePhoto, Payment, PaymentAccount, PaymentWay, PlaceText, Post, ReportPhoto, Review, Ride, Role, Room,
-    TourPackage, TripReport, User, Vehicle, WaitingListEntry,
+    DepartureStatus, DiscountRequest, GiftVoucher, Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice,
+    OnlinePayment, PackagePhoto, Payment, PaymentAccount, PaymentWay, PlaceText, Post, ReportPhoto, Review, Ride, Role,
+    Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao};
@@ -219,6 +219,13 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/boats", Public("the company's boats that groups can book")),
     ("GET", "/boats/{slug}", Public("one of those boats, with its free days")),
     ("GET", "/boats/{slug}/book", Public("the form for booking a boat")),
+    ("GET", "/gift-vouchers", Public("where people buy a gift voucher")),
+    ("POST", "/gift-vouchers", Public("where people buy a gift voucher")),
+    (
+        "POST",
+        "/gift-vouchers/balance",
+        Public("tells only whoever has the code: whoever_has_the_code_sees_what_is_left"),
+    ),
     ("GET", "/vans", Public("the company's rides that guests can book")),
     (
         "GET",
@@ -305,6 +312,31 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "GET",
         "{company}.tourkada.test/my-payment/{id}/online/{reference}",
         Public("signed link: a_guest_pays_online_and_has_their_seat_at_once"),
+    ),
+    (
+        "POST",
+        "{company}.tourkada.test/my-payment/{id}/voucher",
+        Public("signed link: a_voucher_pays_for_a_booking_and_keeps_the_rest"),
+    ),
+    (
+        "GET",
+        "{company}.tourkada.test/my-gift-voucher/{id}",
+        Public("signed link: someone_buys_a_voucher_by_transfer"),
+    ),
+    (
+        "POST",
+        "{company}.tourkada.test/my-gift-voucher/{id}",
+        Public("signed link: someone_buys_a_voucher_by_transfer"),
+    ),
+    (
+        "POST",
+        "{company}.tourkada.test/my-gift-voucher/{id}/online",
+        Public("signed link: someone_buys_a_voucher_online"),
+    ),
+    (
+        "GET",
+        "{company}.tourkada.test/my-gift-voucher/{id}/online/{reference}",
+        Public("signed link: someone_buys_a_voucher_online"),
     ),
     (
         "GET",
@@ -508,6 +540,18 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/bookings/{booking}/payments", Manager),
     ("POST", "/bookings/{booking}/refunds", Manager),
     ("POST", "/bookings/{booking}/online-refunds", Manager),
+    ("POST", "/bookings/{booking}/voucher-payments", Manager),
+    ("POST", "/bookings/{booking}/voucher-refunds", Manager),
+    ("GET", "/vouchers", Manager),
+    ("GET", "/vouchers/create", Manager),
+    ("POST", "/vouchers", Manager),
+    ("POST", "/vouchers/lookup", Manager),
+    ("GET", "/vouchers/{gift_voucher}", Manager),
+    ("GET", "/vouchers/{gift_voucher}/proof", Manager),
+    ("POST", "/vouchers/{gift_voucher}/acceptance", Manager),
+    ("POST", "/vouchers/{gift_voucher}/refusal", Manager),
+    ("POST", "/vouchers/{gift_voucher}/email", Manager),
+    ("POST", "/vouchers/{gift_voucher}/return", Manager),
     ("GET", "/settings/payments", Admin),
     ("PUT", "/settings/payments/refund-limit", Admin),
     ("PUT", "/settings/payments", Admin),
@@ -820,6 +864,7 @@ struct Records<'a> {
     waiting: &'a WaitingListEntry,
     payment: &'a Payment,
     payment_way: &'a PaymentWay,
+    gift_voucher: &'a GiftVoucher,
     online_payment: &'a OnlinePayment,
     notice: u64,
 }
@@ -839,6 +884,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{reference}", &records.online_payment.reference)
         .replace("{payment}", &records.payment.id.to_string())
         .replace("{payment_way}", &records.payment_way.id.to_string())
+        .replace("{gift_voucher}", &records.gift_voucher.id.to_string())
         .replace("{post}", &records.post.id.to_string())
         .replace("{slug}", &records.place.slug)
         .replace("{departure}", &records.departure.id.to_string())
@@ -955,6 +1001,10 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
             })
             .await?,
             payment_way: &PaymentWay::factory().create().await?,
+            gift_voucher: &create!(GiftVoucher::factory() {
+                proof: Json(ReportPhoto { name: "receipt".to_owned(), width: 480 }),
+            })
+            .await?,
             online_payment: &OnlinePayment::factory()
                 .for_(OnlinePayment::payment_account, PaymentAccount::factory().retired())
                 .create()
@@ -1100,7 +1150,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 48);
+    assert_eq!(before.len(), 49);
 
     for (method, uri, access) in private_routes() {
         // Help is the same at every company...
@@ -1141,6 +1191,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 waiting: &other.waiting,
                 payment: &other.payment,
                 payment_way: &other.payment_way,
+                gift_voucher: &other.gift_voucher,
                 online_payment: &other.online_payment,
                 // Only the Tourkada team opens an address with one...
                 notice: 0,

@@ -9,11 +9,11 @@ use serde_json::{Value, json};
 use crate::actions::email_accounts::SentFor;
 use crate::actions::payments::{self, Money};
 use crate::actions::pickups::{self, Pickup};
-use crate::actions::{extras, one_time_codes, tickets, waivers};
+use crate::actions::{extras, gift_vouchers, one_time_codes, tickets, waivers};
 use crate::http::handlers::{date_changes, invitations, public};
 use crate::models::{
-    Conversation, DateChangeAnswer, Departure, FeePaid, Guest, GuestEmail, GuestEmailKind, Newsletter, Subscriber,
-    TourPackage, User,
+    Conversation, DateChangeAnswer, Departure, FeePaid, GiftVoucher, Guest, GuestEmail, GuestEmailKind, Newsletter,
+    Subscriber, TourPackage, User,
 };
 use crate::{philippine_time, tenancy, time_zones};
 
@@ -591,6 +591,111 @@ impl Mailable for DatesSet {
             format!("{} has a date", self.trip),
             "mail.dates-set",
             data! { trip => self.trip, dates => self.dates, more => self.more, url => self.url },
+        ))
+    }
+}
+
+/// What the buyer of a gift voucher reads: how to pay for it, and then the voucher itself.
+pub struct GiftVoucherMail {
+    sender: Sender,
+    pub subject: String,
+    paragraphs: Vec<String>,
+    facts: Vec<(&'static str, String)>,
+    button: &'static str,
+    /// Nothing when there is nothing left to open.
+    pub url: Option<String>,
+}
+
+impl GiftVoucherMail {
+    pub async fn to_pay(voucher: &GiftVoucher) -> laravel::Result<Self> {
+        let text = "Thank you for your order! Pay for the voucher on the page below. As soon as we have the money, we \
+            email you the voucher with its code.\n\nIf you didn't order one, someone typed your address by mistake, and \
+            you don't have to do anything.";
+
+        Self::about(
+            voucher,
+            "Pay for your gift voucher".to_owned(),
+            text,
+            "Pay for the voucher",
+        )
+        .await
+    }
+
+    pub async fn refused(voucher: &GiftVoucher, reason: &str) -> laravel::Result<Self> {
+        let text = format!(
+            "You told us that you paid for a gift voucher, and we couldn't find the money.\n\n{reason}\n\nYou can send \
+             the receipt again, or pay another way."
+        );
+
+        Self::about(
+            voucher,
+            "We couldn't find your payment for the gift voucher".to_owned(),
+            &text,
+            "Try again",
+        )
+        .await
+    }
+
+    pub async fn ready(voucher: &GiftVoucher) -> laravel::Result<Self> {
+        let sender = Sender::company().await?;
+        let text = format!(
+            "Thank you! Forward this email to whoever it is for, or open the voucher to print it.\n\nThey book a trip at \
+             {} and type the code where they pay. The voucher never expires. What a trip doesn't use stays on it for the \
+             next one.\n\nThe code is like cash, so share it only with them.",
+            tenancy::company_url(&sender.label)
+        );
+        let subject = format!("Your gift voucher from {}", sender.name);
+        let mut email = Self::about(voucher, subject, &text, "Open the voucher").await?;
+        email.facts.push(("Code", voucher.written_code()));
+
+        Ok(email)
+    }
+
+    pub async fn returned(voucher: &GiftVoucher) -> laravel::Result<Self> {
+        let text = format!(
+            "We sent {} back to you by {}. Your bank can need a few days to show it. The voucher doesn't work any more.",
+            pesos(voucher.amount_centavos),
+            voucher.returned_way.as_deref().unwrap_or_default()
+        );
+        let mut email = Self::about(voucher, "Your money back for the gift voucher".to_owned(), &text, "").await?;
+        email.url = None;
+
+        Ok(email)
+    }
+
+    async fn about(voucher: &GiftVoucher, subject: String, text: &str, button: &'static str) -> laravel::Result<Self> {
+        let mut facts = vec![
+            ("Gift voucher", voucher.reference.clone()),
+            ("Worth", pesos(voucher.amount_centavos)),
+        ];
+
+        if let Some(name) = &voucher.for_name {
+            facts.push(("For", name.clone()));
+        }
+
+        Ok(Self {
+            sender: Sender::company().await?,
+            subject,
+            paragraphs: paragraphs(text),
+            facts,
+            button,
+            url: Some(gift_vouchers::link(voucher).await?),
+        })
+    }
+}
+
+impl Mailable for GiftVoucherMail {
+    fn build(&self) -> laravel::Result<Message> {
+        Ok(self.sender.message(
+            self.subject.clone(),
+            "mail.gift-voucher",
+            data! {
+                subject => self.subject,
+                paragraphs => self.paragraphs,
+                facts => self.facts,
+                button => self.button,
+                url => self.url,
+            },
         ))
     }
 }

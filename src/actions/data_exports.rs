@@ -5,13 +5,13 @@ use serde_json::{Map, Value};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
-use crate::models::{PackagePhoto, Payment, PaymentWay, TripReport};
+use crate::models::{GiftVoucher, PackagePhoto, Payment, PaymentWay, TripReport};
 use crate::{csv, pictures, tenancy};
 
 /// What the company's file holds. The row policies choose the rows, so every query must run inside the company.
 ///
 /// Sign-in secrets are left out by naming the columns of `users`. Every other table is copied whole.
-const FILES: [(&str, &str); 44] = [
+const FILES: [(&str, &str); 45] = [
     (
         "company.csv",
         "SELECT row_to_json(t)::text AS row FROM companies t WHERE id = current_company_id()",
@@ -110,6 +110,10 @@ const FILES: [(&str, &str); 44] = [
     (
         "payments.csv",
         "SELECT (to_jsonb(t) - 'reference_key' - 'phone_key')::text AS row FROM payments t ORDER BY id",
+    ),
+    (
+        "gift-vouchers.csv",
+        "SELECT (to_jsonb(t) - 'reference_key')::text AS row FROM gift_vouchers t ORDER BY id",
     ),
     (
         "online-payments.csv",
@@ -264,6 +268,10 @@ async fn pictures() -> laravel::Result<Vec<String>> {
     let proofs = proofs
         .iter()
         .filter_map(|payment| payment.proof.as_ref()?.files().pop());
+    let vouchers = GiftVoucher::query().order_by(GiftVoucher::id.asc()).get().await?;
+    let voucher_proofs = vouchers
+        .iter()
+        .filter_map(|voucher| voucher.proof.as_ref()?.files().pop());
     let ways = PaymentWay::query().order_by(PaymentWay::id.asc()).get().await?;
     let codes = ways.iter().filter_map(|way| way.code.as_ref()?.files().pop());
 
@@ -274,6 +282,7 @@ async fn pictures() -> laravel::Result<Vec<String>> {
         .chain(photos)
         .chain(reports)
         .chain(proofs)
+        .chain(voucher_proofs)
         .chain(codes)
         .collect())
 }

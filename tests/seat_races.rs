@@ -1,11 +1,11 @@
-//! W5.2, W13.2, W13.6 and W16.2: a seat or a boat is never sold twice and a payment never counts twice, checked with requests that
-//! really run at the same time. Every other test runs in one
-//! transaction, where requests can only take turns, so these commit to a database of their own.
+//! W5.2, W13.2, W13.6, W13.9, W16.2 and W16.3: a seat, a boat or a van is never sold twice, and no payment or gift voucher
+//! counts twice, checked with requests that really run at the same time. Every other test runs in one transaction, where
+//! requests can only take turns, so these commit to a database of their own.
 
 use app::actions::{boats, online_payments, rides, seats};
 use app::models::{
-    AffiliateCode, BoatTrip, Booking, Departure, DepartureStatus, Discount, DiscountKind, Guest, OnlinePayment,
-    Payment, PaymentStatus, Ride, User, Vehicle, VehicleKind,
+    AffiliateCode, BoatTrip, Booking, Departure, DepartureStatus, Discount, DiscountKind, GiftVoucher, Guest,
+    OnlinePayment, Payment, PaymentStatus, PaymentWay, Ride, User, Vehicle, VehicleKind,
 };
 use app::philippine_time;
 use app::tenancy::{self, Tenant};
@@ -224,8 +224,121 @@ async fn many_people_taking_the_last_seat_never_sell_it_twice(app: Application) 
     .await?;
     assert_eq!(discounted, 1);
 
+    a_voucher_never_pays_twice(&app, inside, &manager).await?;
     a_boat_is_never_given_twice(&app, inside, &manager).await?;
     a_van_is_never_given_twice(inside).await
+}
+
+/// Everyone pays for a booking of their own with the same gift voucher, so the lock on a trip can't help. The voucher is
+/// worth two of the bookings and a part of a third.
+async fn a_voucher_never_pays_twice(app: &Application, inside: Tenant, manager: &User) -> laravel::Result<()> {
+    for round in 0..ROUNDS {
+        let (voucher, bookings) = tenancy::within(inside, async || {
+            let voucher = create!(GiftVoucher::factory() { amount_centavos: 600_000 }).await?;
+            let mut bookings = Vec::new();
+
+            for _ in 0..PEOPLE {
+                let booking = create!(Booking::factory() { departure: &trip(inside).await? }).await?;
+                create!(Guest::factory().lead() {
+                    booking: &booking,
+                    held_until: laravel::now().timestamp() + 1.hour()
+                })
+                .await?;
+                bookings.push(booking);
+            }
+
+            Ok((voucher, bookings))
+        })
+        .await?;
+        stream::iter(bookings.iter().map(|booking| {
+            app.post(format!("/bookings/{}/voucher-payments", booking.id))
+                .json(json!({ "code": voucher.code }))
+                .acting_as(manager)
+                .into_future()
+        }))
+        .buffer_unordered(PEOPLE)
+        .collect::<Vec<_>>()
+        .await;
+        let (used, paid, returned) = tenancy::within(inside, async || {
+            let paid = Payment::query()
+                .filter(Payment::gift_voucher_id.eq(voucher.id))
+                .get()
+                .await?;
+            let used = GiftVoucher::find_or_fail(voucher.id).await?.used_centavos;
+
+            Ok((
+                used,
+                paid.iter().map(|payment| payment.amount_centavos).sum::<i64>(),
+                paid,
+            ))
+        })
+        .await?;
+        assert_eq!((used, paid, returned.len()), (600_000, 600_000, 3), "round {round}");
+
+        // The office puts it all back, while others press the button too...
+        stream::iter((0..PEOPLE).map(|person| {
+            let payment = &returned[person % 3];
+
+            app.post(format!("/bookings/{}/voucher-refunds", payment.booking_id))
+                .json(json!({ "amount_centavos": payment.amount_centavos }))
+                .acting_as(manager)
+                .into_future()
+        }))
+        .buffer_unordered(PEOPLE)
+        .collect::<Vec<_>>()
+        .await;
+        let left = tenancy::within(inside, async || {
+            Ok(GiftVoucher::find_or_fail(voucher.id).await?.left_centavos())
+        })
+        .await?;
+        assert_eq!(left, 600_000, "round {round}");
+    }
+
+    // One transfer is typed for a booking and for a voucher at the same moment. It counts for one of them...
+    let bookings = tenancy::within(inside, async || {
+        create!(PaymentWay::factory() { name: "GCash" }).await?;
+        let mut bookings = Vec::new();
+
+        for _ in 0..PEOPLE {
+            let booking = create!(Booking::factory() { departure: &trip(inside).await? }).await?;
+            Guest::factory().lead().for_(Guest::booking, &booking).create().await?;
+            bookings.push(booking);
+        }
+
+        Ok(bookings)
+    })
+    .await?;
+    let today = philippine_time::today()?;
+    stream::iter(bookings.iter().enumerate().map(|(person, booking)| {
+        let (path, form) = if person % 2 == 0 {
+            (
+                "/vouchers".to_owned(),
+                json!({ "way": "GCash", "amount_centavos": 100_000, "paid_on": today, "payment_number": "RACE 1",
+                    "buyer_name": "Ben Reyes", "buyer_email": "ben@example.com" }),
+            )
+        } else {
+            (
+                format!("/bookings/{}/payments", booking.id),
+                json!({ "way": "GCash", "amount_centavos": 100_000, "paid_on": today, "reference": "RACE 1" }),
+            )
+        };
+
+        app.post(path).json(form).acting_as(manager).into_future()
+    }))
+    .buffer_unordered(PEOPLE)
+    .collect::<Vec<_>>()
+    .await;
+    let written = tenancy::within(inside, async || {
+        Ok(Payment::query().filter(Payment::reference.eq("RACE 1")).count().await?
+            + GiftVoucher::query()
+                .filter(GiftVoucher::payment_number.eq("RACE 1"))
+                .count()
+                .await?)
+    })
+    .await?;
+    assert_eq!(written, 1);
+
+    Ok(())
 }
 
 /// Groups book the same boat for the same day, while the office gives it to a shared trip. The groups choose between two

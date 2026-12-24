@@ -37,12 +37,15 @@ The seats stay held for at least 24 hours after a guest sends a receipt.
 
 Open the booking and choose **Add a payment**. It counts at once.
 
+A guest with a gift voucher can pay with it too. Choose **A gift voucher**, and type its code.
+
 ## Give money back
 
 Open the booking and choose **Add a refund**. The amount is filled in when the guests paid more than they owe, such as after a cancellation. It can't be more than they paid.
 
 - **Paid online with PayMongo or Xendit:** choose **Send it back**. The money goes back to the card or e-wallet they paid with. The guest gets an email once it has left. If it doesn't work, the booking says why, and we email your contact address.
 - **Paid another way, or online with Maya:** send the money yourself first. Then write it down with **I sent it back myself**.
+- **Paid with a gift voucher:** choose **Put it back on the gift voucher**. It never goes out as cash.
 
 Your provider can keep its fee for the first payment. The guest gets the whole amount that you type.
 

@@ -6,9 +6,9 @@ use laravel::time::civil::date;
 use crate::models::{
     ActivityLevel, AffiliateCode, BirthDate, BoatClosure, BoatTrip, Booking, BookingSource, Company, Conversation,
     ConversationMessage, Departure, DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer,
-    ExtraRate, FeePaid, Guest, GuestEmail, GuestEmailKind, ItineraryDay, LocalFee, Meal, MessageKind, Payment,
-    PaymentAccount, PaymentWay, PickupPlace, PlaceText, Post, Provider, Question, Review, Ride, Role, Stop, Subscriber,
-    TourPackage, TripReach, TripRequest, User, Vehicle, WaitingListEntry,
+    ExtraRate, FeePaid, GiftVoucher, GiftVoucherStatus, Guest, GuestEmail, GuestEmailKind, ItineraryDay, LocalFee,
+    Meal, MessageKind, Payment, PaymentAccount, PaymentWay, PickupPlace, PlaceText, Post, Provider, Question, Review,
+    Ride, Role, Stop, Subscriber, TourPackage, TripReach, TripRequest, User, Vehicle, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -41,6 +41,7 @@ pub async fn database() -> laravel::Result<()> {
                 takes_private_trips: true,
                 rents_boats: true,
                 rents_vans: true,
+                sells_gift_vouchers: true,
                 sends_news: true,
                 about: "We are a small team from Tagbilaran, and most of our guides grew up in the towns we visit.\n\n\
                     ## How we travel\n\n\
@@ -473,6 +474,23 @@ pub async fn database() -> laravel::Result<()> {
             name: "BDO",
             account_number: "0012 3456 7890",
             instructions: "From abroad, use the SWIFT code BNORPHMM.",
+        })
+        .await?;
+
+        create!(GiftVoucher::factory() {
+            amount_centavos: 500_000,
+            for_name: "Lola Ines",
+            message: "Happy 70th birthday! Go and see the Chocolate Hills.",
+            buyer_name: "Ben Reyes",
+        })
+        .await?;
+        create!(GiftVoucher::factory() {
+            status: GiftVoucherStatus::Waiting,
+            amount_centavos: 250_000,
+            for_name: "Carla",
+            buyer_name: "Dina Lim",
+            buyer_email: "dina@example.com",
+            payment_number: "9012 345 678901",
         })
         .await?;
 

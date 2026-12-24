@@ -9,9 +9,9 @@ use crate::actions::two_step;
 use crate::models::{
     AffiliateCode, BlackoutDate, BoatClosure, BoatPhoto, BoatTrip, Booking, CancellationRequest, Company, Conversation,
     ConversationMessage, DateChange, DateChangeAnswer, DateWish, Departure, DepartureSchedule, DepartureStatus,
-    DiscountRequest, EmailAccount, Guest, GuestEmail, MoveRequest, OnlinePayment, OnlineRefund, PackagePhoto, Payment,
-    PaymentWay, PlaceText, Post, Question, Review, Ride, Room, TourPackage, TripReport, User, Vehicle,
-    WaitingListEntry, Waiver,
+    DiscountRequest, EmailAccount, GiftVoucher, Guest, GuestEmail, MoveRequest, OnlinePayment, OnlineRefund,
+    PackagePhoto, Payment, PaymentWay, PlaceText, Post, Question, Review, Ride, Room, TourPackage, TripReport, User,
+    Vehicle, WaitingListEntry, Waiver,
 };
 use crate::models::{Newsletter, Subscriber};
 use crate::tenancy::{self, Tenant};
@@ -63,6 +63,7 @@ pub struct Neighbour {
     pub waiting: WaitingListEntry,
     pub payment: Payment,
     pub payment_way: PaymentWay,
+    pub gift_voucher: GiftVoucher,
     pub online_payment: OnlinePayment,
 }
 
@@ -176,6 +177,11 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
 
         let payment = create!(Payment::factory() { booking: &booking }).await?;
         let payment_way = PaymentWay::factory().create().await?;
+        let gift_voucher = create!(GiftVoucher::factory() {
+            for_name: "Vera Verde",
+            buyer_email: "buyer@isla-verde.test"
+        })
+        .await?;
         create!(EmailAccount::factory() { address: "trips@isla-verde.test" }).await?;
         let online_payment = OnlinePayment::factory().create().await?;
         create!(OnlineRefund::factory() { booking: &booking, payment: &payment }).await?;
@@ -232,6 +238,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             waiting,
             payment,
             payment_way,
+            gift_voucher,
             online_payment,
         })
     })

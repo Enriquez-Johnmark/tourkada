@@ -11,12 +11,12 @@ use laravel::url;
 use laravel::validation::invalid;
 
 use crate::actions::payments::{self, Money};
-use crate::actions::{atomically, audit, bookings, office_alerts};
+use crate::actions::{atomically, audit, bookings, gift_vouchers, office_alerts};
 use crate::gateways::{self, Answer, Keys, NewPage, Trouble};
 use crate::http::handlers::public;
 use crate::models::{
-    AuditAction, Booking, Departure, DepartureStatus, OnlinePayment, OnlinePaymentStatus, OnlineRefund,
-    OnlineRefundStatus, PaymentAccount, Provider, SeatState, User,
+    AuditAction, Booking, Departure, DepartureStatus, GiftVoucher, GiftVoucherStatus, OnlinePayment,
+    OnlinePaymentStatus, OnlineRefund, OnlineRefundStatus, PaymentAccount, Provider, SeatState, User,
 };
 use crate::{readable_code, tenancy};
 
@@ -31,6 +31,33 @@ const GIVE_UP_DAYS: i64 = 7;
 
 /// Guests who pay keep their seats meanwhile, but not much longer than a booking from the site waits.
 const LONGEST_HOLD_HOURS: i64 = 48;
+
+const STOPPED: &str = "Guests can't pay online at the moment";
+
+/// What a page is for.
+#[derive(Clone, Copy)]
+enum Purpose {
+    Booking(u64),
+    Voucher(u64),
+    /// An Admin tries the provider.
+    Try,
+}
+
+impl Purpose {
+    fn booking_id(self) -> Option<u64> {
+        match self {
+            Self::Booking(id) => Some(id),
+            _ => None,
+        }
+    }
+
+    fn voucher_id(self) -> Option<u64> {
+        match self {
+            Self::Voucher(id) => Some(id),
+            _ => None,
+        }
+    }
+}
 
 pub enum Started {
     /// Send the guest to this address.
@@ -117,7 +144,7 @@ pub async fn try_out(account: PaymentAccount) -> laravel::Result<String> {
         reference,
     };
 
-    match open(&account, None, page).await? {
+    match open(&account, Purpose::Try, page).await? {
         Ok(url) => Ok(url),
         Err(trouble) => invalid!(status => trouble.text(account.provider)),
     }
@@ -125,16 +152,11 @@ pub async fn try_out(account: PaymentAccount) -> laravel::Result<String> {
 
 /// The guest wants to pay what is due now, or everything.
 pub async fn start(booking_id: u64, pays_all: bool) -> laravel::Result<Started> {
-    let Some(mut account) = live().await? else {
-        invalid!(status => "Paying online just stopped. Reload the page and choose another way.");
-    };
+    let account = needed().await?;
+    let purpose = Purpose::Booking(booking_id);
 
-    let before = open_pages(booking_id).await?;
-
-    for page in &before {
-        if check(page.id).await? == OnlinePaymentStatus::Paid {
-            return Ok(Started::Paid);
-        }
+    if is_paid(purpose).await? {
+        return Ok(Started::Paid);
     }
 
     let booking = Booking::query()
@@ -164,18 +186,6 @@ pub async fn start(booking_id: u64, pays_all: bool) -> laravel::Result<Started> 
         invalid!(status => "This is too little to pay online. Choose another way.");
     }
 
-    let recently = laravel::now().timestamp() - SAME_PAGE_MINUTES.minutes();
-
-    for page in open_pages(booking_id).await? {
-        if page.amount_centavos == amount && page.payment_account_id == account.id && page.created_at > recently {
-            hold(booking_id).await?;
-
-            return Ok(Started::Page(page.url));
-        }
-
-        close(&page).await?;
-    }
-
     let reference = format!("{}-{}", booking.reference, readable_code::generate(12));
     let slug = tenancy::company().await?.slug;
     let page = NewPage {
@@ -188,33 +198,55 @@ pub async fn start(booking_id: u64, pays_all: bool) -> laravel::Result<Started> 
         reference,
     };
 
-    match open(&account, Some(booking_id), page).await? {
+    match page_for(account, purpose, page).await? {
         Ok(url) => {
-            if account.problem.is_some() {
-                update!(account {
-                    problem: None::<String>
-                })
-                .await?;
-            }
-
             hold(booking_id).await?;
 
             Ok(Started::Page(url))
         }
-        Err(trouble) => {
-            let text = trouble.text(account.provider);
-
-            if account.problem.is_none() {
-                office_alerts::send(
-                    &booking,
-                    &booking.departure,
-                    "Guests can't pay online at the moment",
-                    &format!("A guest tried to pay, and it didn't work. {text} Look under How guests pay."),
-                )
-                .await?;
+        Err(news) => {
+            if let Some(text) = news {
+                office_alerts::send(&booking, &booking.departure, STOPPED, &text).await?;
             }
 
-            update!(account { problem: text }).await?;
+            Ok(Started::Failed)
+        }
+    }
+}
+
+/// Someone wants to pay for the gift voucher they ordered.
+pub async fn start_for_voucher(voucher_id: u64) -> laravel::Result<Started> {
+    let account = needed().await?;
+    let purpose = Purpose::Voucher(voucher_id);
+
+    if is_paid(purpose).await? {
+        return Ok(Started::Paid);
+    }
+
+    let voucher = GiftVoucher::find_or_fail(voucher_id).await?;
+
+    if voucher.status != GiftVoucherStatus::Unpaid {
+        invalid!(status => "This voucher doesn't wait for a payment any more. Reload the page.");
+    }
+
+    let reference = format!("{}-{}", voucher.reference, readable_code::generate(12));
+    let company = tenancy::company().await?;
+    let page = NewPage {
+        title: format!("Gift voucher {} of {}", voucher.reference, company.name),
+        amount_centavos: voucher.amount_centavos,
+        return_url: url::signed_route(
+            public::my_gift_voucher_payments::show,
+            (company.slug, voucher.id, reference.as_str()),
+        )?,
+        reference,
+    };
+
+    match page_for(account, purpose, page).await? {
+        Ok(url) => Ok(Started::Page(url)),
+        Err(news) => {
+            if let Some(text) = news {
+                gift_vouchers::alert(&voucher, STOPPED, &text).await?;
+            }
 
             Ok(Started::Failed)
         }
@@ -358,18 +390,15 @@ async fn prove(keys: &Keys) -> Result<(), Trouble> {
     Ok(())
 }
 
-async fn open(
-    account: &PaymentAccount,
-    booking_id: Option<u64>,
-    page: NewPage,
-) -> laravel::Result<Result<String, Trouble>> {
+async fn open(account: &PaymentAccount, purpose: Purpose, page: NewPage) -> laravel::Result<Result<String, Trouble>> {
     let opened = match gateways::open(&account.into(), &page).await {
         Ok(opened) => opened,
         Err(trouble) => return Ok(Err(trouble)),
     };
     create!(OnlinePayment {
         payment_account_id: account.id,
-        booking_id: booking_id,
+        booking_id: purpose.booking_id(),
+        gift_voucher_id: purpose.voucher_id(),
         reference: page.reference,
         provider_reference: opened.provider_reference,
         url: opened.url.as_str(),
@@ -381,13 +410,78 @@ async fn open(
     Ok(Ok(opened.url))
 }
 
-async fn open_pages(booking_id: u64) -> laravel::Result<Vec<OnlinePayment>> {
+async fn open_pages(purpose: Purpose) -> laravel::Result<Vec<OnlinePayment>> {
     OnlinePayment::query()
         .with(OnlinePayment::payment_account)
-        .filter(OnlinePayment::booking_id.eq(booking_id) & OnlinePayment::status.eq(OnlinePaymentStatus::Open))
+        .filter(
+            OnlinePayment::booking_id.eq(purpose.booking_id())
+                & OnlinePayment::gift_voucher_id.eq(purpose.voucher_id())
+                & OnlinePayment::status.eq(OnlinePaymentStatus::Open),
+        )
         .order_by(OnlinePayment::id.asc())
         .get()
         .await
+}
+
+async fn needed() -> laravel::Result<PaymentAccount> {
+    match live().await? {
+        Some(account) => Ok(account),
+        None => invalid!(status => "Paying online just stopped. Reload the page and choose another way."),
+    }
+}
+
+/// Whether the money already came from a page that is still open.
+async fn is_paid(purpose: Purpose) -> laravel::Result<bool> {
+    for page in open_pages(purpose).await? {
+        if check(page.id).await? == OnlinePaymentStatus::Paid {
+            return Ok(true);
+        }
+    }
+
+    Ok(false)
+}
+
+/// The address to pay at: the page they opened a moment ago, or a new one that takes the place of the others. When the
+/// provider fails, it answers with what to tell the office, the first time only.
+async fn page_for(
+    mut account: PaymentAccount,
+    purpose: Purpose,
+    page: NewPage,
+) -> laravel::Result<Result<String, Option<String>>> {
+    let recently = laravel::now().timestamp() - SAME_PAGE_MINUTES.minutes();
+
+    for before in open_pages(purpose).await? {
+        if before.amount_centavos == page.amount_centavos
+            && before.payment_account_id == account.id
+            && before.created_at > recently
+        {
+            return Ok(Ok(before.url));
+        }
+
+        close(&before).await?;
+    }
+
+    match open(&account, purpose, page).await? {
+        Ok(url) => {
+            if account.problem.is_some() {
+                update!(account {
+                    problem: None::<String>
+                })
+                .await?;
+            }
+
+            Ok(Ok(url))
+        }
+        Err(trouble) => {
+            let text = trouble.text(account.provider);
+            let is_new = account.problem.is_none();
+            update!(account { problem: text.as_str() }).await?;
+
+            Ok(Err(is_new.then(|| {
+                format!("A guest tried to pay, and it didn't work. {text} Look under How guests pay.")
+            })))
+        }
+    }
 }
 
 /// The page keeps its place in the list while a payment can still come from it.
@@ -407,6 +501,10 @@ async fn close(page: &OnlinePayment) -> laravel::Result<()> {
 }
 
 async fn count(page: &OnlinePayment, number: &str, amount_centavos: i64) -> laravel::Result<()> {
+    if let Some(voucher_id) = page.gift_voucher_id {
+        return count_for_voucher(page, voucher_id, number, amount_centavos).await;
+    }
+
     let Some(booking_id) = page.booking_id else {
         finish(page.id, OnlinePaymentStatus::Paid).await?;
         let mut account = PaymentAccount::clone(&page.payment_account);
@@ -442,6 +540,40 @@ async fn count(page: &OnlinePayment, number: &str, amount_centavos: i64) -> lara
         "A payment needs your attention",
         "A guest paid online, but their seats are gone or they paid too much. Offer another date, or give money back. The \
          number is",
+    )
+    .await
+}
+
+async fn count_for_voucher(
+    page: &OnlinePayment,
+    voucher_id: u64,
+    number: &str,
+    amount_centavos: i64,
+) -> laravel::Result<()> {
+    context::add_hidden(audit::CUSTOMER, true);
+    let is_fine = atomically(async || {
+        // The same order as for a booking...
+        gift_vouchers::lock(voucher_id).await?;
+
+        if lock(page.id).await?.status == OnlinePaymentStatus::Paid {
+            return Ok(true);
+        }
+
+        finish(page.id, OnlinePaymentStatus::Paid).await?;
+
+        gift_vouchers::receive(voucher_id, &page.payment_account, number, amount_centavos).await
+    })
+    .await?;
+
+    if is_fine {
+        return Ok(());
+    }
+
+    alert(
+        page,
+        "A gift voucher may be paid twice",
+        "Someone paid online for a gift voucher, and paid for it before or sent a receipt too. Look at both, and give \
+         back what came twice. The number is",
     )
     .await
 }
@@ -498,6 +630,15 @@ async fn retire() -> laravel::Result<Option<PaymentAccount>> {
 }
 
 async fn alert(page: &OnlinePayment, subject: &str, text: &str) -> laravel::Result<()> {
+    let name = page.payment_account.provider.name();
+    let text = format!("{text} {} at {name}.", page.reference);
+
+    if let Some(voucher_id) = page.gift_voucher_id {
+        let voucher = GiftVoucher::find_or_fail(voucher_id).await?;
+
+        return gift_vouchers::alert(&voucher, subject, &text).await;
+    }
+
     let Some(booking_id) = page.booking_id else {
         return Ok(());
     };
@@ -505,8 +646,6 @@ async fn alert(page: &OnlinePayment, subject: &str, text: &str) -> laravel::Resu
         .with((Booking::guests, Booking::departure.with(Departure::tour_package)))
         .find_or_fail(booking_id)
         .await?;
-    let name = page.payment_account.provider.name();
-    let text = format!("{text} {} at {name}.", page.reference);
 
     office_alerts::send(&booking, &booking.departure, subject, &text).await
 }

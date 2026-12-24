@@ -9,7 +9,10 @@ use serde::Serialize;
 use crate::actions::payments::Money;
 use crate::csv;
 use crate::http::handlers::reports::{Period, amount};
-use crate::models::{Booking, Departure, Guest, Payment, PaymentKind, PaymentStatus, SeatState};
+use crate::http::handlers::vouchers;
+use crate::models::{
+    Booking, Departure, GiftVoucher, GiftVoucherStatus, Guest, Payment, PaymentKind, PaymentStatus, SeatState,
+};
 use crate::philippine_time;
 
 /// How many bookings with money left the page lists. The total counts all of them.
@@ -76,6 +79,8 @@ pub async fn show(Query(period): Query<Period>) -> laravel::Result<Page> {
             "ways" => ways,
             "packages" => parts(Name::Package, from, to).await?,
             "left_centavos" => owing.iter().map(|row| row.left_centavos).sum::<i64>(),
+            "vouchers_used_centavos" => used_from_vouchers(from, to).await?,
+            "vouchers_left_centavos" => vouchers::still_to_use().await?.0,
             "owing_count" => owing.len(),
             "owing" => owing.into_iter().take(LISTED).collect::<Vec<_>>(),
         },
@@ -87,14 +92,18 @@ pub async fn export(Query(period): Query<Period>) -> laravel::Result<Download> {
     let (from, to) = period.days()?;
     let payments = Payment::query()
         .with(Payment::booking.with(Booking::departure.with(Departure::tour_package)))
-        .filter(Payment::status.eq(PaymentStatus::Accepted) & Payment::paid_on.between(from, to))
+        .filter(
+            Payment::status.eq(PaymentStatus::Accepted)
+                & Payment::gift_voucher_id.is_null()
+                & Payment::paid_on.between(from, to),
+        )
         .order_by(Payment::paid_on.asc())
         .order_by(Payment::id.asc())
         .get()
         .await?;
     let mut file = csv::row([
         "Day",
-        "Booking",
+        "Booking or voucher",
         "Package",
         "Trip leaves",
         "Paid by",
@@ -104,23 +113,83 @@ pub async fn export(Query(period): Query<Period>) -> laravel::Result<Download> {
         "Added by",
     ]);
 
+    let mut lines: Vec<(Date, [String; 9])> = Vec::new();
+
     for payment in &payments {
         let departure = &payment.booking.departure;
         let (received, returned) = match payment.kind {
             PaymentKind::Payment => (payment.amount_centavos, 0),
             PaymentKind::Refund => (0, payment.amount_centavos),
         };
-        file.push_str(&csv::row([
-            payment.paid_on.to_string().as_str(),
-            &payment.booking.reference,
-            &departure.tour_package.title,
-            &departure.departs_on.to_string(),
-            &payment.way,
-            payment.reference.as_deref().unwrap_or_default(),
-            &amount(received),
-            &amount(returned),
-            payment.added_by.as_deref().unwrap_or("The guest"),
-        ]));
+        lines.push((
+            payment.paid_on,
+            [
+                payment.paid_on.to_string(),
+                payment.booking.reference.clone(),
+                departure.tour_package.title.clone(),
+                departure.departs_on.to_string(),
+                payment.way.clone(),
+                payment.reference.clone().unwrap_or_default(),
+                amount(received),
+                amount(returned),
+                payment.added_by.clone().unwrap_or_else(|| "The guest".to_owned()),
+            ],
+        ));
+    }
+
+    for voucher in GiftVoucher::query()
+        .filter(
+            GiftVoucher::status.is_in([GiftVoucherStatus::Active, GiftVoucherStatus::Returned])
+                & (GiftVoucher::paid_on.between(from, to) | GiftVoucher::returned_on.between(from, to)),
+        )
+        .order_by(GiftVoucher::id.asc())
+        .get()
+        .await?
+    {
+        let price = voucher.amount_centavos;
+        let sold = (
+            voucher.paid_on,
+            &voucher.way,
+            &voucher.payment_number,
+            &voucher.added_by,
+            price,
+            0,
+        );
+        let returned = (
+            voucher.returned_on,
+            &voucher.returned_way,
+            &None,
+            &voucher.returned_by,
+            0,
+            price,
+        );
+
+        for (day, way, number, by, received, returned) in [sold, returned] {
+            let Some(day) = day.filter(|day| (from..=to).contains(day)) else {
+                continue;
+            };
+            lines.push((
+                day,
+                [
+                    day.to_string(),
+                    voucher.reference.clone(),
+                    "Gift voucher".to_owned(),
+                    String::new(),
+                    way.clone().unwrap_or_default(),
+                    number.clone().unwrap_or_default(),
+                    amount(received),
+                    amount(returned),
+                    by.clone().unwrap_or_else(|| "The guest".to_owned()),
+                ],
+            ));
+        }
+    }
+
+    // It keeps the order inside each day...
+    lines.sort_by_key(|(day, _)| *day);
+
+    for (_, line) in &lines {
+        file.push_str(&csv::row(line.iter().map(String::as_str)));
     }
 
     Ok(csv::download(format!("money-{from}-to-{to}.csv"), &file))
@@ -129,17 +198,31 @@ pub async fn export(Query(period): Query<Period>) -> laravel::Result<Download> {
 /// Accepted money, added up by name, with the largest first.
 async fn parts(name: Name, from: Date, to: Date) -> laravel::Result<Vec<Part>> {
     let by_package = name == Name::Package;
+    // What a voucher paid came in when the voucher was sold, so it counts there and not at the booking...
     let rows = db::query!(
-        "SELECT CASE WHEN {by_package} THEN tour_packages.title ELSE payments.way END AS name,
-                count(*) AS payments,
-                coalesce(sum(payments.amount_centavos) FILTER (WHERE payments.kind = 'payment'), 0)::bigint AS received,
-                coalesce(sum(payments.amount_centavos) FILTER (WHERE payments.kind = 'refund'), 0)::bigint AS returned
-         FROM payments
-         JOIN bookings ON bookings.id = payments.booking_id
-         JOIN departures ON departures.id = bookings.departure_id
-         JOIN tour_packages ON tour_packages.id = departures.tour_package_id
-         WHERE payments.status = 'accepted' AND payments.paid_on BETWEEN {from} AND {to}
-         GROUP BY 1
+        "WITH lines AS (
+             SELECT CASE WHEN {by_package} THEN tour_packages.title ELSE payments.way END AS name,
+                    CASE WHEN payments.kind = 'payment' THEN payments.amount_centavos ELSE 0 END AS received,
+                    CASE WHEN payments.kind = 'refund' THEN payments.amount_centavos ELSE 0 END AS returned
+             FROM payments
+             JOIN bookings ON bookings.id = payments.booking_id
+             JOIN departures ON departures.id = bookings.departure_id
+             JOIN tour_packages ON tour_packages.id = departures.tour_package_id
+             WHERE payments.status = 'accepted' AND payments.gift_voucher_id IS NULL
+                 AND payments.paid_on BETWEEN {from} AND {to}
+             UNION ALL
+             SELECT CASE WHEN {by_package} THEN 'Gift vouchers' ELSE way END, amount_centavos, 0
+             FROM gift_vouchers
+             WHERE status IN ('active', 'returned') AND paid_on BETWEEN {from} AND {to}
+             UNION ALL
+             SELECT CASE WHEN {by_package} THEN 'Gift vouchers' ELSE returned_way END, 0, amount_centavos
+             FROM gift_vouchers
+             WHERE status = 'returned' AND returned_on BETWEEN {from} AND {to}
+         )
+         SELECT name, count(*) AS payments, coalesce(sum(received), 0)::bigint AS received,
+                coalesce(sum(returned), 0)::bigint AS returned
+         FROM lines
+         GROUP BY name
          ORDER BY received DESC, name"
     )
     .select()
@@ -155,6 +238,19 @@ async fn parts(name: Name, from: Date, to: Date) -> laravel::Result<Vec<Part>> {
             })
         })
         .collect()
+}
+
+/// How much of the trips was paid with vouchers in this time, less what went back onto them.
+async fn used_from_vouchers(from: Date, to: Date) -> laravel::Result<i64> {
+    let rows = db::query!(
+        "SELECT coalesce(sum(CASE WHEN kind = 'payment' THEN amount_centavos ELSE -amount_centavos END), 0)::bigint AS used
+         FROM payments
+         WHERE status = 'accepted' AND gift_voucher_id IS NOT NULL AND paid_on BETWEEN {from} AND {to}"
+    )
+    .select()
+    .await?;
+
+    rows.first().or_abort(500)?.try_get("used")
 }
 
 /// Bookings with a seat on a coming trip and money left to pay. The trip that leaves first comes first.

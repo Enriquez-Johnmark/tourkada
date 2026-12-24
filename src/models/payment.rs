@@ -46,6 +46,9 @@ pub struct Payment {
     /// The company's account at the provider that took it.
     #[serde(skip)]
     pub payment_account_id: Option<u64>,
+    /// The voucher that this came from, or went back to. Such money never came in or went out itself.
+    #[serde(skip)]
+    pub gift_voucher_id: Option<u64>,
     /// The guest's picture of the receipt. Only the office sees it.
     #[serde(skip)]
     pub proof: Option<Json<ReportPhoto>>,

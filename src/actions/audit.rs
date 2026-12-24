@@ -7,7 +7,8 @@ use serde_json::{Map, Value, json};
 
 use crate::models::{
     AffiliateCode, AuditAction, AuditArea, AuditLog, BlackoutDate, Booking, Company, Conversation, Departure,
-    EmailAccount, Newsletter, Notice, PaymentAccount, PaymentWay, PlaceText, Post, TourPackage, User, Vehicle,
+    EmailAccount, GiftVoucher, Newsletter, Notice, PaymentAccount, PaymentWay, PlaceText, Post, TourPackage, User,
+    Vehicle,
 };
 
 pub const IP_ADDRESS: &str = "audit_ip_address";
@@ -142,6 +143,19 @@ impl Auditable for Departure {
 
 /// Its history is written with `changed`, because it covers the guests too.
 impl Auditable for Booking {
+    const AREA: AuditArea = AuditArea::Booking;
+
+    fn audit_id(&self) -> u64 {
+        self.id
+    }
+
+    fn audit_label(&self) -> Cow<'_, str> {
+        self.reference.as_str().into()
+    }
+}
+
+/// Its history is written with `changed`, without its code and without the people it is from and for.
+impl Auditable for GiftVoucher {
     const AREA: AuditArea = AuditArea::Booking;
 
     fn audit_id(&self) -> u64 {

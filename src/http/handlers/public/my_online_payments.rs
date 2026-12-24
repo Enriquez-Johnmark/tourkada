@@ -21,6 +21,8 @@ pub struct MyOnlinePaymentForm {
 }
 
 const RECEIVED: &str = "Thank you! We received your payment.";
+pub const FAILED: &str = "Paying online doesn’t work at the moment. Try again later, or choose another way.";
+pub const NOTHING_YET: &str = "We haven’t received a payment yet. If you did pay, we email you in a few minutes.";
 
 /// Go to the provider's page.
 pub async fn store(
@@ -44,7 +46,7 @@ pub async fn store(
     let text = match online_payments::start(id, form.pays_all).await? {
         Started::Page(address) => return Ok(inertia::location(address)?.into_response()),
         Started::Paid => RECEIVED,
-        Started::Failed => "Paying online doesn’t work at the moment. Try again later, or choose another way.",
+        Started::Failed => FAILED,
     };
     inertia::flash("toast", text)?;
 
@@ -58,20 +60,22 @@ pub async fn show(Params((company, id, reference)): Params<(String, u64, String)
         .first()
         .await?
         .or_abort(404)?;
-    // Whoever keeps reloading reads what we know already...
-    let may_ask = rate_limit::attempt(&format!("online-answers:{reference}"), Limit::per(20, 10.minutes()))
-        .await?
-        .is_ok();
-    let status = if may_ask {
-        online_payments::check(page.id).await?
-    } else {
-        page.status
-    };
-    let text = match status {
+    let text = match ask(&page).await? {
         OnlinePaymentStatus::Paid => RECEIVED,
-        _ => "We haven’t received a payment yet. If you did pay, we email you in a few minutes.",
+        _ => NOTHING_YET,
     };
     inertia::flash("toast", text)?;
 
     Ok(Redirect::to(url::signed_route(my_payments::show, (company, id))?))
+}
+
+/// Ask the provider. Whoever keeps reloading reads what we know already.
+pub async fn ask(page: &OnlinePayment) -> laravel::Result<OnlinePaymentStatus> {
+    let key = format!("online-answers:{}", page.reference);
+
+    if rate_limit::attempt(&key, Limit::per(20, 10.minutes())).await?.is_err() {
+        return Ok(page.status);
+    }
+
+    online_payments::check(page.id).await
 }

@@ -4,9 +4,12 @@ use laravel::storage;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
-use crate::actions::online_refunds;
 use crate::actions::payments::{self, CASH, Money, NewPayment};
-use crate::models::{Booking, Departure, Guest, Payment, PaymentStatus, PaymentWay, PortalPolicy, User};
+use crate::actions::{gift_vouchers, online_refunds};
+use crate::http::handlers::vouchers;
+use crate::models::{
+    Booking, Departure, GiftVoucher, GiftVoucherStatus, Guest, Payment, PaymentStatus, PaymentWay, PortalPolicy, User,
+};
 use crate::{philippine_time, pictures};
 
 /// How many checked payments the list shows below the ones to check.
@@ -65,6 +68,14 @@ pub async fn index() -> laravel::Result<Page> {
     Ok(inertia::render(
         "payments/Index",
         props! {
+            "vouchers" => GiftVoucher::query()
+                .filter(GiftVoucher::status.eq(GiftVoucherStatus::Waiting))
+                .order_by(GiftVoucher::id.asc())
+                .get()
+                .await?
+                .iter()
+                .map(vouchers::shown)
+                .collect::<Vec<Value>>(),
             "waiting" => payments::waiting().await?.iter().map(row).collect::<Vec<Value>>(),
             "recent" => recent.iter().map(row).collect::<Vec<Value>>(),
             "has_ways" => payments::takes().await?,
@@ -135,6 +146,9 @@ pub async fn of_booking(booking: &Booking) -> laravel::Result<Value> {
             "most_centavos": most,
             "provider": name,
         })),
+        "takes_vouchers": gift_vouchers::are_in_use().await?,
+        "voucher_refund_centavos": payments::paid_by_vouchers(booking).values().sum::<i64>(),
+        "refund_centavos": payments::refundable(booking).await?,
         "leaving": online_refunds::to_show(booking).await?,
     }))
 }

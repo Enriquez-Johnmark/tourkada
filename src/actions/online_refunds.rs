@@ -8,7 +8,7 @@ use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::actions::guest_emails::{self, NewEmail};
-use crate::actions::payments::{self, Money};
+use crate::actions::payments;
 use crate::actions::{atomically, audit, bookings, office_alerts};
 use crate::gateways::{self, GivenBack, Keys, NewRefund, Trouble};
 use crate::jobs::SendOnlineRefund;
@@ -35,7 +35,7 @@ struct Source {
 
 /// The most that one refund can give back online for this booking, and through whom. Needs the payments.
 pub async fn most(booking: &Booking) -> laravel::Result<Option<(i64, String)>> {
-    let paid = paid_and_not_leaving(booking).await?;
+    let paid = payments::refundable(booking).await?;
 
     Ok(sources(booking)
         .await?
@@ -95,10 +95,10 @@ pub async fn ask(actor: &User, booking_id: u64, amount_centavos: i64) -> laravel
         booking.load((Booking::payments, Booking::departure)).await?;
         payments::refuse_large(actor, &booking, amount_centavos).await?;
 
-        let paid = paid_and_not_leaving(&booking).await?;
+        let paid = payments::refundable(&booking).await?;
 
         if amount_centavos > paid {
-            invalid!(amount_centavos => format!("The guests paid {}, so you can't give back more.", pesos(paid)));
+            invalid!(amount_centavos => payments::too_much(&booking, paid));
         }
 
         // The smallest payment that covers it, so a larger one stays whole for later...
@@ -414,10 +414,6 @@ async fn sources(booking: &Booking) -> laravel::Result<Vec<Source>> {
     }
 
     Ok(sources)
-}
-
-async fn paid_and_not_leaving(booking: &Booking) -> laravel::Result<i64> {
-    Ok(Money::of(booking)?.paid_centavos - leaving(booking.id).await?)
 }
 
 async fn lock(id: u64) -> laravel::Result<OnlineRefund> {

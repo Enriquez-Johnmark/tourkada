@@ -64,6 +64,7 @@ pub const TOPICS: &[Topic] = &[
     topic!("today", "Your day", OFFICE, ["/portal"]),
     topic!("bookings", "Bookings", OFFICE, ["/bookings"]),
     topic!("payments", "Payments", OFFICE, ["/payments", "/settings/payments"]),
+    topic!("vouchers", "Gift vouchers", OFFICE, ["/vouchers"]),
     topic!("customers", "Customers", OFFICE, ["/customers"]),
     topic!("messages", "Messages from customers", OFFICE, ["/messages"]),
     topic!(

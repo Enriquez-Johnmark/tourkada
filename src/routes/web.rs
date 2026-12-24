@@ -25,7 +25,8 @@ use crate::http::handlers::{
     site_features, site_looks, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions,
     staff_suspensions, staff_two_step, support_access, support_visits, ticket_checks, trip_reaches, trip_report_photos,
     trip_report_resolutions, trip_reports, two_step, two_step_challenges, vehicle_days, vehicle_offers,
-    vehicle_retirements, vehicles, waiting_list_entries, welcome,
+    vehicle_retirements, vehicles, voucher_acceptances, voucher_emails, voucher_lookups, voucher_payments,
+    voucher_proofs, voucher_refunds, voucher_refusals, voucher_returns, vouchers, waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -87,6 +88,16 @@ pub fn routes(route: &mut Router, domain: &str) {
                     route.post("/my-payment/{id}", public::my_payments::store);
                     route.post("/my-payment/{id}/online", public::my_online_payments::store);
                     route.get("/my-payment/{id}/online/{reference}", public::my_online_payments::show);
+                    route.post("/my-payment/{id}/voucher", public::my_voucher_uses::store);
+                    route
+                        .get("/my-gift-voucher/{id}", public::my_gift_vouchers::show)
+                        .with_head(Head::new().title("Your gift voucher"));
+                    route.post("/my-gift-voucher/{id}", public::my_gift_vouchers::store);
+                    route.post("/my-gift-voucher/{id}/online", public::my_gift_voucher_payments::store);
+                    route.get(
+                        "/my-gift-voucher/{id}/online/{reference}",
+                        public::my_gift_voucher_payments::show,
+                    );
                     route
                         .get("/my-news/{id}", public::my_news::show)
                         .with_head(Head::new().title("News by email"));
@@ -136,6 +147,7 @@ fn public_site(route: &mut Router) {
     route.get("/boats/{slug}", public::boats::show);
     route.get("/vans", public::rides::index);
     route.get("/vans/{slug}", public::rides::show);
+    route.get("/gift-vouchers", public::gift_vouchers::create);
     route.get("/news", public::news::create);
     route.get("/blog", public::posts::index);
     route.get("/blog/{slug}", public::posts::show);
@@ -173,6 +185,8 @@ fn public_site(route: &mut Router) {
             .with_head(Head::new().title("Your booking"));
         route.post("/contact", public::conversations::store);
         route.post("/private-trips", public::private_trips::store);
+        route.post("/gift-vouchers", public::gift_vouchers::store);
+        route.post("/gift-vouchers/balance", public::voucher_balances::store);
         route.post("/news", public::news::store);
         route
             .get("/conversation", public::conversations::show)
@@ -383,6 +397,24 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.post("/bookings/{booking}/payments", payments::store);
             route.post("/bookings/{booking}/refunds", refunds::store);
             route.post("/bookings/{booking}/online-refunds", online_refunds::store);
+            route.post("/bookings/{booking}/voucher-payments", voucher_payments::store);
+            route.post("/bookings/{booking}/voucher-refunds", voucher_refunds::store);
+            route
+                .get("/vouchers", vouchers::index)
+                .with_head(Head::new().title("Gift vouchers"));
+            route
+                .get("/vouchers/create", vouchers::create)
+                .with_head(Head::new().title("Sell a gift voucher"));
+            route.post("/vouchers", vouchers::store);
+            route.post("/vouchers/lookup", voucher_lookups::store);
+            route
+                .get("/vouchers/{gift_voucher}", vouchers::show)
+                .with_head(Head::new().title("Gift voucher"));
+            route.get("/vouchers/{gift_voucher}/proof", voucher_proofs::show);
+            route.post("/vouchers/{gift_voucher}/acceptance", voucher_acceptances::store);
+            route.post("/vouchers/{gift_voucher}/refusal", voucher_refusals::store);
+            route.post("/vouchers/{gift_voucher}/email", voucher_emails::store);
+            route.post("/vouchers/{gift_voucher}/return", voucher_returns::store);
             route
                 .get("/newsletters", newsletters::index)
                 .with_head(Head::new().title("News by email"));

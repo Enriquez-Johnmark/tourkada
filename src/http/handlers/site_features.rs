@@ -23,6 +23,8 @@ pub struct SiteFeaturesForm {
     #[serde(default)]
     rents_vans: bool,
     #[serde(default)]
+    sells_gift_vouchers: bool,
+    #[serde(default)]
     sends_news: bool,
 }
 
@@ -46,12 +48,14 @@ pub async fn edit() -> laravel::Result<Page> {
         props! {
             "url" => tenancy::company_url(&company.slug),
             "missing" => missing_for_bookings(&company),
+            "takes_payments" => actions::payments::takes().await?,
             "features" => json!({
                 "takes_online_bookings": company.takes_online_bookings,
                 "asks_for_reviews": company.asks_for_reviews,
                 "takes_private_trips": company.takes_private_trips,
                 "rents_boats": company.rents_boats,
                 "rents_vans": company.rents_vans,
+                "sells_gift_vouchers": company.sells_gift_vouchers,
                 "sends_news": company.sends_news,
             }),
         },

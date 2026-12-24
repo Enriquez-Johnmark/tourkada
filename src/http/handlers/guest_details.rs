@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::actions::bookings::guest_label;
 use crate::actions::{guest_details, reviews};
 use crate::csv;
-use crate::models::{PortalPolicy, User};
+use crate::models::{GiftVoucherStatus, PortalPolicy, User};
 use crate::{philippine_time, tenancy};
 
 #[laravel::query]
@@ -70,6 +70,12 @@ pub async fn show(Query(query): Query<PersonQuery>) -> laravel::Result<Page> {
                 "title": wish.tour_package.title,
             })).collect::<Vec<_>>(),
             "gets_news" => !found.subscribers.is_empty(),
+            "vouchers" => found.vouchers.iter().map(|voucher| json!({
+                "id": voucher.id,
+                "reference": voucher.reference,
+                "amount_centavos": voucher.amount_centavos,
+                "is_waiting": voucher.status == GiftVoucherStatus::Waiting,
+            })).collect::<Vec<_>>(),
             "waiting" => found.waiting.iter().map(|entry| json!({
                 "id": entry.id,
                 "title": entry.departure.tour_package.title,
@@ -97,8 +103,19 @@ pub async fn destroy(
 ) -> laravel::Result<Redirect> {
     let deleted = guest_details::delete(&actor, &form.search).await?;
 
-    if deleted.bookings + deleted.conversations + deleted.waiting + deleted.wishes + deleted.subscribers == 0 {
-        invalid!(search => "There is nothing to delete now. A booking keeps its details until the trip is over.");
+    if deleted.bookings
+        + deleted.conversations
+        + deleted.waiting
+        + deleted.wishes
+        + deleted.subscribers
+        + deleted.vouchers
+        == 0
+    {
+        invalid!(search => if deleted.kept_vouchers > 0 {
+            "First accept or refuse the receipt for their gift voucher. Then delete the details."
+        } else {
+            "There is nothing to delete now. A booking keeps its details until the trip is over."
+        });
     }
 
     let count = |number: usize, name: &str| format!("{number} {name}{}", if number == 1 { "" } else { "s" });
@@ -118,6 +135,13 @@ pub async fn destroy(
 
     if deleted.subscribers > 0 {
         text += " They get no more news.";
+    }
+
+    if deleted.vouchers > 0 {
+        text += &format!(
+            " Took the names off {}, and its code still works.",
+            count(deleted.vouchers, "gift voucher")
+        );
     }
 
     if deleted.kept > 0 {

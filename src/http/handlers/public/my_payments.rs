@@ -10,9 +10,9 @@ use laravel::validation::{ValidRequest, invalid};
 use serde_json::{Value, json};
 
 use crate::actions::payments::{self, Money, NewPayment};
-use crate::actions::{audit, online_payments};
+use crate::actions::{audit, gift_vouchers, online_payments};
 use crate::http::handlers::payment_ways;
-use crate::http::handlers::public::{my_bookings, my_online_payments};
+use crate::http::handlers::public::{my_bookings, my_online_payments, my_voucher_uses};
 use crate::models::{Booking, Departure, PaymentKind, SeatState};
 use crate::{connection, gateways, philippine_time};
 
@@ -67,21 +67,16 @@ pub async fn show(Params((company, id)): Params<(String, u64)>, request: Request
         payments::ways().await?
     };
 
-    let online = online_payments::live()
-        .await?
-        .filter(|_| !matches!(state, SeatState::Cancelled | SeatState::Expired));
-    let online = match online {
-        Some(account) => Some(json!({
-            "action": url::signed_route(my_online_payments::store, (company, id))?,
-            "provider": account.provider.name(),
-            "methods": gateways::METHODS
-                .iter()
-                .filter(|(id, _)| account.methods.iter().any(|method| method == id))
-                .map(|(_, name)| *name)
-                .collect::<Vec<&str>>(),
-            "least_centavos": online_payments::LEAST_CENTAVOS,
-        })),
-        None => None,
+    let has_seats = !matches!(state, SeatState::Cancelled | SeatState::Expired);
+    let online = if has_seats {
+        online(url::signed_route(my_online_payments::store, (company.as_str(), id))?).await?
+    } else {
+        None
+    };
+    let voucher_action = if has_seats && gift_vouchers::are_in_use().await? {
+        Some(url::signed_route(my_voucher_uses::store, (company, id))?)
+    } else {
+        None
     };
 
     Ok(inertia::render(
@@ -100,10 +95,27 @@ pub async fn show(Params((company, id)): Params<(String, u64)>, request: Request
             "money" => Money::of(&booking)?,
             "payments" => lines,
             "online" => online,
+            "voucher_action" => voucher_action,
             "ways" => ways.iter().map(payment_ways::shown).collect::<Vec<Value>>(),
             "today" => philippine_time::today()?,
         },
     ))
+}
+
+/// How to pay at the company's provider, for a page that posts to this address. Nothing while it takes none.
+pub async fn online(action: String) -> laravel::Result<Option<Value>> {
+    Ok(online_payments::live().await?.map(|account| {
+        json!({
+            "action": action,
+            "provider": account.provider.name(),
+            "methods": gateways::METHODS
+                .iter()
+                .filter(|(id, _)| account.methods.iter().any(|method| method == id))
+                .map(|(_, name)| *name)
+                .collect::<Vec<&str>>(),
+            "least_centavos": online_payments::LEAST_CENTAVOS,
+        })
+    }))
 }
 
 pub async fn store(

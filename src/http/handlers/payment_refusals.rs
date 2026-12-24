@@ -8,7 +8,7 @@ use crate::models::{Payment, PortalPolicy, User};
 #[validate(authorize(PortalPolicy::manage_packages))]
 pub struct RefusalForm {
     #[validate(required, max_length(500))]
-    reason: String,
+    pub reason: String,
 }
 
 pub async fn store(

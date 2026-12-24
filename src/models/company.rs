@@ -98,6 +98,9 @@ pub struct Company {
     /// Guests can book a van with its driver for only themselves.
     #[default]
     pub rents_vans: bool,
+    /// Its site sells vouchers that pay for any of its trips. One that is sold works, also after this is off again.
+    #[default]
+    pub sells_gift_vouchers: bool,
     /// Whether the site asks who wants news by email.
     #[default]
     pub sends_news: bool,

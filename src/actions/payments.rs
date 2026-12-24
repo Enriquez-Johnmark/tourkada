@@ -1,7 +1,9 @@
 //! Money for bookings. A payment counts only once somebody at the company has seen it arrive. Everything here locks the
 //! departure and then the booking, so two people can't count one payment twice, or give away the seat it pays for.
 
-use laravel::db::Json;
+use std::collections::BTreeMap;
+
+use laravel::db::{self, Json};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
@@ -13,13 +15,13 @@ use serde_json::{Value, json};
 
 use crate::actions::guest_emails::{self, NewEmail};
 use crate::actions::{
-    atomically, audit, boats, bookings, guest_details, office_alerts, online_payments, online_refunds,
+    atomically, audit, boats, bookings, gift_vouchers, guest_details, office_alerts, online_payments, online_refunds,
 };
 use crate::http::handlers::public;
 use crate::mail::{long_day, pesos};
 use crate::models::{
-    AuditAction, Booking, Departure, Guest, GuestEmailKind, Payment, PaymentAccount, PaymentKind, PaymentStatus,
-    PaymentWay, ReportPhoto, SeatState, User,
+    AuditAction, Booking, Departure, GiftVoucher, GiftVoucherStatus, Guest, GuestEmailKind, Payment, PaymentAccount,
+    PaymentKind, PaymentStatus, PaymentWay, Provider, ReportPhoto, SeatState, User,
 };
 use crate::{philippine_time, pictures, tenancy};
 
@@ -147,18 +149,28 @@ pub async fn online_ways() -> laravel::Result<Vec<String>> {
     Ok(ways)
 }
 
-/// How many payments somebody has to check.
+/// How many payments somebody has to check, for bookings and for gift vouchers.
 pub async fn to_check() -> laravel::Result<u64> {
-    Payment::query()
+    let for_bookings = Payment::query()
         .filter(Payment::status.eq(PaymentStatus::Waiting))
         .count()
-        .await
+        .await?;
+    let for_vouchers = GiftVoucher::query()
+        .filter(GiftVoucher::status.eq(GiftVoucherStatus::Waiting))
+        .count()
+        .await?;
+
+    Ok(for_bookings + for_vouchers)
 }
 
-/// Where the guests of a booking see what to pay and how. Nothing while the company says nothing about paying, or
-/// when nothing is left.
+/// Where the guests of a booking see what to pay and how. Nothing when nothing is left, or while the company takes
+/// neither money nor a gift voucher.
 pub async fn link(booking: &Booking) -> laravel::Result<Option<String>> {
-    if booking.state() == SeatState::Cancelled || Money::of(booking)?.left_centavos <= 0 || !takes().await? {
+    if booking.state() == SeatState::Cancelled || Money::of(booking)?.left_centavos <= 0 {
+        return Ok(None);
+    }
+
+    if !takes().await? && !gift_vouchers::are_in_use().await? {
         return Ok(None);
     }
 
@@ -360,8 +372,7 @@ pub async fn receive(
             amount_centavos: amount_centavos,
             paid_on: philippine_time::today()?,
             reference: number,
-            // Nobody can type a number that looks like this one...
-            reference_key: format!("online/{}/{number}", provider.name()),
+            reference_key: online_key(provider, number),
             checked_by: provider.name(),
             checked_at: laravel::now(),
         })
@@ -372,6 +383,145 @@ pub async fn receive(
             && Money::of(&lock(booking_id).await?.1)?.left_centavos >= 0)
     })
     .await
+}
+
+/// Pay what is left of a booking with a gift voucher, as far as it goes. Nobody as the actor means the guest. The
+/// booking gets its seats, or nothing is taken from the voucher.
+pub async fn use_voucher(actor: Option<&User>, booking_id: u64, code: &str) -> laravel::Result<Payment> {
+    atomically(async || {
+        let (departure, booking) = lock(booking_id).await?;
+
+        if actor.is_none()
+            && (departure.status.is_final() || matches!(booking.state(), SeatState::Cancelled | SeatState::Expired))
+        {
+            invalid!(code => "Your seats are no longer held, so we took nothing from the voucher. Contact us first.");
+        }
+
+        let money = Money::of(&booking)?;
+        let left = money.left_centavos - money.waiting_centavos;
+
+        if left <= 0 {
+            invalid!(code => if money.waiting_centavos > 0 {
+                "A payment that is still being checked covers everything. Nothing was taken from the voucher."
+            } else {
+                "Everything is paid already, so nothing was taken from the voucher."
+            });
+        }
+
+        let (voucher, amount) = gift_vouchers::take(code, left).await?;
+        let payment = create!(Payment {
+            booking_id: booking.id,
+            kind: PaymentKind::Payment,
+            status: PaymentStatus::Accepted,
+            way: gift_vouchers::WAY,
+            amount_centavos: amount,
+            paid_on: philippine_time::today()?,
+            reference: voucher.reference.as_str(),
+            gift_voucher_id: voucher.id,
+            added_by: actor.map(|actor| actor.name.as_str()),
+        })
+        .await?;
+        audit::changed(actor, AuditAction::PaymentRecorded, &booking, None, line(&payment)).await?;
+
+        // This undoes everything above...
+        if !settle(actor, &departure, booking.id, &payment).await? {
+            invalid!(code => "Someone else has these seats now, so nothing was taken from the voucher. Choose another date first.");
+        }
+
+        Ok(payment)
+    })
+    .await
+}
+
+/// Give back what vouchers paid. It returns to the same vouchers, whose codes then work for it again.
+pub async fn put_back_on_vouchers(actor: &User, booking_id: u64, amount_centavos: i64) -> laravel::Result<()> {
+    atomically(async || {
+        let (_, booking) = lock(booking_id).await?;
+        let paid = paid_by_vouchers(&booking);
+        let most: i64 = paid.values().sum();
+        refuse_large(actor, &booking, amount_centavos).await?;
+        refuse_again(
+            &booking,
+            &NewPayment {
+                way: gift_vouchers::WAY.to_owned(),
+                amount_centavos,
+                paid_on: philippine_time::today()?,
+                reference: None,
+                proof: None,
+            },
+            PaymentKind::Refund,
+        )?;
+
+        if amount_centavos > most {
+            invalid!(amount_centavos => format!("Gift vouchers paid {}, so you can't put back more.", pesos(most)));
+        }
+
+        let mut rest = amount_centavos;
+
+        // Always in the same order, so two people who do this at once never wait for each other...
+        for (id, paid) in paid {
+            let amount = paid.min(rest);
+
+            if amount == 0 {
+                continue;
+            }
+
+            let voucher = gift_vouchers::put_back(id, amount).await?;
+            let payment = create!(Payment {
+                booking_id: booking.id,
+                kind: PaymentKind::Refund,
+                status: PaymentStatus::Accepted,
+                way: gift_vouchers::WAY,
+                amount_centavos: amount,
+                paid_on: philippine_time::today()?,
+                reference: voucher.reference.as_str(),
+                gift_voucher_id: voucher.id,
+                added_by: actor.name.as_str(),
+            })
+            .await?;
+            audit::changed(Some(actor), AuditAction::RefundRecorded, &booking, None, line(&payment)).await?;
+            rest -= amount;
+        }
+
+        let email = NewEmail {
+            kind: GuestEmailKind::Refund,
+            subject: format!("Your money back for {}", booking.reference),
+            message: format!(
+                "We put {} back on the gift voucher that paid for this booking. Use the same code for another trip. It \
+                 never expires.",
+                pesos(amount_centavos)
+            ),
+            once_key: None,
+        };
+        guest_emails::queue(Some(actor), &booking, email).await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// What each gift voucher still pays of a booking, by its ID. Needs the payments.
+pub fn paid_by_vouchers(booking: &Booking) -> BTreeMap<u64, i64> {
+    let mut paid = BTreeMap::new();
+
+    for payment in booking.payments.iter() {
+        if let Some(id) = payment.gift_voucher_id {
+            *paid.entry(id).or_default() += match payment.kind {
+                PaymentKind::Payment => payment.amount_centavos,
+                PaymentKind::Refund => -payment.amount_centavos,
+            };
+        }
+    }
+
+    paid
+}
+
+/// What can still go back to the guests as money. What a gift voucher paid goes back onto the voucher. Needs the guests,
+/// the payments and the departure.
+pub async fn refundable(booking: &Booking) -> laravel::Result<i64> {
+    Ok(Money::of(booking)?.paid_centavos
+        - paid_by_vouchers(booking).values().sum::<i64>()
+        - online_refunds::leaving(booking.id).await?)
 }
 
 /// The money that the guest told us about is there. Answers the same as `record`.
@@ -433,14 +583,14 @@ pub async fn refuse(actor: &User, id: u64, reason: &str) -> laravel::Result<()> 
 pub async fn refund(actor: &User, booking_id: u64, new: NewPayment) -> laravel::Result<()> {
     atomically(async || {
         let (_, booking) = lock(booking_id).await?;
-        let paid = Money::of(&booking)?.paid_centavos - online_refunds::leaving(booking.id).await?;
+        let paid = refundable(&booking).await?;
         refuse_unknown_way(&new.way).await?;
         refuse_large(actor, &booking, new.amount_centavos).await?;
         refuse_other_days(new.paid_on, &booking)?;
         refuse_again(&booking, &new, PaymentKind::Refund)?;
 
         if new.amount_centavos > paid {
-            invalid!(amount_centavos => format!("The guests paid {}, so you can't give back more.", pesos(paid)));
+            invalid!(amount_centavos => too_much(&booking, paid));
         }
 
         let payment = create!(Payment {
@@ -471,6 +621,17 @@ pub async fn refund(actor: &User, booking_id: u64, new: NewPayment) -> laravel::
         Ok(())
     })
     .await
+}
+
+/// Why no more than this goes back as money. Needs the payments.
+pub fn too_much(booking: &Booking, most_centavos: i64) -> String {
+    let most = pesos(most_centavos);
+
+    if paid_by_vouchers(booking).values().any(|paid| *paid > 0) {
+        format!("At most {most} can go back as money. What a gift voucher paid goes back onto the voucher.")
+    } else {
+        format!("The guests paid {most}, so you can't give back more.")
+    }
 }
 
 /// Above the company's own limit, an Admin gives money back. It counts everything of the booking, so many small refunds
@@ -685,11 +846,15 @@ async fn add(
     .await
 }
 
-/// One transfer pays for one booking. The database refuses a second one too.
-async fn refuse_used(reference_key: &Option<String>, field: Option<&str>) -> laravel::Result<()> {
+/// One transfer pays for one booking or one gift voucher. The database refuses a second one too.
+pub async fn refuse_used(reference_key: &Option<String>, field: Option<&str>) -> laravel::Result<()> {
     let Some(key) = reference_key else {
         return Ok(());
     };
+    // The database looks at bookings and at vouchers, but not at both. So whoever comes second waits here...
+    db::query!("SELECT pg_advisory_xact_lock(hashtextextended(current_company_id() || ':' || {key}, 0))")
+        .statement()
+        .await?;
     let used = Payment::query()
         .with(Payment::booking)
         .filter(
@@ -707,11 +872,31 @@ async fn refuse_used(reference_key: &Option<String>, field: Option<&str>) -> lar
         ));
     }
 
+    let used = GiftVoucher::query()
+        .filter(
+            GiftVoucher::reference_key.eq(key)
+                & GiftVoucher::status.is_in([GiftVoucherStatus::Active, GiftVoucherStatus::Returned]),
+        )
+        .first()
+        .await?;
+
+    if let Some(used) = used {
+        invalid!(field.unwrap_or("status") => format!(
+            "This number already paid for gift voucher {}. One transfer can't count twice.",
+            used.reference
+        ));
+    }
+
     Ok(())
 }
 
+/// What a provider's own number is kept as. Nobody can type a number that looks like it.
+pub fn online_key(provider: Provider, number: &str) -> String {
+    format!("online/{}/{number}", provider.name())
+}
+
 /// The number of a receipt, however someone types it.
-fn key(way: &str, reference: &str) -> Option<String> {
+pub fn key(way: &str, reference: &str) -> Option<String> {
     let number: String = reference
         .chars()
         .filter(char::is_ascii_alphanumeric)
@@ -721,7 +906,7 @@ fn key(way: &str, reference: &str) -> Option<String> {
     (!number.is_empty()).then(|| format!("{}:{number}", way.trim().to_lowercase()))
 }
 
-async fn refuse_unknown_way(way: &str) -> laravel::Result<()> {
+pub async fn refuse_unknown_way(way: &str) -> laravel::Result<()> {
     if way != CASH
         && !PaymentWay::query().filter(PaymentWay::name.eq(way)).exists().await?
         && !online_ways().await?.iter().any(|online| online == way)
@@ -743,7 +928,7 @@ fn refuse_again(booking: &Booking, new: &NewPayment, kind: PaymentKind) -> larav
             && payment.way == new.way
             && payment.amount_centavos == new.amount_centavos
             && payment.paid_on == new.paid_on
-            && payment.reference == new.reference
+            && (payment.reference == new.reference || payment.gift_voucher_id.is_some())
     }) {
         invalid!(status => "You just added this. If it was paid twice, add it again in a minute.");
     }

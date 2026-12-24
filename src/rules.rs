@@ -1,6 +1,7 @@
 use laravel::time::civil::Date;
 use laravel::validation::{Field, InputValue, RuleError, ValidationRule};
 
+use crate::actions::gift_vouchers;
 use crate::{countries, philippine_time};
 
 /// A phone number from any country, however it is written.
@@ -31,6 +32,24 @@ impl ValidationRule for Country {
             Ok(())
         } else {
             Err(field.reject("Choose a country from the list."))
+        }
+    }
+}
+
+/// What a gift voucher can be worth.
+pub struct VoucherAmount;
+
+impl ValidationRule for VoucherAmount {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let amount: i64 = field
+            .value
+            .and_then(|value| value.deserialize().ok())
+            .unwrap_or_default();
+
+        if (gift_vouchers::LEAST_CENTAVOS..=gift_vouchers::MOST_CENTAVOS).contains(&amount) {
+            Ok(())
+        } else {
+            Err(field.reject("Choose an amount from ₱500 to ₱100,000."))
         }
     }
 }

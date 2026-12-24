@@ -6,12 +6,14 @@ use laravel::time::civil::Date;
 use serde_json::json;
 
 use crate::actions::bookings::{guest_label, lock};
-use crate::actions::{audit, conversations, date_wishes, news, payments, reviews, trip_reports, waiting_list};
+use crate::actions::{
+    audit, conversations, date_wishes, gift_vouchers, news, payments, reviews, trip_reports, waiting_list,
+};
 use crate::http::handlers::public::my_bookings::tidy;
 use crate::models::{
     AuditAction, BirthDate, Booking, CancellationRequest, Conversation, ConversationMessage, DateWish, Departure,
-    DepartureStatus, DiscountRequest, Guest, GuestEmail, MessageKind, MoveRequest, Payment, PaymentKind, PaymentStatus,
-    SeatState, Subscriber, User, WaitingListEntry, Waiver,
+    DepartureStatus, DiscountRequest, GiftVoucher, GiftVoucherStatus, Guest, GuestEmail, MessageKind, MoveRequest,
+    Payment, PaymentKind, PaymentStatus, SeatState, Subscriber, User, WaitingListEntry, Waiver,
 };
 use crate::{csv, philippine_time, tenancy};
 
@@ -30,6 +32,8 @@ pub struct Found {
     pub wishes: Vec<DateWish>,
     /// Who gets the news. Only an address finds them.
     pub subscribers: Vec<Subscriber>,
+    /// Gift vouchers they bought. Only an address finds them.
+    pub vouchers: Vec<GiftVoucher>,
 }
 
 #[derive(Default)]
@@ -39,8 +43,11 @@ pub struct Deleted {
     pub waiting: usize,
     pub wishes: usize,
     pub subscribers: usize,
+    pub vouchers: usize,
     /// Bookings that still need their details, because the trip isn't over.
     pub kept: usize,
+    /// Gift vouchers whose receipt nobody checked yet.
+    pub kept_vouchers: usize,
 }
 
 /// Find a person by their email address, or by the reference of one booking.
@@ -106,6 +113,10 @@ pub async fn find(search: &str) -> laravel::Result<Found> {
         },
         subscribers: match email_in(search) {
             Some(email) => Subscriber::query().filter(Subscriber::email.eq(&email)).get().await?,
+            None => Vec::new(),
+        },
+        vouchers: match email_in(search) {
+            Some(email) => gift_vouchers::bought_by(&email).await?,
             None => Vec::new(),
         },
     })
@@ -180,11 +191,20 @@ pub async fn delete(actor: &User, search: &str) -> laravel::Result<Deleted> {
         deleted.subscribers += 1;
     }
 
+    for voucher in &found.vouchers {
+        if voucher.status == GiftVoucherStatus::Waiting {
+            deleted.kept_vouchers += 1;
+        } else {
+            gift_vouchers::forget(Some(actor), voucher.id).await?;
+            deleted.vouchers += 1;
+        }
+    }
+
     Ok(deleted)
 }
 
-/// Remove the details of guests whose trip was before this day, what its guides reported, and conversations that ended
-/// before it.
+/// Remove the details of guests whose trip was before this day, what its guides reported, conversations that ended before
+/// it, and who bought a gift voucher that was used up by then.
 pub async fn delete_before(day: Date) -> laravel::Result<()> {
     let bookings = Booking::query()
         .with((Booking::guests, Booking::departure.with(Departure::tour_package)))
@@ -214,6 +234,10 @@ pub async fn delete_before(day: Date) -> laravel::Result<()> {
 
     for conversation in &conversations {
         conversations::delete(None, conversation.id).await?;
+    }
+
+    for voucher in gift_vouchers::done_before(day).await? {
+        gift_vouchers::forget(None, voucher.id).await?;
     }
 
     Ok(())
@@ -459,6 +483,23 @@ pub async fn sheet(actor: &User, search: &str) -> laravel::Result<String> {
         add("Waiting list", "Date", Some(&departure.departs_on.to_string()));
         add("Waiting list", "Email", Some(&entry.email));
         add("Waiting list", "Guests", Some(&entry.guests.to_string()));
+    }
+
+    for voucher in &found.vouchers {
+        let about = format!("Gift voucher {}", voucher.reference);
+        let amount = format!(
+            "PHP {}.{:02}",
+            voucher.amount_centavos / 100,
+            voucher.amount_centavos % 100
+        );
+        audit::changed(Some(actor), AuditAction::GuestDetailsExported, voucher, None, json!({})).await?;
+        add(&about, "Worth", Some(&amount));
+        add(&about, "Name", voucher.buyer_name.as_deref());
+        add(&about, "Email", voucher.buyer_email.as_deref());
+        add(&about, "For", voucher.for_name.as_deref());
+        add(&about, "Message", voucher.message.as_deref());
+        add(&about, "Paid by", voucher.way.as_deref());
+        add(&about, "Receipt number", voucher.payment_number.as_deref());
     }
 
     for wish in &found.wishes {
