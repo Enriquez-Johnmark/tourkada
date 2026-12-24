@@ -48,7 +48,7 @@ export function RideDetailsFields({ data, onChange, errors, byHours = false, isO
             <Field
                 id="flight_number"
                 label="Flight number (optional)"
-                hint="Such as PR 2787. The driver then knows if your flight is late."
+                hint="Such as PR 2787. The driver then knows if the flight is late."
                 error={errors.flight_number}
             >
                 <Input {...bind('flight_number')} maxLength={20} />
