@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 155 work items: 121 done, 6 partly done, 26 pending and 2 on hold.
-**Next:** collecting balances at check-in (W9.3), refunds (W8.6) and sales reports (W12.4). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
+**Now:** 155 work items: 122 done, 6 partly done, 25 pending and 2 on hold.
+**Next:** refunds (W8.6) and sales reports (W12.4). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -63,7 +63,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 6 | Public booking site | Guests find a tour and book it | 21 of 24 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
 | 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 partly done |
-| 9 | Field staff | The day itself runs from a phone | 4 of 5 done |
+| 9 | Field staff | The day itself runs from a phone | Done |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 5 of 12 done, 3 partly done |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | 9 of 10 done |
@@ -271,7 +271,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | --- | --- | --- | --- |
 | [W9.1](#w91-my-departures) | My departures | W4.5, W5.7 | Done |
 | [W9.2](#w92-arrived-or-no-show) | Arrived or no-show | W9.1 | Done |
-| [W9.3](#w93-collect-balances) | Collect balances | W9.1, W13.6 | Pending |
+| [W9.3](#w93-collect-balances) | Collect balances | W9.1, W13.6 | Done |
 | [W9.4](#w94-work-without-a-signal) | Work without a signal | W9.2 | Done |
 | [W9.5](#w95-trip-report) | Trip report | W9.2 | Done |
 
@@ -1369,7 +1369,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 - [x] Birthdays and addresses are never sent to their phone (`a_guide_never_receives_details_that_stay_in_the_office`).
 - [x] It is readable outdoors and usable with one hand. Text is dark and large, and the two buttons for each guest fill the width of a phone (checked at 390px).
 
-**Note:** Balances come with payments, which are on hold. A mark that isn't saved because of a weak signal says so.
+**Note:** Balances came later, with W9.3. A mark that isn't saved because of a weak signal says so.
 
 #### W9.2 Arrived or no-show
 
@@ -1383,9 +1383,15 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W9.3 Collect balances
 
-**Status:** Pending · **Depends on:** W9.1, W13.6 · **Rules:** BR-15a
+**Status:** Done · **Depends on:** W9.1, W13.6 · **Rules:** BR-15a, BR-15j, D-125
 
 **Scope:** Record money collected on arrival.
+
+- [x] A guest who owes money can't be marked as arrived until the guide has it (`a_guest_joins_once_the_guide_has_the_money`).
+- [x] The same money sent twice from a phone counts once, also without a signal (the same test, and `a guide takes the rest of the money without a signal` in the browser).
+- [x] A Manager can let guests join who owe money, with a reason (`a_manager_lets_a_guest_join_who_owes_money`).
+- [x] Only those who run the trip take money, from its day until it is completed (`only_those_who_run_the_trip_take_money_and_only_during_it`).
+- [x] The page says how much cash each person took.
 
 #### W9.4 Work without a signal
 

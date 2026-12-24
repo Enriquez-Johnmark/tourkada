@@ -84,7 +84,8 @@ It is held for 24 hours (D-030). An accepted payment that covers the downpayment
 ## On the day
 
 - **BR-15.** Staff mark each guest as arrived or no-show. A no-show counts as cancelling with zero days left, unless a Manager overrides it with a reason (D-018).
-- **BR-15a.** A guest whose balance is unpaid at check-in can't join and counts as a no-show, unless a Manager makes an exception with a reason (D-022, on hold).
+- **BR-15a.** A guest whose balance is unpaid at check-in can't join and counts as a no-show, unless a Manager makes an exception with a reason (D-022, D-125). It applies once a company says how guests can pay. The exception counts for the whole booking.
+- **BR-15j.** Whoever runs a trip can write down cash from the day of the trip until it is completed, never more than what is left. It counts at once, it can't be changed, and it never confirms a seat. A payment by bank or GCash still needs the office (D-125).
 - **BR-15b.** Field staff see only their assigned departures. They see each guest's name, contact number, emergency contact and balance, and what the guests asked for, never birthdays, addresses or proof of payment. They can't change prices, edit bookings, give refunds or export guests.
 - **BR-15c.** Marks can be made and changed from the day of the trip until the departure is completed. A Manager can override a no-show even after that (D-035).
 - **BR-15d.** Field staff lose access to a trip's guests once it is completed (D-036).
