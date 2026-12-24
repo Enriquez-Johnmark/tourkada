@@ -79,7 +79,7 @@ It is held for 24 hours (D-030). An accepted payment that covers the downpayment
 - **BR-2e.** Seats are released when the Manager records the decision. The customer may withdraw the request until then. The remaining guests keep their booking.
 - **BR-2f.** Days are counted from the day the customer asked. If a customer moved to a later date first, cancelling can't cost less than it did on the day they asked to move (D-060).
 - **BR-2h.** Only a confirmed seat has a fee. Each booking keeps the fee table and minimum it was sold with, from its package if that has its own, or else from the company (D-041).
-- **BR-2g.** The office sends money back itself and writes it down, never more than was paid (D-115). Who approves a refund is not decided (OQ-021). The suggested refund is the amount paid minus the new total, never less than zero.
+- **BR-2g.** The office sends money back itself and writes it down, or sends it back through the provider that took it. It is never more than was paid (D-115, D-127). A Manager can give money back, up to the limit for a booking that an Admin may set. An Admin always can. The suggested refund is the amount paid minus the new total, never less than zero.
 
 ## On the day
 

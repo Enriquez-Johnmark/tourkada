@@ -15,7 +15,7 @@ With an account at PayMongo, Maya or Xendit, guests pay by card or e-wallet, and
 3. Choose **Try a payment**. The provider's page has to ask for exactly ₱100. No real money moves.
 4. Choose **Enter live keys**. From then on, guests can pay.
 
-An online payment needs no check, because we ask the provider itself whether the money is there. To give money back, do it in your provider's account, then add a refund to the booking.
+An online payment needs no check, because we ask the provider itself whether the money is there. You can give money back the same way. See below.
 
 ## Check a payment
 
@@ -35,4 +35,11 @@ Open the booking and choose **Add a payment**. It counts at once.
 
 ## Give money back
 
-Send it yourself first. Then open the booking and choose **Add a refund**. It can't be more than the guests paid.
+Open the booking and choose **Add a refund**. The amount is filled in when the guests paid more than they owe, such as after a cancellation. It can't be more than they paid.
+
+- **Paid online with PayMongo or Xendit:** choose **Send it back**. The money goes back to the card or e-wallet they paid with. The guest gets an email once it has left. If it doesn't work, the booking says why, and we email your contact address.
+- **Paid another way, or online with Maya:** send the money yourself first. Then write it down with **I sent it back myself**.
+
+Your provider can keep its fee for the first payment. The guest gets the whole amount that you type.
+
+An Admin can set how much Managers may give back for a booking, under **Settings**, **How guests pay**.

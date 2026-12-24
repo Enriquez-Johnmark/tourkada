@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 155 work items: 123 done, 6 partly done, 24 pending and 2 on hold.
-**Next:** refunds (W8.6). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
+**Now:** 155 work items: 124 done, 5 partly done, 24 pending and 2 on hold.
+**Next:** whole-day weather cancellations (W4.10), the Coast Guard passenger list (W5.13) and fees that go to someone else (W3.12). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -62,7 +62,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 5 | Bookings by staff | Staff take bookings without selling a seat twice | 12 of 13 done |
 | 6 | Public booking site | Guests find a tour and book it | 21 of 24 done |
 | 7 | Manage My Booking | Guests help themselves without an account | Done |
-| 8 | Changes and cancellations | Plans change without losing guests | 5 of 6 done, 1 partly done |
+| 8 | Changes and cancellations | Plans change without losing guests | Done |
 | 9 | Field staff | The day itself runs from a phone | Done |
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 5 of 12 done, 3 partly done |
@@ -263,7 +263,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W8.3](#w83-cancel-a-departure) | Cancel a departure | W5.6, W11.1 | Done |
 | [W8.4](#w84-cancellation-fees) | Cancellation fees | W3.5, W5.6 | Done |
 | [W8.5](#w85-cancellation-requests) | Cancellation requests | W8.4 | Done |
-| [W8.6](#w86-refunds) | Refunds | W8.5, W13.1 | Partly done |
+| [W8.6](#w86-refunds) | Refunds | W8.5, W13.1 | Done |
 
 **Stage 9: Field staff**
 
@@ -1349,13 +1349,16 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 
 #### W8.6 Refunds
 
-**Status:** Partly done · **Depends on:** W8.5, W13.6 · **Rules:** BR-2g, D-115
+**Status:** Done · **Depends on:** W8.5, W13.6 · **Rules:** BR-2g, D-115, D-127
 
 **Scope:** The refund amount, approval and payout.
 
 - [x] The office writes down money it sent back, never more than was paid (`a_refund_is_never_more_than_what_was_paid`).
-- [ ] The booking suggests the amount after a cancellation, and says who may approve it (OQ-020, OQ-021).
-- [ ] A payment that came in online is sent back through the provider.
+- [x] The booking suggests the amount after a cancellation, and an Admin can say how much Managers may give back (`above_the_limit_only_an_admin_gives_money_back`).
+- [x] A payment that came in online is sent back through the provider, and the provider is asked once (`money_goes_back_the_way_it_came`, `a_provider_hears_about_a_refund_once`, `xendit_gives_back_the_way_it_wants`).
+- [x] A refund that fails, or that nobody knows about, reaches the office (`a_refund_that_fails_reaches_the_office`).
+
+**Note:** Maya payments go back by hand (D-127). Nobody has tried a refund with a real PayMongo or Xendit account yet.
 
 ### Stage 9: Field staff
 

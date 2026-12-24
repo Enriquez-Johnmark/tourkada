@@ -35,7 +35,5 @@ Questions only the owner, a lawyer or an accountant can answer. When one is answ
 | --- | --- |
 | OQ-018 | Do foreign and Filipino guests pay the same price? Packages already support extra rates. |
 | OQ-019 | Which packages have supplier costs that can't be recovered, and need a higher downpayment or stricter fees? |
-| OQ-020 | Who pays the provider's or bank's fee on a refund, and is travel credit offered instead of cash? |
-| OQ-021 | Above what amount does a refund need an Admin? |
 | OQ-022 | How often must agents repay their credit, and what happens when they are late? |
 | OQ-023 | Is each company VAT-registered and accredited by the Department of Tourism, and what must its invoices show? Ask an accountant. |
