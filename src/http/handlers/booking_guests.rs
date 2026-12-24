@@ -6,9 +6,10 @@ use serde_json::{Value, json};
 
 use crate::actions::bookings::{NO_RATE, NewGuest, find_rate, guest_label};
 use crate::actions::{self, atomically, audit, seats};
+use crate::countries;
 use crate::http::handlers::bookings::{self, SeatStatus};
 use crate::models::{AuditAction, BirthDate, Booking, Departure, Extra, ExtraPer, Guest, PortalPolicy, User};
-use crate::rules::{Birthday, COUNTRIES, Country, PhoneNumber};
+use crate::rules::{Birthday, Country, PhoneNumber};
 
 #[laravel::input]
 #[validate(authorize(PortalPolicy::manage_packages))]
@@ -118,7 +119,7 @@ pub async fn edit(mut booking: Booking, guest: Guest) -> laravel::Result<Page> {
 /// `base` is where the person's bookings live: Managers and agents have pages of their own. `extras` are the ones to
 /// choose from, for someone who may change the price.
 pub fn edit_page(booking: &Booking, guest: &Guest, base: &str, extras: Option<Vec<Extra>>) -> Page {
-    let countries: Vec<&str> = COUNTRIES.split_whitespace().collect();
+    let countries = countries::codes();
 
     inertia::render(
         "bookings/EditGuest",

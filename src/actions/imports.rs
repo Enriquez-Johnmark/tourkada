@@ -17,8 +17,8 @@ use crate::models::{
     AuditAction, BirthDate, Booking, BookingSource, Departure, DepartureStatus, DownpaymentType, Guest, PackageStatus,
     TourPackage, User,
 };
-use crate::philippine_time;
-use crate::rules::{Birthday, COUNTRIES, PhoneNumber};
+use crate::rules::{Birthday, PhoneNumber};
+use crate::{countries, philippine_time};
 
 /// A file with more takes too long to save in one go, and keeps other people waiting for the same seats.
 pub const MOST_LINES: usize = 500;
@@ -847,10 +847,7 @@ async fn guest_of(line: &Line, dates: DateOrder, mistakes: &mut Mistakes) -> lar
         |text| {
             let code = text.to_uppercase();
 
-            COUNTRIES
-                .split_whitespace()
-                .any(|country| country == code)
-                .then_some(code)
+            countries::name_of(&code).is_some().then_some(code)
         },
     );
     let guest = GuestLine {

@@ -8,12 +8,12 @@ use serde_json::json;
 use crate::actions::bookings::{NewGuest, Seats, find_rate};
 use crate::actions::online_bookings::{GuestDetails, max_guests};
 use crate::actions::{self, atomically, booking_codes, email_accounts, office_alerts};
+use crate::countries;
 use crate::http::handlers::booking_guests::{GuestForm, save};
 use crate::http::handlers::public::bookings::refuse_unreachable;
 use crate::http::handlers::public::my_bookings::{self, refuse_past, staying, verified};
 use crate::mail::AddressChanged;
 use crate::models::{Booking, Extra, ExtraPer, Guest, TourPackage};
-use crate::rules::COUNTRIES;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -160,7 +160,7 @@ fn extras_for_guests(package: &TourPackage) -> Vec<&Extra> {
 }
 
 fn page(booking: &Booking, guest: Option<&Guest>) -> Page {
-    let countries: Vec<&str> = COUNTRIES.split_whitespace().collect();
+    let countries = countries::codes();
 
     inertia::render(
         "public/MyGuest",

@@ -9,11 +9,11 @@ use crate::actions::online_bookings::{self, GuestDetails, OnlineBooking, max_gue
 use crate::actions::payments::{self, Money};
 use crate::actions::visits::{self, Step};
 use crate::actions::{discounts, news, online_payments, pickups, seats};
-use crate::connection;
 use crate::http::handlers::public::{my_bookings, tours};
 use crate::models::{Booking, Departure, DepartureStatus, PackageStatus};
-use crate::rules::{COUNTRIES, PhoneNumber};
+use crate::rules::PhoneNumber;
 use crate::tenancy;
+use crate::{connection, countries};
 
 /// Where the session keeps the booking that was just made.
 pub const BOOKED: &str = "booked";
@@ -93,7 +93,7 @@ pub async fn create(
         }
         None => None,
     };
-    let countries: Vec<&str> = COUNTRIES.split_whitespace().collect();
+    let countries = countries::codes();
 
     Ok(inertia::render(
         "public/Checkout",

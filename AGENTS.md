@@ -22,6 +22,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/config/`: configuration structs.
 - `src/console/`: console commands, such as `platform:admin`, `platform:reset-two-step` and `platform:sign-everyone-out`. `platform:check` stops a release with unsafe settings, so add each new one there.
 - `src/connection.rs`: what a limit counts as one visitor's connection. Never use `request.ip()` for that.
+- `src/countries.rs`: the names of countries, and how they read in a sentence.
 - `src/csv.rs`: spreadsheet files, safe from formulas typed by guests.
 - `src/pictures.rs`: uploaded pictures, redrawn and kept in a folder per company. Upload through it, never straight to storage.
 - `src/readable_code.rs`: random codes that people copy by hand, such as booking references.

@@ -3,6 +3,7 @@ mod app;
 pub mod config;
 pub mod connection;
 mod console;
+pub mod countries;
 pub mod csv;
 pub mod gateways;
 pub mod help;
