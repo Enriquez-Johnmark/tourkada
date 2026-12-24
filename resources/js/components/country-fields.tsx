@@ -2,7 +2,7 @@ import { Field } from '@/components/field';
 import { inOrder, zoneName } from '@/lib/format';
 
 export const selectBox =
-    'h-9 w-full rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive sm:max-w-80 md:text-sm';
+    'h-11 w-full rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive sm:max-w-80 md:h-10 md:text-[0.9375rem]';
 
 const clockNow = (zone: string) =>
     new Intl.DateTimeFormat('en-PH', { timeStyle: 'short', timeZone: zone }).format(new Date());

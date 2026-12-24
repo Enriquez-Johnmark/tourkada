@@ -14,7 +14,7 @@ export function Field({ id, label, hint, error, children }: Props) {
         <div className="grid content-start gap-2">
             <Label htmlFor={id}>{label}</Label>
             {children}
-            {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
+            {hint && !error && <p className="max-w-prose text-sm text-muted-foreground">{hint}</p>}
             <FieldError message={error} />
         </div>
     );
@@ -22,7 +22,7 @@ export function Field({ id, label, hint, error, children }: Props) {
 
 export function FieldError({ message }: { message?: string }) {
     return message ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm font-medium text-destructive">
             {message}
         </p>
     ) : null;
