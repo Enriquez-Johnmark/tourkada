@@ -8,7 +8,7 @@ export default function Create({ packages, today }: { packages: PackageChoice[];
     const published = packages.filter((tour) => tour.status === 'published');
 
     return (
-        <PortalLayout title="New schedule">
+        <PortalLayout isForm title="New schedule" back={{ href: '/schedules', label: 'schedules' }}>
             {published.length === 0 ? (
                 <div className="grid justify-items-start gap-4">
                     <p className="text-muted-foreground">

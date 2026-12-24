@@ -15,7 +15,9 @@ export default function Edit({ schedule, packages, today }: Props) {
 
     return (
         <PortalLayout
+            isForm
             title={title}
+            back={{ href: '/schedules', label: 'schedules' }}
             actions={
                 <ConfirmButton
                     label="Delete schedule"

@@ -11,6 +11,7 @@ export default function Index({ schedules, today }: { schedules: Paginated<Depar
     return (
         <PortalLayout
             title="Schedules"
+            back={{ href: '/departures', label: 'departures' }}
             actions={
                 <Button asChild>
                     <Link href="/schedules/create">New schedule</Link>

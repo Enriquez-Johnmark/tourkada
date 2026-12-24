@@ -19,7 +19,7 @@ export default function Index({ blackouts, today }: Props) {
     const [firstDay, setFirstDay] = useState('');
 
     return (
-        <PortalLayout title="Blackout dates">
+        <PortalLayout isForm title="Blackout dates" back={{ href: '/departures', label: 'departures' }}>
             <p className="max-w-prose text-muted-foreground">
                 Days when nothing runs. Schedules skip them, and nobody can plan a departure on them.
             </p>

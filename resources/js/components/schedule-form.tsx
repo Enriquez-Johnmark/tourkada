@@ -1,10 +1,9 @@
 import { useForm } from '@inertiajs/react';
+import { CheckChip } from '@/components/choice';
 import { Field, FieldError } from '@/components/field';
 import { Pair, SaveBar, Section } from '@/components/form-section';
 import { type PackageChoice, PackageSelect } from '@/components/package-select';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { weekdays, zoneName } from '@/lib/format';
 import { focusFirstError } from '@/lib/forms';
 import type { DepartureSchedule } from '@/types';
@@ -52,7 +51,7 @@ export function ScheduleForm({ packages, today, schedule }: Props) {
 
     return (
         <form
-            className="grid gap-10"
+            className="grid gap-5"
             onSubmit={(event) => {
                 event.preventDefault();
                 const options = { preserveScroll: true, onError: focusFirstError };
@@ -64,7 +63,7 @@ export function ScheduleForm({ packages, today, schedule }: Props) {
                 }
             }}
         >
-            <Section title="Pattern">
+            <Section title="When it runs">
                 {!schedule && (
                     <PackageSelect
                         packages={packages}
@@ -83,24 +82,22 @@ export function ScheduleForm({ packages, today, schedule }: Props) {
                     />
                 )}
                 <fieldset className="grid gap-2">
-                    <legend className="mb-2 text-sm font-medium">Days</legend>
-                    <div className="flex flex-wrap gap-x-5">
+                    <legend className="mb-2 text-sm font-medium">Days of the week</legend>
+                    <div className="flex flex-wrap gap-2">
                         {weekdays.map(({ value, name }) => (
-                            <Label key={value} className="min-h-11 gap-2 font-normal">
-                                <Checkbox
-                                    checked={data.weekdays.includes(value)}
-                                    aria-invalid={errors.weekdays ? true : undefined}
-                                    onCheckedChange={(checked) =>
-                                        setData(
-                                            'weekdays',
-                                            checked === true
-                                                ? [...data.weekdays, value].sort((a, b) => a - b)
-                                                : data.weekdays.filter((day) => day !== value),
-                                        )
-                                    }
-                                />
-                                {name}
-                            </Label>
+                            <CheckChip
+                                key={value}
+                                title={name}
+                                checked={data.weekdays.includes(value)}
+                                onChange={(checked) =>
+                                    setData(
+                                        'weekdays',
+                                        checked
+                                            ? [...data.weekdays, value].sort((a, b) => a - b)
+                                            : data.weekdays.filter((day) => day !== value),
+                                    )
+                                }
+                            />
                         ))}
                     </div>
                     <FieldError message={errors.weekdays} />
@@ -155,6 +152,7 @@ export function ScheduleForm({ packages, today, schedule }: Props) {
             <SaveBar
                 label={schedule ? 'Save changes' : 'Create departures'}
                 processing={form.processing}
+                isDirty={form.isDirty}
                 error={
                     form.hasErrors
                         ? ((schedule && errors.tour_package_id) ?? 'Not saved. Please fix the fields marked in red.')
