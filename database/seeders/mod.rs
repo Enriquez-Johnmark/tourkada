@@ -7,7 +7,7 @@ use crate::models::{
     ActivityLevel, AffiliateCode, BirthDate, BoatClosure, BoatTrip, Booking, BookingSource, Company, Conversation,
     ConversationMessage, Departure, DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer,
     ExtraRate, FeePaid, Guest, GuestEmail, GuestEmailKind, ItineraryDay, LocalFee, Meal, MessageKind, Payment,
-    PaymentAccount, PaymentWay, PickupPlace, PlaceText, Post, Provider, Question, Review, Role, Stop, Subscriber,
+    PaymentAccount, PaymentWay, PickupPlace, PlaceText, Post, Provider, Question, Review, Ride, Role, Stop, Subscriber,
     TourPackage, TripReach, TripRequest, User, Vehicle, WaitingListEntry,
 };
 use crate::philippine_time;
@@ -40,6 +40,7 @@ pub async fn database() -> laravel::Result<()> {
                 asks_for_reviews: true,
                 takes_private_trips: true,
                 rents_boats: true,
+                rents_vans: true,
                 sends_news: true,
                 about: "We are a small team from Tagbilaran, and most of our guides grew up in the towns we visit.\n\n\
                     ## How we travel\n\n\
@@ -508,6 +509,35 @@ pub async fn database() -> laravel::Result<()> {
             reason: "New paint",
         })
         .await?;
+
+        let private_van = create!(Vehicle::factory() { name: "Silver van", seats: 10 }).await?;
+
+        for (starts_from, goes_to, minutes, price_centavos) in [
+            ("Panglao Airport", Some("Anda"), 150, 450_000),
+            ("Anda", Some("Panglao Airport"), 150, 450_000),
+            ("Tagbilaran", None, 480, 600_000),
+        ] {
+            let title = Ride::title(starts_from, goes_to, minutes);
+            let ride = create!(Ride::factory() {
+                tour_package: TourPackage::factory().ride().state(move |package, _| {
+                    package
+                        .slug(title.to_lowercase().replace(": ", "-").replace(' ', "-"))
+                        .title(title.clone())
+                        .summary("Cool air, room for bags, and a driver who grew up here.")
+                        .inclusions(vec!["Fuel".to_owned(), "Tolls".into()])
+                        .exclusions(vec!["Parking".to_owned()])
+                        .base_price_centavos(price_centavos)
+                }),
+                starts_from: starts_from,
+                goes_to: goes_to,
+                minutes: minutes,
+                minutes_before: 30,
+                minutes_after: if goes_to.is_some() { minutes + 60 } else { 60 },
+                waiting: "The first hour is free, then ₱300 for each hour.",
+            })
+            .await?;
+            ride.vehicles().attach(&private_van).await?;
+        }
 
         for (days, status) in [
             (-7, DepartureStatus::Confirmed),

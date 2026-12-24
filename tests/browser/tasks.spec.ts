@@ -513,6 +513,121 @@ test('a group books a whole boat, and the office moves it to another day', async
     await office.close();
 });
 
+test('a guest books a private van and the way back, and the driver knows where to be', async ({ page, browser }) => {
+    await page.goto(`${COMPANY}/vans`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await check(page);
+    await press(page.getByRole('link', { name: 'Panglao Airport to Anda' }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Panglao Airport to Anda' })).toBeVisible();
+    await check(page);
+
+    // A day shows its free times, and the time that someone chooses is the time they get...
+    const choice = page.getByRole('complementary', { name: 'Book this ride' });
+    await press(page.getByRole('button', { name: 'Later days' }));
+    const days = page.getByRole('table', { name: /^Free days in/ }).getByRole('button');
+    const day = days.nth(suffix() === 'phone' ? 6 : 3);
+    await press(day);
+    await expect(day).toHaveAttribute('aria-pressed', 'true');
+    const time = page.getByRole('radio', { name: '9:00 AM', exact: true });
+    await time.focus();
+    await page.keyboard.press('Space');
+    await expect(choice).toContainText('pick-up at 9:00 AM');
+    await press(choice.getByRole('button', { name: /^One more/ }));
+    await expect(choice.getByRole('textbox')).toHaveValue('3');
+    await expect(choice).toContainText('pick-up at 9:00 AM');
+    await expect(choice).toContainText('₱4,500');
+    const chosen = page.url();
+    await check(page);
+    await press(choice.getByRole('link', { name: 'Book this ride' }));
+
+    await expect(page.getByText(/9:00 AM, 3 guests/)).toBeVisible();
+    await type(page.getByLabel('Pick us up at'), 'Arrivals, under the blue sign');
+    await type(page.getByLabel('Drop us off at'), 'Casa Mango, Anda');
+    await type(page.getByLabel('Flight number'), 'PR 2773');
+    await type(page.getByLabel('Last name'), 'Vogel');
+    await type(page.getByLabel('First name'), 'Lena');
+    await type(page.getByLabel('Email', { exact: true }), `lena-van-${suffix()}@example.com`);
+    await type(page.getByLabel('Contact number'), '+63 917 555 0101');
+    await tabTo(page.getByRole('checkbox', { name: /accept these terms/ }));
+    await page.keyboard.press('Space');
+    await check(page);
+    await press(page.getByRole('button', { name: 'Send booking' }));
+    await expect(page.getByRole('heading', { name: 'We have your booking' })).toBeInViewport();
+    await expect(page.getByText('Casa Mango, Anda')).toBeVisible();
+    await check(page);
+    const reference = (await page.getByText(/^[A-Z0-9]{8}$/).textContent())!;
+
+    // The way back turns the two places around...
+    await press(page.getByRole('link', { name: 'Book the way back' }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Anda to Panglao Airport' })).toBeVisible();
+    await press(page.getByRole('button', { name: 'Later days' }));
+    await press(days.nth(suffix() === 'phone' ? 10 : 8));
+    await page.getByRole('radio', { name: '1:00 PM', exact: true }).focus();
+    await page.keyboard.press('Space');
+    await press(choice.getByRole('link', { name: 'Book this ride' }));
+    await expect(page.getByText('We filled in your details')).toBeVisible();
+    await expect(page.getByLabel('Pick us up at')).toHaveValue('Casa Mango, Anda');
+    await expect(page.getByLabel('Last name')).toHaveValue('Vogel');
+
+    // Nobody else can have the only van at that time now...
+    await page.goto(chosen);
+    await expect(page.getByRole('radio').first()).toBeAttached();
+    await expect(time).toHaveCount(0);
+
+    const office = await browser.newPage({ storageState: session('manager') });
+    await office.goto(`${COMPANY}/bookings?search=${reference}`);
+    await press(office.locator('main table a').first());
+    await expect(office.getByText('Arrivals, under the blue sign').first()).toBeVisible();
+    await check(office);
+    await office.goto(COMPANY + (await office.locator('main a[href*="/departures/"]').first().getAttribute('href')));
+    await expect(office.getByText('Private van', { exact: true })).toBeVisible();
+    await check(office);
+    await office.getByLabel('Pick-up time').fill('16:00');
+    await press(office.getByRole('button', { name: 'Move the ride' }));
+    await expect(office.getByText(/4:00 PM/).first()).toBeVisible();
+
+    // Someone calls for tomorrow...
+    await office.goto(`${COMPANY}/ride-bookings/create`);
+    await office.getByLabel('Ride', { exact: true }).selectOption({ index: 1 });
+    await office.getByLabel('Day', { exact: true }).fill(dayFromNow(1));
+    await office.getByLabel('Pick-up time').fill('10:00');
+    await type(office.getByLabel('Last name'), 'Okafor');
+    await type(office.getByLabel('Contact number'), '+63 917 555 0177');
+    await type(office.getByLabel('Pick them up at'), 'Lobby of the Sea Star');
+    await office.getByRole('radio', { name: /^Confirm/ }).focus();
+    await office.keyboard.press('Space');
+    await press(office.getByRole('button', { name: 'Save booking' }));
+    await expect(office.getByText(/^Booking \w+ created\.$/)).toBeVisible();
+    await office.goto(COMPANY + (await office.locator('main a[href*="/departures/"]').first().getAttribute('href')));
+    const ride = office.url();
+    await office.getByRole('checkbox', { name: /Fe Fieldstaff/ }).focus();
+    await office.keyboard.press('Space');
+    await press(office.getByRole('button', { name: 'Save staff' }));
+    await expect(office.getByText(/^Staff saved/)).toBeVisible();
+
+    const driver = await browser.newPage({ storageState: session('field') });
+    await driver.goto(`${COMPANY}/portal`);
+    await expect(driver.getByText('Lobby of the Sea Star')).toBeVisible();
+    await expect(driver.getByRole('link', { name: 'Call +63 917 555 0177' })).toHaveAttribute(
+        'href',
+        'tel:+639175550177',
+    );
+    await check(driver);
+    await press(driver.getByRole('link', { name: /^Tagbilaran|^Anda|^Panglao/ }).first());
+    await expect(driver.getByRole('heading', { level: 1, name: 'Check in' })).toBeVisible();
+    await expect(driver.getByText('Lobby of the Sea Star')).toBeVisible();
+    await check(driver);
+    await driver.close();
+
+    // The van is free again after a cancelled ride...
+    await office.goto(ride);
+    await press(office.getByRole('button', { name: 'Cancel departure' }));
+    await type(office.getByLabel('Reason'), 'The road is closed.');
+    await press(office.getByRole('alertdialog').getByRole('button', { name: 'Cancel departure' }));
+    await expect(office.getByText('Cancelled. Reason: The road is closed.')).toBeVisible();
+    await office.close();
+});
+
 test('a customer waits for seats on a full date', async ({ page }) => {
     await page.goto(`${COMPANY}/tours/panglao-island-hopping`);
     const full = page.getByRole('button', { name: /, Full$/ });
