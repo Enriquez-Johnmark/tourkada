@@ -2,8 +2,8 @@
 
 Every piece of work on Tourkada, from the first line of code to launch. This file is the work tracker: it says what is done, what comes next and what is on hold.
 
-**Now:** 155 work items: 130 done, 5 partly done, 18 pending and 2 on hold.
-**Next:** vans on their own (W16.3). The owner decides how boats work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
+**Now:** 155 work items: 131 done, 5 partly done, 17 pending and 2 on hold.
+**Next:** the owner decides how whole boats and vans work (stage 16), and tries Laravel Cloud (W14.1, [steps](../laravel-cloud.md)).
 
 There are no dates. The order comes from stages, gates and what each item depends on.
 
@@ -67,7 +67,7 @@ An item that waits for an answer names the question, such as OQ-003, under "Depe
 | 10 | Agents | Agents bring and manage their own customers | 5 of 6 done, 1 on hold |
 | 11 | Emails and support | Guests hear from the company and can reach it | 5 of 12 done, 3 partly done |
 | 12 | Content and reports | Guests find the company, and the company sees how it is doing | Done |
-| 13 | Payments | Guests pay in the app | 5 of 9 done |
+| 13 | Payments | Guests pay in the app | 6 of 9 done |
 | 14 | Launch | Real companies and guests can rely on it | 1 of 7 done, 1 partly done |
 | 15 | Growth | Companies sell in more places and languages | Pending |
 | 16 | Boats and vans | Companies rent out a whole boat or van | Pending |
@@ -324,7 +324,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | --- | --- | --- | --- |
 | [W13.1](#w131-payment-provider-and-each-companys-account) | Payment provider and each company's account | W6.5 | Done |
 | [W13.2](#w132-pay-at-checkout) | Pay at checkout | W13.1 | Done |
-| [W13.3](#w133-payment-links) | Payment links | W13.1 | Pending |
+| [W13.3](#w133-payment-links) | Payment links | W13.1 | Done |
 | [W13.4](#w134-transfer-with-proof) | Transfer with proof | W13.6 | Done |
 | [W13.5](#w135-pay-for-added-guests) | Pay for added guests | W13.6 | Done |
 | [W13.6](#w136-payment-history-and-balance) | Payment history and balance | W5.1 | Done |
@@ -1725,9 +1725,12 @@ The owner reopened guests' payments (D-114). Money always goes to the company's 
 
 #### W13.3 Payment links
 
-**Status:** Pending · **Depends on:** W13.1 · **Rules:** BR-5
+**Status:** Done · **Depends on:** W13.1 · **Rules:** BR-5
 
 **Scope:** A link for a booking or a balance.
+
+- [x] Each booking with money left has a signed link, which staff copy into a chat (`a customer picks a day on the calendar and books for the group`).
+- [x] It asks for the downpayment or the balance, whichever is left, and is gone once everything is paid.
 
 #### W13.4 Transfer with proof
 
