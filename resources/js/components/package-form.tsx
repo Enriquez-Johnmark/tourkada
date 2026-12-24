@@ -567,7 +567,7 @@ export function PackageForm({ tour, labels, countries, companyFees, affectedBook
                         Every guest signs our waiver before the trip
                     </Label>
                     <p className="max-w-prose text-xs text-muted-foreground">
-                        The words are in Settings, under Policies. Guests sign on their phone.
+                        The words are in Settings, under Terms and cancellation fees. Guests sign on their phone.
                     </p>
                 </div>
                 <Field id="check_in_info" label="Check-in information" error={errors.check_in_info}>

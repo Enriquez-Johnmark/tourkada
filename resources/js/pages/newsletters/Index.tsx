@@ -30,7 +30,7 @@ export default function Index({ newsletters, subscribers, is_on }: Props) {
                 <Notice>
                     Your site doesn't ask anyone yet whether they want news.{' '}
                     {auth?.can.manage_company ? (
-                        <Link href="/settings" className="underline underline-offset-4">
+                        <Link href="/settings/site/features" className="underline underline-offset-4">
                             Turn it on in the settings
                         </Link>
                     ) : (

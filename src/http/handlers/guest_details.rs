@@ -8,7 +8,7 @@ use crate::actions::bookings::guest_label;
 use crate::actions::{guest_details, reviews};
 use crate::csv;
 use crate::models::{PortalPolicy, User};
-use crate::philippine_time;
+use crate::{philippine_time, tenancy};
 
 #[laravel::query]
 pub struct PersonQuery {
@@ -61,6 +61,7 @@ pub async fn show(Query(query): Query<PersonQuery>) -> laravel::Result<Page> {
     Ok(inertia::render(
         "settings/GuestDetails",
         props! {
+            "months" => tenancy::company().await?.guest_details_months,
             "search" => search,
             "bookings" => bookings,
             "conversations" => conversations,

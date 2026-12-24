@@ -20,7 +20,7 @@ export default function Index({ reach, places }: Props) {
             title="Where you run trips"
             actions={
                 <Button asChild variant="outline">
-                    <Link href="/settings/site">Back to pages</Link>
+                    <Link href="/settings">Back to settings</Link>
                 </Button>
             }
         >

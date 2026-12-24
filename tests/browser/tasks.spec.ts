@@ -285,7 +285,7 @@ test('a customer and the office chat, and an Admin deletes it', async ({ page, b
     const admin = await browser.newContext({ storageState: session('admin') });
     const settings = await admin.newPage();
     await settings.goto(`${COMPANY}/settings`);
-    await press(settings.getByRole('link', { name: "A guest's details" }));
+    await press(settings.getByRole('link', { name: /^Guests' details/ }));
     await type(settings.getByRole('searchbox'), email);
     await settings.keyboard.press('Enter');
     await expect(settings.getByRole('link', { name: subject })).toBeVisible();
@@ -625,7 +625,7 @@ test("guests' emails come from the company's own address", async ({ browser }) =
 
     const page = await (await browser.newContext({ storageState: session('admin') })).newPage();
     await page.goto(`${COMPANY}/settings`);
-    await press(page.getByRole('link', { name: 'Your email service' }));
+    await press(page.getByRole('link', { name: /^Your email service/ }));
     await expect(page.getByLabel('App password')).toBeVisible();
     await check(page);
     await tabTo(page.getByRole('radio', { name: 'Gmail' }));
@@ -836,12 +836,37 @@ test('the Tourkada team tells every company something', async ({ browser }) => {
     await office.close();
 });
 
+test('the menu opens with one button on a phone', async ({ browser }, { project }) => {
+    const page = await (await browser.newContext({ storageState: session('admin') })).newPage();
+    await page.goto(`${COMPANY}/portal`);
+    const button = page.getByRole('button', { name: /^Menu/ });
+    const packages = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Packages' });
+
+    if (project.name === 'desktop') {
+        await expect(button).toBeHidden();
+        await expect(packages).toBeVisible();
+
+        return;
+    }
+
+    await expect(packages).toBeHidden();
+    await press(button);
+    await expect(packages).toBeVisible();
+    await check(page);
+    await page.keyboard.press('Escape');
+    await expect(packages).toBeHidden();
+    await press(button);
+    await press(packages);
+    await expect(page.getByRole('heading', { name: 'Packages', level: 1 })).toBeVisible();
+    await expect(packages).toBeHidden();
+});
+
 test('an Admin sees the first page before saving it', async ({ page, browser }) => {
     const context = await browser.newContext({ storageState: session('admin') });
     const office = await context.newPage();
-    await office.goto(`${COMPANY}/settings/site`);
+    await office.goto(`${COMPANY}/settings`);
     const picture = await office.screenshot();
-    await press(office.getByRole('link', { name: 'First page', exact: true }));
+    await press(office.getByRole('link', { name: /^First page/ }));
     await expect(office.getByText('When do you want to go?')).toBeVisible();
 
     const headline = `Slow days on the islands of Bohol ${suffix()}`;
@@ -880,8 +905,8 @@ test('an Admin sees the first page before saving it', async ({ page, browser }) 
 test('an Admin chooses the look of the site', async ({ page, browser }) => {
     const context = await browser.newContext({ storageState: session('admin') });
     const office = await context.newPage();
-    await office.goto(`${COMPANY}/settings/site`);
-    await press(office.getByRole('link', { name: 'Look', exact: true }));
+    await office.goto(`${COMPANY}/settings`);
+    await press(office.getByRole('link', { name: /^Look/ }));
     const color = office.getByLabel('Your own color', { exact: true });
     const before = await color.inputValue();
 
@@ -924,8 +949,8 @@ test('an Admin writes about a place', async ({ page, browser }) => {
     const context = await browser.newContext({ storageState: session('admin') });
     const office = await context.newPage();
     const words = `White sand and slow mornings ${suffix()}`;
-    await office.goto(`${COMPANY}/settings/site`);
-    await press(office.getByRole('link', { name: 'Where you run trips' }));
+    await office.goto(`${COMPANY}/settings`);
+    await press(office.getByRole('link', { name: /^Where you run trips/ }));
     await press(office.getByRole('link', { name: /the text about Panglao$/ }));
     await type(office.getByLabel('Text', { exact: true }), `**${words}**`);
     await press(office.getByRole('button', { name: 'See how the text looks' }));
@@ -1007,8 +1032,8 @@ test('an Admin says where they run trips, and the site gets the menu that fits',
 test('a button on another website opens the booking site', async ({ browser }) => {
     const context = await browser.newContext({ storageState: session('admin') });
     const page = await context.newPage();
-    await page.goto(`${COMPANY}/settings/site`);
-    await press(page.getByRole('link', { name: 'Booking button' }));
+    await page.goto(`${COMPANY}/settings`);
+    await press(page.getByRole('link', { name: /^Booking button/ }));
     await type(page.getByLabel('Words on it'), 'Reserve <now>');
     const code = await page.getByLabel('Paste this into your website').inputValue();
     await check(page);
@@ -1027,7 +1052,7 @@ test('an Admin brings a spreadsheet along', async ({ browser }) => {
     const title = `Camiguin by ${suffix()}`;
     const file = (text: string) => ({ name: 'packages.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
     await page.goto(`${COMPANY}/settings`);
-    await press(page.getByRole('link', { name: 'Bring your data along' }));
+    await press(page.getByRole('link', { name: /^Bring your data along/ }));
 
     // Where most people start...
     const example = page.waitForEvent('download');

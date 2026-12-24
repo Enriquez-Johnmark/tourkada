@@ -4,4 +4,4 @@ Search by name, email address or phone number. A customer's page shows all their
 
 ## When a guest asks about their details
 
-A guest may ask what you keep about them, or ask you to delete it. An Admin does this in **Settings**, under **Find a guest's details**.
+A guest may ask what you keep about them, or ask you to delete it. An Admin does this in **Settings**, under **Guests' details**.

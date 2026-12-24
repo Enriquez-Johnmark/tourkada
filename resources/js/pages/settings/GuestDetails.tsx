@@ -1,9 +1,12 @@
-import { Link } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/confirm-button';
+import { Field } from '@/components/field';
 import { SearchForm } from '@/components/search-form';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDateTime, formatDay } from '@/lib/format';
+import { formatDateTime, formatDay, plural } from '@/lib/format';
+import { focusFirstError } from '@/lib/forms';
 
 interface FoundBooking {
     id: number;
@@ -25,6 +28,8 @@ interface FoundConversation {
 }
 
 interface Props {
+    /** How long guests' details stay after their trip. Empty when nothing is deleted by itself. */
+    months: number | null;
     search: string;
     bookings: FoundBooking[];
     conversations: FoundConversation[];
@@ -34,7 +39,7 @@ interface Props {
     gets_news: boolean;
 }
 
-export default function GuestDetails({ search, bookings, conversations, waiting, gets_news }: Props) {
+export default function GuestDetails({ months, search, bookings, conversations, waiting, gets_news }: Props) {
     const hasFound = bookings.length + conversations.length + waiting.length > 0 || gets_news;
     const canDelete =
         waiting.length > 0 ||
@@ -44,13 +49,15 @@ export default function GuestDetails({ search, bookings, conversations, waiting,
 
     return (
         <PortalLayout
-            title="Find a guest's details"
+            title="Guests' details"
             actions={
                 <Button variant="outline" asChild>
                     <Link href="/settings">Back to settings</Link>
                 </Button>
             }
         >
+            <PeriodForm months={months} />
+            <h2 className="pt-4 font-semibold">Find what you keep about one person</h2>
             <div className="grid max-w-prose gap-3">
                 <p>
                     For a guest who asks what you keep about them, or asks you to delete it. First make sure that the
@@ -156,5 +163,50 @@ export default function GuestDetails({ search, bookings, conversations, waiting,
                 </div>
             )}
         </PortalLayout>
+    );
+}
+
+function PeriodForm({ months }: { months: number | null }) {
+    const { data, setData, put, processing, errors } = useForm({ guest_details_months: months });
+
+    return (
+        <form
+            className="grid max-w-prose justify-items-start gap-4"
+            onSubmit={(event) => {
+                event.preventDefault();
+                put('/settings/guest-details', { preserveScroll: true, onError: focusFirstError });
+            }}
+        >
+            <Field
+                id="guest_details_months"
+                label="Delete details after"
+                hint="Names, birthdays, contact details and messages are deleted this long after the trip, and can't be brought back. Prices, dates and nationalities stay for your reports."
+                error={errors.guest_details_months}
+            >
+                <Select
+                    value={String(data.guest_details_months ?? 'never')}
+                    onValueChange={(value) => setData('guest_details_months', value === 'never' ? null : Number(value))}
+                >
+                    <SelectTrigger
+                        id="guest_details_months"
+                        className="w-full sm:max-w-xs"
+                        aria-invalid={errors.guest_details_months ? true : undefined}
+                    >
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="never">Keep until someone deletes them</SelectItem>
+                        {[1, 2, 3, 5, 10].map((years) => (
+                            <SelectItem key={years} value={String(years * 12)}>
+                                {plural(years, 'year')}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </Field>
+            <Button type="submit" variant="outline" disabled={processing}>
+                Save
+            </Button>
+        </form>
     );
 }

@@ -1,10 +1,12 @@
-Only Admins can change these.
+Only Admins can change these. Settings is a list, and each line opens a page of its own.
 
-- **Your company:** the name and logo on your site and your emails, and a link to your site's theme and color.
+- **Company details:** the name and logo on your site and your emails, and how customers reach you.
+- **Terms and cancellation fees:** what customers accept before they book, and the share of the price they pay when they cancel, by the days left. Bookings you already took keep the fees they were sold with.
+- **What your site offers:** turn on booking when your terms, fees and first departures are ready. Reviews, private trips and news are here too.
 - **How guests pay:** your GCash number or bank account, and when the rest is due.
-- **Booking on the site:** turn it on when your terms, fees and first departures are ready.
-- **Cancellation fees:** the share of the price a guest pays, by the days left. Bookings you already took keep the fees they were sold with.
-- **Guest details:** how long after a trip names, birthdays and contact details are kept. Then they are deleted for good.
+- **Guests' details:** how long after a trip names, birthdays and contact details are kept. Then they are deleted for good.
+
+While customers can book on your site, your terms, your cancellation policy and your email address can't be empty.
 
 ## When you need Tourkada's help
 

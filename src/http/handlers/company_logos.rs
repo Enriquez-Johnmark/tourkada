@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::actions::{self, atomically, audit};
-use crate::http::handlers::settings;
+use crate::http::handlers::company_details;
 use crate::models::{AuditAction, PortalPolicy, User};
 use crate::{pictures, tenancy};
 
@@ -26,14 +26,14 @@ pub async fn store(
     replace(&actor, Some(logo)).await?;
     inertia::flash("toast", "Logo saved.")?;
 
-    Ok(redirect!(settings::edit))
+    Ok(redirect!(company_details::edit))
 }
 
 pub async fn destroy(Authenticated(actor): Authenticated<User>) -> laravel::Result<Redirect> {
     replace(&actor, None).await?;
     inertia::flash("toast", "Logo removed.")?;
 
-    Ok(redirect!(settings::edit))
+    Ok(redirect!(company_details::edit))
 }
 
 async fn replace(actor: &User, logo: Option<String>) -> laravel::Result<()> {

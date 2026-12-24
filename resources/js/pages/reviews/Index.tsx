@@ -81,7 +81,7 @@ export default function Index({ reviews, show, score, is_asking }: Props) {
                     {auth?.can.manage_company ? (
                         <>
                             Turn it on in{' '}
-                            <Link href="/settings" className="underline underline-offset-4">
+                            <Link href="/settings/site/features" className="underline underline-offset-4">
                                 Settings
                             </Link>
                             , and everyone who travelled gets one email the day after their trip.

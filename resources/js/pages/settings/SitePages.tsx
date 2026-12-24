@@ -23,18 +23,9 @@ const MAX_QUESTIONS = 30;
 export default function SitePages({ about, photo, questions }: Props) {
     return (
         <PortalLayout
-            title="Pages of your site"
+            title="About and questions"
             actions={
                 <>
-                    <Button asChild variant="outline">
-                        <Link href="/settings/site/look">Look</Link>
-                    </Button>
-                    <Button asChild variant="outline">
-                        <Link href="/settings/site/first-page">First page</Link>
-                    </Button>
-                    <Button asChild variant="outline">
-                        <Link href="/settings/site/places">Where you run trips</Link>
-                    </Button>
                     {about && (
                         <Button asChild variant="outline">
                             <a href="/about">See About</a>
@@ -45,9 +36,6 @@ export default function SitePages({ about, photo, questions }: Props) {
                             <a href="/questions">See Common questions</a>
                         </Button>
                     )}
-                    <Button asChild variant="outline">
-                        <Link href="/settings/button">Booking button</Link>
-                    </Button>
                     <Button variant="outline" asChild>
                         <Link href="/settings">Back to settings</Link>
                     </Button>

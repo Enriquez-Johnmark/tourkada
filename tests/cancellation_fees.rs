@@ -229,8 +229,8 @@ async fn a_booking_keeps_the_fees_it_was_sold_with(app: Application) -> laravel:
 async fn tables_with_gaps_or_falling_fees_are_refused(app: Application) -> laravel::Result<()> {
     let office = Office::open(&app).await?;
     let save = async |rows: Value| {
-        app.put("/settings")
-            .json(json!({ "name": "Red Carabao", "cancellation_fees": rows }))
+        app.put("/settings/terms")
+            .json(json!({ "cancellation_fees": rows }))
             .acting_as(&office.admin)
             .await
     };

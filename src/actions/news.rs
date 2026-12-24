@@ -128,7 +128,7 @@ pub async fn send(actor: &User, id: u64) -> laravel::Result<i32> {
             .await?;
 
         if !company.sends_news {
-            invalid!(status => "Turn on news by email in the settings first.");
+            invalid!(status => "Turn on news by email in Settings first, under What your site offers.");
         }
 
         if subscribers.is_empty() {

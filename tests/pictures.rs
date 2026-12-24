@@ -303,7 +303,7 @@ async fn the_logo_is_shown_on_pages_and_emails_until_it_is_removed(app: Applicat
         .assert_invalid(&["logo"]);
     send(Attachment::fake_image("logo.png", 1280, 240))
         .await
-        .assert_redirect_to("/settings");
+        .assert_redirect_to("/settings/company");
     let first = tenancy::company().await?.logo.unwrap();
     let kept = pictures::read(&first).await?.unwrap();
     assert_eq!(size_of(&kept), (640, 120));

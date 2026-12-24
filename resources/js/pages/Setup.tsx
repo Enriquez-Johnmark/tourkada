@@ -22,7 +22,7 @@ const steps: { id: Step; title: string; description: string; href: string }[] = 
         id: 'contact_details',
         title: 'Add your contact details',
         description: 'The email and phone number customers can reach you on.',
-        href: '/settings#contact_email',
+        href: '/settings/company#contact_email',
     },
     {
         id: 'ways_to_pay',
@@ -34,7 +34,7 @@ const steps: { id: Step; title: string; description: string; href: string }[] = 
         id: 'policies',
         title: 'Write your booking terms and cancellation policy',
         description: 'Customers will accept these before they book.',
-        href: '/settings#booking_terms',
+        href: '/settings/terms',
     },
     {
         id: 'brand_color',

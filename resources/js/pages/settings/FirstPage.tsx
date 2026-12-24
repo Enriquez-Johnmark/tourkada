@@ -62,7 +62,7 @@ export default function FirstPage({ first_page, tours, today }: Props) {
                         <a href="/">See your site</a>
                     </Button>
                     <Button asChild variant="outline">
-                        <Link href="/settings/site">Back to pages</Link>
+                        <Link href="/settings">Back to settings</Link>
                     </Button>
                 </>
             }

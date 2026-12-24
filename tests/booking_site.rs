@@ -702,32 +702,50 @@ async fn customers_book_only_when_the_company_is_ready(app: Application) -> lara
     book(&app, &site.trip, json!({})).await.assert_invalid(&["status"]);
     app.get("/").await.assert_inertia().equals("can_book", false);
 
-    let mut settings = json!({
-        "name": "Red Carabao",
-        "contact_email": "office@red-carabao.test",
+    // Customers accept the terms before they book, and the office hears about each booking by email...
+    let open = async || {
+        app.put("/settings/site/features")
+            .json(json!({ "takes_online_bookings": true }))
+            .acting_as(&admin)
+            .await
+    };
+    let details = json!({ "name": "Red Carabao Tours", "contact_email": "office@red-carabao.test" });
+    let terms = json!({
         "booking_terms": "Bring a valid ID.",
         "cancellation_policy": "Tell us early.",
         "cancellation_fees": [{ "days_before": 0, "percent": 100 }],
-        "takes_online_bookings": true,
     });
+    let save = async |path: &str, body: &Value| app.put(path).json(body.clone()).acting_as(&admin).await;
+    let without = |body: &Value, field: &str| {
+        let mut body = body.clone();
+        body[field] = Value::Null;
+        body
+    };
 
-    for field in ["contact_email", "booking_terms", "cancellation_policy"] {
-        let mut incomplete = settings.clone();
-        incomplete[field] = Value::Null;
-        app.put("/settings")
-            .json(incomplete)
-            .acting_as(&admin)
+    for (path, complete, field) in [
+        ("/settings/company", &details, "contact_email"),
+        ("/settings/terms", &terms, "booking_terms"),
+        ("/settings/terms", &terms, "cancellation_policy"),
+    ] {
+        save("/settings/company", &details).await.assert_redirect();
+        save("/settings/terms", &terms).await.assert_redirect();
+        save(path, &without(complete, field)).await.assert_redirect();
+        open().await.assert_invalid(&["takes_online_bookings"]);
+    }
+
+    save("/settings/terms", &terms).await.assert_redirect();
+    open().await.assert_redirect_to("/settings/site/features");
+    book(&app, &site.trip, json!({})).await.assert_redirect_to("/booked");
+
+    // They stay while customers can book...
+    save("/settings/company", &without(&details, "contact_email"))
+        .await
+        .assert_invalid(&["contact_email"]);
+    for field in ["booking_terms", "cancellation_policy"] {
+        save("/settings/terms", &without(&terms, field))
             .await
             .assert_invalid(&[field]);
     }
-
-    settings["name"] = json!("Red Carabao Tours");
-    app.put("/settings")
-        .json(settings)
-        .acting_as(&admin)
-        .await
-        .assert_redirect();
-    book(&app, &site.trip, json!({})).await.assert_redirect_to("/booked");
 
     Ok(())
 }

@@ -432,13 +432,9 @@ async fn another_company_is_never_searched_or_deleted(app: Application) -> larav
 async fn the_time_to_keep_details_is_between_one_and_ten_years(app: Application) -> laravel::Result<()> {
     let office = office(&app).await?;
     let save = async |months| {
-        app.put("/settings")
+        app.put("/settings/guest-details")
             .acting_as(&office.ana)
-            .json(json!({
-                "name": "Red Carabao",
-                "cancellation_fees": [{ "days_before": 0, "percent": 100 }],
-                "guest_details_months": months,
-            }))
+            .json(json!({ "guest_details_months": months }))
             .await
     };
 

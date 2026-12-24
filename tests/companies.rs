@@ -252,16 +252,11 @@ async fn an_admin_changes_the_companys_details(app: Application) -> laravel::Res
     let company = app::testing::red_carabao().await?;
     let admin = User::factory().admin().create().await?;
 
-    app.put("/settings")
-        .form([
-            ("name", "Red Carabao Travel"),
-            ("contact_email", "hello@example.com"),
-            ("cancellation_fees[0][days_before]", "0"),
-            ("cancellation_fees[0][percent]", "100"),
-        ])
+    app.put("/settings/company")
+        .form([("name", "Red Carabao Travel"), ("contact_email", "hello@example.com")])
         .acting_as(&admin)
         .await
-        .assert_redirect_to("/settings");
+        .assert_redirect_to("/settings/company");
 
     let company = Company::find_or_fail(company.id).await?;
     assert_eq!(company.name, "Red Carabao Travel");

@@ -7,22 +7,23 @@ use crate::http::handlers::{
     about_photos, account_passwords, accounts, affiliate_codes, agent, answer_email_retries, audit_logs,
     blackout_dates, booking_buttons, booking_cancellations, booking_confirmation_emails, booking_confirmations,
     booking_guests, booking_holds, bookings, cancellation_acceptances, cancellation_dismissals, check_ins, companies,
-    company_admins, company_closures, company_logos, company_suspensions, conversation_answers,
-    conversation_assignments, conversation_notes, conversation_resolutions, conversations, customers, data_exports,
-    date_change_answers, date_changes, demonstrations, departure_bookings, departure_calendars,
-    departure_cancellations, departure_completions, departure_confirmation_emails, departure_confirmations,
-    departure_costs, departure_date_changes, departure_emails, departure_messages, departure_publications,
-    departure_staff, departure_vehicles, departures, discount_approvals, discount_refusals, email_accounts,
-    email_tests, first_pages, front_door, guest_cancellations, guest_details, guest_email_retries, guest_emails,
-    guest_extras, guest_lists, help, home, imports, invitations, lead_guests, move_approvals, move_refusals,
-    newsletter_sendings, newsletter_tests, newsletters, no_show_overrides, notices, package_archives, package_copies,
-    package_photo_positions, package_photos, package_publications, packages, passwords, payment_acceptances,
-    payment_accounts, payment_refusals, payment_tries, payment_way_retirements, payment_ways, payments, pictures,
-    place_texts, post_covers, post_publications, posts, public, recovery_codes, refunds, reports, review_hidings,
-    reviews, room_guests, rooms, schedules, sessions, settings, setup, site_looks, site_pages, staff,
-    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
-    support_visits, ticket_checks, trip_reaches, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
-    two_step_challenges, vehicle_retirements, vehicles, waiting_list_entries, welcome,
+    company_admins, company_closures, company_details, company_logos, company_suspensions, company_terms,
+    conversation_answers, conversation_assignments, conversation_notes, conversation_resolutions, conversations,
+    customers, data_exports, date_change_answers, date_changes, demonstrations, departure_bookings,
+    departure_calendars, departure_cancellations, departure_completions, departure_confirmation_emails,
+    departure_confirmations, departure_costs, departure_date_changes, departure_emails, departure_messages,
+    departure_publications, departure_staff, departure_vehicles, departures, discount_approvals, discount_refusals,
+    email_accounts, email_tests, first_pages, front_door, guest_cancellations, guest_details, guest_details_periods,
+    guest_email_retries, guest_emails, guest_extras, guest_lists, help, home, imports, invitations, lead_guests,
+    move_approvals, move_refusals, newsletter_sendings, newsletter_tests, newsletters, no_show_overrides, notices,
+    package_archives, package_copies, package_photo_positions, package_photos, package_publications, packages,
+    passwords, payment_acceptances, payment_accounts, payment_refusals, payment_tries, payment_way_retirements,
+    payment_ways, payments, pictures, place_texts, post_covers, post_publications, posts, public, recovery_codes,
+    refunds, reports, review_hidings, reviews, room_guests, rooms, schedules, sessions, settings, setup, site_features,
+    site_looks, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions, staff_suspensions,
+    staff_two_step, support_access, support_visits, ticket_checks, trip_reaches, trip_report_photos,
+    trip_report_resolutions, trip_reports, two_step, two_step_challenges, vehicle_retirements, vehicles,
+    waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -598,14 +599,25 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/setup", setup::show)
                 .with_head(Head::new().title("Set up your company"));
             route
-                .get("/settings", settings::edit)
+                .get("/settings", settings::index)
                 .with_head(Head::new().title("Settings"));
-            route.put("/settings", settings::update);
+            route
+                .get("/settings/company", company_details::edit)
+                .with_head(Head::new().title("Company details"));
+            route.put("/settings/company", company_details::update);
+            route
+                .get("/settings/terms", company_terms::edit)
+                .with_head(Head::new().title("Terms and cancellation fees"));
+            route.put("/settings/terms", company_terms::update);
+            route
+                .get("/settings/site/features", site_features::edit)
+                .with_head(Head::new().title("What your site offers"));
+            route.put("/settings/site/features", site_features::update);
             route.post("/settings/logo", company_logos::store);
             route.delete("/settings/logo", company_logos::destroy);
             route
                 .get("/settings/site", site_pages::edit)
-                .with_head(Head::new().title("Pages of your site"));
+                .with_head(Head::new().title("About and questions"));
             route.put("/settings/site", site_pages::update);
             route.post("/settings/site/photo", about_photos::store);
             route.delete("/settings/site/photo", about_photos::destroy);
@@ -666,7 +678,8 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.delete("/settings/support", support_access::destroy);
             route
                 .get("/settings/guest-details", guest_details::show)
-                .with_head(Head::new().title("Find a guest's details"));
+                .with_head(Head::new().title("Guests' details"));
+            route.put("/settings/guest-details", guest_details_periods::update);
             route.delete("/settings/guest-details", guest_details::destroy);
             route.get("/settings/guest-details/download", guest_details::download);
             route
