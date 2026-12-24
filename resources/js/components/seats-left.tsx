@@ -16,7 +16,11 @@ export function SeatsLeft({ seats, departure: { capacity, boat_id } }: Props) {
                 {boat_id === null || taken > capacity ? leftText(capacity - taken) : plural(taken, 'guest')}
             </strong>
             <span className="block text-sm text-muted-foreground">
-                {seats.confirmed} confirmed, {seats.held} held, {capacity} in all
+                {boat_id === null || taken > capacity
+                    ? `${seats.confirmed} confirmed, ${seats.held} held, ${capacity} in all`
+                    : seats.held > 0
+                      ? 'On hold'
+                      : 'Confirmed'}
             </span>
         </p>
     );

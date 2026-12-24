@@ -1,6 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { BookingStatusBadge } from '@/components/booking-status';
+import { CheckChoice } from '@/components/choice';
 import { Field, FieldError } from '@/components/field';
 import { Section } from '@/components/form-section';
 import {
@@ -47,12 +48,9 @@ export default function Emails({ departure, bookings, takes_bookings }: Props) {
 
     return (
         <PortalLayout
+            isForm
             title="Email guests"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href={`/departures/${departure.id}/edit`}>Back to departure</Link>
-                </Button>
-            }
+            back={{ href: `/departures/${departure.id}/edit`, label: 'departure' }}
         >
             <div>
                 <p className="font-semibold">{departure.tour_package.title}</p>
@@ -166,13 +164,11 @@ function Confirmations({ departureId, selected }: { departureId: number; selecte
                 </p>
             )}
             {had.length > 0 && (
-                <Label className="min-h-11 gap-3 font-normal">
-                    <Checkbox
-                        checked={form.data.again}
-                        onCheckedChange={(checked) => form.setData('again', checked === true)}
-                    />
-                    Send it again to {plural(had.length, 'booking')} that already got one
-                </Label>
+                <CheckChoice
+                    title={`Send it again to ${plural(had.length, 'booking')} that already got one`}
+                    checked={form.data.again}
+                    onChange={(checked) => form.setData('again', checked)}
+                />
             )}
             <FieldError message={errors.booking_ids} />
             <div>

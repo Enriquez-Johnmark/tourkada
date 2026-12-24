@@ -69,6 +69,7 @@ export default function DateChange({ departure, change, dates, seats, can_ask, u
     return (
         <PortalLayout
             title={departure.status === 'cancelled' ? 'Answers from guests' : 'Move guests'}
+            back={{ href: `/departures/${departure.id}/edit`, label: 'departure' }}
             actions={
                 <>
                     {change?.can_withdraw && (
@@ -80,9 +81,6 @@ export default function DateChange({ departure, change, dates, seats, can_ask, u
                             method="delete"
                         />
                     )}
-                    <Button variant="outline" asChild>
-                        <Link href={`/departures/${departure.id}/edit`}>Back to departure</Link>
-                    </Button>
                 </>
             }
         >

@@ -77,11 +77,9 @@ export default function Guests({ departure, bookings, extras, pickups, held, sta
     return (
         <PortalLayout
             title="Guest list"
+            back={{ href: `/departures/${departure.id}/edit`, label: 'departure' }}
             actions={
                 <>
-                    <Button variant="outline" asChild>
-                        <Link href={`/departures/${departure.id}/edit`}>Back to departure</Link>
-                    </Button>
                     {count > 0 && (
                         <>
                             <Button variant="outline" asChild>

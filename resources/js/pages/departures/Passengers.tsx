@@ -1,4 +1,3 @@
-import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { PortalLayout } from '@/layouts/portal-layout';
@@ -41,11 +40,9 @@ export default function Passengers({ company, passengers, trip }: Props) {
     return (
         <PortalLayout
             title="Passenger list"
+            back={{ href: `/departures/${trip.id}/check-in`, label: 'check-in' }}
             actions={
                 <>
-                    <Button variant="outline" asChild>
-                        <Link href={`/departures/${trip.id}/check-in`}>Back to check-in</Link>
-                    </Button>
                     {passengers.length > 0 && (
                         <Button type="button" onClick={() => window.print()}>
                             Print

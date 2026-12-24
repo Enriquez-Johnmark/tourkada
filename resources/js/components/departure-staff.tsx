@@ -1,10 +1,7 @@
 import { useForm } from '@inertiajs/react';
-import { FieldError } from '@/components/field';
-import { Section } from '@/components/form-section';
+import { ChangeButtons, ChangeRow, Empty } from '@/components/change-list';
+import { CheckChoice, ChoiceList } from '@/components/choice';
 import { OtherTrips, type OtherTrip } from '@/components/other-trips';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 import { roleNames } from '@/lib/format';
 import type { Role } from '@/types';
 
@@ -17,7 +14,21 @@ export interface StaffChoice {
     other_trips: OtherTrip[];
 }
 
-export function DepartureStaff({ id, staff }: { id: number; staff: StaffChoice[] }) {
+export function DepartureStaff({ id, staff, canChange }: { id: number; staff: StaffChoice[]; canChange: boolean }) {
+    const assigned = staff.filter((person) => person.is_assigned);
+
+    return (
+        <ChangeRow
+            title="Staff"
+            action={canChange ? (assigned.length > 0 ? 'Change' : 'Choose') : null}
+            value={assigned.map(({ name }) => name).join(', ') || <Empty>Nobody yet</Empty>}
+        >
+            {(close) => <StaffForm id={id} staff={staff} onClose={close} />}
+        </ChangeRow>
+    );
+}
+
+function StaffForm({ id, staff, onClose }: { id: number; staff: StaffChoice[]; onClose: () => void }) {
     const form = useForm({
         user_ids: staff.filter((person) => person.is_assigned && !person.is_suspended).map((person) => person.id),
     });
@@ -26,57 +37,40 @@ export function DepartureStaff({ id, staff }: { id: number; staff: StaffChoice[]
 
     return (
         <form
+            className="grid gap-5"
             onSubmit={(event) => {
                 event.preventDefault();
-                form.put(`/departures/${id}/staff`, { preserveScroll: true });
+                form.put(`/departures/${id}/staff`, { preserveScroll: true, onSuccess: onClose });
             }}
         >
-            <Section title="Staff">
-                <fieldset>
-                    <legend className="mb-1 text-sm text-muted-foreground">Who runs this departure?</legend>
-                    <ul className="grid">
-                        {staff.map((person) => {
-                            const isChosen = data.user_ids.includes(person.id);
+            <ChoiceList title="Who runs this departure?" error={errors.user_ids}>
+                {staff.map((person) => {
+                    const isChosen = data.user_ids.includes(person.id);
 
-                            return (
-                                <li key={person.id}>
-                                    <Label className="min-h-11 gap-3 font-normal">
-                                        <Checkbox
-                                            checked={isChosen}
-                                            disabled={person.is_suspended}
-                                            aria-describedby={`staff-${person.id}`}
-                                            onCheckedChange={(checked) =>
-                                                setData(
-                                                    'user_ids',
-                                                    checked === true
-                                                        ? [...data.user_ids, person.id]
-                                                        : data.user_ids.filter((chosen) => chosen !== person.id),
-                                                )
-                                            }
-                                        />
-                                        <span className="font-medium">{person.name}</span>
-                                        <span className="text-muted-foreground">{roleNames[person.role]}</span>
-                                    </Label>
-                                    <div id={`staff-${person.id}`} className="ml-7 grid gap-1 text-sm">
-                                        {person.is_suspended && (
-                                            <p className="pb-2 text-destructive">
-                                                Suspended after being chosen. Save to remove them.
-                                            </p>
-                                        )}
-                                        {isChosen && <OtherTrips trips={person.other_trips} start="Also runs" />}
-                                    </div>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </fieldset>
-                <FieldError message={errors.user_ids} />
-                <div>
-                    <Button type="submit" variant="outline" disabled={form.processing}>
-                        Save staff
-                    </Button>
-                </div>
-            </Section>
+                    return (
+                        <div key={person.id} className="grid gap-1">
+                            <CheckChoice
+                                title={person.name}
+                                detail={roleNames[person.role]}
+                                checked={isChosen}
+                                disabled={person.is_suspended}
+                                onChange={(checked) =>
+                                    setData(
+                                        'user_ids',
+                                        checked
+                                            ? [...data.user_ids, person.id]
+                                            : data.user_ids.filter((chosen) => chosen !== person.id),
+                                    )
+                                }
+                            >
+                                {person.is_suspended && 'Suspended after being chosen. Save to remove them.'}
+                            </CheckChoice>
+                            {isChosen && <OtherTrips trips={person.other_trips} start="Also runs" />}
+                        </div>
+                    );
+                })}
+            </ChoiceList>
+            <ChangeButtons label="Save staff" processing={form.processing} onCancel={onClose} />
         </form>
     );
 }

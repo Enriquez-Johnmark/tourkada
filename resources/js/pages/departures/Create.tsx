@@ -13,7 +13,11 @@ interface Props {
 
 export default function Create({ packages, today, wish }: Props) {
     return (
-        <PortalLayout title={wish ? 'New private trip' : 'New departure'}>
+        <PortalLayout
+            isForm
+            title={wish ? 'New private trip' : 'New departure'}
+            back={{ href: '/departures', label: 'departures' }}
+        >
             {packages.length === 0 ? (
                 <div className="grid justify-items-start gap-4">
                     <p className="text-muted-foreground">

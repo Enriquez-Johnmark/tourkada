@@ -1,7 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import { FieldError } from '@/components/field';
-import { Section } from '@/components/form-section';
+import { SaveBar, Section } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,21 +47,14 @@ export default function Costs({ departure, costs, latest, money }: Props) {
     const profit = money.owed_centavos - money.fees_centavos - total;
 
     return (
-        <PortalLayout
-            title="Costs and profit"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href={`${path}/edit`}>Back to departure</Link>
-                </Button>
-            }
-        >
+        <PortalLayout isForm title="Costs and profit" back={{ href: `${path}/edit`, label: 'departure' }}>
             <div>
                 <p className="font-semibold">{departure.title}</p>
                 <p className="text-sm text-muted-foreground">{formatDay(departure.departs_on)}</p>
             </div>
             <dl
                 aria-live="polite"
-                className="grid max-w-xl gap-x-6 gap-y-2 rounded-lg border bg-card p-4 text-sm [&_dd]:text-right [&_dd]:tabular-nums"
+                className="grid gap-x-6 gap-y-2 rounded-lg border bg-card p-4 text-sm sm:p-6 [&_dd]:text-right [&_dd]:tabular-nums"
             >
                 <div className="flex justify-between gap-4">
                     <dt>
@@ -88,7 +81,7 @@ export default function Costs({ departure, costs, latest, money }: Props) {
                 </div>
             </dl>
             <form
-                className="grid gap-6"
+                className="grid gap-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.transform(({ costs }) => ({
@@ -97,12 +90,9 @@ export default function Costs({ departure, costs, latest, money }: Props) {
                     form.put(`${path}/costs`, { preserveScroll: true, onError: focusFirstError });
                 }}
             >
-                <Section title="Costs">
-                    <p className="text-sm text-muted-foreground">
-                        Such as the boat, food, entrance fees and what the guide gets.
-                    </p>
+                <Section title="Costs" hint="Such as the boat, food, entrance fees and what the guide gets.">
                     {items.length === 0 && latest && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3">
                             <p className="text-sm">
                                 The trip on {formatDay(latest.departs_on)} has {plural(latest.costs.length, 'cost')}.
                             </p>
@@ -169,7 +159,6 @@ export default function Costs({ departure, costs, latest, money }: Props) {
                         <Button
                             type="button"
                             variant="outline"
-                            size="sm"
                             onClick={() => setItems([...items, withKey({ name: '', centavos: null, per: 'trip' })])}
                         >
                             <Plus />
@@ -177,11 +166,12 @@ export default function Costs({ departure, costs, latest, money }: Props) {
                         </Button>
                     </div>
                 </Section>
-                <div>
-                    <Button type="submit" disabled={form.processing}>
-                        {form.processing ? 'Saving…' : 'Save costs'}
-                    </Button>
-                </div>
+                <SaveBar
+                    label="Save costs"
+                    processing={form.processing}
+                    isDirty={form.isDirty}
+                    error={form.hasErrors ? 'Check the marked fields.' : null}
+                />
             </form>
         </PortalLayout>
     );

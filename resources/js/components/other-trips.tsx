@@ -12,7 +12,7 @@ export interface OtherTrip {
 /** Warns that someone or something is on another trip on the same days. */
 export function OtherTrips({ trips, start }: { trips: OtherTrip[]; start: string }) {
     return trips.map((trip) => (
-        <p key={trip.id} className="pb-2">
+        <p key={trip.id} className="pb-1 pl-12 text-sm">
             {start}{' '}
             <Link href={`/departures/${trip.id}/edit`} className="underline underline-offset-4">
                 {trip.title}

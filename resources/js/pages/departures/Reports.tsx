@@ -1,7 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/confirm-button';
 import { Field, FieldError } from '@/components/field';
-import { RadioChoice } from '@/components/radio-choice';
+import { RadioChoice } from '@/components/choice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -43,14 +43,12 @@ const kinds: Record<Kind, { title: string; hint: string }> = {
 export default function Reports({ trip, reports, is_open, is_manager }: Props) {
     return (
         <PortalLayout
+            isForm
             title="Trip report"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href={is_manager ? `/departures/${trip.id}/edit` : `/departures/${trip.id}/check-in`}>
-                        {is_manager ? 'Back to departure' : 'Back to check-in'}
-                    </Link>
-                </Button>
-            }
+            back={{
+                href: is_manager ? `/departures/${trip.id}/edit` : `/departures/${trip.id}/check-in`,
+                label: is_manager ? 'departure' : 'check-in',
+            }}
         >
             <div>
                 <p className="text-lg font-semibold">{trip.title}</p>

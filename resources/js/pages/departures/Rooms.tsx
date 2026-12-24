@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/confirm-button';
 import { Field, FieldError } from '@/components/field';
 import { Section } from '@/components/form-section';
@@ -38,11 +38,9 @@ export default function Rooms({ departure, rooms, guests, nights, can_change }: 
     return (
         <PortalLayout
             title="Rooms"
+            back={{ href: `${path}/edit`, label: 'departure' }}
             actions={
                 <>
-                    <Button variant="outline" asChild>
-                        <Link href={`${path}/edit`}>Back to departure</Link>
-                    </Button>
                     {guests.length > 0 && rooms.length > 0 && (
                         <Button variant="outline" asChild>
                             <a href={`${path}/rooms/export`} download>

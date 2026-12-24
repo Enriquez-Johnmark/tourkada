@@ -1,5 +1,5 @@
 import { FieldError } from '@/components/field';
-import { RadioChoice } from '@/components/radio-choice';
+import { RadioChoice } from '@/components/choice';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDay, formatTime } from '@/lib/format';

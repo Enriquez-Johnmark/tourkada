@@ -59,13 +59,10 @@ export default function CheckIn(props: Props) {
     return (
         <PortalLayout
             title="Check in"
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href={is_manager ? `/departures/${trip.id}/edit` : '/portal'}>
-                        {is_manager ? 'Back to departure' : 'All departures'}
-                    </Link>
-                </Button>
-            }
+            back={{
+                href: is_manager ? `/departures/${trip.id}/edit` : '/portal',
+                label: is_manager ? 'departure' : 'your departures',
+            }}
         >
             <div>
                 <p className="text-lg font-semibold">{trip.title}</p>

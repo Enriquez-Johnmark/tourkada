@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { BoatDay } from '@/components/boat-day';
+import { ChangeList, ChangeRow } from '@/components/change-list';
 import { ReasonButton } from '@/components/reason-button';
 import { CopyLink } from '@/components/copy-link';
 import { ConfirmButton } from '@/components/confirm-button';
@@ -12,13 +13,24 @@ import { DepartureVehicles, type VehicleChoice } from '@/components/departure-ve
 import { FieldError } from '@/components/field';
 import { RideTime, RideVan } from '@/components/ride-changes';
 import type { Van } from '@/components/ride-form';
+import { rideStops } from '@/components/ride-stops';
 import { SeatsLeft } from '@/components/seats-left';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { PackageChoice } from '@/components/package-select';
 import { PortalLayout } from '@/layouts/portal-layout';
-import { formatDay, formatTime, zoneName, plural } from '@/lib/format';
-import type { Departure, SharedProps, Taken } from '@/types';
+import { formatDay, formatPesos, formatTime, plural, zoneName } from '@/lib/format';
+import type { Departure, RideDetails, SharedProps, Taken } from '@/types';
+
+interface Group {
+    booking_id: number;
+    reference: string;
+    name: string;
+    contact_number: string | null;
+    guests: number;
+    is_held: boolean;
+    ride: RideDetails | null;
+}
 
 interface Props {
     departure: Departure;
@@ -38,6 +50,8 @@ interface Props {
     group_chat_url: string | null;
     /** The boat that its group has to itself. */
     boat: string | null;
+    /** Who has it to themselves, while they are coming. */
+    group: Group | null;
     /** The free vans that a ride can change to. */
     other_vans: Van[];
     /** How many things its guides reported. */
@@ -60,6 +74,7 @@ export default function Edit(props: Props) {
         private_link,
         group_chat_url,
         boat,
+        group,
         other_vans,
         reports,
     } = props;
@@ -70,16 +85,24 @@ export default function Edit(props: Props) {
     const day = formatDay(departure.departs_on);
     const taken = seats.confirmed + seats.held;
     const isOpen = status === 'scheduled' || status === 'confirmed';
+    const canChange = isOpen || status === 'draft';
+    const canMoveGroup = isOpen && takes_bookings && taken > 0;
 
     return (
         <PortalLayout
+            isForm
             title={tour.title}
-            actions={
+            back={{ href: '/departures', label: 'departures' }}
+            badges={
                 <>
+                    <DepartureStatusBadge status={status} />
                     {departure.is_private && (
                         <Badge variant="outline">{isRide ? 'Private van' : boat ? 'Whole boat' : 'Private'}</Badge>
                     )}
-                    <DepartureStatusBadge status={status} />
+                </>
+            }
+            actions={
+                <>
                     {status === 'draft' && (
                         <>
                             {tour.status === 'published' && !has_left && (
@@ -141,25 +164,10 @@ export default function Edit(props: Props) {
                 </>
             }
         >
-            <p className="text-muted-foreground">
-                {day}, {formatTime(departure.departure_time)} {zoneName(departure.time_zone)}
-                {boat && `. A group has ${boat} to itself`}
-                {departure.departure_schedule_id && (
-                    <>
-                        {'. Created by a '}
-                        <Link
-                            href={`/schedules/${departure.departure_schedule_id}/edit`}
-                            className="text-foreground underline underline-offset-4"
-                        >
-                            schedule
-                        </Link>
-                    </>
-                )}
-            </p>
             {status !== 'draft' && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border bg-card px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-lg border bg-card px-4 py-3 sm:px-6">
                     <SeatsLeft seats={seats} departure={departure} />
-                    <div className="flex flex-wrap gap-2 sm:ml-auto">
+                    <div className="flex flex-wrap gap-2">
                         <Button variant="outline" asChild>
                             <Link href={`${path}/guests`}>Guest list</Link>
                         </Button>
@@ -218,65 +226,117 @@ export default function Edit(props: Props) {
                 <Notice>This date has passed. Choose a later one before you schedule it.</Notice>
             )}
             {status === 'cancelled' && <Notice>Cancelled. Reason: {departure.cancellation_reason}</Notice>}
-            {status === 'draft' || isOpen ? (
-                <>
-                    {boat && isRide ? (
-                        takes_bookings &&
-                        taken > 0 && (
+            {status === 'draft' && <DepartureForm packages={packages} today={today} departure={departure} />}
+            <ChangeList title={status === 'draft' ? 'On the day' : isRide ? 'This ride' : 'This trip'}>
+                {status !== 'draft' && (
+                    <When departure={departure} boat={boat} today={today} canMove={canMoveGroup} canChange={isOpen} />
+                )}
+                {boat && !isRide && <ChangeRow title="Boat" value={`${boat}, only for this group`} />}
+                {group && <GroupRows group={group} />}
+                {status !== 'draft' && !boat && (
+                    <ChangeRow
+                        title="Guests"
+                        action={isOpen ? 'Change' : null}
+                        value={
                             <>
-                                <RideTime
-                                    key={`${departure.departs_on} ${departure.departure_time}`}
-                                    departure={departure}
-                                    today={today}
-                                />
-                                <RideVan id={departure.id} van={boat} others={other_vans} />
+                                {departure.min_pax} to {departure.capacity}
+                                {departure.own_price_centavos !== null &&
+                                    `, ${formatPesos(departure.own_price_centavos)} each on this date`}
+                                <p className="text-sm font-normal text-muted-foreground">
+                                    With fewer than {departure.min_pax}, decide by {formatDay(departure.decision_on)}{' '}
+                                    whether it runs.
+                                </p>
                             </>
-                        )
-                    ) : boat ? (
-                        takes_bookings &&
-                        taken > 0 && (
-                            <BoatDay
-                                key={departure.departs_on}
-                                id={departure.id}
-                                boat={boat}
-                                today={today}
-                                departsOn={departure.departs_on}
-                            />
-                        )
-                    ) : (
-                        <DepartureForm
-                            key={`${departure.id}-${status}`}
-                            packages={packages}
-                            today={today}
-                            departure={departure}
-                        />
-                    )}
-                    <DepartureStaff id={departure.id} staff={staff} />
-                    {!isRide && (
-                        <>
-                            <DepartureVehicles id={departure.id} vehicles={vehicles} guests={taken} />
-                            <DepartureGroupChat id={departure.id} link={group_chat_url} />
-                        </>
+                        }
+                    >
+                        {(close) => (
+                            <DepartureForm packages={packages} today={today} departure={departure} onClose={close} />
+                        )}
+                    </ChangeRow>
+                )}
+                {isRide && boat && (
+                    <RideVan id={departure.id} van={boat} others={other_vans} canChange={canMoveGroup} />
+                )}
+                <DepartureStaff id={departure.id} staff={staff} canChange={canChange} />
+                {!isRide && (
+                    <>
+                        <DepartureVehicles id={departure.id} vehicles={vehicles} guests={taken} canChange={canChange} />
+                        {(canChange || group_chat_url) && (
+                            <DepartureGroupChat id={departure.id} link={group_chat_url} canChange={canChange} />
+                        )}
+                    </>
+                )}
+                {departure.departure_schedule_id && (
+                    <ChangeRow
+                        title="Made by"
+                        value="A schedule that adds dates by itself"
+                        link={{ href: `/schedules/${departure.departure_schedule_id}/edit`, label: 'See the schedule' }}
+                    />
+                )}
+            </ChangeList>
+        </PortalLayout>
+    );
+}
+
+interface WhenProps {
+    departure: Departure;
+    boat: string | null;
+    today: string;
+    /** A group with a boat or van to itself is still coming, so its trip can move. */
+    canMove: boolean;
+    canChange: boolean;
+}
+
+function When({ departure, boat, today, canMove, canChange }: WhenProps) {
+    if (departure.busy_from !== null) {
+        return <RideTime departure={departure} today={today} canChange={canMove} />;
+    }
+
+    return (
+        <ChangeRow
+            title="Day and time"
+            action={boat && canMove ? 'Change' : null}
+            value={
+                <>
+                    {formatDay(departure.departs_on)}, {formatTime(departure.departure_time)}{' '}
+                    <span className="font-normal text-muted-foreground">{zoneName(departure.time_zone)}</span>
+                    {!boat && canChange && (
+                        <p className="text-sm font-normal text-muted-foreground">
+                            This can't change once a trip is scheduled. To run it on another date, move its guests
+                            there.
+                        </p>
                     )}
                 </>
-            ) : (
-                <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-[12rem_1fr]">
-                    <dt className="text-muted-foreground">Minimum guests</dt>
-                    <dd className="tabular-nums">{departure.min_pax}</dd>
-                    <dt className="text-muted-foreground">Capacity</dt>
-                    <dd className="tabular-nums">{departure.capacity}</dd>
-                    <dt className="text-muted-foreground">Decision date</dt>
-                    <dd>{formatDay(departure.decision_on)}</dd>
-                    <dt className="text-muted-foreground">Staff</dt>
-                    <dd>
-                        {staff
-                            .filter((person) => person.is_assigned)
-                            .map((person) => person.name)
-                            .join(', ') || 'Nobody was chosen'}
-                    </dd>
-                </dl>
-            )}
-        </PortalLayout>
+            }
+        >
+            {boat ? (close) => <BoatDay id={departure.id} boat={boat} today={today} onClose={close} /> : undefined}
+        </ChangeRow>
+    );
+}
+
+/** Who has the boat or van to themselves, and where a van takes them. */
+function GroupRows({ group }: { group: Group }) {
+    const stops = rideStops(group.ride);
+
+    return (
+        <>
+            <ChangeRow
+                title="Booked by"
+                link={{ href: `/bookings/${group.booking_id}`, label: 'See the booking' }}
+                value={
+                    <>
+                        {group.name}, {plural(group.guests, 'guest')}
+                        {group.is_held && <span className="font-normal"> (on hold)</span>}
+                        {group.contact_number && (
+                            <p className="text-sm font-normal text-muted-foreground">{group.contact_number}</p>
+                        )}
+                    </>
+                }
+            />
+            {stops.map(([label, text]) => (
+                <ChangeRow key={label} title={label} value={text} />
+            ))}
+        </>
     );
 }
 

@@ -1,5 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { Field, FieldError } from '@/components/field';
+import { CheckChoice, ChoiceList } from '@/components/choice';
+import { Field } from '@/components/field';
 import { Section } from '@/components/form-section';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,7 +27,9 @@ interface Props {
 export default function CancelDay({ day, today, trips }: Props) {
     return (
         <PortalLayout
+            isForm
             title="Cancel a day"
+            back={{ href: '/departures', label: 'departures' }}
             actions={
                 <Button variant="outline" asChild>
                     <Link href="/departures/calendar">Calendar</Link>
@@ -72,43 +75,33 @@ function CancelForm({ day, trips }: { day: string; trips: Trip[] }) {
 
     return (
         <form
-            className="grid gap-6"
+            className="grid gap-5"
             onSubmit={(event) => {
                 event.preventDefault();
                 form.post('/cancelled-days', { preserveScroll: true, onError: focusFirstError });
             }}
         >
             <Section title="Trips that won't run">
-                <ul className="grid divide-y rounded-lg border bg-card">
+                <ChoiceList title={`Leaving ${formatDay(day)}`} error={problem}>
                     {trips.map((trip) => (
-                        <li key={trip.id}>
-                            <label className="flex min-h-11 items-start gap-3 px-4 py-3">
-                                <input
-                                    type="checkbox"
-                                    className="mt-1 size-4 shrink-0 accent-primary"
-                                    checked={data.departure_ids.includes(trip.id)}
-                                    onChange={(event) =>
-                                        setData(
-                                            'departure_ids',
-                                            event.target.checked
-                                                ? [...data.departure_ids, trip.id]
-                                                : data.departure_ids.filter((id) => id !== trip.id),
-                                        )
-                                    }
-                                />
-                                <span>
-                                    <span className="block font-medium">{trip.title}</span>
-                                    <span className="text-sm text-muted-foreground">
-                                        {formatTime(trip.departure_time, trip.time_zone)},{' '}
-                                        {plural(trip.guests, 'guest')}
-                                        {trip.has_left && ', already left'}
-                                    </span>
-                                </span>
-                            </label>
-                        </li>
+                        <CheckChoice
+                            key={trip.id}
+                            title={trip.title}
+                            checked={data.departure_ids.includes(trip.id)}
+                            onChange={(checked) =>
+                                setData(
+                                    'departure_ids',
+                                    checked
+                                        ? [...data.departure_ids, trip.id]
+                                        : data.departure_ids.filter((id) => id !== trip.id),
+                                )
+                            }
+                        >
+                            {formatTime(trip.departure_time, trip.time_zone)}, {plural(trip.guests, 'guest')}
+                            {trip.has_left && ', already left'}
+                        </CheckChoice>
                     ))}
-                </ul>
-                <FieldError message={problem} />
+                </ChoiceList>
             </Section>
             <Section title="What guests read">
                 <Field
