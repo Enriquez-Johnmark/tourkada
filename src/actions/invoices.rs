@@ -107,7 +107,7 @@ pub async fn to_write() -> laravel::Result<u64> {
         return Ok(0);
     }
 
-    Ok(Booking::query().filter(missing().await?).count().await?)
+    Booking::query().filter(missing().await?).count().await
 }
 
 /// Say whose name goes on the invoice, or that it's for the lead guest again. Nobody as the actor means the guest.
