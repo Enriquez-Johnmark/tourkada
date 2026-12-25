@@ -1,14 +1,15 @@
 use laravel::db::seeder;
-use laravel::model::create;
+use laravel::model::{create, update};
+use laravel::prelude::*;
 use laravel::time::ToSpan;
 use laravel::time::civil::date;
 
 use crate::models::{
     ActivityLevel, AffiliateCode, BirthDate, BoatClosure, BoatTrip, Booking, BookingSource, Company, Conversation,
     ConversationMessage, Departure, DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer,
-    ExtraRate, FeePaid, GiftVoucher, GiftVoucherStatus, Guest, GuestEmail, GuestEmailKind, ItineraryDay, LocalFee,
-    Meal, MessageKind, Payment, PaymentAccount, PaymentWay, PickupPlace, PlaceText, Post, Provider, Question, Review,
-    Ride, Role, Stop, Subscriber, TourPackage, TripReach, TripRequest, User, Vehicle, WaitingListEntry,
+    ExtraRate, FeePaid, GiftVoucher, GiftVoucherStatus, Guest, GuestEmail, GuestEmailKind, Invoice, ItineraryDay,
+    LocalFee, Meal, MessageKind, Payment, PaymentAccount, PaymentWay, PickupPlace, PlaceText, Post, Provider, Question,
+    Review, Ride, Role, Stop, Subscriber, TourPackage, TripReach, TripRequest, User, Vehicle, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -42,6 +43,12 @@ pub async fn database() -> laravel::Result<()> {
                 rents_boats: true,
                 rents_vans: true,
                 sells_gift_vouchers: true,
+                tax_name: "Red Carabao Travel and Tours",
+                tax_number: "123-456-789-00000",
+                tax_address: "12 Rizal Street, Tagbilaran City, Bohol",
+                is_vat_registered: false,
+                gives_receipts: true,
+                invoices_since: philippine_time::today()? - 30.days(),
                 sends_news: true,
                 about: "We are a small team from Tagbilaran, and most of our guides grew up in the towns we visit.\n\n\
                     ## How we travel\n\n\
@@ -581,6 +588,7 @@ pub async fn database() -> laravel::Result<()> {
 
             if days < 0 {
                 sample_reviews(&departure).await?;
+                sample_invoices(&departure).await?;
             }
 
             if status == DepartureStatus::Scheduled {
@@ -736,6 +744,29 @@ async fn sample_reviews(departure: &Departure) -> laravel::Result<()> {
         })
         .await?;
     }
+
+    Ok(())
+}
+
+/// One guest asked for an invoice in the name of a company, and another has theirs.
+async fn sample_invoices(departure: &Departure) -> laravel::Result<()> {
+    let mut bookings = departure.bookings().order_by(Booking::id.asc()).get().await?;
+    let written = bookings.pop().or_abort(500)?;
+    let mut asked = bookings.swap_remove(0);
+    update!(asked {
+        invoice_name: "Santos Family Bakery Inc.",
+        invoice_address: "12 Mabini Street, Cebu City",
+        invoice_tax_number: "987-654-321-00000",
+        invoice_asked_at: laravel::now(),
+    })
+    .await?;
+    create!(Invoice::factory() {
+        booking: &written,
+        number: "0417",
+        number_key: "0417",
+        issued_on: departure.departs_on,
+    })
+    .await?;
 
     Ok(())
 }

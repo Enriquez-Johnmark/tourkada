@@ -8,12 +8,12 @@ use app::help;
 use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, BoatClosure, BoatPhoto, Booking, CancellationRequest, Company,
     Conversation, ConversationMessage, ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule,
-    DepartureStatus, DiscountRequest, GiftVoucher, Guest, GuestEmail, HiddenBecause, MoveRequest, Newsletter, Notice,
-    OnlinePayment, PackagePhoto, Payment, PaymentAccount, PaymentWay, PlaceText, Post, ReportPhoto, Review, Ride, Role,
-    Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
+    DepartureStatus, DiscountRequest, GiftVoucher, Guest, GuestEmail, HiddenBecause, Invoice, MoveRequest, Newsletter,
+    Notice, OnlinePayment, PackagePhoto, Payment, PaymentAccount, PaymentWay, PlaceText, Post, ReportPhoto, Review,
+    Ride, Role, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
-use app::testing::{Neighbour, isla_verde, red_carabao};
+use app::testing::{Neighbour, isla_verde, red_carabao, with_tax_details};
 use laravel::db::Json;
 use laravel::http::client;
 use laravel::model::{create, update};
@@ -219,6 +219,7 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/boats", Public("the company's boats that groups can book")),
     ("GET", "/boats/{slug}", Public("one of those boats, with its free days")),
     ("GET", "/boats/{slug}/book", Public("the form for booking a boat")),
+    ("GET", "/registration", Public("the company's papers, for everyone")),
     ("GET", "/gift-vouchers", Public("where people buy a gift voucher")),
     ("POST", "/gift-vouchers", Public("where people buy a gift voucher")),
     (
@@ -292,6 +293,11 @@ const ROUTES: &[(&str, &str, Access)] = &[
         "POST",
         "{company}.tourkada.test/news-stops/{id}",
         Public("signed link: one_press_stops_the_news"),
+    ),
+    (
+        "GET",
+        "{company}.tourkada.test/my-receipt/{id}",
+        Public("signed link: a_receipt_shows_what_was_booked_and_paid"),
     ),
     (
         "GET",
@@ -450,6 +456,16 @@ const ROUTES: &[(&str, &str, Access)] = &[
         Public("needs a code: everything_else_needs_a_code"),
     ),
     (
+        "PUT",
+        "/my-booking/invoice-details",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
+    (
+        "DELETE",
+        "/my-booking/invoice-details",
+        Public("needs a code: everything_else_needs_a_code"),
+    ),
+    (
         "GET",
         "/my-booking/move/create",
         Public("needs a code: everything_else_needs_a_code"),
@@ -542,6 +558,14 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/bookings/{booking}/online-refunds", Manager),
     ("POST", "/bookings/{booking}/voucher-payments", Manager),
     ("POST", "/bookings/{booking}/voucher-refunds", Manager),
+    ("GET", "/invoices", Manager),
+    ("GET", "/invoices/export", Manager),
+    ("DELETE", "/invoices/{invoice}", Manager),
+    ("POST", "/bookings/{booking}/invoices", Manager),
+    ("PUT", "/bookings/{booking}/invoice-details", Manager),
+    ("DELETE", "/bookings/{booking}/invoice-details", Manager),
+    ("POST", "/bookings/{booking}/invoice-exemption", Manager),
+    ("DELETE", "/bookings/{booking}/invoice-exemption", Manager),
     ("GET", "/vouchers", Manager),
     ("GET", "/vouchers/create", Manager),
     ("POST", "/vouchers", Manager),
@@ -555,6 +579,10 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/settings/payments", Admin),
     ("PUT", "/settings/payments/refund-limit", Admin),
     ("PUT", "/settings/payments", Admin),
+    ("GET", "/settings/tax", Admin),
+    ("PUT", "/settings/tax", Admin),
+    ("POST", "/settings/tax/certificate", Admin),
+    ("DELETE", "/settings/tax/certificate", Admin),
     ("GET", "/settings/email", Admin),
     ("POST", "/settings/email", Admin),
     ("PUT", "/settings/email", Admin),
@@ -865,6 +893,7 @@ struct Records<'a> {
     payment: &'a Payment,
     payment_way: &'a PaymentWay,
     gift_voucher: &'a GiftVoucher,
+    invoice: &'a Invoice,
     online_payment: &'a OnlinePayment,
     notice: u64,
 }
@@ -884,6 +913,7 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{reference}", &records.online_payment.reference)
         .replace("{payment}", &records.payment.id.to_string())
         .replace("{payment_way}", &records.payment_way.id.to_string())
+        .replace("{invoice}", &records.invoice.id.to_string())
         .replace("{gift_voucher}", &records.gift_voucher.id.to_string())
         .replace("{post}", &records.post.id.to_string())
         .replace("{slug}", &records.place.slug)
@@ -1001,6 +1031,7 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
             })
             .await?,
             payment_way: &PaymentWay::factory().create().await?,
+            invoice: &create!(Invoice::factory() { booking: &booking }).await?,
             gift_voucher: &create!(GiftVoucher::factory() {
                 proof: Json(ReportPhoto { name: "receipt".to_owned(), width: 480 }),
             })
@@ -1144,13 +1175,14 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
         rents_vans: true
     })
     .await?;
+    with_tax_details(&mut company).await?;
     storage::put(&format!("companies/{}/railing-480.jpg", company.id), "A photo").await?;
     storage::put(&format!("companies/{}/receipt-480.jpg", company.id), "A photo").await?;
     let ana = User::factory().admin().create().await?;
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 49);
+    assert_eq!(before.len(), 50);
 
     for (method, uri, access) in private_routes() {
         // Help is the same at every company...
@@ -1192,6 +1224,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 payment: &other.payment,
                 payment_way: &other.payment_way,
                 gift_voucher: &other.gift_voucher,
+                invoice: &other.invoice,
                 online_payment: &other.online_payment,
                 // Only the Tourkada team opens an address with one...
                 notice: 0,
@@ -1218,7 +1251,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
 
 #[laravel::test]
 async fn no_page_shows_another_companys_records(app: Application) -> laravel::Result<()> {
-    red_carabao().await?;
+    with_tax_details(&mut red_carabao().await?).await?;
     let ana = User::factory().admin().create().await?;
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
@@ -1241,6 +1274,8 @@ async fn no_page_shows_another_companys_records(app: Application) -> laravel::Re
         let searches = if uri.starts_with("/settings/guest-details") {
             // Finds one person at a time, and nobody without their address or reference...
             vec![by_reference.as_str()]
+        } else if uri == "/invoices" {
+            vec!["", "&show=written"]
         } else {
             vec!["", "&search=Verde"]
         };

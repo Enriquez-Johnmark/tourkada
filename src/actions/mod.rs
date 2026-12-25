@@ -21,6 +21,7 @@ pub mod gift_vouchers;
 pub mod guest_details;
 pub mod guest_emails;
 pub mod imports;
+pub mod invoices;
 pub mod move_requests;
 pub mod news;
 pub mod office_alerts;

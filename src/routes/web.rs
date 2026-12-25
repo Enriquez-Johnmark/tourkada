@@ -5,28 +5,29 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     about_photos, account_passwords, accounts, affiliate_codes, agent, answer_email_retries, audit_logs,
-    balance_exceptions, blackout_dates, boat_closures, boat_departures, boat_photo_positions, boat_photos,
-    booking_buttons, booking_cancellations, booking_cash, booking_confirmation_emails, booking_confirmations,
-    booking_guests, booking_holds, bookings, cancellation_acceptances, cancellation_dismissals, cancelled_days,
-    check_ins, companies, company_admins, company_closures, company_details, company_logos, company_suspensions,
-    company_terms, conversation_answers, conversation_assignments, conversation_notes, conversation_resolutions,
-    conversations, customers, data_exports, date_change_answers, date_changes, demonstrations, departure_bookings,
-    departure_calendars, departure_cancellations, departure_completions, departure_confirmation_emails,
-    departure_confirmations, departure_costs, departure_date_changes, departure_emails, departure_group_chats,
-    departure_messages, departure_publications, departure_staff, departure_vehicles, departures, discount_approvals,
-    discount_refusals, email_accounts, email_tests, first_pages, front_door, guest_cancellations, guest_details,
-    guest_details_periods, guest_email_retries, guest_emails, guest_extras, guest_lists, help, home, imports,
-    invitations, lead_guests, money_reports, move_approvals, move_refusals, newsletter_sendings, newsletter_tests,
-    newsletters, no_show_overrides, notices, online_refunds, package_archives, package_copies, package_photo_positions,
-    package_photos, package_publications, packages, passenger_lists, passwords, payment_acceptances, payment_accounts,
-    payment_refusals, payment_tries, payment_way_retirements, payment_ways, payments, pictures, place_texts,
-    post_covers, post_publications, posts, public, recovery_codes, refunds, reports, review_hidings, reviews,
-    ride_bookings, ride_times, ride_vans, rides, room_guests, rooms, schedules, sessions, settings, setup,
-    site_features, site_looks, site_pages, staff, staff_invitations, staff_password_resets, staff_sessions,
-    staff_suspensions, staff_two_step, support_access, support_visits, ticket_checks, trip_reaches, trip_report_photos,
-    trip_report_resolutions, trip_reports, two_step, two_step_challenges, vehicle_days, vehicle_offers,
-    vehicle_retirements, vehicles, voucher_acceptances, voucher_emails, voucher_lookups, voucher_payments,
-    voucher_proofs, voucher_refunds, voucher_refusals, voucher_returns, vouchers, waiting_list_entries, welcome,
+    balance_exceptions, bir_certificates, blackout_dates, boat_closures, boat_departures, boat_photo_positions,
+    boat_photos, booking_buttons, booking_cancellations, booking_cash, booking_confirmation_emails,
+    booking_confirmations, booking_guests, booking_holds, bookings, cancellation_acceptances, cancellation_dismissals,
+    cancelled_days, check_ins, companies, company_admins, company_closures, company_details, company_logos,
+    company_suspensions, company_terms, conversation_answers, conversation_assignments, conversation_notes,
+    conversation_resolutions, conversations, customers, data_exports, date_change_answers, date_changes,
+    demonstrations, departure_bookings, departure_calendars, departure_cancellations, departure_completions,
+    departure_confirmation_emails, departure_confirmations, departure_costs, departure_date_changes, departure_emails,
+    departure_group_chats, departure_messages, departure_publications, departure_staff, departure_vehicles, departures,
+    discount_approvals, discount_refusals, email_accounts, email_tests, first_pages, front_door, guest_cancellations,
+    guest_details, guest_details_periods, guest_email_retries, guest_emails, guest_extras, guest_lists, help, home,
+    imports, invitations, invoice_details, invoice_exemptions, invoices, lead_guests, money_reports, move_approvals,
+    move_refusals, newsletter_sendings, newsletter_tests, newsletters, no_show_overrides, notices, online_refunds,
+    package_archives, package_copies, package_photo_positions, package_photos, package_publications, packages,
+    passenger_lists, passwords, payment_acceptances, payment_accounts, payment_refusals, payment_tries,
+    payment_way_retirements, payment_ways, payments, pictures, place_texts, post_covers, post_publications, posts,
+    public, recovery_codes, refunds, reports, review_hidings, reviews, ride_bookings, ride_times, ride_vans, rides,
+    room_guests, rooms, schedules, sessions, settings, setup, site_features, site_looks, site_pages, staff,
+    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
+    support_visits, tax_details, ticket_checks, trip_reaches, trip_report_photos, trip_report_resolutions,
+    trip_reports, two_step, two_step_challenges, vehicle_days, vehicle_offers, vehicle_retirements, vehicles,
+    voucher_acceptances, voucher_emails, voucher_lookups, voucher_payments, voucher_proofs, voucher_refunds,
+    voucher_refusals, voucher_returns, vouchers, waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -111,6 +112,9 @@ pub fn routes(route: &mut Router, domain: &str) {
                         .get("/my-ticket/{id}", public::tickets::show)
                         .with_head(Head::new().title("Your ticket"));
                     route.get("/my-ticket/{id}/calendar", public::ticket_calendars::show);
+                    route
+                        .get("/my-receipt/{id}", public::my_receipts::show)
+                        .with_head(Head::new().title("Payment receipt"));
                     route.get("/support-visits/{id}/{version}", support_visits::show);
                     route.get("/conversations/{id}", public::conversation_links::show);
                 });
@@ -142,6 +146,7 @@ fn public_site(route: &mut Router) {
     route.get("/our-impact", public::impact::show);
     route.get("/questions", public::questions::index);
     route.get("/reviews", public::reviews::index);
+    route.get("/registration", public::registration::show);
     route.get("/private-trips", public::private_trips::create);
     route.get("/boats", public::boats::index);
     route.get("/boats/{slug}", public::boats::show);
@@ -212,6 +217,8 @@ fn public_site(route: &mut Router) {
                 route.post("/my-booking/guests", public::my_guests::store);
                 route.get("/my-booking/guests/{guest}/edit", public::my_guests::edit);
                 route.put("/my-booking/guests/{guest}", public::my_guests::update);
+                route.put("/my-booking/invoice-details", public::my_invoice_details::update);
+                route.delete("/my-booking/invoice-details", public::my_invoice_details::destroy);
                 route.get("/my-booking/move/create", public::my_moves::create);
                 route.post("/my-booking/move", public::my_moves::store);
                 route.delete("/my-booking/move", public::my_moves::destroy);
@@ -399,6 +406,16 @@ fn company_and_team(route: &mut Router, domain: &str) {
             route.post("/bookings/{booking}/online-refunds", online_refunds::store);
             route.post("/bookings/{booking}/voucher-payments", voucher_payments::store);
             route.post("/bookings/{booking}/voucher-refunds", voucher_refunds::store);
+            route
+                .get("/invoices", invoices::index)
+                .with_head(Head::new().title("Invoices"));
+            route.get("/invoices/export", invoices::export);
+            route.delete("/invoices/{invoice}", invoices::destroy);
+            route.post("/bookings/{booking}/invoices", invoices::store);
+            route.put("/bookings/{booking}/invoice-details", invoice_details::update);
+            route.delete("/bookings/{booking}/invoice-details", invoice_details::destroy);
+            route.post("/bookings/{booking}/invoice-exemption", invoice_exemptions::store);
+            route.delete("/bookings/{booking}/invoice-exemption", invoice_exemptions::destroy);
             route
                 .get("/vouchers", vouchers::index)
                 .with_head(Head::new().title("Gift vouchers"));
@@ -737,6 +754,12 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/settings/site/places/{slug}/edit", place_texts::edit)
                 .with_head(Head::new().title("Text about a place"));
             route.put("/settings/site/places/{slug}", place_texts::update);
+            route
+                .get("/settings/tax", tax_details::edit)
+                .with_head(Head::new().title("Tax and receipts"));
+            route.put("/settings/tax", tax_details::update);
+            route.post("/settings/tax/certificate", bir_certificates::store);
+            route.delete("/settings/tax/certificate", bir_certificates::destroy);
             route
                 .get("/settings/email", email_accounts::edit)
                 .with_head(Head::new().title("Your email service"));

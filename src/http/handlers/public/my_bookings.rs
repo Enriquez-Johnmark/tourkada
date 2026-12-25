@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use crate::actions;
 use crate::actions::bookings::{Details, RideAddresses, guest_label};
 use crate::actions::payments::{self, Money};
-use crate::actions::{booking_codes, date_changes, move_requests, pickups, tickets, waivers};
+use crate::actions::{booking_codes, date_changes, invoices, move_requests, pickups, tickets, waivers};
 use crate::http::handlers;
 use crate::models::{Booking, Departure, Guest, MoveRequest, SeatState};
 use crate::rules::PhoneNumber;
@@ -251,6 +251,7 @@ pub async fn opened(session: &Session) -> laravel::Result<Option<Booking>> {
         .with((
             Booking::guests,
             Booking::payments,
+            Booking::invoices,
             Booking::departure.with(Departure::tour_package),
         ))
         .filter(Booking::id.eq(opened.booking_id))
@@ -407,6 +408,8 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
         "waiver_url": waivers::link(booking).await?,
         "pay_url": payments::link(booking).await?,
         "money": Money::of(booking)?,
+        "receipt_url": invoices::receipt_link(booking).await?,
+        "invoice": invoice(booking).await?,
         "local_fees": departure.tour_package.local_fees,
         "moving": moving,
         "cancelling": cancelling,
@@ -418,6 +421,25 @@ async fn everything(booking: &Booking) -> laravel::Result<Value> {
             "non_refundable_centavos": booking.non_refundable_centavos,
         }),
     }))
+}
+
+/// Whose name goes on the invoice, and its number once the company wrote it. Nothing while there is nothing to say.
+async fn invoice(booking: &Booking) -> laravel::Result<Option<Value>> {
+    let can_ask = invoices::can_ask(booking).await?;
+
+    if !can_ask && (booking.invoices.is_empty() || !invoices::are_kept().await?) {
+        return Ok(None);
+    }
+
+    Ok(Some(json!({
+        "can_ask": can_ask,
+        "buyer": invoices::buyer_of(booking).as_ref().map(handlers::invoices::shown),
+        "lines": booking
+            .invoices
+            .iter()
+            .map(|invoice| json!({ "number": invoice.number, "issued_on": invoice.issued_on }))
+            .collect::<Vec<_>>(),
+    })))
 }
 
 fn held_until(booking: &Booking) -> Option<Timestamp> {

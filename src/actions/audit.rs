@@ -294,6 +294,7 @@ impl Auditable for Company {
     fn audit_fields(&self) -> serde_json::Result<Value> {
         let mut fields = serde_json::to_value(self)?;
         fields["about_photo"] = json!(self.about_photo.as_ref().map(|photo| &photo.description));
+        fields["bir_certificate"] = json!(self.bir_certificate.as_ref().map(|photo| &photo.description));
         fields["headline_photo"] = json!(self.headline_photo.as_ref().map(|photo| &photo.description));
 
         Ok(fields)

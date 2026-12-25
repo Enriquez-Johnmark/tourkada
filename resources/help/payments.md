@@ -39,6 +39,8 @@ Open the booking and choose **Add a payment**. It counts at once.
 
 A guest with a gift voucher can pay with it too. Choose **A gift voucher**, and type its code.
 
+Guests can open a payment receipt once a payment is accepted, if an Admin turned that on. See **Receipts and invoices**.
+
 ## Give money back
 
 Open the booking and choose **Add a refund**. The amount is filled in when the guests paid more than they owe, such as after a cancellation. It can't be more than they paid.

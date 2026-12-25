@@ -2,7 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::actions::{boats, conversations, gift_vouchers, payments, rides, support};
+use crate::actions::{boats, conversations, gift_vouchers, invoices, payments, rides, support};
 use crate::help;
 use crate::http::handlers::public::places;
 use crate::http::handlers::setup;
@@ -24,7 +24,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let is_platform = matches!(site, Some(Site::Platform));
         let mut support_until = None;
         let mut contact = json!(null);
-        let mut has = json!({ "posts": false, "reviews": false, "about": false, "impact": false, "questions": false, "payments": false, "destinations": false, "trips_abroad": false, "boats": false, "rides": false, "gift_vouchers": false });
+        let mut has = json!({ "posts": false, "reviews": false, "about": false, "impact": false, "questions": false, "payments": false, "destinations": false, "trips_abroad": false, "boats": false, "rides": false, "gift_vouchers": false, "registration": false });
         let mut is_answering = false;
         let (site_name, brand_color, theme, logo) = match site {
             Some(Site::Company(_)) => {
@@ -50,6 +50,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "destinations": Box::pin(places::is_choice(company.reach())).await?,
                     "boats": Box::pin(boats::has_offers(&company)).await?,
                     "rides": Box::pin(rides::has_offers(&company)).await?,
+                    "registration": company.bir_certificate.is_some(),
                     "gift_vouchers": Box::pin(gift_vouchers::are_on_sale(&company)).await?
                         || Box::pin(gift_vouchers::are_in_use()).await?,
                     "trips_abroad": company.reach() == TripReach::SeveralCountries,
@@ -132,6 +133,11 @@ async fn auth(user: Option<&User>) -> laravel::Result<Value> {
         "rents_vans": manages_packages && tenancy::company().await?.rents_vans,
         "has_vouchers": manages_packages
             && (tenancy::company().await?.sells_gift_vouchers || GiftVoucher::query().exists().await?),
+        "invoices_waiting": if manages_packages && invoices::are_kept().await? {
+            Some(invoices::to_write().await?)
+        } else {
+            None
+        },
         "needs_setup": manages_company && !setup::missing_steps().await?.is_empty(),
         "messages_waiting": if manages_packages { conversations::waiting().await? } else { 0 },
         "payments_waiting": if manages_packages { payments::to_check().await? } else { 0 },

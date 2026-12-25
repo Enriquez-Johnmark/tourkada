@@ -11,7 +11,7 @@ use crate::{csv, pictures, tenancy};
 /// What the company's file holds. The row policies choose the rows, so every query must run inside the company.
 ///
 /// Sign-in secrets are left out by naming the columns of `users`. Every other table is copied whole.
-const FILES: [(&str, &str); 45] = [
+const FILES: [(&str, &str); 46] = [
     (
         "company.csv",
         "SELECT row_to_json(t)::text AS row FROM companies t WHERE id = current_company_id()",
@@ -112,6 +112,10 @@ const FILES: [(&str, &str); 45] = [
         "SELECT (to_jsonb(t) - 'reference_key' - 'phone_key')::text AS row FROM payments t ORDER BY id",
     ),
     (
+        "invoices.csv",
+        "SELECT (to_jsonb(t) - 'number_key')::text AS row FROM invoices t ORDER BY id",
+    ),
+    (
         "gift-vouchers.csv",
         "SELECT (to_jsonb(t) - 'reference_key')::text AS row FROM gift_vouchers t ORDER BY id",
     ),
@@ -198,7 +202,7 @@ const FILES: [(&str, &str); 45] = [
 ];
 
 /// Columns that the database keeps encrypted. The company gets its own records in plain text.
-const ENCRYPTED: [(&str, &str); 10] = [
+const ENCRYPTED: [(&str, &str); 13] = [
     ("trip-reports.csv", "body"),
     ("bookings.csv", "emergency_contact_name"),
     ("bookings.csv", "emergency_contact_number"),
@@ -207,6 +211,9 @@ const ENCRYPTED: [(&str, &str); 10] = [
     ("bookings.csv", "dropoff_address"),
     ("bookings.csv", "flight_number"),
     ("bookings.csv", "office_note"),
+    ("bookings.csv", "invoice_name"),
+    ("bookings.csv", "invoice_address"),
+    ("bookings.csv", "invoice_tax_number"),
     ("guests.csv", "birthday"),
     ("guests.csv", "address"),
 ];
@@ -253,7 +260,7 @@ pub async fn zip() -> laravel::Result<Vec<u8>> {
 /// The logo, and the largest copy of the company's own photos, of each package photo and of the photos in trip reports.
 async fn pictures() -> laravel::Result<Vec<String>> {
     let company = tenancy::company().await?;
-    let own: Vec<String> = [&company.about_photo, &company.headline_photo]
+    let own: Vec<String> = [&company.about_photo, &company.headline_photo, &company.bir_certificate]
         .into_iter()
         .flatten()
         .filter_map(|photo| photo.files().pop())

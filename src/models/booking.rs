@@ -7,7 +7,7 @@ use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{
-    AffiliateCode, CancellationRequest, Departure, DepartureStatus, Discount, DiscountRequest, FeeStep, Guest,
+    AffiliateCode, CancellationRequest, Departure, DepartureStatus, Discount, DiscountRequest, FeeStep, Guest, Invoice,
     MoveRequest, Payment, SeatState, TourPackage, User, cancellation_fee,
 };
 use crate::readable_code;
@@ -64,6 +64,18 @@ pub struct Booking {
     /// What only Managers read.
     #[serde(skip)]
     pub office_note: Option<Encrypted<String>>,
+    /// Whose name the guests want on the invoice. Without it, the invoice is for the lead guest.
+    #[serde(skip)]
+    pub invoice_name: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub invoice_address: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub invoice_tax_number: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub invoice_asked_at: Option<Timestamp>,
+    /// Why this booking gets no invoice of its own.
+    #[serde(skip)]
+    pub no_invoice_reason: Option<String>,
     /// The prices, terms, policy and fees it was sold with.
     pub rates: Json<Vec<Rate>>,
     pub booking_terms: Option<String>,
@@ -118,6 +130,8 @@ pub struct Booking {
     pub move_requests: HasMany<MoveRequest>,
     #[has_many]
     pub payments: HasMany<Payment>,
+    #[has_many]
+    pub invoices: HasMany<Invoice>,
 }
 
 impl Booking {

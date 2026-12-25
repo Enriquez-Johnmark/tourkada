@@ -158,3 +158,45 @@ fn contrast_with_white(color: &str) -> Option<f64> {
 
     Some(1.05 / (luminance + 0.05))
 }
+
+/// A Philippine tax number, whose last digits are the code of the branch.
+pub struct TaxNumber;
+
+impl ValidationRule for TaxNumber {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let number = field.value.and_then(|value| value.as_str()).unwrap_or_default();
+
+        if tax_number(number).is_some() {
+            Ok(())
+        } else {
+            Err(field.reject("Enter the TIN as on your BIR certificate, such as 123-456-789-00000."))
+        }
+    }
+}
+
+/// A TIN as the BIR writes it, such as 123-456-789-00000. The head office has the code 00000. `None` when it isn't one.
+pub fn tax_number(text: &str) -> Option<String> {
+    let mut digits = String::new();
+
+    for letter in text.trim().chars() {
+        match letter {
+            '0'..='9' => digits.push(letter),
+            '-' | ' ' | '.' => {}
+            _ => return None,
+        }
+    }
+
+    // Older certificates have a shorter code for the branch, or none...
+    if !matches!(digits.len(), 9 | 12..=14) {
+        return None;
+    }
+
+    let (person, branch) = digits.split_at(9);
+
+    Some(format!(
+        "{}-{}-{}-{branch:0>5}",
+        &person[..3],
+        &person[3..6],
+        &person[6..]
+    ))
+}

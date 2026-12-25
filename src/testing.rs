@@ -1,15 +1,16 @@
 use laravel::Application;
 use laravel::db;
 use laravel::foundation::ApplicationBuilder;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
+use laravel::time::civil::date;
 
 use crate::actions::two_step;
 use crate::models::{
     AffiliateCode, BlackoutDate, BoatClosure, BoatPhoto, BoatTrip, Booking, CancellationRequest, Company, Conversation,
     ConversationMessage, DateChange, DateChangeAnswer, DateWish, Departure, DepartureSchedule, DepartureStatus,
-    DiscountRequest, EmailAccount, GiftVoucher, Guest, GuestEmail, MoveRequest, OnlinePayment, OnlineRefund,
+    DiscountRequest, EmailAccount, GiftVoucher, Guest, GuestEmail, Invoice, MoveRequest, OnlinePayment, OnlineRefund,
     PackagePhoto, Payment, PaymentWay, PlaceText, Post, Question, Review, Ride, Room, TourPackage, TripReport, User,
     Vehicle, WaitingListEntry, Waiver,
 };
@@ -27,6 +28,19 @@ pub async fn red_carabao() -> laravel::Result<Company> {
     tenancy::assume(&company).await?;
 
     Ok(company)
+}
+
+/// Give a company its tax details, and turn on what they allow.
+pub async fn with_tax_details(company: &mut Company) -> laravel::Result<()> {
+    update!(company {
+        tax_name: "Red Carabao Travel and Tours",
+        tax_number: "123-456-789-00000",
+        tax_address: "12 Rizal Street, Tagbilaran City",
+        is_vat_registered: true,
+        gives_receipts: true,
+        invoices_since: date(2026, 12, 1),
+    })
+    .await
 }
 
 /// A second company, whose records Red Carabao must never see. "Isla Verde" is in every name it has.
@@ -64,6 +78,7 @@ pub struct Neighbour {
     pub payment: Payment,
     pub payment_way: PaymentWay,
     pub gift_voucher: GiftVoucher,
+    pub invoice: Invoice,
     pub online_payment: OnlinePayment,
 }
 
@@ -73,6 +88,12 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         name: "Isla Verde",
         slug: "isla-verde",
         about: "The Isla Verde Family",
+        tax_name: "Isla Verde Dive Shop",
+        tax_number: "222-333-444-00000",
+        tax_address: "Isla Verde",
+        is_vat_registered: false,
+        gives_receipts: true,
+        invoices_since: date(2020, 1, 1),
         impact: "Isla Verde plants mangroves",
         questions: vec![Question {
             question: "Where is Isla Verde?".to_owned(),
@@ -182,6 +203,13 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             buyer_email: "buyer@isla-verde.test"
         })
         .await?;
+        let invoice = create!(Invoice::factory() {
+            booking: &booking,
+            number: "VERDE-7",
+            number_key: "VERDE-7",
+            issued_on: departure.departs_on,
+        })
+        .await?;
         create!(EmailAccount::factory() { address: "trips@isla-verde.test" }).await?;
         let online_payment = OnlinePayment::factory().create().await?;
         create!(OnlineRefund::factory() { booking: &booking, payment: &payment }).await?;
@@ -239,6 +267,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             payment,
             payment_way,
             gift_voucher,
+            invoice,
             online_payment,
         })
     })

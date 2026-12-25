@@ -3,6 +3,7 @@ use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -115,6 +116,18 @@ pub struct Company {
     pub headline_photo: Option<Json<Cover>>,
     #[default]
     pub questions: Json<Vec<Question>>,
+    /// The company as its BIR certificate names it, for receipts. The TIN has the code of the branch at its end.
+    pub tax_name: Option<String>,
+    pub tax_number: Option<String>,
+    pub tax_address: Option<String>,
+    pub is_vat_registered: Option<bool>,
+    /// A picture of that certificate, which the site shows to everyone.
+    pub bir_certificate: Option<Json<Cover>>,
+    /// Whether a booking has a payment receipt. The database asks for the tax details first.
+    #[default]
+    pub gives_receipts: bool,
+    /// Trips from this day on count in the list of invoices to write. None means that nobody sees the list.
+    pub invoices_since: Option<Date>,
     /// Guests' details are deleted this long after their trip. Kept until someone deletes them when empty.
     pub guest_details_months: Option<i32>,
     /// Until when the Tourkada team may start a visit.

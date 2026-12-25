@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use crate::actions::email_accounts::SentFor;
 use crate::actions::payments::{self, Money};
 use crate::actions::pickups::{self, Pickup};
-use crate::actions::{extras, gift_vouchers, one_time_codes, tickets, waivers};
+use crate::actions::{extras, gift_vouchers, invoices, one_time_codes, tickets, waivers};
 use crate::http::handlers::{date_changes, invitations, public};
 use crate::models::{
     Conversation, DateChangeAnswer, Departure, FeePaid, GiftVoucher, Guest, GuestEmail, GuestEmailKind, Newsletter,
@@ -161,6 +161,7 @@ pub struct GuestMail {
     pub group_chat_url: Option<String>,
     /// Where the guests sign the waiver, while one of them still has to.
     pub waiver_url: Option<String>,
+    receipt_url: Option<String>,
     /// Where the guest pays, while something is left.
     pub pay_url: Option<String>,
     /// Whether paying is what this email is about.
@@ -339,6 +340,10 @@ impl GuestMail {
         } else {
             None
         };
+        let receipt_url = match email.kind {
+            GuestEmailKind::PaymentAccepted | GuestEmailKind::Refund => invoices::receipt_link(booking).await?,
+            _ => None,
+        };
         let group_chat_url = departure.group_chat_url.clone().filter(|_| ticket_url.is_some());
         let waiver_url = match ticket_url {
             Some(_) => waivers::link(booking).await?,
@@ -350,6 +355,7 @@ impl GuestMail {
             ticket_url,
             group_chat_url,
             waiver_url,
+            receipt_url,
             pay_url,
             pays_first,
             booking_url: format!(
@@ -385,6 +391,7 @@ impl Mailable for GuestMail {
                 ticket_url => self.ticket_url,
                 group_chat_url => self.group_chat_url,
                 waiver_url => self.waiver_url,
+                receipt_url => self.receipt_url,
                 pay_url => self.pay_url,
                 pays_first => self.pays_first,
                 is_ride => self.is_ride,

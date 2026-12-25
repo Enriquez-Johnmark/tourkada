@@ -33,6 +33,10 @@
         <p><strong>Something is left to pay.</strong> <a href="{{ pay_url }}">See how to pay</a>.</p>
     {% endif %}
 
+    {% if receipt_url %}
+        <p><a href="{{ receipt_url }}">Open your payment receipt</a>, to keep or print.</p>
+    {% endif %}
+
     {% if group_chat_url %}
         <p><strong>Meet the others before you go.</strong> <a href="{{ group_chat_url }}">Join the group chat of this trip</a>. Everyone in it can see your name and number.</p>
     {% endif %}

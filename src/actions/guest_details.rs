@@ -275,6 +275,7 @@ async fn forget(actor: Option<&User>, id: u64, guest_ids: &[u64]) -> laravel::Re
 
         if is_everyone {
             let reason = booking.over_capacity_reason.is_some().then_some(DELETED);
+            let no_invoice = booking.no_invoice_reason.is_some().then_some(DELETED);
             let exception = booking.balance_exception_reason.is_some().then_some(DELETED);
             update!(booking {
                 emergency_contact_name: None::<String>,
@@ -284,6 +285,10 @@ async fn forget(actor: Option<&User>, id: u64, guest_ids: &[u64]) -> laravel::Re
                 dropoff_address: None::<String>,
                 flight_number: None::<String>,
                 office_note: None::<String>,
+                invoice_name: None::<String>,
+                invoice_address: None::<String>,
+                invoice_tax_number: None::<String>,
+                no_invoice_reason: no_invoice,
                 over_capacity_reason: reason,
                 balance_exception_reason: exception,
                 guest_details_deleted_at: laravel::now(),
@@ -394,6 +399,21 @@ pub async fn sheet(actor: &User, search: &str) -> laravel::Result<String> {
             &about,
             "Drop-off",
             booking.dropoff_address.as_deref().map(String::as_str),
+        );
+        add(
+            &about,
+            "Invoice for",
+            booking.invoice_name.as_deref().map(String::as_str),
+        );
+        add(
+            &about,
+            "Address on the invoice",
+            booking.invoice_address.as_deref().map(String::as_str),
+        );
+        add(
+            &about,
+            "TIN on the invoice",
+            booking.invoice_tax_number.as_deref().map(String::as_str),
         );
         add(&about, "Flight", booking.flight_number.as_deref().map(String::as_str));
 

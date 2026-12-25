@@ -15,6 +15,7 @@ use crate::actions::{self, pickups, seats, waivers};
 use crate::http::handlers::customers;
 use crate::http::handlers::date_changes::question as question_of;
 use crate::http::handlers::guest_emails;
+use crate::http::handlers::invoices;
 use crate::http::handlers::payments;
 use crate::models::{
     AffiliateCode, AuditArea, AuditLog, Booking, BookingSource, CancellationRequest, CancellationRequestStatus,
@@ -354,6 +355,8 @@ pub async fn show(mut booking: Booking, Query(asking): Query<Asking>) -> laravel
             "history" => history,
             "emails" => guest_emails::of_booking(booking.id).await?,
             "payments" => payments::of_booking(&booking).await?,
+            "invoice" => invoices::of_booking(&booking).await?,
+            "receipt_url" => actions::invoices::receipt_link(&booking).await?,
             "waivers" => waivers,
             "waiver_url" => waivers::link(&booking).await?,
             "recipient" => actions::guest_emails::recipient(&booking).map(str::to_owned),

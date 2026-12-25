@@ -58,6 +58,7 @@ pub async fn sitemap() -> laravel::Result<View> {
         ("vans", !rides.is_empty()),
         ("gift-vouchers", actions::gift_vouchers::are_on_sale(&company).await?),
         ("news", company.sends_news),
+        ("registration", company.bir_certificate.is_some()),
         ("questions", !company.questions.is_empty()),
         ("reviews", Review::query().filter(Review::is_shown()).exists().await?),
     ] {
