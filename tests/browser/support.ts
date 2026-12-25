@@ -91,8 +91,16 @@ export async function confirm(button: Locator, answer: string) {
 
 /** No accessibility problem, and nothing wider than the screen. The error page counts only when a test expects it. */
 export async function check(page: Page, { isError = false } = {}) {
-    // A button halfway through its fade from disabled has colors that nobody reads...
-    await page.evaluate(() => Promise.allSettled(document.getAnimations().map(({ finished }) => finished)));
+    // What is still loading is faded on purpose...
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    // A button halfway through its fade from disabled has colors that nobody reads. One may also start
+    // its fade while axe looks, so until then every change of color is there at once...
+    await page.evaluate(async () => {
+        const still = new CSSStyleSheet();
+        still.replaceSync('*, ::before, ::after { transition: none !important }');
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, still];
+        await Promise.allSettled(document.getAnimations().map(({ finished }) => finished));
+    });
     await page.evaluate(axe.source);
     const found = await page.evaluate(async () => {
         const { violations } = await (window as unknown as { axe: typeof axe }).axe.run(document, {
@@ -100,6 +108,9 @@ export async function check(page: Page, { isError = false } = {}) {
         });
 
         return violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`);
+    });
+    await page.evaluate(() => {
+        document.adoptedStyleSheets = document.adoptedStyleSheets.slice(0, -1);
     });
     expect(found, `accessibility of ${page.url()}`).toEqual([]);
 
