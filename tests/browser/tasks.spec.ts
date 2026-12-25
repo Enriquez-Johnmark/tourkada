@@ -946,8 +946,8 @@ test('someone buys a gift voucher, and a guest pays with it', async ({ page, bro
 test('a guest asks for an invoice, and the office adds its number', async ({ page, browser }) => {
     const desk = await (await browser.newContext({ storageState: session('manager') })).newPage();
     await desk.goto(`${COMPANY}/bookings/create`);
-    // The first date in the list has few seats left once both screen sizes have booked it...
-    await press(desk.getByRole('link', { name: /Bohol Countryside Day Tour/ }).last());
+    // A trip of its own, because the guests on every date of Bohol end up on the first one...
+    await press(desk.getByRole('link', { name: /Siquijor Long Weekend/ }).last());
     const lastName = `Lim ${suffix()}`;
     await type(desk.getByLabel('Last name'), lastName);
     await type(desk.getByLabel('Contact number'), '+63 917 555 0177');
