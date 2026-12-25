@@ -36,4 +36,4 @@ Questions only the owner, a lawyer or an accountant can answer. When one is answ
 | OQ-018 | Do foreign and Filipino guests pay the same price? Packages already support extra rates. |
 | OQ-019 | Which packages have supplier costs that can't be recovered, and need a higher downpayment or stricter fees? |
 | OQ-022 | How often must agents repay their credit, and what happens when they are late? |
-| OQ-023 | Is each company VAT-registered and accredited by the Department of Tourism, and what must its invoices show? Ask an accountant. |
+| OQ-023 | Is each company VAT-registered and accredited by the Department of Tourism? Ask an accountant: Is VAT due on the whole price or on the commission? When does a deposit or a gift voucher need an invoice? Must a company register the payment receipt with the BIR (D-156 to D-161)? Does it need electronic invoices by 31 December 2026 (RMC 98-2026)? |

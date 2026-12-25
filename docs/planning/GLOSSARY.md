@@ -171,6 +171,14 @@ _Avoid_: date change (that is the company's own proposal)
 **Receipt**: The picture or number with which a guest shows that they paid.
 _Avoid_: proof of payment
 
+**Payment receipt**: The page that says what a booking costs, what was paid and what is left. It is made here, and is no tax invoice.
+_Avoid_: official receipt, acknowledgement
+
+**Invoice**: The company's own proof of a sale for the BIR, from its booklet or program. Only its number, day and amount are kept here.
+_Avoid_: bill, official receipt
+
+**Tax details**: The company's name, TIN and address as its BIR certificate has them, and whether it is VAT-registered.
+
 **Way to pay**: Where guests send money, such as the company's GCash number.
 
 **Refund**: Money that the company sent back.
