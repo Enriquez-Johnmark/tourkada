@@ -95,4 +95,4 @@ GitHub runs these on every push to `main`, and once a week. If one fails, the ne
 | Gitleaks | A secret is anywhere in the history. GitHub only |
 | CodeQL | Never. Its findings are in the repository's Security tab |
 
-`scripts/check-the-checks.sh` proves that these checks can fail: it plants a mistake for each and expects it to be caught. GitHub runs it weekly and when a check changes.
+`scripts/check-the-checks.sh` proves that these checks can fail: it plants a mistake for each and expects it to be caught. GitHub runs its three parts (`code`, `browser` and `coverage`) side by side, weekly and when a check changes.

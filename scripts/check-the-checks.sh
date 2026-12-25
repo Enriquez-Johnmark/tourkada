@@ -2,8 +2,10 @@
 # Proves that each check can fail. In a copy of the last commit, it runs a check, plants one
 # mistake, and runs the check again: now it must fail, and name the mistake.
 #
-# Usage: scripts/check-the-checks.sh. Needs PostgreSQL, npm ci, Playwright's Chromium, cargo-deny and cargo-llvm-cov.
+# Usage: scripts/check-the-checks.sh [code|browser|coverage], or every part without a name. Needs PostgreSQL, npm ci, Playwright's Chromium, cargo-deny and cargo-llvm-cov.
 set -uo pipefail
+PART="${1:-}"
+[[ "$PART" =~ ^(code|browser|coverage)?$ ]] || { echo "There is no part called $PART." >&2; exit 2; }
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
 COPY="$WORK/repo"
@@ -19,13 +21,24 @@ ln -s "$ROOT/node_modules" "$COPY/node_modules"
 cd "$COPY" || exit 1
 
 missed=0
+declare -A passes
 reset() { git checkout --quiet -- . && git clean -fdq -e .env -e node_modules; }
-fail() { echo "MISSED  $1"; tail -20 "$LOG"; missed=$((missed + 1)); }
+fail() {
+  echo "MISSED  $1"
+  grep -m 3 -A 14 'Error: ' "$LOG"
+  tail -20 "$LOG"
+  missed=$((missed + 1))
+}
+part() { [[ -z "$PART" || "$PART" == "$1" ]]; }
 
 # check NAME WORDS-IN-THE-FAILURE PLANT COMMAND...
 check() {
   local name="$1" words="$2" plant="$3"; shift 3
-  if ! "$@" >"$LOG" 2>&1; then fail "$name: fails before anything is planted"; reset; return; fi
+  # Several mistakes share a command, and without a mistake its answer stays the same...
+  if [[ -z "${passes[$*]:-}" ]]; then
+    if ! "$@" >"$LOG" 2>&1; then fail "$name: fails before anything is planted"; reset; return; fi
+    passes[$*]=1
+  fi
   "$plant"
   if "$@" >"$LOG" 2>&1; then fail "$name: passes with a mistake in it"
   elif ! grep -qF -- "$words" "$LOG"; then fail "$name: fails for another reason"
@@ -56,23 +69,29 @@ coverage() { sed -i 's/^TOTAL = .*/TOTAL = 100.0/' scripts/check-coverage.py; }
 contrast() { sed -i 's/--muted-foreground: .*/--muted-foreground: oklch(0.75 0.015 215);/' resources/css/app.css; }
 narrow() { sed -i 's/className="grid max-w-md justify-items-start/className="grid w-120 shrink-0 justify-items-start/' resources/js/pages/Error.tsx; }
 unchecked() { sed 's/ErrorPage/Planted/' resources/js/pages/Error.tsx >resources/js/pages/Planted.tsx; }
-browse() { npm run build && scripts/check-browser.sh; }
+browse() { npm run build && scripts/check-browser.sh -x; }
 measure() { cargo llvm-cov --locked --json --summary-only --output-path "$WORK/coverage.json" && scripts/check-coverage.py "$WORK/coverage.json"; }
 
-check "Switched off tests" "tests/home.rs" ignored scripts/check-ignored-tests.sh
-check "Rust formatting" "planted" format cargo fmt --check
-check "Rust lint" "equal expressions" lint cargo clippy --all-targets --locked -- -D warnings
-check "Instructions" "src/planted.rs" instructions scripts/check-instructions.py
-check "Types" "TS2322" types npm run types:check
-check "Front-end lint" "debugger" front_lint npm run check
-check "Migrations as an ordinary user" "file_fdw" superuser scripts/check-migrations.sh
-check "Company tables are closed" "every_company_table_is_isolated" open_table cargo test --locked --test tenancy
-check "Every route is checked" "/planted" missing_route cargo test --locked --test isolation
-check "Accessibility" "color-contrast" contrast browse
-check "Phone size" "is wider than the screen" narrow browse
-check "Every page is opened" "Planted" unchecked browse
-check "Rust packages" "MIT" licence cargo deny --locked check licenses
-check "Coverage" "below 100.0%" coverage measure
+if part code; then
+  check "Switched off tests" "tests/home.rs" ignored scripts/check-ignored-tests.sh
+  check "Rust formatting" "planted" format cargo fmt --check
+  check "Rust lint" "equal expressions" lint cargo clippy --all-targets --locked -- -D warnings
+  check "Instructions" "src/planted.rs" instructions scripts/check-instructions.py
+  check "Types" "TS2322" types npm run types:check
+  check "Front-end lint" "debugger" front_lint npm run check
+  check "Migrations as an ordinary user" "file_fdw" superuser scripts/check-migrations.sh
+  check "Company tables are closed" "every_company_table_is_isolated" open_table cargo test --locked --test tenancy
+  check "Every route is checked" "/planted" missing_route cargo test --locked --test isolation
+  check "Rust packages" "MIT" licence cargo deny --locked check licenses
+fi
+if part browser; then
+  check "Accessibility" "color-contrast" contrast browse
+  check "Phone size" "/no-such-page is wider than the screen" narrow browse
+  check "Every page is opened" "Planted" unchecked browse
+fi
+if part coverage; then
+  check "Coverage" "below 100.0%" coverage measure
+fi
 
 if ((missed)); then echo "$missed checks can't be trusted." >&2; exit 1; fi
-echo "Every check fails when it should."
+echo "Every check${PART:+ of the part $PART} fails when it should."

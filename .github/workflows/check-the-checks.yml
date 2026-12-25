@@ -30,9 +30,14 @@ env:
 
 jobs:
     prove:
-        name: Each check can fail
+        name: Each check can fail (${{ matrix.part }})
         runs-on: ubuntu-24.04
-        timeout-minutes: 90
+        timeout-minutes: 60
+        strategy:
+            # What one part finds says nothing about the others...
+            fail-fast: false
+            matrix:
+                part: [code, browser, coverage]
         services:
             postgres:
                 image: postgres:18-alpine
@@ -63,9 +68,10 @@ jobs:
 
             - run: npm ci
             - run: npx playwright install --with-deps chromium
+              if: matrix.part == 'browser'
 
             - uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
               with:
                   tool: cargo-deny,cargo-llvm-cov
 
-            - run: scripts/check-the-checks.sh
+            - run: scripts/check-the-checks.sh ${{ matrix.part }}
