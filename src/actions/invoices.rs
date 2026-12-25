@@ -107,7 +107,7 @@ pub async fn to_write() -> laravel::Result<u64> {
         return Ok(0);
     }
 
-    Ok(Booking::query().filter(missing().await?).count().await?.try_into()?)
+    Ok(Booking::query().filter(missing().await?).count().await?)
 }
 
 /// Say whose name goes on the invoice, or that it's for the lead guest again. Nobody as the actor means the guest.
@@ -116,7 +116,7 @@ pub async fn change_buyer(actor: Option<&User>, booking_id: u64, buyer: Option<B
         refuse_when_off().await?;
         let (departure, mut booking) = lock(booking_id).await?;
 
-        if actor.is_none() && of_booking(booking_id).await?.first().is_some() {
+        if actor.is_none() && !of_booking(booking_id).await?.is_empty() {
             invalid!(status => "Your invoice is written already. Contact us to change it.");
         }
 
@@ -234,7 +234,7 @@ pub async fn excuse(actor: &User, booking_id: u64, reason: Option<&str>) -> lara
         refuse_when_off().await?;
         let (_, mut booking) = lock(booking_id).await?;
 
-        if reason.is_some() && of_booking(booking_id).await?.first().is_some() {
+        if reason.is_some() && !of_booking(booking_id).await?.is_empty() {
             invalid!(status => "This booking has an invoice already.");
         }
 
