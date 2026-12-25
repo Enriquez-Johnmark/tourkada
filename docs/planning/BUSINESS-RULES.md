@@ -182,7 +182,7 @@ It is held for 24 hours (D-030). An accepted payment that covers the downpayment
 - **BR-21.** Tourkada makes no tax invoice. No page, button or email calls something of ours an invoice or an official receipt (D-156).
 - **BR-21a.** A payment receipt shows the seller's registered name, TIN and address, and in bold: "THIS DOCUMENT IS NOT VALID FOR CLAIM OF INPUT TAX." (D-157).
 - **BR-21b.** The number of an invoice belongs to one booking. A booking can have more than one invoice, such as when guests are added later.
-- **BR-21c.** A booking needs an invoice when its trip has left and someone owes for it, when a cancelled booking keeps a fee, or when its guest asked. One invoice is enough to take it off the list (D-159).
+- **BR-21c.** A booking needs an invoice when its trip has left and someone owes for it, when a cancelled booking keeps a fee, or when its guest asked. One invoice is enough to take it off the list, and so is a Manager who writes why none is needed (D-159).
 - **BR-21d.** The page of a booking says so when its invoices and what the guests owe differ. The company corrects that in its own books.
 - **BR-21e.** The name, address and TIN of the buyer are personal details. They are encrypted, and go when the guest's details go.
 

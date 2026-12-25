@@ -329,7 +329,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W13.4](#w134-transfer-with-proof) | Transfer with proof | W13.6 | Done |
 | [W13.5](#w135-pay-for-added-guests) | Pay for added guests | W13.6 | Done |
 | [W13.6](#w136-payment-history-and-balance) | Payment history and balance | W5.1 | Done |
-| [W13.7](#w137-receipts-invoices-and-vat) | Receipts, invoices and VAT | W13.6 | In progress |
+| [W13.7](#w137-receipts-invoices-and-vat) | Receipts, invoices and VAT | W13.6 | Done |
 | [W13.8](#w138-disputes-and-matching) | Disputes and matching | W13.1 | Pending |
 | [W13.9](#w139-gift-vouchers) | Gift vouchers | W13.2 | Done |
 
@@ -1774,17 +1774,18 @@ The owner reopened guests' payments (D-114). Money always goes to the company's 
 
 #### W13.7 Receipts, invoices and VAT
 
-**Status:** In progress · **Depends on:** W13.6 · **Rules:** OQ-023, D-156 to D-161, BR-21
+**Status:** Done · **Depends on:** W13.6 · **Rules:** OQ-023, D-156 to D-161, BR-21
 
 **Scope:** What the tax rules ask for, without making the invoice itself.
 
-- [ ] An Admin fills in the company's tax details, and chooses what guests and the office get.
-- [ ] A guest and the office open and print a payment receipt for a booking. It says that it isn't the invoice.
-- [ ] A guest says whose name goes on the invoice, and sees its number once it's there.
-- [ ] The office writes down the number and day of each invoice. A number that is used already is refused.
-- [ ] A list shows which bookings still need an invoice, and the invoices of a period download as a spreadsheet.
-- [ ] The booking site shows the company's BIR certificate.
-- [ ] A company that uses none of it never sees any of it.
+- [x] An Admin fills in the company's tax details, and chooses what guests and the office get.
+- [x] A guest and the office open and print a payment receipt for a booking. It says that it isn't the invoice.
+- [x] A guest says whose name goes on the invoice, and sees its number once it's there.
+- [x] The office writes down the number and day of each invoice. A number that is used already is refused.
+- [x] A list shows which bookings still need an invoice. A Manager can say why one needs none.
+- [x] The invoices of a period download as a spreadsheet.
+- [x] The booking site shows the company's BIR certificate.
+- [x] A company that uses none of it never sees any of it.
 
 **Note:** Companies that sell online must send electronic invoices by 31 December 2026, unless they are micro businesses (RMC 98-2026). To do that from here needs a provider that the BIR accredited, and is a work item of its own once a company asks.
 

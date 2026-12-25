@@ -32,7 +32,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - `src/smtp.rs`: sending through a company's own email service. `actions::email_accounts` uses it, and nothing else does.
 - `src/help.rs`: which help topic belongs to which page and role. The texts are in `resources/help/`.
 - `src/videos.rs`: the links of videos on YouTube and Vimeo.
-- `src/rules.rs`: validation rules used by several forms, such as phone numbers and countries.
+- `src/rules.rs`: validation rules used by several forms, such as phone numbers, TINs and countries.
 - `src/testing.rs`: the test application and the company most tests use.
 - `database/migrations/` and `database/seeders/`: tables, and sample data for local use.
 - `resources/css/app.css`: colors, fonts and the themes of the booking site. `resources/js/lib/themes.ts` describes each theme.
@@ -73,6 +73,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - An online payment counts only through `online_payments::check`, which asks the provider. Never believe a browser, a return address or a message. A provider's key never goes to a page, a log or an export.
 - Money goes back online only through `actions::online_refunds`. It tells the provider once, and after that only asks what became of it.
 - A gift voucher is money: it never expires, and only `payments::use_voucher` and `payments::put_back_on_vouchers` move it, after they lock it (BR-20). What it paid goes back onto it, never out as cash. Its code pays, so never put one in a log, an address or the audit log.
+- Tourkada makes no tax invoice, and never calls anything of ours an invoice or an official receipt (BR-21). `actions::invoices` keeps only the number of one that the company made, and `my_receipts.rs` shows a payment receipt with the sentence that the BIR asks for. Never change that sentence.
 - A receipt is private. Send it only through `payments::show`, and never tell a page its file name.
 - Take seats only through `actions::seats::reserve`, after `actions::departures::lock` and in the same transaction. `tests/seat_races.rs` proves it with real simultaneous requests.
 - A whole boat has a departure of its own for one group (`boat_id`), made only by `actions::boats::plan`. Give a boat a trip or a closed day only after `actions::boats::lock`, and never let a boat with a group have anything else on the same days (BR-18c). `tests/seat_races.rs` proves it.

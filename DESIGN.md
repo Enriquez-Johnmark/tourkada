@@ -169,6 +169,7 @@ The site looks like the best travel sites people already know: a white page, one
 - **The route** of a trip is a drawn map (`components/route-map.tsx`): the real coast in the company's color, the same number at each stop as in its day, and a dotted line that joins them in order. Stops that lie too close share a number, such as 2–5. A small picture of the country shows where it is. A trip with fewer than two places has no map, and a day shows only the stops, meals and bed it has.
 - **Task pages** (`components/site-page.tsx`) have a large title on white and one column of work. What a customer can do next sits in one tinted panel beside it.
 - **A gift voucher** (`components/voucher-card.tsx`) is the company's color above and white below a dashed line, where the code is. Each voucher has islands of its own. It has to look right on paper too, also when the browser prints no backgrounds.
+- **A payment receipt** (`pages/public/Receipt.tsx`) is the one plain page of the site: black on white, and one sheet of paper without the frame, the menu and the buttons. The sentence about input tax stays bold.
 - **Words.** Say trip, guest and seats. Say plainly how a guest pays, and that the company confirms once the money is there. A company that hasn't said how gets the words for paying later (`site.has.payments`). Never add reviews, figures or claims that the company or its guests didn't give. Stars are the color of the text, because they can't be pressed.
 
 ## Tourkada's Own Website
