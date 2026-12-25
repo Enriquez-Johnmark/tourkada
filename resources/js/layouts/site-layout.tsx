@@ -210,6 +210,14 @@ function Footer() {
                         Common questions
                     </Link>
                 )}
+                {site.has.registration && (
+                    <Link
+                        href="/registration"
+                        className={`${focus} inline-flex min-h-11 items-center rounded-sm underline underline-offset-4`}
+                    >
+                        Our registration
+                    </Link>
+                )}
                 <Link
                     href={auth ? '/portal' : '/login'}
                     className={`${focus} inline-flex min-h-11 items-center rounded-sm underline underline-offset-4`}

@@ -22,6 +22,8 @@ export interface Auth {
     messages_waiting: number;
     /** Payments that somebody has to check. */
     payments_waiting: number;
+    /** Bookings that still need an invoice. Nothing while the company keeps none here. */
+    invoices_waiting: number | null;
 }
 
 export interface SharedProps {
@@ -57,6 +59,8 @@ export interface SharedProps {
             boats: boolean;
             /** Whether someone can buy a gift voucher here, or has one to use. */
             gift_vouchers: boolean;
+            /** Whether the company shows its registration with the tax office. */
+            registration: boolean;
             /** Whether guests can book a van with its driver. */
             rides: boolean;
             /** Whether some trips follow a clock of another country. */
@@ -73,6 +77,15 @@ export interface SharedProps {
     help: string | null;
     /** What the Tourkada team tells everyone who signs in. */
     notices: Notice[];
+}
+
+/** The number of an invoice that the company made elsewhere. */
+export interface Invoice {
+    id: number;
+    number: string;
+    issued_on: string;
+    amount_centavos: number;
+    added_by: string;
 }
 
 /** Something to read in `/help`. */

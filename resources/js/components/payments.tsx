@@ -110,8 +110,14 @@ export function PaymentRow({ payment, children }: { payment: Payment; children?:
     );
 }
 
+interface PaymentsProps {
+    bookingId: number;
+    payments: BookingMoney;
+    receiptUrl: string | null;
+}
+
 /** What is paid, what is left and every payment of a booking. */
-export function BookingPayments({ bookingId, payments }: { bookingId: number; payments: BookingMoney }) {
+export function BookingPayments({ bookingId, payments, receiptUrl }: PaymentsProps) {
     const { money, lines, link, leaving } = payments;
     const [adding, setAdding] = useState<'payments' | 'refunds' | null>(null);
 
@@ -160,6 +166,13 @@ export function BookingPayments({ bookingId, payments }: { bookingId: number; pa
                         <PaymentRow key={payment.id} payment={payment} />
                     ))}
                 </ul>
+            )}
+            {receiptUrl && (
+                <p className="text-sm">
+                    <a href={receiptUrl} className="underline underline-offset-4">
+                        See the payment receipt
+                    </a>
+                </p>
             )}
             {link && (
                 <div className="grid gap-2">

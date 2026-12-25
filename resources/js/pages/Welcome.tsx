@@ -66,6 +66,10 @@ const facts = [
         text: 'Someone pays now, and a friend books a trip with the code later. What the trip doesn’t use stays on the voucher.',
     },
     {
+        title: 'No invoice is forgotten.',
+        text: 'You write your invoices as you do now. Tourkada shows which bookings still need one, keeps the numbers, and gives guests a payment receipt.',
+    },
+    {
         title: 'You can start with what you have.',
         text: 'Bring your trips, dates and bookings along from a spreadsheet.',
     },

@@ -943,6 +943,118 @@ test('someone buys a gift voucher, and a guest pays with it', async ({ page, bro
     await expect(page.getByText(/^₱[\d,.]+ is left on this voucher\. It never expires\.$/)).toBeVisible();
 });
 
+test('a guest asks for an invoice, and the office adds its number', async ({ page, browser }) => {
+    const desk = await (await browser.newContext({ storageState: session('manager') })).newPage();
+    await desk.goto(`${COMPANY}/bookings/create`);
+    await press(desk.getByRole('link', { name: /Bohol Countryside Day Tour/ }).first());
+    const lastName = `Lim ${suffix()}`;
+    await type(desk.getByLabel('Last name'), lastName);
+    await type(desk.getByLabel('Contact number'), '+63 917 555 0177');
+    await type(desk.getByLabel('Email'), `lim-${suffix()}@example.com`);
+    await choose(desk.getByLabel('Where it came from'), 'Phone call');
+    await press(desk.getByRole('button', { name: 'Hold seats' }));
+    const title = await desk.getByRole('heading', { name: /^Booking [A-Z0-9]{8}$/ }).textContent();
+    const reference = title!.replace('Booking ', '');
+    await expect(desk.getByRole('link', { name: 'See the payment receipt' })).toHaveCount(0);
+    await press(desk.getByRole('button', { name: 'Add a payment' }));
+    await press(desk.getByRole('button', { name: 'Save payment' }));
+    await expect(desk.getByText('Payment added.')).toBeVisible();
+
+    await page.goto(`${COMPANY}/my-booking?reference=${reference}`);
+    await type(page.getByLabel('Last name'), lastName);
+    await page.keyboard.press('Enter');
+    await press(page.getByRole('button', { name: 'Email me a code' }));
+    await expect(page.getByText('The code is on its way.')).toBeVisible();
+    await type(page.getByLabel('Code from the email'), emailedCode(reference));
+    await press(page.getByRole('button', { name: 'Open my booking' }));
+    await expect(page.getByRole('heading', { name: 'Receipt and invoice' })).toBeVisible();
+    await press(page.getByRole('button', { name: 'Ask for an invoice' }));
+    await type(page.getByLabel('Name on the invoice'), `Lim Trading ${suffix()}`);
+    await type(page.getByLabel('Address', { exact: true }), '5 Ayala Avenue, Makati');
+    await type(page.getByLabel('TIN, or tax number abroad (optional)'), '987 654 321');
+    await check(page);
+    await press(page.getByRole('button', { name: 'Send to the company' }));
+    await expect(page.getByText('TIN 987-654-321-00000')).toBeVisible();
+    await check(page);
+
+    await press(page.getByRole('link', { name: 'Open your payment receipt' }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Payment receipt' })).toBeVisible();
+    await expect(page.getByText('THIS DOCUMENT IS NOT VALID FOR CLAIM OF INPUT TAX.')).toBeVisible();
+    await expect(page.getByText('This is not an invoice.', { exact: false })).toBeVisible();
+    await expect(page.getByText(`Lim Trading ${suffix()}`)).toBeVisible();
+    await check(page);
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+
+    // Whoever asked is at the top of the list, before the trip has left...
+    await desk.goto(`${COMPANY}/invoices`);
+    await press(desk.getByRole('link', { name: `Lim Trading ${suffix()}` }));
+    const invoice = desk.getByRole('region', { name: 'Invoice' });
+    await expect(invoice.getByText('TIN 987-654-321-00000')).toBeVisible();
+    await press(invoice.getByRole('button', { name: 'Add its number' }));
+    // The sample data has this one already...
+    await type(invoice.getByLabel('Number on the invoice'), '0417');
+    await press(invoice.getByRole('button', { name: 'Save invoice number' }));
+    await expect(
+        invoice.getByText(/^Invoice 0417 is already on booking [A-Z0-9]{8}\. Check the number\.$/),
+    ).toBeVisible();
+    await expect(invoice.getByLabel('Number on the invoice')).toBeFocused();
+    await check(desk);
+    await desk.keyboard.press('ControlOrMeta+a');
+    await desk.keyboard.insertText(`SI-${suffix()}`);
+    await press(invoice.getByRole('button', { name: 'Save invoice number' }));
+    await expect(desk.getByText('Invoice added.')).toBeVisible();
+    await expect(invoice.getByText('Written.', { exact: true })).toBeVisible();
+    await check(desk);
+
+    await page.reload();
+    await expect(page.getByText(`The invoice for this booking is number SI-${suffix()}.`)).toBeVisible();
+    await page.goto(`${COMPANY}/my-booking`);
+    await expect(page.getByText(`We wrote invoice SI-${suffix()}`, { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Change the name' })).toHaveCount(0);
+
+    // Someone typed it wrong, and then it turns out that none is needed...
+    await confirm(invoice.getByRole('button', { name: 'Take off' }), 'Take off');
+    await expect(desk.getByText('Invoice taken off this booking.')).toBeVisible();
+    await press(invoice.getByRole('button', { name: 'None needed' }));
+    await type(desk.getByLabel('Reason'), 'On the invoice of the agency');
+    await press(desk.getByRole('alertdialog').getByRole('button', { name: 'None needed' }));
+    await expect(invoice.getByText('None needed: On the invoice of the agency')).toBeVisible();
+    await press(invoice.getByRole('button', { name: 'It needs one after all' }));
+    await expect(invoice.getByText('Not written yet.', { exact: false })).toBeVisible();
+});
+
+test('an admin shows the certificate of the company on its site', async ({ page, browser }) => {
+    const admin = await (await browser.newContext({ storageState: session('admin') })).newPage();
+    await admin.goto(`${COMPANY}/settings`);
+    await press(admin.getByRole('link', { name: /^Tax and receipts/ }));
+    const number = admin.getByLabel('TIN', { exact: true });
+    await tabTo(number);
+    await admin.keyboard.press('ControlOrMeta+a');
+    await admin.keyboard.insertText('12');
+    await press(admin.getByRole('button', { name: 'Save tax details' }));
+    await expect(number).toBeFocused();
+    await check(admin);
+    await admin.keyboard.press('ControlOrMeta+a');
+    await admin.keyboard.insertText('123456789');
+    await press(admin.getByRole('button', { name: 'Save tax details' }));
+    await expect(admin.getByText('Tax details saved.')).toBeVisible();
+    await expect(number).toHaveValue('123-456-789-00000');
+    await admin
+        .getByLabel(/^(Picture of the certificate|Use another picture)$/)
+        .setInputFiles({ name: 'certificate.png', mimeType: 'image/png', buffer: PICTURE });
+    await press(admin.getByRole('button', { name: 'Save certificate' }));
+    await expect(admin.getByText('Certificate saved. Your site shows it now.')).toBeVisible();
+    await check(admin);
+
+    await page.goto(COMPANY);
+    await press(page.getByRole('link', { name: 'Our registration' }));
+    await expect(page.getByRole('img', { name: /^BIR Certificate of Registration/ })).toBeVisible();
+    await expect(page.getByText('Red Carabao Travel and Tours', { exact: true })).toBeVisible();
+    await check(page);
+});
+
 test('the office sells a gift voucher and gives the money back', async ({ browser }) => {
     const desk = await (await browser.newContext({ storageState: session('manager') })).newPage();
     await desk.goto(`${COMPANY}/vouchers`);

@@ -45,6 +45,7 @@ interface Props {
         payments: number;
         requests: number;
         held: number;
+        invoices: number;
         failed_emails: number;
     };
 }
@@ -84,6 +85,10 @@ export default function Today({ today, now, coming, undecided, crowded, unfinish
         waiting.held > 0 && {
             href: '/bookings?show=held',
             text: `Confirm ${plural(waiting.held, 'booking')} or let the seats go`,
+        },
+        waiting.invoices > 0 && {
+            href: '/invoices',
+            text: `Write the invoice of ${plural(waiting.invoices, 'booking')}`,
         },
         waiting.failed_emails > 0 && {
             href: '/emails?show=failed',

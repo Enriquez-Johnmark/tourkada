@@ -78,6 +78,7 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
             '/settings/site/look',
             '/settings/site/places',
             ['/settings/site/places', 'main li a'],
+            '/settings/tax',
             '/settings/support',
             '/settings/import',
             '/settings/button',

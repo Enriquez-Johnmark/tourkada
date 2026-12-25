@@ -29,11 +29,19 @@ interface PeriodProps extends Days {
     /** Says which day of a trip or a payment counts. */
     label: string;
     today: string;
+    /** What else the page shows, which stays when the days change. */
+    kept?: Record<string, string>;
 }
 
 /** The days that a report is about. */
-export function ReportPeriod({ path, label, from, to, today }: PeriodProps) {
+export function ReportPeriod({ path, label, from, to, today, kept = {} }: PeriodProps) {
     const form = useForm({ from, to });
+    form.transform((days) => ({ ...kept, ...days }));
+    const address = (days: Record<string, string>) => {
+        const query = new URLSearchParams({ ...kept, ...days }).toString();
+
+        return query ? `${path}?${query}` : path;
+    };
     const year = today.slice(0, 4);
 
     return (
@@ -68,10 +76,10 @@ export function ReportPeriod({ path, label, from, to, today }: PeriodProps) {
                 Show
             </Button>
             <Button variant="ghost" asChild>
-                <Link href={path}>This month</Link>
+                <Link href={address({})}>This month</Link>
             </Button>
             <Button variant="ghost" asChild>
-                <Link href={`${path}?from=${year}-01-01&to=${year}-12-31`}>This year</Link>
+                <Link href={address({ from: `${year}-01-01`, to: `${year}-12-31` })}>This year</Link>
             </Button>
         </form>
     );

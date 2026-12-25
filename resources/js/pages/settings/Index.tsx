@@ -33,6 +33,7 @@ const groups: { name: string; pages: [href: string, title: string, description: 
         name: 'Money and email',
         pages: [
             ['/settings/payments', 'How guests pay', 'GCash, bank or online, and when the rest is due'],
+            ['/settings/tax', 'Tax and receipts', 'Your TIN, payment receipts, and which bookings need an invoice'],
             ['/settings/email', 'Your email service', "Send guests' emails from your own address"],
         ],
     },

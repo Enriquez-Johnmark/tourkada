@@ -1,6 +1,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { Ticket as TicketIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ReceiptText, Ticket as TicketIcon } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+import { type Buyer, BuyerFields, typedBuyer } from '@/components/buyer-fields';
 import { ExtrasLine } from '@/components/extra-choices';
 import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
@@ -76,6 +77,13 @@ interface MyGuest {
     address: string | null;
 }
 
+interface MyInvoice {
+    /** Not once the invoice is written. */
+    can_ask: boolean;
+    buyer: Buyer | null;
+    lines: { number: string; issued_on: string }[];
+}
+
 interface Everything {
     guests: MyGuest[];
     total_centavos: number;
@@ -95,6 +103,10 @@ interface Everything {
     group_chat_url: string | null;
     /** Where to see how to pay, while something is left. */
     pay_url: string | null;
+    /** What they booked and paid, to keep or print. */
+    receipt_url: string | null;
+    /** Nothing at a company that keeps no invoices here. */
+    invoice: MyInvoice | null;
     money: Money;
     local_fees: LocalFee[];
     /** Where to answer the company's question about the date. */
@@ -363,6 +375,9 @@ function Details({ reference, details, departsOn }: { reference: string; details
                     </Button>
                 )}
             </section>
+            {(details.receipt_url || details.invoice) && (
+                <Papers receiptUrl={details.receipt_url} invoice={details.invoice} />
+            )}
             <TripDetails key={reference} details={details} departsOn={departsOn} />
             <section aria-labelledby="terms" className="grid gap-5">
                 <h2 id="terms" className="text-2xl font-bold tracking-tight">
@@ -372,6 +387,101 @@ function Details({ reference, details, departsOn }: { reference: string; details
                 {details.days_left_when_moved !== null && <MovedFees days={details.days_left_when_moved} />}
             </section>
         </>
+    );
+}
+
+/** What someone needs for their books: the receipt, and an invoice in the right name. */
+function Papers({ receiptUrl, invoice }: { receiptUrl: string | null; invoice: MyInvoice | null }) {
+    const [isOpen, setIsOpen] = useState(false);
+
+    return (
+        <section aria-labelledby="papers" className="grid gap-4">
+            <h2 id="papers" className="text-2xl font-bold tracking-tight">
+                {receiptUrl && invoice ? 'Receipt and invoice' : invoice ? 'Invoice' : 'Receipt'}
+            </h2>
+            {receiptUrl && (
+                <Button asChild variant="outline" className="h-12 w-fit px-5 text-base">
+                    <a href={receiptUrl}>
+                        <ReceiptText />
+                        Open your payment receipt
+                    </a>
+                </Button>
+            )}
+            {invoice?.lines.map((line) => (
+                <p key={line.number}>
+                    We wrote invoice {line.number} on {formatDay(line.issued_on)}. Ask us for it if you don’t have it.
+                </p>
+            ))}
+            {invoice?.buyer && !isOpen && (
+                <p className="max-w-prose break-words whitespace-pre-line">
+                    <span className="block text-muted-foreground">The invoice is for</span>
+                    <strong>{invoice.buyer.name}</strong>
+                    {`\n${invoice.buyer.address}`}
+                    {invoice.buyer.tax_number && `\nTIN ${invoice.buyer.tax_number}`}
+                </p>
+            )}
+            {invoice?.can_ask &&
+                (isOpen ? (
+                    <InvoiceForm buyer={invoice.buyer} onClose={() => setIsOpen(false)} />
+                ) : (
+                    <div className="grid gap-3">
+                        {!invoice.buyer && (
+                            <p className="max-w-prose text-muted-foreground">
+                                Do you need an invoice, such as for your company? Tell us whose name goes on it.
+                            </p>
+                        )}
+                        <div className="flex flex-wrap gap-3">
+                            <Button variant="outline" className="h-12 px-5 text-base" onClick={() => setIsOpen(true)}>
+                                {invoice.buyer ? 'Change the name' : 'Ask for an invoice'}
+                            </Button>
+                            {invoice.buyer && (
+                                <Button
+                                    variant="ghost"
+                                    className="h-12 px-5 text-base"
+                                    onClick={() =>
+                                        router.delete('/my-booking/invoice-details', { preserveScroll: true })
+                                    }
+                                >
+                                    I don’t need it any more
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                ))}
+        </section>
+    );
+}
+
+function InvoiceForm({ buyer, onClose }: { buyer: Buyer | null; onClose: () => void }) {
+    const form = useForm({ buyer: typedBuyer(buyer) });
+
+    return (
+        <form
+            className="grid max-w-prose gap-5"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.put('/my-booking/invoice-details', {
+                    preserveScroll: true,
+                    onError: focusFirstError,
+                    onSuccess: onClose,
+                });
+            }}
+        >
+            <BuyerFields
+                isLarge
+                buyer={form.data.buyer}
+                onChange={(changes) => form.setData('buyer', { ...form.data.buyer, ...changes })}
+                errors={form.errors as Record<string, string | undefined>}
+            />
+            <div className="flex flex-wrap gap-3">
+                <Button type="submit" className="h-12 px-6 text-base" disabled={form.processing}>
+                    {form.processing ? 'Sending…' : 'Send to the company'}
+                </Button>
+                <Button type="button" variant="ghost" className="h-12 px-5 text-base" onClick={onClose}>
+                    Cancel
+                </Button>
+            </div>
+        </form>
     );
 }
 

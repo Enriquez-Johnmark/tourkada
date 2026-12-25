@@ -1,6 +1,6 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { payable } from '@/components/extra-choices';
-import { type BookingGuest, BookingGuests } from '@/components/booking-guests';
+import { type BookingGuest, BookingGuests, guestName } from '@/components/booking-guests';
 import { BookingStatusBadge } from '@/components/booking-status';
 import { CancelButton, type CancellationFees } from '@/components/cancel-button';
 import { actionNames, Changes, type Fields } from '@/components/changes';
@@ -16,6 +16,7 @@ import { MoveRequests } from '@/components/move-requests';
 import { Notice } from '@/components/notice';
 import { GuestEmails } from '@/components/guest-emails';
 import { GuestRequest } from '@/components/guest-request';
+import { type BookingInvoice, BookingInvoices } from '@/components/booking-invoice';
 import { type BookingMoney, BookingPayments } from '@/components/payments';
 import { ReasonButton } from '@/components/reason-button';
 import { SeatDialog } from '@/components/seat-dialog';
@@ -97,6 +98,10 @@ interface Props extends CancellationFees {
     question: DateQuestion | null;
     emails: GuestEmail[];
     payments: BookingMoney;
+    /** Nothing while the company keeps no invoices here. */
+    invoice: BookingInvoice | null;
+    /** The payment receipt for the guest. */
+    receipt_url: string | null;
     waivers: SignedWaiver[];
     /** Where the guests who haven't signed do so. */
     waiver_url: string | null;
@@ -126,6 +131,8 @@ export default function Show({
     question,
     emails,
     payments,
+    invoice,
+    receipt_url,
     waivers,
     waiver_url,
     recipient,
@@ -134,6 +141,7 @@ export default function Show({
     booked_on,
 }: Props) {
     const { errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+    const lead = guests.find((guest) => guest.is_lead);
     const staying = guests.filter((guest) => guest.state !== 'cancelled');
     const expired = staying.filter((guest) => guest.state === 'expired').length;
     const isWaiting = staying.some((guest) => guest.state !== 'confirmed');
@@ -282,7 +290,10 @@ export default function Show({
                     cancellation={{ fees, today, booked_on }}
                 />
             </section>
-            <BookingPayments bookingId={booking.id} payments={payments} />
+            <BookingPayments bookingId={booking.id} payments={payments} receiptUrl={receipt_url} />
+            {invoice && (
+                <BookingInvoices bookingId={booking.id} invoice={invoice} leadGuest={lead ? guestName(lead) : null} />
+            )}
             {(code || requests.length > 0) && (
                 <Section title="Discounts">
                     <Discounts
