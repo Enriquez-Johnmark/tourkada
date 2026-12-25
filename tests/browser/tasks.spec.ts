@@ -662,6 +662,8 @@ test('a customer waits for seats on a full date', async ({ page }) => {
     await check(desk);
     const entry = desk.getByRole('listitem').filter({ hasText: `${suffix()}@example.com` });
     await confirm(entry.getByRole('button', { name: 'Remove' }), 'Remove');
+    // While the question is open, the list behind it is hidden and seems empty...
+    await expect(desk.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(entry).toHaveCount(0);
     await office.close();
 });
@@ -889,6 +891,7 @@ test('someone buys a gift voucher, and a guest pays with it', async ({ page, bro
     const row = desk.getByRole('listitem').filter({ hasText: number });
     await check(desk);
     await confirm(row.getByRole('button', { name: 'Accept' }), 'Accept');
+    await expect(desk.getByText('Accepted. The buyer gets the voucher by email.')).toBeVisible();
     await expect(row).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Your gift voucher' })).toBeVisible();
@@ -1192,6 +1195,7 @@ test('a tour company asks for a demonstration', async ({ page, browser }) => {
     await check(inbox);
     await press(request.getByRole('button', { name: 'Delete' }));
     await press(inbox.getByRole('alertdialog').getByRole('button', { name: 'Delete' }));
+    await expect(inbox.getByText('The request is deleted.')).toBeVisible();
     await expect(request).toHaveCount(0);
     await team.close();
 });
@@ -1217,6 +1221,7 @@ test('the Tourkada team tells every company something', async ({ browser }) => {
     const row = page.getByRole('listitem').filter({ hasText: text });
     await press(row.getByRole('button', { name: 'Remove' }));
     await press(page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }));
+    await expect(page.getByText('The notice is gone.')).toBeVisible();
     await expect(row).toHaveCount(0);
     await portal.reload();
     await expect(portal.getByText(text)).toHaveCount(0);
