@@ -330,7 +330,7 @@ These gates are proposed. The owner confirms them, and signs each one when it is
 | [W13.5](#w135-pay-for-added-guests) | Pay for added guests | W13.6 | Done |
 | [W13.6](#w136-payment-history-and-balance) | Payment history and balance | W5.1 | Done |
 | [W13.7](#w137-receipts-invoices-and-vat) | Receipts, invoices and VAT | W13.6 | Done |
-| [W13.8](#w138-disputes-and-matching) | Disputes and matching | W13.1 | Pending |
+| [W13.8](#w138-disputes-and-matching) | Disputes and matching | W13.1 | Done |
 | [W13.9](#w139-gift-vouchers) | Gift vouchers | W13.2 | Done |
 
 **Stage 14: Launch**
@@ -1791,9 +1791,18 @@ The owner reopened guests' payments (D-114). Money always goes to the company's 
 
 #### W13.8 Disputes and matching
 
-**Status:** Pending · **Depends on:** W13.1
+**Status:** Done · **Depends on:** W13.1 · **Rules:** D-162 to D-167, BR-22
 
 **Scope:** Card disputes, and comparing our records with the provider's.
+
+- [x] Every online payment is compared with the provider every day for a week, then every week for 90 days, and when a Manager asks.
+- [x] A payment that only the provider has is counted by itself, once, also when two checks run at the same moment.
+- [x] Money that went back at the provider is shown, and written down with one press.
+- [x] A provider that doesn't answer changes nothing.
+- [x] A dispute is shown with its reason and the last day to answer, and the office is emailed in time.
+- [x] Each dispute has a page to print with the facts that help to answer it.
+- [x] A lost dispute is written down like money that went back.
+- [x] When everything matches, the page says so in one line.
 
 #### W13.9 Gift vouchers
 

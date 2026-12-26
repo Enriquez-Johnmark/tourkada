@@ -186,6 +186,16 @@ It is held for 24 hours (D-030). An accepted payment that covers the downpayment
 - **BR-21d.** The page of a booking says so when its invoices and what the guests owe differ. The company corrects that in its own books.
 - **BR-21e.** The name, address and TIN of the buyer are personal details. They are encrypted, and go when the guest's details go.
 
+### Comparing payments with the provider
+
+- **BR-22.** Every day for a week, and then every week for 90 days, Tourkada asks the company's provider about each online payment. A Manager can ask at any time. A payment that the provider has and we don't counts at once, like any other online payment (D-162, D-163).
+- **BR-22a.** Money that went back at the provider, and isn't written down, waits for the office. A Manager writes it down once, or leaves it with a reason (D-164). It comes back when more goes back to the guest. The limit for refunds counts here too.
+- **BR-22b.** A payment that we counted and the provider doesn't have is shown to the office. It stays counted, because accepted money never changes by itself.
+- **BR-22c.** When a provider doesn't answer, nothing changes, and the page says when it was last asked.
+- **BR-22d.** A card dispute is shown from the day the provider tells us, with the last day to answer. The office gets an email when it comes, at least two days before the last day, and when it ends (D-165).
+- **BR-22e.** The company answers a dispute at the provider. A lost one waits as money that went back, and the guest gets no email about it (D-167).
+- **BR-22f.** Payments and disputes at the provider that have nothing to do with Tourkada are never shown.
+
 ## Not decided
 
 Anything not listed here or in the decision log is undecided. See [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).

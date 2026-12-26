@@ -181,6 +181,8 @@ _Avoid_: bill, official receipt
 
 **Way to pay**: Where guests send money, such as the company's GCash number.
 
+**Dispute**: A guest asks their bank to take back a card payment. The company has a number of days to answer, or the money is lost.
+
 **Refund**: Money that the company sent back.
 
 **Provider**: The business that takes cards and e-wallets for a company, such as PayMongo.
