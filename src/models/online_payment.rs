@@ -1,9 +1,10 @@
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
-use crate::models::PaymentAccount;
+use crate::models::{Booking, GiftVoucher, PaymentAccount};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -30,11 +31,33 @@ pub struct OnlinePayment {
     pub url: String,
     pub amount_centavos: i64,
     pub status: OnlinePaymentStatus,
+    /// The provider's number for the money that came in.
+    pub payment_number: Option<String>,
+    /// When the provider last told us everything about this page.
+    pub seen_at: Option<Timestamp>,
+    /// All that came in there, whatever became of it later.
+    pub seen_centavos: Option<i64>,
+    /// What went back to the guest there.
+    #[default]
+    pub returned_centavos: i64,
+    pub returned_on: Option<Date>,
+    /// The provider says that money went back, and not how much.
+    #[default]
+    pub is_return_unclear: bool,
+    /// What the office left as it is, and why.
+    #[default]
+    pub left_centavos: i64,
+    pub left_reason: Option<String>,
+    pub left_by: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
     #[belongs_to]
     pub payment_account: BelongsTo<PaymentAccount>,
+    #[belongs_to]
+    pub booking: BelongsTo<Option<Booking>>,
+    #[belongs_to]
+    pub gift_voucher: BelongsTo<Option<GiftVoucher>>,
 }
 
 #[factory(OnlinePayment)]

@@ -6,7 +6,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 /// A business that takes cards and e-wallets for a company.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Provider {
     Paymongo,
@@ -29,6 +29,11 @@ impl Provider {
     /// Whether we can ask it to give money back. Maya's own documentation for this isn't open to read, so there the
     /// company does it itself.
     pub fn gives_back(self) -> bool {
+        self != Self::Maya
+    }
+
+    /// Whether we can ask it about disputes. Maya's documentation has no way to.
+    pub fn tells_disputes(self) -> bool {
         self != Self::Maya
     }
 
@@ -58,6 +63,15 @@ pub struct PaymentAccount {
     /// Why guests can't pay with it at the moment, in the provider's words.
     pub problem: Option<String>,
     pub retired_at: Option<Timestamp>,
+    /// When someone asked to compare our records with the provider's.
+    pub match_asked_at: Option<Timestamp>,
+    /// When we last did, or tried to.
+    pub matched_at: Option<Timestamp>,
+    /// Why that didn't work, in the provider's words.
+    pub match_problem: Option<String>,
+    /// It refuses to tell us about disputes.
+    #[default]
+    pub hides_disputes: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

@@ -95,6 +95,7 @@ pub enum AuditAction {
     RefundRecorded,
     BalanceExcepted,
     RefundAsked,
+    DifferenceLeft,
     InvoiceAdded,
     InvoiceRemoved,
     InvoiceNotNeeded,
