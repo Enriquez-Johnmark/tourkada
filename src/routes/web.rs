@@ -14,20 +14,21 @@ use crate::http::handlers::{
     demonstrations, departure_bookings, departure_calendars, departure_cancellations, departure_completions,
     departure_confirmation_emails, departure_confirmations, departure_costs, departure_date_changes, departure_emails,
     departure_group_chats, departure_messages, departure_publications, departure_staff, departure_vehicles, departures,
-    discount_approvals, discount_refusals, email_accounts, email_tests, first_pages, front_door, guest_cancellations,
-    guest_details, guest_details_periods, guest_email_retries, guest_emails, guest_extras, guest_lists, help, home,
-    imports, invitations, invoice_details, invoice_exemptions, invoices, lead_guests, money_reports, move_approvals,
-    move_refusals, newsletter_sendings, newsletter_tests, newsletters, no_show_overrides, notices, online_refunds,
-    package_archives, package_copies, package_photo_positions, package_photos, package_publications, packages,
-    passenger_lists, passwords, payment_acceptances, payment_accounts, payment_refusals, payment_tries,
-    payment_way_retirements, payment_ways, payments, pictures, place_texts, post_covers, post_publications, posts,
-    public, recovery_codes, refunds, reports, review_hidings, reviews, ride_bookings, ride_times, ride_vans, rides,
-    room_guests, rooms, schedules, sessions, settings, setup, site_features, site_looks, site_pages, staff,
-    staff_invitations, staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access,
-    support_visits, tax_details, ticket_checks, trip_reaches, trip_report_photos, trip_report_resolutions,
-    trip_reports, two_step, two_step_challenges, vehicle_days, vehicle_offers, vehicle_retirements, vehicles,
-    voucher_acceptances, voucher_emails, voucher_lookups, voucher_payments, voucher_proofs, voucher_refunds,
-    voucher_refusals, voucher_returns, vouchers, waiting_list_entries, welcome,
+    discount_approvals, discount_refusals, email_accounts, email_tests, first_pages, found_refunds, front_door,
+    guest_cancellations, guest_details, guest_details_periods, guest_email_retries, guest_emails, guest_extras,
+    guest_lists, help, home, imports, invitations, invoice_details, invoice_exemptions, invoices, lead_guests,
+    match_exemptions, money_reports, move_approvals, move_refusals, newsletter_sendings, newsletter_tests, newsletters,
+    no_show_overrides, notices, online_matches, online_refunds, package_archives, package_copies,
+    package_photo_positions, package_photos, package_publications, packages, passenger_lists, passwords,
+    payment_acceptances, payment_accounts, payment_disputes, payment_refusals, payment_tries, payment_way_retirements,
+    payment_ways, payments, pictures, place_texts, post_covers, post_publications, posts, public, recovery_codes,
+    refunds, reports, review_hidings, reviews, ride_bookings, ride_times, ride_vans, rides, room_guests, rooms,
+    schedules, sessions, settings, setup, site_features, site_looks, site_pages, staff, staff_invitations,
+    staff_password_resets, staff_sessions, staff_suspensions, staff_two_step, support_access, support_visits,
+    tax_details, ticket_checks, trip_reaches, trip_report_photos, trip_report_resolutions, trip_reports, two_step,
+    two_step_challenges, vehicle_days, vehicle_offers, vehicle_retirements, vehicles, voucher_acceptances,
+    voucher_emails, voucher_lookups, voucher_payments, voucher_proofs, voucher_refunds, voucher_refusals,
+    voucher_returns, vouchers, waiting_list_entries, welcome,
 };
 use crate::http::middleware::{
     end_revoked_sessions, require_admin, require_agent, require_auditor, require_company_site, require_company_staff,
@@ -399,6 +400,15 @@ fn company_and_team(route: &mut Router, domain: &str) {
                 .get("/payments", payments::index)
                 .with_head(Head::new().title("Payments"));
             route.get("/payments/{payment}/proof", payments::show);
+            route
+                .get("/payments/online", online_matches::index)
+                .with_head(Head::new().title("Online payments"));
+            route.post("/payments/online", online_matches::store);
+            route
+                .get("/payments/disputes/{payment_dispute}", payment_disputes::show)
+                .with_head(Head::new().title("Dispute"));
+            route.post("/online-payments/{online_payment}/refund", found_refunds::store);
+            route.post("/online-payments/{online_payment}/exemption", match_exemptions::store);
             route.post("/payments/{payment}/acceptance", payment_acceptances::store);
             route.post("/payments/{payment}/refusal", payment_refusals::store);
             route.post("/bookings/{booking}/payments", payments::store);

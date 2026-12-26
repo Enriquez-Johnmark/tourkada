@@ -635,6 +635,32 @@ export interface OnlineRefund {
     created_at: string;
 }
 
+/** What an online payment was for. */
+export interface PaidFor {
+    kind: 'booking' | 'voucher';
+    reference: string;
+    /** The lead guest of a booking. */
+    name: string | null;
+    href: string;
+}
+
+/** A guest asked their bank to take back a card payment. */
+export interface PaymentDispute {
+    id: number;
+    status: 'needs_answer' | 'under_review' | 'won' | 'lost';
+    amount_centavos: number;
+    /** In the provider's words. */
+    reason: string | null;
+    opened_at: string;
+    answer_by: string | null;
+    provider: string;
+    /** The provider's number for the dispute. */
+    reference: string;
+    /** The provider's number for the payment. */
+    number: string;
+    subject: PaidFor;
+}
+
 /** Where a booking stands. The server works it out. */
 export interface Money {
     owed_centavos: number;

@@ -43,7 +43,7 @@ const story = [
 const facts = [
     {
         title: 'Money goes straight to you.',
-        text: 'Guests pay by card or e-wallet through your own PayMongo, Maya or Xendit account, or send it to your GCash or bank. Tourkada never holds it.',
+        text: 'Guests pay by card or e-wallet through your own PayMongo, Maya or Xendit account, or send it to your GCash or bank. Tourkada never holds it, and compares its records with your provider for you.',
     },
     {
         title: 'Your guests stay yours.',

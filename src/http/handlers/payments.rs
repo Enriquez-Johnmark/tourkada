@@ -5,7 +5,7 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use crate::actions::payments::{self, CASH, Money, NewPayment};
-use crate::actions::{gift_vouchers, online_refunds};
+use crate::actions::{gift_vouchers, online_refunds, payment_matching};
 use crate::http::handlers::vouchers;
 use crate::models::{
     Booking, Departure, GiftVoucher, GiftVoucherStatus, Guest, Payment, PaymentStatus, PaymentWay, PortalPolicy, User,
@@ -79,6 +79,8 @@ pub async fn index() -> laravel::Result<Page> {
             "waiting" => payments::waiting().await?.iter().map(row).collect::<Vec<Value>>(),
             "recent" => recent.iter().map(row).collect::<Vec<Value>>(),
             "has_ways" => payments::takes().await?,
+            "takes_online" => payment_matching::is_needed().await?,
+            "to_match" => payment_matching::to_do().await?,
         },
     ))
 }
@@ -149,6 +151,7 @@ pub async fn of_booking(booking: &Booking) -> laravel::Result<Value> {
         "takes_vouchers": gift_vouchers::are_in_use().await?,
         "voucher_refund_centavos": payments::paid_by_vouchers(booking).values().sum::<i64>(),
         "refund_centavos": payments::refundable(booking).await?,
+        "is_off": payment_matching::is_off(booking.id).await?,
         "leaving": online_refunds::to_show(booking).await?,
     }))
 }

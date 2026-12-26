@@ -152,6 +152,7 @@ export const actionNames: Record<string, string> = {
     gift_voucher_paid: 'paid online for the gift voucher',
     gift_voucher_emailed: 'sent the email again about the gift voucher',
     gift_voucher_returned: 'gave the money back for the gift voucher',
+    difference_left: 'left an online payment that differs from the provider on',
     invoice_added: 'added the number of an invoice to',
     invoice_removed: 'took the number of an invoice off',
     invoice_not_needed: 'said that no invoice is needed for',

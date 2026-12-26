@@ -1,10 +1,11 @@
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 import { CopyLink } from '@/components/copy-link';
 import { ConfirmButton } from '@/components/confirm-button';
 import { Field, FieldError } from '@/components/field';
 import { Pair } from '@/components/form-section';
 import { MoneyInput } from '@/components/money-input';
+import { Notice } from '@/components/notice';
 import { RadioChoice } from '@/components/choice';
 import { ReasonButton } from '@/components/reason-button';
 import { VoucherCodeInput } from '@/components/voucher-card';
@@ -28,6 +29,8 @@ export interface BookingMoney {
     /** What can go back through the provider that took it. */
     online_refund: { most_centavos: number; provider: string } | null;
     leaving: OnlineRefund[];
+    /** The provider's records say something else about an online payment. */
+    is_off: boolean;
     /** Whether anyone has a gift voucher to pay with. */
     takes_vouchers: boolean;
     /** What can go back onto the gift vouchers that paid. */
@@ -159,6 +162,14 @@ export function BookingPayments({ bookingId, payments, receiptUrl }: PaymentsPro
                         <Leaving key={refund.id} refund={refund} />
                     ))}
                 </ul>
+            )}
+            {payments.is_off && (
+                <Notice>
+                    An online payment here doesn't match what the provider says.{' '}
+                    <Link href="/payments/online" className="font-medium underline underline-offset-4">
+                        Look at it
+                    </Link>
+                </Notice>
             )}
             {lines.length > 0 && (
                 <ul className="divide-y rounded-lg border bg-card">

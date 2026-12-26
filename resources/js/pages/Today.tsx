@@ -43,6 +43,8 @@ interface Props {
         incidents: { id: number; title: string; departs_on: string }[];
         messages: number;
         payments: number;
+        /** Online payments that differ from the provider's, and disputes to answer. */
+        to_match: number;
         requests: number;
         held: number;
         invoices: number;
@@ -76,6 +78,11 @@ export default function Today({ today, now, coming, undecided, crowded, unfinish
             href: '/payments',
             text: `Check ${plural(waiting.payments, 'payment')}`,
             detail: 'Guests say they paid',
+        },
+        waiting.to_match > 0 && {
+            href: '/payments/online',
+            text: `Look at ${plural(waiting.to_match, 'online payment')}`,
+            detail: "Money that went back, or a guest's bank that asks for it",
         },
         waiting.requests > 0 && {
             href: '/bookings?show=requests',

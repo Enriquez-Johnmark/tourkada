@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { FieldError } from '@/components/field';
 import { PaymentRow } from '@/components/payments';
+import { Button } from '@/components/ui/button';
 import { VoucherToCheck } from '@/components/voucher-to-check';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { formatDay } from '@/lib/format';
@@ -14,15 +15,30 @@ interface Props {
     waiting: Row[];
     recent: Row[];
     has_ways: boolean;
+    /** Whether guests pay or paid online. */
+    takes_online: boolean;
+    /** What to look at among the online payments. */
+    to_match: number;
     /** Gift vouchers whose buyer sent a receipt. */
     vouchers: GiftVoucher[];
 }
 
-export default function Index({ waiting, recent, has_ways, vouchers }: Props) {
+export default function Index({ waiting, recent, has_ways, takes_online, to_match, vouchers }: Props) {
     const { auth, errors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
 
     return (
-        <PortalLayout title="Payments">
+        <PortalLayout
+            title="Payments"
+            actions={
+                takes_online && (
+                    <Button variant="outline" asChild>
+                        <Link href="/payments/online">
+                            Online payments{to_match > 0 && ` (${to_match} to look at)`}
+                        </Link>
+                    </Button>
+                )
+            }
+        >
             <FieldError message={errors.status} />
             {!has_ways && (
                 <p className="max-w-prose rounded-lg border bg-card px-4 py-3">
