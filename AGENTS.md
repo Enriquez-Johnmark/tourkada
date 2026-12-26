@@ -72,6 +72,7 @@ The plan is in `docs/planning/`: `ROADMAP.md` (work items), `BUSINESS-RULES.md`,
 - Money changes only through `actions::payments`, which locks the departure and the booking first. What is owed is worked out by `Money::of`, never stored. Accepted payments never change; a refund is a row of its own.
 - An online payment counts only through `online_payments::check`, which asks the provider. Never believe a browser, a return address or a message. A provider's key never goes to a page, a log or an export.
 - Money goes back online only through `actions::online_refunds`. It tells the provider once, and after that only asks what became of it.
+- `actions::payment_matching` compares online payments with the provider. It never writes a refund down by itself, because someone may have done so under another name (BR-22).
 - A gift voucher is money: it never expires, and only `payments::use_voucher` and `payments::put_back_on_vouchers` move it, after they lock it (BR-20). What it paid goes back onto it, never out as cash. Its code pays, so never put one in a log, an address or the audit log.
 - Tourkada makes no tax invoice, and never calls anything of ours an invoice or an official receipt (BR-21). `actions::invoices` keeps only the number of one that the company made, and `my_receipts.rs` shows a payment receipt with the sentence that the BIR asks for. Never change that sentence.
 - A receipt is private. Send it only through `payments::show`, and never tell a page its file name.
