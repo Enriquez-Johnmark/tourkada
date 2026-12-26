@@ -42,11 +42,15 @@ fn about(account: &PaymentAccount) -> Value {
 
 fn row(found: &Found) -> Value {
     let page = &found.page;
-    let refunds: Vec<Value> = found
+    let mut refunds: Vec<_> = found
         .booking
         .iter()
         .flat_map(|booking| booking.payments.iter())
         .filter(|payment| payment.kind == PaymentKind::Refund)
+        .collect();
+    refunds.sort_by_key(|refund| refund.id);
+    let refunds: Vec<Value> = refunds
+        .into_iter()
         .map(|refund| {
             json!({
                 "id": refund.id,

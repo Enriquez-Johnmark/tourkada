@@ -55,9 +55,10 @@ async fn of_booking(booking: &Booking) -> laravel::Result<Value> {
         .get()
         .await?;
     let lead = booking.guests.iter().find(|guest| guest.is_lead);
-    let guests: Vec<Value> = booking
-        .guests
-        .iter()
+    let mut guests: Vec<&Guest> = booking.guests.iter().collect();
+    guests.sort_by_key(|guest| (!guest.is_lead, guest.id));
+    let guests: Vec<Value> = guests
+        .into_iter()
         .map(|guest| {
             json!({
                 "id": guest.id,
