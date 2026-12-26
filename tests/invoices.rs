@@ -338,6 +338,15 @@ async fn the_lines_of_a_receipt_add_up_to_what_is_owed(app: Application) -> lara
         no_show_at: laravel::now()
     })
     .await?;
+    // The database gives back a row that changed after the others...
+    let mut ana = Guest::query()
+        .filter(Guest::booking_id.eq(booking.id) & Guest::is_lead.eq(true))
+        .first_or_fail()
+        .await?;
+    update!(ana {
+        arrived_at: laravel::now()
+    })
+    .await?;
 
     let booking = loaded(&booking).await?;
     let lines = lines(&booking)?;

@@ -118,7 +118,10 @@ pub fn lines(booking: &Booking) -> laravel::Result<Vec<Line>> {
         }
     };
 
-    for guest in &*booking.guests {
+    let mut guests: Vec<&Guest> = booking.guests.iter().collect();
+    guests.sort_by_key(|guest| (!guest.is_lead, guest.id));
+
+    for guest in guests {
         if guest.cancelled_at.is_some() {
             add(LineKind::CancellationFee, None, booking.owed_by(guest, departs_on)?);
         } else if guest.no_show_at.is_some() {
