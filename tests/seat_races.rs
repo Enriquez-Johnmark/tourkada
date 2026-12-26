@@ -2,10 +2,10 @@
 //! counts twice, checked with requests that really run at the same time. Every other test runs in one transaction, where
 //! requests can only take turns, so these commit to a database of their own.
 
-use app::actions::{boats, online_payments, rides, seats};
+use app::actions::{boats, online_payments, payment_matching, rides, seats};
 use app::models::{
     AffiliateCode, BoatTrip, Booking, Departure, DepartureStatus, Discount, DiscountKind, GiftVoucher, Guest,
-    OnlinePayment, Payment, PaymentStatus, PaymentWay, Ride, User, Vehicle, VehicleKind,
+    OnlinePayment, OnlinePaymentStatus, Payment, PaymentStatus, PaymentWay, Ride, User, Vehicle, VehicleKind,
 };
 use app::philippine_time;
 use app::tenancy::{self, Tenant};
@@ -177,19 +177,43 @@ async fn many_people_taking_the_last_seat_never_sell_it_twice(app: Application) 
         Ok((trip, page))
     })
     .await?;
-    let answer = json!({ "data": { "attributes": { "status": "active", "payments": [
-        { "id": "pay_1", "attributes": { "status": "paid", "amount": 250_000, "currency": "PHP" } }
-    ] } } });
-    let _http = client::fake().with("api.paymongo.com/*", answer);
+    let answer = |number: &str| {
+        json!({ "data": { "attributes": { "status": "active", "payments": [
+            { "id": number, "attributes": { "status": "paid", "amount": 250_000, "currency": "PHP" } }
+        ] } } })
+    };
+    let _http = client::fake()
+        .with("api.paymongo.com/v1/checkout_sessions/cs_1", answer("pay_1"))
+        .with("api.paymongo.com/v1/checkout_sessions/cs_2", answer("pay_2"))
+        .with("api.paymongo.com/*", json!({ "data": [], "has_more": false }));
+    let counted = async |number: &str| {
+        tenancy::within(inside, async || {
+            Payment::query().filter(Payment::reference.eq(number)).count().await
+        })
+        .await
+    };
     stream::iter((0..PEOPLE).map(|_| tenancy::within(inside, async || online_payments::check(page.id).await)))
         .buffer_unordered(PEOPLE)
         .try_collect::<Vec<_>>()
         .await?;
-    let counted = tenancy::within(inside, async || {
-        Payment::query().filter(Payment::reference.eq("pay_1")).count().await
+    assert_eq!((counted("pay_1").await?, taken(inside, &paid_trip).await?), (1, 1));
+
+    // The daily check finds money that we missed, while others ask for it too...
+    tenancy::within(inside, async || {
+        create!(OnlinePayment::factory() {
+            payment_account_id: page.payment_account_id,
+            booking_id: page.booking_id,
+            provider_reference: "cs_2",
+            status: OnlinePaymentStatus::Closed,
+        })
+        .await
     })
     .await?;
-    assert_eq!((counted, taken(inside, &paid_trip).await?), (1, 1));
+    stream::iter((0..PEOPLE).map(|_| payment_matching::run(company.id)))
+        .buffer_unordered(PEOPLE)
+        .try_collect::<Vec<_>>()
+        .await?;
+    assert_eq!(counted("pay_2").await?, 1);
 
     // One discount is left, and everyone wants it for a trip of their own, so the lock on a trip can't help...
     let trips = tenancy::within(inside, async || {

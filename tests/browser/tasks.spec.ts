@@ -430,6 +430,32 @@ test('a customer picks a day on the calendar and books for the group', async ({ 
     await office.close();
 });
 
+test('the office writes down what went back at the provider, and reads a dispute', async ({ browser }) => {
+    const office = await browser.newContext({ storageState: session('manager') });
+    const page = await office.newPage();
+    await page.goto(`${COMPANY}/payments`);
+    await press(page.getByRole('link', { name: /^Online payments/ }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Online payments' })).toBeVisible();
+    await check(page);
+
+    const waiting = page.getByRole('button', { name: /^Write it down/ });
+    const before = await waiting.count();
+    await press(waiting.first());
+    await expect(page.getByText('Written down as a refund.')).toBeVisible();
+    await expect(waiting).toHaveCount(before - 1);
+
+    await press(page.getByRole('button', { name: /^Leave it/ }).first());
+    await expect(page.getByRole('heading', { name: 'Leave it as it is?' })).toBeVisible();
+    await check(page);
+    await press(page.getByRole('button', { name: 'Keep it here' }));
+
+    await press(page.getByRole('link', { name: /^₱1,800\.00, / }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Dispute of ₱1,800.00' })).toBeVisible();
+    await expect(page.getByText(/^Answer before /)).toBeVisible();
+    await check(page);
+    await office.close();
+});
+
 test('a group books a whole boat, and the office moves it to another day', async ({ page, browser }) => {
     await page.goto(`${COMPANY}/boats`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

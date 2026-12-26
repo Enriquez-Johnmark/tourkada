@@ -55,6 +55,7 @@ const PAGES: [person: string, site: string, pages: (string | [from: string, ...l
             ['/affiliate-codes', 'a[href$="/edit"]'],
             '/reports',
             '/reports/money',
+            '/payments/online',
             '/invoices',
             '/invoices?show=written',
             '/account',

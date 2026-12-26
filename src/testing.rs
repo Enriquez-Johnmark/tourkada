@@ -10,9 +10,9 @@ use crate::actions::two_step;
 use crate::models::{
     AffiliateCode, BlackoutDate, BoatClosure, BoatPhoto, BoatTrip, Booking, CancellationRequest, Company, Conversation,
     ConversationMessage, DateChange, DateChangeAnswer, DateWish, Departure, DepartureSchedule, DepartureStatus,
-    DiscountRequest, EmailAccount, GiftVoucher, Guest, GuestEmail, Invoice, MoveRequest, OnlinePayment, OnlineRefund,
-    PackagePhoto, Payment, PaymentWay, PlaceText, Post, Question, Review, Ride, Room, TourPackage, TripReport, User,
-    Vehicle, WaitingListEntry, Waiver,
+    DiscountRequest, EmailAccount, GiftVoucher, Guest, GuestEmail, Invoice, MoveRequest, OnlinePayment,
+    OnlinePaymentStatus, OnlineRefund, PackagePhoto, Payment, PaymentDispute, PaymentWay, PlaceText, Post, Question,
+    Review, Ride, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry, Waiver,
 };
 use crate::models::{Newsletter, Subscriber};
 use crate::tenancy::{self, Tenant};
@@ -80,6 +80,7 @@ pub struct Neighbour {
     pub gift_voucher: GiftVoucher,
     pub invoice: Invoice,
     pub online_payment: OnlinePayment,
+    pub payment_dispute: PaymentDispute,
 }
 
 /// Create the second company. Give its Admin the email address of someone at Red Carabao to test shared addresses.
@@ -212,6 +213,20 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
         .await?;
         create!(EmailAccount::factory() { address: "trips@isla-verde.test" }).await?;
         let online_payment = OnlinePayment::factory().create().await?;
+        let disputed = create!(OnlinePayment::factory() {
+            payment_account_id: online_payment.payment_account_id,
+            booking: &booking,
+            status: OnlinePaymentStatus::Paid,
+            payment_number: "pay_verde",
+            returned_centavos: 1_000,
+        })
+        .await?;
+        let payment_dispute = create!(PaymentDispute::factory() {
+            payment_account_id: online_payment.payment_account_id,
+            online_payment: &disputed,
+            reason: "Isla Verde is unknown to me",
+        })
+        .await?;
         create!(OnlineRefund::factory() { booking: &booking, payment: &payment }).await?;
         let waiting = create!(WaitingListEntry::factory() {
             departure: &departure,
@@ -269,6 +284,7 @@ pub async fn isla_verde(email: &str) -> laravel::Result<Neighbour> {
             gift_voucher,
             invoice,
             online_payment,
+            payment_dispute,
         })
     })
     .await

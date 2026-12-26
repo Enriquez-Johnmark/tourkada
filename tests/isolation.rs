@@ -9,8 +9,8 @@ use app::models::{
     AffiliateCode, AuditAction, BlackoutDate, BoatClosure, BoatPhoto, Booking, CancellationRequest, Company,
     Conversation, ConversationMessage, ConversationStatus, DateChange, DateChangeAnswer, Departure, DepartureSchedule,
     DepartureStatus, DiscountRequest, GiftVoucher, Guest, GuestEmail, HiddenBecause, Invoice, MoveRequest, Newsletter,
-    Notice, OnlinePayment, PackagePhoto, Payment, PaymentAccount, PaymentWay, PlaceText, Post, ReportPhoto, Review,
-    Ride, Role, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
+    Notice, OnlinePayment, PackagePhoto, Payment, PaymentAccount, PaymentDispute, PaymentWay, PlaceText, Post,
+    ReportPhoto, Review, Ride, Role, Room, TourPackage, TripReport, User, Vehicle, WaitingListEntry,
 };
 use app::tenancy::{self, Tenant};
 use app::testing::{Neighbour, isla_verde, red_carabao, with_tax_details};
@@ -550,6 +550,11 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("POST", "/bookings/{booking}/confirmation-email", Manager),
     ("PUT", "/bookings/{booking}/hold", Manager),
     ("GET", "/payments", Manager),
+    ("GET", "/payments/online", Manager),
+    ("POST", "/payments/online", Manager),
+    ("GET", "/payments/disputes/{payment_dispute}", Manager),
+    ("POST", "/online-payments/{online_payment}/refund", Manager),
+    ("POST", "/online-payments/{online_payment}/exemption", Manager),
     ("GET", "/payments/{payment}/proof", Manager),
     ("POST", "/payments/{payment}/acceptance", Manager),
     ("POST", "/payments/{payment}/refusal", Manager),
@@ -895,6 +900,7 @@ struct Records<'a> {
     gift_voucher: &'a GiftVoucher,
     invoice: &'a Invoice,
     online_payment: &'a OnlinePayment,
+    payment_dispute: &'a PaymentDispute,
     notice: u64,
 }
 
@@ -911,6 +917,8 @@ fn fill(uri: &str, records: Records) -> String {
         .replace("{review}", &records.review.id.to_string())
         .replace("{waiting_list_entry}", &records.waiting.id.to_string())
         .replace("{reference}", &records.online_payment.reference)
+        .replace("{online_payment}", &records.online_payment.id.to_string())
+        .replace("{payment_dispute}", &records.payment_dispute.id.to_string())
         .replace("{payment}", &records.payment.id.to_string())
         .replace("{payment_way}", &records.payment_way.id.to_string())
         .replace("{invoice}", &records.invoice.id.to_string())
@@ -969,6 +977,11 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
     let blank = Departure::factory()
         .status(status)
         .for_(Departure::tour_package, &package)
+        .create()
+        .await?;
+
+    let online_payment = OnlinePayment::factory()
+        .for_(OnlinePayment::payment_account, PaymentAccount::factory().retired())
         .create()
         .await?;
 
@@ -1036,10 +1049,12 @@ async fn fill_with_new_records(method: &str, uri: &str, person: Option<&User>) -
                 proof: Json(ReportPhoto { name: "receipt".to_owned(), width: 480 }),
             })
             .await?,
-            online_payment: &OnlinePayment::factory()
-                .for_(OnlinePayment::payment_account, PaymentAccount::factory().retired())
-                .create()
-                .await?,
+            online_payment: &online_payment,
+            payment_dispute: &create!(PaymentDispute::factory() {
+                payment_account_id: online_payment.payment_account_id,
+                online_payment: &online_payment,
+            })
+            .await?,
             notice: create!(Notice {
                 body: "Back soon",
                 shows_until: laravel::now().timestamp()
@@ -1182,7 +1197,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
     let pia = User::factory().agent().create().await?;
     let other = Box::pin(neighbour_with_history()).await?;
     let before = everything_of(&other.company).await?;
-    assert_eq!(before.len(), 50);
+    assert_eq!(before.len(), 52);
 
     for (method, uri, access) in private_routes() {
         // Help is the same at every company...
@@ -1226,6 +1241,7 @@ async fn another_companys_ids_answer_404_and_change_nothing(app: Application) ->
                 gift_voucher: &other.gift_voucher,
                 invoice: &other.invoice,
                 online_payment: &other.online_payment,
+                payment_dispute: &other.payment_dispute,
                 // Only the Tourkada team opens an address with one...
                 notice: 0,
             },
