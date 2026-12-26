@@ -31,6 +31,7 @@ pub mod online_payments;
 pub mod online_refunds;
 pub mod package_photos;
 pub mod packages;
+pub mod payment_matching;
 pub mod payment_ways;
 pub mod payments;
 pub mod pickups;

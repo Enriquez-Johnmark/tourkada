@@ -2,7 +2,8 @@ use laravel::schedule::{self, Schedule};
 
 use crate::jobs::{
     AskForReviews, CheckDepartures, DeleteOldGuestDetails, FetchExchangeRates, FollowOnlinePayments,
-    ForgetOldDemonstrations, ForgetUnansweredNews, ForgetUnpaidVouchers, OfferFreeSeats, SendReminders,
+    ForgetOldDemonstrations, ForgetUnansweredNews, ForgetUnpaidVouchers, MatchAllPayments, OfferFreeSeats,
+    SendReminders,
 };
 
 /// From 8 in the morning to 7 in the evening in the Philippines. The scheduler counts in UTC.
@@ -38,6 +39,12 @@ fn schedule(schedule: &mut Schedule) {
     schedule
         .job(FollowOnlinePayments)
         .every_five_minutes()
+        .without_overlapping()
+        .on_one_runner();
+    // Early in the morning there, so the office finds the result when it opens...
+    schedule
+        .job(MatchAllPayments)
+        .daily_at("20:45")
         .without_overlapping()
         .on_one_runner();
     // The bank sets new ones each afternoon, and a new server has none...

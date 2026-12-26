@@ -581,6 +581,15 @@ pub async fn refuse(actor: &User, id: u64, reason: &str) -> laravel::Result<()> 
 
 /// Write down money that went back to the guest. It can never be more than they paid.
 pub async fn refund(actor: &User, booking_id: u64, new: NewPayment) -> laravel::Result<()> {
+    write_refund(actor, booking_id, new, true).await
+}
+
+/// The same for money that the guest's bank took back. We sent nothing, so the guest hears nothing.
+pub async fn write_down_loss(actor: &User, booking_id: u64, new: NewPayment) -> laravel::Result<()> {
+    write_refund(actor, booking_id, new, false).await
+}
+
+async fn write_refund(actor: &User, booking_id: u64, new: NewPayment, tells_guest: bool) -> laravel::Result<()> {
     atomically(async || {
         let (_, booking) = lock(booking_id).await?;
         let paid = refundable(&booking).await?;
@@ -605,6 +614,10 @@ pub async fn refund(actor: &User, booking_id: u64, new: NewPayment) -> laravel::
         })
         .await?;
         audit::changed(Some(actor), AuditAction::RefundRecorded, &booking, None, line(&payment)).await?;
+
+        if !tells_guest {
+            return Ok(());
+        }
 
         let email = NewEmail {
             kind: GuestEmailKind::Refund,

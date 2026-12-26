@@ -16,7 +16,8 @@ use crate::gateways::{self, Answer, Keys, NewPage, Trouble};
 use crate::http::handlers::public;
 use crate::models::{
     AuditAction, Booking, Departure, DepartureStatus, GiftVoucher, GiftVoucherStatus, OnlinePayment,
-    OnlinePaymentStatus, OnlineRefund, OnlineRefundStatus, PaymentAccount, Provider, SeatState, User,
+    OnlinePaymentStatus, OnlineRefund, OnlineRefundStatus, Payment, PaymentAccount, PaymentKind, PaymentStatus,
+    Provider, SeatState, User,
 };
 use crate::{readable_code, tenancy};
 
@@ -500,6 +501,7 @@ async fn close(page: &OnlinePayment) -> laravel::Result<()> {
     Ok(())
 }
 
+/// Count the money of a page, once.
 async fn count(page: &OnlinePayment, number: &str, amount_centavos: i64) -> laravel::Result<()> {
     if let Some(voucher_id) = page.gift_voucher_id {
         return count_for_voucher(page, voucher_id, number, amount_centavos).await;
@@ -542,6 +544,40 @@ async fn count(page: &OnlinePayment, number: &str, amount_centavos: i64) -> lara
          number is",
     )
     .await
+}
+
+/// Count money that the provider has for a page we gave up on, unless the office found it before us and wrote it down.
+pub async fn count_found(page: &OnlinePayment, number: &str, amount_centavos: i64) -> laravel::Result<()> {
+    if let Some(booking_id) = page.booking_id {
+        let is_written = atomically(async || {
+            bookings::lock(booking_id).await?;
+            let is_written = Payment::query()
+                .filter(
+                    Payment::booking_id.eq(booking_id)
+                        & Payment::kind.eq(PaymentKind::Payment)
+                        & Payment::status.eq(PaymentStatus::Accepted)
+                        & Payment::payment_account_id.is_null()
+                        & Payment::way.eq(page.payment_account.provider.way())
+                        & Payment::amount_centavos.eq(amount_centavos)
+                        & Payment::created_at.gt(page.created_at),
+                )
+                .exists()
+                .await?;
+
+            if is_written {
+                finish(page.id, OnlinePaymentStatus::Paid).await?;
+            }
+
+            Ok(is_written)
+        })
+        .await?;
+
+        if is_written {
+            return Ok(());
+        }
+    }
+
+    count(page, number, amount_centavos).await
 }
 
 async fn count_for_voucher(
@@ -596,7 +632,7 @@ async fn finish(id: u64, status: OnlinePaymentStatus) -> laravel::Result<OnlineP
     .await
 }
 
-async fn lock(id: u64) -> laravel::Result<OnlinePayment> {
+pub async fn lock(id: u64) -> laravel::Result<OnlinePayment> {
     OnlinePayment::query()
         .filter(OnlinePayment::id.eq(id))
         .lock_for_update()
