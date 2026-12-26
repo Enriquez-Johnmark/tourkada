@@ -1,15 +1,17 @@
-//! The payment providers, each behind the same three questions: open a page to pay on, ask what happened there, and close
-//! it. Nothing that a browser or a stranger says counts as a payment. Only the provider's own answer does.
+//! The payment providers, each behind the same few questions, such as: open a page to pay on, ask what happened there,
+//! and close it. Nothing that a browser or a stranger says counts as a payment. Only the provider's own answer does.
 
 use laravel::cache;
 use laravel::config::Config;
 use laravel::config::app::Environment;
 use laravel::http::client::{self, PendingRequest, Response};
-use laravel::time::ToSpan;
+use laravel::time::civil::Date;
+use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::models::{PaymentAccount, Provider};
+use crate::models::{DisputeStatus, PaymentAccount, Provider};
+use crate::philippine_time;
 
 /// A page to pay on stays open this long.
 pub const OPEN_MINUTES: i64 = 60;
@@ -24,7 +26,12 @@ pub const METHODS: [(&str, &str); 5] = [
 ];
 
 const PAYMONGO: &str = "https://api.paymongo.com/v1";
+/// PayMongo calls this one an early release, so its answers can change.
+const PAYMONGO_DISPUTES: &str = "https://api.paymongo.com/v2";
 const XENDIT: &str = "https://api.xendit.co";
+/// With 100 on each, so an account with many of them never keeps us busy.
+const DISPUTE_PAGES: u32 = 5;
+
 const XENDIT_VERSION: &str = "2024-11-11";
 
 /// What it takes to talk to a provider. It is never shown or logged.
@@ -385,6 +392,250 @@ pub async fn find_refund(keys: &Keys, payment: &str, reference: &str) -> Outcome
     }
 }
 
+/// Money that came in on a page, and what the provider says became of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Held {
+    /// The provider's number for this payment.
+    pub id: String,
+    pub amount_centavos: i64,
+    pub returned: Returned,
+    /// The last day that some of it went back.
+    pub returned_on: Option<Date>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Returned {
+    Centavos(i64),
+    /// Some of it or all of it. The provider doesn't say.
+    Unclear,
+}
+
+/// Everything that the provider has for a page, also after it closed. Nothing means that it doesn't say.
+pub async fn look(keys: &Keys, reference: &str, provider_reference: &str) -> Outcome<Option<Vec<Held>>> {
+    let mut held = Vec::new();
+
+    match keys.provider {
+        Provider::Paymongo => {
+            let answer = ask_for(paymongo(keys).get(format!("/checkout_sessions/{provider_reference}"))).await?;
+            let payments = answer.pointer("/data/attributes/payments").and_then(Value::as_array);
+
+            for payment in payments.into_iter().flatten() {
+                if matches!(text(payment, "/attributes/status")?.as_str(), "pending" | "failed") {
+                    continue;
+                }
+
+                in_pesos(payment.pointer("/attributes/currency"))?;
+                let id = text(payment, "/id")?;
+                let refunds = ask_for(paymongo(keys).get(format!("/refunds?data.attributes.payment_id={id}"))).await?;
+                let (mut returned, mut returned_on) = (0, None);
+
+                for refund in refunds["data"].as_array().ok_or_else(unknown)? {
+                    if refund["attributes"]["status"] == "succeeded" {
+                        returned += refund["attributes"]["amount"].as_i64().ok_or_else(unknown)?;
+                        returned_on = returned_on.max(day(&refund["attributes"]["created_at"]));
+                    }
+                }
+
+                held.push(Held {
+                    id,
+                    amount_centavos: payment
+                        .pointer("/attributes/amount")
+                        .and_then(Value::as_i64)
+                        .ok_or_else(unknown)?,
+                    returned: Returned::Centavos(returned),
+                    returned_on,
+                });
+            }
+        }
+        Provider::Maya => {
+            let response =
+                send(maya(keys, &keys.secret_key).get(format!("/payments/v1/payment-rrns/{reference}"))).await?;
+
+            // Nobody ever tried to pay, or it is too long ago...
+            if response.status() == 404 {
+                return Ok(None);
+            }
+
+            for payment in read(&response)?.as_array().ok_or_else(unknown)? {
+                let status = text(payment, "/status")?;
+
+                if !matches!(status.as_str(), "PAYMENT_SUCCESS" | "REFUNDED" | "VOIDED") {
+                    continue;
+                }
+
+                in_pesos(payment.get("currency"))?;
+                let amount_centavos = centavos(&payment["amount"])?;
+                held.push(Held {
+                    id: text(payment, "/id")?,
+                    amount_centavos,
+                    returned: match status.as_str() {
+                        "REFUNDED" => Returned::Unclear,
+                        "VOIDED" => Returned::Centavos(amount_centavos),
+                        _ => Returned::Centavos(0),
+                    },
+                    returned_on: None,
+                });
+            }
+        }
+        Provider::Xendit => {
+            let session = ask_for(xendit(keys).get(format!("/sessions/{provider_reference}"))).await?;
+
+            if session["status"] != "COMPLETED" {
+                return Ok(Some(held));
+            }
+
+            let id = text(&session, "/payment_id")?;
+            let ask = |address: String| ask_for(xendit(keys).get(address).header("api-version", XENDIT_VERSION));
+            let payment = ask(format!("/v3/payments/{id}")).await?;
+
+            if text(&payment, "/status")? != "SUCCEEDED" {
+                return Ok(None);
+            }
+
+            in_pesos(payment.get("currency"))?;
+            let refunds = ask(format!("/v3/refunds?payment_id={id}")).await?;
+            let (mut returned, mut returned_on) = (0, None);
+
+            for refund in refunds.as_array().ok_or_else(unknown)? {
+                if refund["status"] == "SUCCEEDED" {
+                    returned += centavos(&refund["amount"])?;
+                    returned_on = returned_on.max(day(&refund["created"]));
+                }
+            }
+
+            held.push(Held {
+                id,
+                amount_centavos: centavos(&payment["request_amount"])?,
+                returned: Returned::Centavos(returned),
+                returned_on,
+            });
+        }
+        Provider::Practice => {
+            let Some(page) = practice::find(reference).await.map_err(practice::silent)? else {
+                return Ok(None);
+            };
+
+            if page.is_paid {
+                held.push(Held {
+                    id: reference.to_owned(),
+                    amount_centavos: page.amount_centavos,
+                    returned: Returned::Centavos(0),
+                    returned_on: None,
+                });
+            }
+        }
+    }
+
+    Ok(Some(held))
+}
+
+/// A guest who asked their bank for the money back, as the provider tells it.
+#[derive(Clone, Debug)]
+pub struct Dispute {
+    /// The provider's number for it.
+    pub reference: String,
+    /// The provider's number of the payment.
+    pub payment: String,
+    pub amount_centavos: i64,
+    pub reason: Option<String>,
+    pub status: DisputeStatus,
+    pub opened_at: Timestamp,
+    pub answer_by: Option<Timestamp>,
+}
+
+/// The newest disputes of the whole account, also of payments that have nothing to do with Tourkada.
+pub async fn disputes(keys: &Keys) -> Outcome<Vec<Dispute>> {
+    let mut disputes = Vec::new();
+
+    match keys.provider {
+        Provider::Paymongo => {
+            for page in 1..=DISPUTE_PAGES {
+                let answer =
+                    ask_for(api(PAYMONGO_DISPUTES, &keys.secret_key).get(format!("/disputes?limit=100&page={page}")))
+                        .await?;
+
+                for dispute in answer["data"].as_array().ok_or_else(unknown)? {
+                    disputes.push(Dispute {
+                        reference: text(dispute, "/dispute_id")?,
+                        payment: text(dispute, "/transaction_data/id")?,
+                        amount_centavos: dispute["dispute_amount"].as_i64().ok_or_else(unknown)?,
+                        reason: words(&dispute["reason"]),
+                        status: match text(dispute, "/status")?.as_str() {
+                            "needs_response" => DisputeStatus::NeedsAnswer,
+                            "won" | "withdrawn" | "invalid_filing" => DisputeStatus::Won,
+                            "lost" => DisputeStatus::Lost,
+                            _ => DisputeStatus::UnderReview,
+                        },
+                        opened_at: moment(&dispute["disputed_at"]).ok_or_else(unknown)?,
+                        answer_by: moment(&dispute["soonest_deadline"]["deadline_at"]),
+                    });
+                }
+
+                if answer["has_more"] != true {
+                    break;
+                }
+            }
+        }
+        Provider::Xendit => {
+            let mut cursor = String::new();
+
+            for _ in 0..DISPUTE_PAGES {
+                let answer = ask_for(xendit(keys).get(format!("/v1/disputes?limit=100{cursor}"))).await?;
+
+                for dispute in answer["data"].as_array().ok_or_else(unknown)? {
+                    disputes.push(Dispute {
+                        reference: text(dispute, "/id")?,
+                        payment: text(dispute, "/payment_id")?,
+                        amount_centavos: centavos(&dispute["amount"]["initial"])?,
+                        reason: words(&dispute["category"]["slug"]).or_else(|| words(&dispute["category"])),
+                        status: match text(dispute, "/status")?.as_str() {
+                            "ACTION_REQUIRED" => DisputeStatus::NeedsAnswer,
+                            "WON" => DisputeStatus::Won,
+                            "LOST" => DisputeStatus::Lost,
+                            _ => DisputeStatus::UnderReview,
+                        },
+                        opened_at: moment(&dispute["created_at"]).ok_or_else(unknown)?,
+                        answer_by: moment(&dispute["due_date"]),
+                    });
+                }
+
+                let next = answer.pointer("/pagination/next_cursor").and_then(Value::as_str);
+
+                match next {
+                    Some(next) if answer.pointer("/pagination/has_more") == Some(&json!(true)) => {
+                        cursor = format!("&cursor={next}");
+                    }
+                    _ => break,
+                }
+            }
+        }
+        Provider::Practice | Provider::Maya => {}
+    }
+
+    Ok(disputes)
+}
+
+/// A reason such as "duplicate_charge", as people write it.
+fn words(code: &Value) -> Option<String> {
+    let text = code.as_str()?.replace(['_', '-'], " ").to_lowercase();
+    let mut letters = text.chars();
+    let first = letters.next()?;
+
+    Some(first.to_uppercase().chain(letters).take(200).collect())
+}
+
+fn day(value: &Value) -> Option<Date> {
+    philippine_time::day_of(moment(value)?).ok()
+}
+
+/// A moment as text, or in seconds.
+fn moment(value: &Value) -> Option<Timestamp> {
+    match value {
+        Value::String(text) => text.parse().ok(),
+        _ => Timestamp::from_second(value.as_i64()?).ok(),
+    }
+}
+
 fn of_paymongo(refund: &Value) -> Outcome<GivenBack> {
     let number = text(refund, "/id")?;
 
@@ -571,7 +822,7 @@ pub mod practice {
         format!("practice-payment:{reference}")
     }
 
-    fn silent(error: laravel::Error) -> Trouble {
+    pub(super) fn silent(error: laravel::Error) -> Trouble {
         Trouble::Silent(error.to_string())
     }
 }
