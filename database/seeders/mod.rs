@@ -8,8 +8,9 @@ use crate::models::{
     ActivityLevel, AffiliateCode, BirthDate, BoatClosure, BoatTrip, Booking, BookingSource, Company, Conversation,
     ConversationMessage, Departure, DepartureSchedule, DepartureStatus, Discount, DiscountKind, Extra, ExtraPer,
     ExtraRate, FeePaid, GiftVoucher, GiftVoucherStatus, Guest, GuestEmail, GuestEmailKind, Invoice, ItineraryDay,
-    LocalFee, Meal, MessageKind, Payment, PaymentAccount, PaymentWay, PickupPlace, PlaceText, Post, Provider, Question,
-    Review, Ride, Role, Stop, Subscriber, TourPackage, TripReach, TripRequest, User, Vehicle, WaitingListEntry,
+    LocalFee, Meal, MessageKind, OnlinePayment, OnlinePaymentStatus, Payment, PaymentAccount, PaymentDispute,
+    PaymentWay, PickupPlace, PlaceText, Post, Provider, Question, Review, Ride, Role, Stop, Subscriber, TourPackage,
+    TripReach, TripRequest, User, Vehicle, WaitingListEntry,
 };
 use crate::philippine_time;
 use crate::tenancy::{self, Tenant};
@@ -469,11 +470,51 @@ pub async fn database() -> laravel::Result<()> {
         })
         .await?;
 
-        create!(PaymentAccount::factory() {
+        let practice = create!(PaymentAccount::factory() {
             provider: Provider::Practice,
             secret_key: "",
             key_ending: "",
             methods: laravel::db::Json(Vec::new()),
+        })
+        .await?;
+
+        // Someone gave a part of these back in the provider's own site, and the last one is disputed...
+        let mut disputed = None;
+
+        for (booking, amount_centavos, returned_centavos) in [
+            (&couple, 200_000, 50_000),
+            (&couple, 150_000, 75_000),
+            (&pair, 120_000, 30_000),
+            (&pair, 180_000, 0),
+        ] {
+            let number = format!("pretend-{amount_centavos}");
+            create!(Payment::factory().accepted() {
+                booking: booking,
+                payment_account_id: practice.id,
+                way: Provider::Practice.way(),
+                amount_centavos: amount_centavos,
+                paid_on: today - 3.days(),
+                reference: number.as_str(),
+            })
+            .await?;
+            let page = create!(OnlinePayment::factory() {
+                payment_account: &practice,
+                booking: booking,
+                amount_centavos: amount_centavos,
+                status: OnlinePaymentStatus::Paid,
+                payment_number: number,
+                seen_centavos: amount_centavos,
+                returned_centavos: returned_centavos,
+                returned_on: (returned_centavos > 0).then_some(today - 1.day()),
+            })
+            .await?;
+            disputed = Some(page);
+        }
+
+        create!(PaymentDispute::factory() {
+            payment_account: &practice,
+            online_payment: disputed.as_ref().or_abort(500)?,
+            amount_centavos: 180_000,
         })
         .await?;
         create!(PaymentWay::factory() { name: "GCash" }).await?;
